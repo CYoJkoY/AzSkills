@@ -63,7 +63,7 @@
     {
       "name": "scriptcat-mod-dev",
       "source": "./dist/azskills-marketplace/plugins/scriptcat-mod-dev",
-      "description": "Drive the user's real browser through the sctl CLI and author, review, test, and debug ScriptCat userscripts with two integrated skills and safety hooks.",
+      "description": "Drive the user's real browser through the sctl CLI or its MCP server and author, review, test, and debug ScriptCat userscripts with two integrated skills and safety hooks.",
       "category": "Developer Tools"
     }
   ]

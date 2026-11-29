@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * PreToolUse guard for the sctl CLI.
+ * PreToolUse guard for the sctl CLI and the `scriptcat` MCP server.
  *
  * The sctl Skill describes safest practice in prose, but prose is advisory:
  * an agent can still run `sctl serve` in the background, wipe browsing data, or
@@ -12,8 +12,16 @@
  *   2. Destructive commands need an explicit `--yes` the user actually asked for.
  *   3. `page`, `debug` and `cdp send` must name a tab with `--tab`.
  *
- * It only acts on shell tools, ignores everything else, and fails open: an
- * unparseable event is allowed so the plugin never breaks an unrelated turn.
+ * `sctl mcp` exposes the same API as MCP tools, where the same three rules
+ * become: the MCP process never starts the daemon (nothing to block), a
+ * destructive tool needs `confirm: true`, and `page_*`, `debug_*` and
+ * `cdp_send` need a `tabId`. Rule 1 therefore has no MCP counterpart, and
+ * `debug_status` is exempt from rule 3 because listing attached tabs is how the
+ * agent discovers an id in the first place.
+ *
+ * It only acts on shell tools and on tools of the `scriptcat` MCP server,
+ * ignores everything else, and fails open: an unparseable event is allowed so
+ * the plugin never breaks an unrelated turn.
  */
 
 const SHELL_TOOLS = new Set([
@@ -215,6 +223,43 @@ const hasFlag = (args: string[], ...names: string[]): boolean =>
     return names.some((name) => lower === name || lower.startsWith(name + "="));
   });
 
+const asRecord = (value: unknown): Record<string, unknown> | null => {
+  if (typeof value === "string") {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+};
+
+/** Server names that belong to this plugin, including host-side prefixes. */
+const MCP_SERVER = /^scriptcat(?:$|[-_.])/;
+
+/** The bare tool name of a `mcp__<server>__<tool>` call, or null for anything else. */
+function mcpToolName(name: string): string | null {
+  const match = /^mcp__([A-Za-z0-9_.-]+?)(?:__|\.)([A-Za-z0-9_]+)$/.exec(name.trim().toLowerCase());
+  if (match === null) return null;
+  const server = (match[1] ?? "").toLowerCase();
+  return MCP_SERVER.test(server) ? (match[2] ?? "") : null;
+}
+
+const hasTabId = (input: Record<string, unknown> | null): boolean => {
+  if (input === null) return false;
+  for (const key of ["tabId", "tab_id", "tab"]) {
+    const value = input[key];
+    if (typeof value === "number" && Number.isFinite(value)) return true;
+    if (typeof value === "string" && value.trim() !== "") return true;
+  }
+  return false;
+};
+
 const DESTRUCTIVE: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
   ["history", new Set(["rm", "clear"])],
   ["browsing-data", new Set(["clear"])],
@@ -266,6 +311,39 @@ function reasonForCommand(command: string): string | null {
   return null;
 }
 
+/** MCP tools whose destructive `action` needs `confirm: true`. */
+const MCP_DESTRUCTIVE: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
+  ["reading_list", new Set(["rm"])],
+  ["history", new Set(["rm", "clear"])],
+  ["browsing_data", new Set(["clear"])],
+  ["downloads", new Set(["cancel", "erase", "delete-file"])],
+  ["cookies", new Set(["rm", "clear"])],
+  ["extensions", new Set(["disable"])],
+];
+
+/** Returns a deny reason for one `scriptcat` MCP tool call, or null to allow it. */
+function reasonForMcpTool(tool: string, input: Record<string, unknown> | null): string | null {
+  // 2. Destructive tools need `confirm: true`, the MCP form of `--yes`.
+  const action = input !== null && typeof input.action === "string" ? input.action.toLowerCase() : "";
+  for (const pair of MCP_DESTRUCTIVE) {
+    const confirmed = input !== null && input.confirm === true;
+    if (pair[0] === tool && pair[1].has(action) && !confirmed) {
+      return "`" + tool + "` with action `" + action + "` is destructive and has no undo. Confirm with the user what will be removed, then pass `confirm: true` only when they asked for it.";
+    }
+  }
+
+  // 3. Page, debug and cdp_send tools must name a tab. `debug_status` is the
+  //    discovery call, so requiring a tab there would be circular.
+  const targetsTab = tool.startsWith("page_")
+    || (tool.startsWith("debug_") && tool !== "debug_status")
+    || tool === "cdp_send";
+  if (targetsTab && !hasTabId(input)) {
+    return "`" + tool + "` must pass `tabId` so it acts on the tab the user meant, not whichever tab is focused. Get the id once with `tabs_list` or `tabs_open`, which returns it.";
+  }
+
+  return null;
+}
+
 let raw = "";
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (chunk) => {
@@ -274,7 +352,18 @@ process.stdin.on("data", (chunk) => {
 process.stdin.on("end", () => {
   const event = parseEvent(raw);
   const toolName = typeof event.tool_name === "string" ? event.tool_name : "";
-  if (event.hook_event_name !== "PreToolUse" || !isShellTool(toolName)) {
+  if (event.hook_event_name !== "PreToolUse") {
+    allow();
+    return;
+  }
+  const mcpTool = mcpToolName(toolName);
+  if (mcpTool !== null) {
+    const mcpReason = reasonForMcpTool(mcpTool, asRecord(event.tool_input));
+    if (mcpReason === null) allow();
+    else deny(mcpReason);
+    return;
+  }
+  if (!isShellTool(toolName)) {
     allow();
     return;
   }

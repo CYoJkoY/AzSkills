@@ -1,8 +1,8 @@
 {
   "name": "scriptcat-mod-dev",
   "displayName": "ScriptCat",
-  "version": "0.1.0",
-  "description": "Drive the user's real browser through sctl and build ScriptCat userscripts with two integrated skills and safety hooks.",
+  "version": "0.2.0",
+  "description": "Drive the user's real browser through the sctl CLI or its MCP server and build ScriptCat userscripts with two integrated skills and safety hooks.",
   "author": {
     "name": "AzSkills",
     "url": "https://github.com/CYoJkoY/AzSkills"
@@ -14,6 +14,8 @@
     "browser-automation",
     "cli",
     "cdp",
+    "mcp",
+    "mcp-server",
     "scriptcat",
     "userscripts",
     "browser"

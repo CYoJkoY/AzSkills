@@ -15,6 +15,48 @@ workflows into fewer canonical modules and made each module an independent
 plugin with its own manifest, skill entry, trigger description, and reference
 closure. 5.0.0 keeps that independence per task instead of per module.
 
+## 7.15.0: the sctl MCP server ships with `scriptcat-mod-dev`
+
+`scriptcat-mod-dev` (`0.2.0`) now declares an MCP server next to its two skills.
+`plugins/scriptcat-mod-dev/.codex-plugin/mcp.json` registers one stdio server,
+`scriptcat`, whose command is `sctl mcp --name scriptcat-mod-dev`, so the same
+daemon the `sctl` skill drives from the shell is also reachable as
+`mcp__scriptcat__*` tools. The entry is authored once and projected for both
+hosts: Codex reads `.codex-plugin/mcp.json` through the manifest's `mcpServers`
+field, and packaging writes Claude Code's `.mcp.json` from the same file.
+
+- The catalog entry carries `mcpServers: ".codex-plugin/mcp.json"`. Without it
+  the Claude Code projection is skipped, because packaging follows the catalog
+  rather than the plugin manifest.
+- The command is `sctl` on `PATH`, matching how the `serena` plugin launches its
+  server, and documents an absolute path in the reference for GUI hosts with a
+  short `PATH`. No data directory is hard-coded: `SCTL_DATA_DIR` belongs to the
+  user's daemon.
+- `skills/sctl/references/mcp.md` documents the tool map, `tabId`/`browser`/
+  `scriptcat` targeting, the two approval gates, `contentTrust`, error codes,
+  troubleshooting and the credential rules. `skills/sctl/SKILL.md` no longer
+  says the skill is CLI-only and gains an MCP-or-CLI section.
+
+The `PreToolUse` guard now also polices the MCP surface. It recognises
+`mcp__<server>__<tool>` calls for a `scriptcat` server and applies the two rules
+that survive the change of surface: a destructive `action` (`history rm/clear`,
+`browsing_data clear`, `cookies rm/clear`, `downloads cancel/erase/delete-file`,
+`reading_list rm`, `extensions disable`) needs `confirm: true`, the MCP form of
+`--yes`; and `page_*`, `debug_*` and `cdp_send` need a `tabId`. `debug_status` is
+exempt because listing attached tabs is how an agent discovers an id. Rule 1,
+never starting the daemon, has no MCP counterpart: `sctl mcp` never starts it.
+The hook manifest gains a second `PreToolUse` group matching
+`mcp__*scriptcat*__<known tool>`, and the `UserPromptSubmit` pointer now tells
+the agent to prefer the MCP tools when the host lists them and that both
+surfaces reach one daemon.
+
+`scripts/test-package-plugin.ts` stopped requiring every Claude `.mcp.json` to
+contain `${CLAUDE_PLUGIN_ROOT}` -- an external command has nothing to resolve --
+and instead deep-compares the projection with the translation of the Codex
+manifest, then resolves any argument that does name the root variable. The
+workflow modules move to `7.15.0`; `delivery-loop`, `serena`, `godot-3-dev`,
+`windhawk-mod-dev` and the two pre-existing standalone plugin versions stay put.
+
 ## 7.14.0: ScriptCat consolidation and standalone engineering affiliates
 
 Three packaging changes ship together and keep every existing module id and

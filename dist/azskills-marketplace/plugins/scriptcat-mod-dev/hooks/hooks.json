@@ -27,6 +27,19 @@
             ]
           }
         ]
+      },
+      {
+        "matcher": "^mcp__(?:[A-Za-z0-9_.-]*scriptcat[A-Za-z0-9_.-]*)__(?:scripts|tabs|windows|browsers|page|debug|cdp|reading_list|bookmarks|tabs_manage|tab_groups|history|browsing_data|recently_closed|downloads|cookies|extensions)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "statusMessage": "Checking ScriptCat MCP tool safety",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/codex-plugin/hooks/scriptcat-guard.ts"
+            ]
+          }
+        ]
       }
     ]
   }

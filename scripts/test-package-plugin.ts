@@ -10,7 +10,7 @@ import {
   publishClaudeMarketplace,
   publishRepositoryMarketplace,
 } from "./package-plugin.ts";
-import { claudeMarketplaceManifest } from "./claude-plugin.ts";
+import { claudeMarketplaceManifest, claudeMcpManifest } from "./claude-plugin.ts";
 import { errorCode, readJson } from "./runtime.ts";
 import { writeZip } from "./zip-bundle.ts";
 import type { PluginCatalog, SkillCatalog } from "./types.ts";
@@ -221,9 +221,34 @@ try {
     const claudeMcp = path.join(pluginRoot, ".mcp.json");
     assert.equal(await exists(claudeMcp), entry.mcpServers !== undefined, "Claude MCP file presence must follow the catalog: " + plugin.id);
     if (entry.mcpServers !== undefined) {
-      const text = await readFile(claudeMcp, "utf8");
-      assert.equal(text.includes("startup_timeout_sec"), false, "startup_timeout_sec is Codex-only: " + plugin.id);
-      assert.ok(text.includes("${CLAUDE_PLUGIN_ROOT}"), "Claude MCP args must resolve through CLAUDE_PLUGIN_ROOT: " + plugin.id);
+      // The projection is a translation, not a copy: compare it against the
+      // translation of the source manifest so no Codex-only key survives and no
+      // root variable keeps its Codex spelling. A server that launches an
+      // external command carries no root variable at all, so presence is not
+      // asserted here; any argument that does name one must resolve.
+      const sourceMcp: unknown = JSON.parse(await readFile(path.join(pluginRoot, entry.mcpServers), "utf8"));
+      const projectedMcp = JSON.parse(await readFile(claudeMcp, "utf8")) as {
+        mcpServers?: Record<string, Record<string, unknown>>;
+      };
+      assert.deepEqual(
+        projectedMcp,
+        claudeMcpManifest(sourceMcp),
+        "Claude MCP projection must translate the Codex manifest: " + plugin.id,
+      );
+      const servers = Object.entries(projectedMcp.mcpServers ?? {});
+      assert.ok(servers.length > 0, "Claude MCP projection must declare a server: " + plugin.id);
+      for (const [id, server] of servers) {
+        assert.equal(server.startup_timeout_sec, undefined, "startup_timeout_sec is Codex-only: " + id);
+        assert.ok(typeof server.command === "string" && server.command.length > 0, "Claude MCP server needs a command: " + id);
+        for (const arg of Array.isArray(server.args) ? server.args : []) {
+          if (typeof arg !== "string") continue;
+          assert.equal(arg.includes("${PLUGIN_ROOT}"), false, "Claude MCP args must not keep the Codex variable: " + id);
+          const target = /\$\{CLAUDE_PLUGIN_ROOT\}\/(.+)/.exec(arg);
+          if (target !== null) {
+            assert.equal(await exists(path.join(pluginRoot, target[1] ?? "")), true, "Claude MCP target must ship with its plugin: " + target[1]);
+          }
+        }
+      }
     }
 
     const icon = entry.kind === "module"

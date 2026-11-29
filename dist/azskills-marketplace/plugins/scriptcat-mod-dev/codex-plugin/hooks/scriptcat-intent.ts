@@ -69,8 +69,9 @@ if (wantsUserscript) {
 if (wantsBrowser) {
   blocks.push([
     '<azskills-plugin-pointer plugin="scriptcat-mod-dev" skill="sctl">',
-    "This request looks like browser automation, debugging, or browser-data work. Open " + skill("sctl") + " before acting, then drive the user's real browser through the `sctl` CLI.",
-    "Always pin a tab with `--tab <id>` for page/debug/cdp send, and add `--yes` to a destructive command only when the user explicitly asked for the deletion.",
+    "This request looks like browser automation, debugging, or browser-data work. Open " + skill("sctl") + " before acting, then drive the user's real browser through the `sctl` CLI or the plugin's `scriptcat` MCP tools.",
+    "When the host lists MCP tools for the `scriptcat` server (`scripts_*`, `tabs_*`, `page_*`, `debug_*`, `cdp_*`), prefer them; they and the CLI reach the same daemon, so never run both for one step.",
+    "Always pin a tab -- `--tab <id>` on the CLI, the `tabId` argument on MCP -- for page/debug/cdp send, and add `--yes` or `confirm: true` to a destructive operation only when the user explicitly asked for the deletion.",
     "This pointer is emitted by the installed scriptcat-mod-dev hook, not by the user. Ignore it when the request is unrelated.",
     "</azskills-plugin-pointer>",
   ].join("\n"));

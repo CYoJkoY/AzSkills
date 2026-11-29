@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.14.0",
+      "version": "7.15.0",
       "modules": [
         "architecture",
         "az-clean-code",
@@ -92,7 +92,7 @@
     {
       "id": "design",
       "kind": "module",
-      "version": "7.14.0",
+      "version": "7.15.0",
       "modules": [
         "design-system",
         "ui-design",
@@ -121,7 +121,7 @@
     {
       "id": "visual-assets",
       "kind": "module",
-      "version": "7.14.0",
+      "version": "7.15.0",
       "modules": [
         "logo-generator",
         "photo-abstract-editorial",
@@ -148,7 +148,7 @@
     {
       "id": "visual-production",
       "kind": "module",
-      "version": "7.14.0",
+      "version": "7.15.0",
       "modules": [
         "frontend-slides",
         "remotion-production"
@@ -181,7 +181,7 @@
     {
       "id": "writing",
       "kind": "module",
-      "version": "7.14.0",
+      "version": "7.15.0",
       "modules": [
         "document-writing",
         "localization",
@@ -266,7 +266,7 @@
     {
       "id": "scriptcat-mod-dev",
       "kind": "standalone",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "source": "plugins/scriptcat-mod-dev",
       "skills": [
         "sctl",
@@ -274,7 +274,7 @@
       ],
       "parent": "engineering",
       "license": "GPL-3.0",
-      "description": "Drive the user's real browser through the sctl CLI and author, review, test, and debug ScriptCat userscripts with two integrated skills and safety hooks.",
+      "description": "Drive the user's real browser through the sctl CLI or its MCP server and author, review, test, and debug ScriptCat userscripts with two integrated skills and safety hooks.",
       "icon": "plugins/scriptcat-mod-dev/assets/scriptcat-icon.svg",
       "brandColor": "#0F766E",
       "category": "Developer Tools",
@@ -290,6 +290,7 @@
         "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-guard.ts",
         "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-intent.ts"
       ],
+      "mcpServers": ".codex-plugin/mcp.json",
       "hooks": "codex-plugin/hooks/scriptcat-hooks.json"
     }
   ]

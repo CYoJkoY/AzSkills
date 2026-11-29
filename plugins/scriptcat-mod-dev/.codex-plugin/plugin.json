@@ -1,7 +1,7 @@
 {
   "name": "scriptcat-mod-dev",
-  "version": "0.1.0",
-  "description": "Drive the user's real browser through sctl and build ScriptCat userscripts with two integrated skills and safety hooks.",
+  "version": "0.2.0",
+  "description": "Drive the user's real browser through the sctl CLI or its MCP server and build ScriptCat userscripts with two integrated skills and safety hooks.",
   "author": {
     "name": "ScriptCat",
     "url": "https://github.com/scriptscat"
@@ -12,16 +12,19 @@
     "browser-automation",
     "cli",
     "cdp",
+    "mcp",
+    "mcp-server",
     "scriptcat",
     "userscripts",
     "browser"
   ],
   "skills": "./skills",
+  "mcpServers": "./.codex-plugin/mcp.json",
   "hooks": "./codex-plugin/hooks/scriptcat-hooks.json",
   "interface": {
     "displayName": "ScriptCat",
     "shortDescription": "Drive the real browser and build ScriptCat userscripts",
-    "longDescription": "Use the sctl skill to inspect and drive the user's own browser: tabs, page automation, console and network debugging, raw CDP, and ScriptCat script management. Use the scriptcat-userscript skill to author, review, test, and debug userscripts and background scripts. Hooks route both kinds of work and block unsafe daemon, destructive, and un-targeted commands.",
+    "longDescription": "Use the sctl skill to inspect and drive the user's own browser: tabs, page automation, console and network debugging, raw CDP, and ScriptCat script management. Use the scriptcat-userscript skill to author, review, test, and debug userscripts and background scripts. The plugin ships a `scriptcat` MCP server that runs `sctl mcp` over stdio, so the same daemon is reachable as MCP tools or through the CLI. Hooks route both kinds of work and block unsafe daemon, destructive, and un-targeted calls.",
     "developerName": "ScriptCat",
     "category": "Developer Tools",
     "capabilities": [

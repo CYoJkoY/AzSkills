@@ -12,6 +12,12 @@ binary, the sctl Browser or ScriptCat extensions, or any upstream source code.
 The hooks in `codex-plugin/hooks/` are original AzSkills code that enforces the
 upstream safety guidance; they do not modify the upstream tool.
 
+The MCP manifest at `.codex-plugin/mcp.json` and the tool reference at
+`skills/sctl/references/mcp.md` are original AzSkills configuration and prose
+for the upstream `sctl mcp` command documented in
+https://github.com/scriptscat/sctl/blob/main/docs/mcp.md. No MCP server code is
+vendored: the plugin launches the user's own `sctl` binary.
+
 ## ScriptCat userscript
 
 The `scriptcat-userscript` Skill, references, and development-loop test helpers

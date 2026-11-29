@@ -11,7 +11,11 @@ userscripts. A background daemon (`sctl serve`) relays every command to two brow
 - **sctl Browser** — browser data, page automation, debugging and raw CDP. Several browser instances can be paired.
 - **ScriptCat** — userscript management. Writes and source reads wait for the user to approve them in the browser.
 
-Every command is `sctl <group> <verb>`. This skill uses the command line only, not the MCP server.
+Every command is `sctl <group> <verb>`, and every one of them is also an MCP tool: this plugin ships a `scriptcat`
+MCP server (`sctl mcp`) that exposes the same control API as `scripts_*`, `tabs_*`, `page_*`, `debug_*` and `cdp_*`
+tools. Prefer the MCP tools when the client lists them, and fall back to the command line otherwise; both reach the
+same daemon. See [references/mcp.md](references/mcp.md) for the tool map, targeting and the MCP-specific failure
+modes.
 
 ## You are a guest in the user's browser
 
@@ -105,6 +109,26 @@ Prefer `page` commands for interaction: they wait for elements to be actionable,
 through refs, and work on background tabs. Open a CDP endpoint only for a long scripted flow, an existing
 Playwright script, or when you need an event stream — while a client is connected, `page`, `debug` and `cdp send`
 are unavailable on that browser.
+
+## MCP or CLI
+
+Both surfaces speak to the same daemon with the same data directory, so a tab you opened with one is visible to the
+other. When the client exposes the `scriptcat` MCP server, its tools validate arguments before anything is sent and
+carry the tab id as a typed field:
+
+| CLI | MCP |
+|---|---|
+| `--tab <id>` | `tabId` |
+| `--browser <name\|ID prefix>` | `browser` |
+| `--scriptcat <name\|ID prefix>` | `scriptcat` |
+| `--yes` | `confirm: true` |
+| `-o json` | typed result (no flag) |
+
+The destructive set is the same on both surfaces — `history rm/clear`, `browsing-data clear`, `cookies rm/clear`,
+`downloads cancel/erase/delete-file`, `reading-list rm`, `extensions disable` — as are the operations that block on a
+browser approval: ScriptCat install/edit/enable/disable/delete and the first source read, `bookmarks rm` and
+`extensions uninstall`. `sctl mcp` never starts the daemon; when the MCP tools cannot reach it, ask the user to start
+`sctl serve` exactly as for the CLI.
 
 ## The core loop: snapshot, act, check
 

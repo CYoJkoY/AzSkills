@@ -34,6 +34,19 @@ function runGuard(command: unknown, toolName = "Bash"): HookOutput {
   return JSON.parse(result.stdout.trim() === "" ? "{}" : result.stdout.trim()) as HookOutput;
 }
 
+/** Runs the guard for an MCP tool call, keeping `tool_input` exactly as given. */
+function runMcpGuard(toolName: string, toolInput: unknown): HookOutput {
+  const result = spawnSync(process.execPath, [guard], {
+    cwd: root,
+    encoding: "utf8",
+    timeout: 30000,
+    input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: toolName, tool_input: toolInput }),
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout.trim() === "" ? "{}" : result.stdout.trim()) as HookOutput;
+}
+
 function runRawGuard(input: string): HookOutput {
   const result = spawnSync(process.execPath, [guard], {
     cwd: root,
@@ -85,6 +98,7 @@ function assertBrowserPointer(context: string): void {
   assert.match(context, /plugin="scriptcat-mod-dev"/);
   assert.match(context, /skill="sctl"/);
   assert.ok(context.includes(path.join(root, "skills", "sctl", "SKILL.md")));
+  assert.match(context, /MCP/);
 }
 
 function assertUserscriptPointer(context: string): void {
@@ -129,6 +143,42 @@ assertAllowed(runGuard("git status"));
 assertAllowed(runGuard("echo sctl"));
 assertAllowed(runGuard("sctl serve", "Read"));
 
+// The same rules apply to the `scriptcat` MCP server.
+assertDenied(runMcpGuard("mcp__scriptcat__history", { action: "clear" }), /destructive/i);
+assertDenied(runMcpGuard("mcp__scriptcat__cookies", { action: "rm", tabId: 3 }), /destructive/i);
+assertDenied(runMcpGuard("mcp__scriptcat__downloads", { action: "erase" }), /destructive/i);
+assertDenied(runMcpGuard("mcp__scriptcat__browsing_data", { action: "clear" }), /destructive/i);
+assertDenied(runMcpGuard("mcp__scriptcat__reading_list", { action: "rm" }), /destructive/i);
+assertDenied(runMcpGuard("mcp__scriptcat__extensions", { action: "disable" }), /destructive/i);
+assertAllowed(runMcpGuard("mcp__scriptcat__history", { action: "clear", confirm: true }));
+assertAllowed(runMcpGuard("mcp__scriptcat__cookies", { action: "rm", confirm: true }));
+assertAllowed(runMcpGuard("mcp__scriptcat__history", { action: "search", query: "example" }));
+assertAllowed(runMcpGuard("mcp__scriptcat__bookmarks", { action: "remove", ids: ["1"] }));
+
+// Page, debug and cdp_send tools must pin a tab; debug_status is the discovery call.
+assertDenied(runMcpGuard("mcp__scriptcat__page_click", { ref: "e12" }), /tabId/);
+assertDenied(runMcpGuard("mcp__scriptcat__page_snapshot", {}), /tabId/);
+assertDenied(runMcpGuard("mcp__scriptcat__debug_console", {}), /tabId/);
+assertDenied(runMcpGuard("mcp__scriptcat__cdp_send", { method: "Page.enable" }), /tabId/);
+assertAllowed(runMcpGuard("mcp__scriptcat__page_click", { ref: "e12", tabId: 5 }));
+assertAllowed(runMcpGuard("mcp__scriptcat__cdp_send", { method: "Page.enable", tabId: "5" }));
+assertAllowed(runMcpGuard("mcp__scriptcat__debug_status", {}));
+assertAllowed(runMcpGuard("mcp__scriptcat__debug_network", { tabId: 5 }));
+assertAllowed(runMcpGuard("mcp__scriptcat__tabs_list", {}));
+assertAllowed(runMcpGuard("mcp__scriptcat__scripts_delete_request", { uuid: "abc" }));
+assertAllowed(runMcpGuard("mcp__scriptcat__scripts_run", { uuid: "abc", wait: false }));
+
+// A tool input delivered as a JSON string is read the same way.
+assertDenied(
+  runMcpGuard("mcp__scriptcat__history", JSON.stringify({ action: "clear" })),
+  /destructive/i,
+);
+assertDenied(runMcpGuard("mcp__scriptcat__page_click", JSON.stringify({ ref: "e1" })), /tabId/);
+
+// Other servers' MCP tools are untouched, and so is a same-named tool elsewhere.
+assertAllowed(runMcpGuard("mcp__other__history", { action: "clear" }));
+assertAllowed(runMcpGuard("mcp__serena__find_symbol", { name_path: "Foo" }));
+
 // Malformed input fails open.
 assertAllowed(runRawGuard("{not json"));
 assertAllowed(runRawGuard(""));
@@ -157,4 +207,4 @@ assert.equal(runIntent("Update the README."), "");
 assert.equal(runIntent("反编译这个二进制文件"), "");
 assert.equal(runIntent({ prompt: 42 }), "");
 
-console.log("scriptcat-mod-dev hook tests passed: daemon, destructive, and tab-targeting deny rules; dual-skill intent routing; fail-safe input.");
+console.log("scriptcat-mod-dev hook tests passed: daemon, destructive, and tab-targeting deny rules for the CLI and the scriptcat MCP server; dual-skill intent routing; fail-safe input.");
