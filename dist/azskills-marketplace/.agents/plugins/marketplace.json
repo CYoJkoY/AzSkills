@@ -18,6 +18,30 @@
       "category": "Productivity"
     },
     {
+      "name": "godot-3-dev",
+      "source": {
+        "source": "local",
+        "path": "./plugins/godot-3-dev"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "windhawk-mod-dev",
+      "source": {
+        "source": "local",
+        "path": "./plugins/windhawk-mod-dev"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
       "name": "design",
       "source": {
         "source": "local",
@@ -90,10 +114,10 @@
       "category": "Developer Tools"
     },
     {
-      "name": "rea",
+      "name": "sctl",
       "source": {
         "source": "local",
-        "path": "./plugins/rea"
+        "path": "./plugins/sctl"
       },
       "policy": {
         "installation": "AVAILABLE",

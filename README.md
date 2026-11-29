@@ -12,21 +12,23 @@ Every plugin ships with its own manifest, skill entry, trigger description, refe
 
 | Kind | Plugins | Count |
 | :--- | :--- | :--- |
-| Workflow | engineering, design, visual-assets, visual-production, writing, delivery-loop | 6 |
-| Standalone | serena, rea | 2 |
+| Workflow | engineering, godot-3-dev, windhawk-mod-dev, design, visual-assets, visual-production, writing, delivery-loop | 8 |
+| Standalone | serena, sctl | 2 |
 
 Each workflow plugin bundles the related contracts that a single job needs, and ships one router skill so selecting the plugin exposes every member contract:
 
 | Plugin | Workflows | Focus |
 | :--- | :--- | :--- |
-| `engineering` | architecture, az-clean-code, godot-3-dev, tool-integration, taste | Runtime, frontend stack, persistence, process boundaries, explicit code, code style consistency, Godot 3.x GDScript and four-section script layout, AI client setup, and judgment and collaboration behavior. |
+| `engineering` | architecture, az-clean-code, tool-integration, taste | Runtime, frontend stack, persistence, process boundaries, explicit code, code style consistency, AI client setup, and judgment and collaboration behavior. |
+| `godot-3-dev` | godot-3-dev | Godot 3.x GDScript, four-section script layout, virtual-call safety, the 3.6 API surface, and down-porting, with a write guard. |
+| `windhawk-mod-dev` | windhawk-mod-dev | Windhawk C++ mods: metadata and settings blocks, `Wh_` APIs, function hooks, process lifetime, and porting. |
 | `design` | design-system, ui-design, style-presets | Design systems, interface hierarchy, states, responsive behavior, motion, visual QA, and named presets. |
 | `visual-assets` | logo-generator, photo-abstract-editorial, scientific-figures | Logos, editorial image treatments, and verified scientific or medical figures. |
 | `visual-production` | frontend-slides, remotion-production | Responsive HTML reports, fixed-stage presentations, and deterministic video. |
 | `writing` | document-writing, localization, resume-evidence-workflow | GitHub READMEs, Steam Workshop pages, game CSV localization, and evidence-backed resumes. |
 | `delivery-loop` | delivery-loop | Unattended issue-to-merge delivery with touch-scope leases, worktree isolation, enforced commit and PR standards, independent Elephant-Goldfish review, gated auto-merge, a plugin-native long-horizon goal run that works without Goal mode, and a locked configuration command. |
 
-The standalone plugins wrap an upstream MCP server and its own repository icon: `serena` adds Serena's semantic code intelligence, and `rea` adds REA's reverse-engineering tools. They ship no skill-folder view, so install them from the marketplace.
+The standalone plugins each wrap an upstream tool with their own repository icon. `serena` adds Serena's semantic code intelligence through an MCP server; `sctl` drives the user's real browser and ScriptCat userscripts through the `sctl` CLI. Neither ships a skill-folder view, so install them from the marketplace.
 
 ## Install
 
@@ -52,7 +54,7 @@ codex plugin marketplace add /path/to/fresh/exports/azskills-marketplace
 codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
 ```
 
-The Git repository is a ready-to-use marketplace: it publishes the built catalog at `dist/azskills-marketplace/`, with a root manifest that points to it. The build writes `azskills-marketplace/.agents/plugins/marketplace.json` plus one self-contained directory per plugin under `plugins/<id>/`, and deterministic archives under `zips/<id>.zip`. Install the plugins you need from the marketplace; each plugin carries a narrow description and is matched on its own. These plugins ship hooks: `engineering` (GPT with Taste steering on session start, request, and subagents, plus the Godot 3.x write guard), `delivery-loop` (delivery-state guard that permits reviewer sub-agents only inside a review window, auto-approves repeated reads, tests, and a goal's own `--allow` patterns, restarts a dead loop, and continues an active goal), `serena` and `rea` (a `UserPromptSubmit` pointer to their own skill when a code-intelligence or reverse-engineering prompt matches), and `design`, `visual-assets`, and `visual-production` (a `UserPromptSubmit` pointer to their router skill when an English or Chinese prompt looks visual). Review and trust the hooks when prompted. Hooks require Node.js 22.18 or newer on PATH (23.6+ on Node 23) and support installation paths containing spaces. The `delivery-loop` hooks replay the original prompt when a tool call or final reply repeats, and keep an active goal in `.azflow/goal.json` running through transient retries, budget extensions, and bounded review repairs until it finishes or stalls. See the [Codex upgrade and verification guide](integrations/guides/codex.md).
+The Git repository is a ready-to-use marketplace: it publishes the built catalog at `dist/azskills-marketplace/`, with a root manifest that points to it. The build writes `azskills-marketplace/.agents/plugins/marketplace.json` plus one self-contained directory per plugin under `plugins/<id>/`, and deterministic archives under `zips/<id>.zip`. Install the plugins you need from the marketplace; each plugin carries a narrow description and is matched on its own. These plugins ship hooks: `engineering` (GPT with Taste steering on session start, request, subagents, and agent results), `godot-3-dev` (the Godot 3.x write guard and verifier), `delivery-loop` (delivery-state guard that permits reviewer sub-agents only inside a review window, auto-approves repeated reads, tests, and a goal's own `--allow` patterns, restarts a dead loop, and continues an active goal), `sctl` (a `UserPromptSubmit` pointer to its own skill plus a `PreToolUse` guard that blocks unsafe daemon, destructive, and un-targeted commands), `serena` (a `UserPromptSubmit` pointer to its own skill when a code-intelligence prompt matches), and `design`, `visual-assets`, and `visual-production` (a `UserPromptSubmit` pointer to their router skill when an English or Chinese prompt looks visual). Review and trust the hooks when prompted. Hooks require Node.js 22.18 or newer on PATH (23.6+ on Node 23) and support installation paths containing spaces. The `delivery-loop` hooks replay the original prompt when a tool call or final reply repeats, and keep an active goal in `.azflow/goal.json` running through transient retries, budget extensions, and bounded review repairs until it finishes or stalls. See the [Codex upgrade and verification guide](integrations/guides/codex.md).
 
 See [client integration guides](integrations/README.md) for Codex plugin setup, skill folders, manual import, and MCP configuration. Client discovery depends on the client scan scope and may require a restart. The installer verifies local contents separately from actual client discovery and invocation.
 
@@ -80,6 +82,18 @@ node scripts/install-skills.ts --uninstall --target /path/to/skills --yes
 ```
 
 Uninstall backs up and removes managed plugin directories. Rollback restores the immediately preceding operation; an unchanged install preserves the existing rollback point. Backups are retained for recovery and are not automatically purged. A missing or modified rollback snapshot requires manual recovery.
+
+### Independent plugin versions
+
+Each catalog entry in `catalog/plugins.json` carries its own semantic `version`, so a change to one plugin never republishes the others. Bumping `design` does not touch `engineering`, and an upgrade only refreshes the plugins that actually moved. When a stored installation still reports an older version, it is usually one plugin that was never rebuilt rather than the whole catalog.
+
+Bump one plugin, rebuild only that plugin under `dist/azskills-marketplace/plugins/<id>` and `dist/zips/<id>.zip`, then rewrite both marketplace manifests; every other plugin keeps its version, directory, and archive byte for byte:
+
+```sh
+node scripts/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z> [--dry-run] [--no-verify]
+```
+
+`--dry-run` prints the version change without writing, and `--no-verify` skips the isolated `check-marketplace.ts` and `test-package-plugin.ts` re-run. To rebuild every plugin from the current source after a cross-cutting edit, use `node scripts/package-plugin.ts --refresh` instead; that path republishes the whole catalog and is the one to use when no single plugin owns the change.
 
 ## Workflow contracts
 
@@ -113,6 +127,7 @@ turns scene JSON into editable SVG and checks the result.
 | Architecture | [`godot-3-dev`](references/modules/godot-3-dev.md) | script, review, port | Godot 3.x GDScript, four-section script layout, virtual-call safety, the 3.6 API surface, and down-porting. |
 | Interface | [`style-presets`](references/modules/style-presets.md) | catalog, apply, loaders, audit | Named visual presets, keyword triggers, preset token packs, and loading indicators. |
 | Visual | [`scientific-figures`](references/modules/scientific-figures.md) | redraw, author, verify | Medical and scientific schematics, faithful redraws, editable SVG, and deterministic figure verification. |
+| Architecture | [`windhawk-mod-dev`](references/modules/windhawk-mod-dev.md) | author, port, review | Author, port, and review Windhawk C++ mods with verified metadata, settings, hooks, and process lifetime. |
 <!-- SKILL-CATALOG:END -->
 
 ## Legacy names
@@ -162,7 +177,7 @@ node scripts/validate-integrations.ts
 node scripts/check-marketplace.ts
 node scripts/test-link-bundle.ts
 node scripts/test-package-plugin.ts
-node scripts/test-think-tags-hook.ts
+node scripts/test-mcp-intent-hook.ts
 node scripts/test-install-skills.ts
 node scripts/test-azskills-mcp.ts
 node design-system/tui/preview.ts --check

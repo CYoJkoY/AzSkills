@@ -257,21 +257,6 @@ The review covered current public guidance around composition, frame-driven timi
 
 The resulting contract deliberately adds AzSkills-specific behavior: explicit engine responsibility boundaries, deterministic timing rules, progressive-disclosure references, AI production workflow, cross-Skill routing, rendering QA, asset provenance, and performance gates.
 
-## Answer hygiene hook
-
-The reasoning-tag Stop hook at `no-think-tags/`, shipped inside the
-`delivery-loop` plugin, was written for AzSkills after studying the OpenCode
-plugin `packages/think-tags` in
-https://github.com/magpie-community/plugins (MIT License, Copyright (c) the
-magpie-community contributors).
-
-This repository does not vendor upstream source. The plugin is an independent
-Codex Stop-hook implementation: its detection rules, correction budget, tests,
-and manifest were written against the Codex hook contract, and it adds behavior
-the upstream package does not define, such as honouring `stop_hook_active`,
-counting corrections per session and turn, and treating a reasoning block that
-never closes as a leak.
-
 ## Serena
 
 The `serena` plugin at `plugins/serena/` wraps the upstream MCP server from
@@ -283,10 +268,35 @@ included at `plugins/serena/LICENSES/`. AzSkills packages the icon and an
 install and usage contract only; it does not redistribute Serena source code or
 the `serena-agent` package.
 
-## REA
+## sctl
 
-The `rea` plugin at `plugins/rea/` wraps the upstream CLI and MCP server from
-https://github.com/morluto/rea and packages its icon (`assets/rea-plugin.png`).
-REA is MIT licensed; the upstream text is included at `plugins/rea/LICENSE`.
-AzSkills packages the icon and a skill contract only; it does not redistribute
-the `rea-agents` package, which is resolved from npm at install time.
+The `sctl` plugin at `plugins/sctl/` packages the Skill documentation and
+command reference for the `sctl` browser and ScriptCat userscript CLI from
+https://github.com/scriptscat/sctl, inspected at commit `832530a`. The upstream
+repository is licensed GPL-3.0, and its license text is included at
+`plugins/sctl/LICENSES/GPL-3.0.txt`.
+
+AzSkills carries the Skill prose and reference guides only. It does not bundle
+the `sctl` binary, the sctl Browser or ScriptCat extensions, or any upstream
+source code. The hooks in `plugins/sctl/codex-plugin/hooks/` (`sctl-guard.ts`
+and `sctl-intent.ts`) are original AzSkills code that enforces the upstream
+safety guidance through a `PreToolUse` guard and a `UserPromptSubmit` pointer;
+they do not modify the upstream tool. `sctl` is a project of ScriptCat
+(https://github.com/scriptscat); this plugin is not affiliated with or endorsed
+by it.
+
+## Windhawk mod development
+
+The `windhawk-mod-dev` module is informed by Windhawk's public documentation and
+modding wiki, in particular the "Creating a new mod" guide at
+https://github.com/ramensoftware/windhawk/wiki/creating-a-new-mod, along with
+the mod lifetime, debugging, and development-tips pages of the same wiki.
+Windhawk is developed by Ramen Software (https://windhawk.net).
+
+AzSkills rewrites those practices into an original contract and reference set
+(`references/modules/windhawk-mod-dev.md` and
+`windhawk-mod-dev/references/`). No Windhawk source code, compiler, engine, or
+wiki text is vendored. The module documents the `// ==WindhawkMod==` and
+`// ==WindhawkModSettings==` blocks, the `Wh_Mod*` callbacks, and the `Wh_` API
+surface as public interface facts only. Windhawk is a trademark of its owner;
+this module is not affiliated with or endorsed by it.

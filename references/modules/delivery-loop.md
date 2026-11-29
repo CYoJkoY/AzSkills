@@ -225,13 +225,6 @@ The loop therefore treats a repeating step as a failure of the same weight as a 
 - A restart voids the looped attempt and re-sends the original prompt in the same conversation with a notice that a dead loop just happened; it never opens a new session and never asks the user to repeat the request. Restarts are budgeted at two per turn, so a model that keeps looping stops on the budget rather than an endless guard, and the counter resets after a breaker interruption so a deliberate re-run after a fix is allowed.
 - The `UserPromptSubmit` hook records the prompt in per-session state the moment it arrives. That copy, not the transcript, is what a restart quotes, so the prompt survives compaction and a flooded window.
 
-## Reasoning-leak guard
-
-A leaked reasoning tag is a visible defect, not only wasted context, so three layers guard it and each fails open.
-
-- The `UserPromptSubmit` hook states the rule before the turn's first message, and the `PreToolUse` hook reads the turn's visible messages at the next tool call and injects one short correction per new leak; it never blocks the call and allows two nudges per turn.
-- The `Stop` hook corrects a leaking final reply with one bounded re-send and reports a blank reply the same way; the mid-turn and Stop budgets stay separate.
-
 ## Quality gates
 
 - Confirm the ledger is git-ignored, the guard is active, and each claim names
@@ -275,6 +268,6 @@ SHA is a failed delivery, not a shortcut.
 - [Performance](../../delivery-loop/references/performance.md) - the performance-first rule and the checks the loop trades away for speed.
 - [Configuration](../../delivery-loop/references/automation.md) - the `azflow config` keys, their validation, and where the values live.
 - [Loop guard](../../delivery-loop/references/loop-guard.md) - dead-loop detection, the in-turn breaker, the restart budget, and prompt replay.
-- [Output hygiene](../../delivery-loop/references/output-hygiene.md) - the three-layer reasoning-leak guard and what counts as a leak.
+- [Output hygiene](../../delivery-loop/references/output-hygiene.md) - the standing rule that keeps raw reasoning out of visible replies.
 - [Local ledger](../../delivery-loop/references/ledger.md) - ledger layout, state schema, and atomic locked writes.
 - [Migration guide](../../delivery-loop/references/migration.md) - moving rules out of AGENTS.md into this plugin.

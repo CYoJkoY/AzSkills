@@ -1,6 +1,6 @@
 # Prime Agent
 
-[Back to integrations](../README.md) | [Repository README](../../README.md)
+[Back to integrations](../README.md)
 
 | Field | Value |
 | :--- | :--- |

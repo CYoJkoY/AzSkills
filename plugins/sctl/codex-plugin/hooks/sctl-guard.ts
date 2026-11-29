@@ -1,0 +1,284 @@
+#!/usr/bin/env node
+/*
+ * PreToolUse guard for the sctl CLI.
+ *
+ * The sctl Skill describes safest practice in prose, but prose is advisory:
+ * an agent can still run `sctl serve` in the background, wipe browsing data, or
+ * act on whatever tab happens to be focused. This guard turns the three rules
+ * that actually protect the user into a hard block, so a misread prompt cannot
+ * redirect them:
+ *
+ *   1. Never start or install the daemon/service from inside an agent turn.
+ *   2. Destructive commands need an explicit `--yes` the user actually asked for.
+ *   3. `page`, `debug` and `cdp send` must name a tab with `--tab`.
+ *
+ * It only acts on shell tools, ignores everything else, and fails open: an
+ * unparseable event is allowed so the plugin never breaks an unrelated turn.
+ */
+
+const SHELL_TOOLS = new Set([
+  "bash",
+  "shell",
+  "local_shell",
+  "exec_command",
+  "run_command",
+  "run_shell",
+  "terminal",
+  "powershell",
+  "pwsh",
+]);
+
+const WRAPPERS = new Set(["&", "npx", "pnpx", "bunx", "sudo", "env", "time"]);
+
+const BOOLEAN_FLAGS = new Set([
+  "--yes",
+  "--help",
+  "-h",
+  "-?",
+  "--background",
+  "--json",
+  "--all",
+  "--force",
+  "--pinned",
+  "--active",
+  "--online",
+  "--offline",
+  "-q",
+  "--quiet",
+  "-v",
+  "--verbose",
+  "--no-wait",
+  "--detached",
+  "--keep",
+  "--raw",
+  "--dry-run",
+]);
+
+function out(value: unknown): void {
+  process.stdout.write(JSON.stringify(value));
+}
+
+function allow(): void {
+  out({ continue: true });
+}
+
+function deny(reason: string): void {
+  out({
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+      permissionDecisionReason: reason,
+    },
+  });
+}
+
+function parseEvent(raw: string): Record<string, unknown> {
+  if (!raw.trim()) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function normalizeTool(name: string): string {
+  const lower = name.trim().toLowerCase().replace(/^mcp__[a-z0-9_]+__/, "");
+  const dot = lower.lastIndexOf(".");
+  return dot === -1 ? lower : lower.slice(dot + 1);
+}
+
+function isShellTool(name: string): boolean {
+  return SHELL_TOOLS.has(normalizeTool(name));
+}
+
+function bashCommand(input: unknown): string {
+  if (typeof input !== "object" || input === null) return "";
+  const record = input as Record<string, unknown>;
+  const value = record.command ?? record.input ?? record.cmd;
+  return typeof value === "string" ? value : "";
+}
+
+/** Split a command into simple segments, respecting quotes. */
+function shellSegments(command: string): string[] {
+  const segments: string[] = [];
+  let current = "";
+  let quote: string | null = null;
+  for (let index = 0; index < command.length; index += 1) {
+    const char = command[index] ?? "";
+    if (quote !== null) {
+      current += char;
+      if (char === "\\" && index + 1 < command.length && quote === '"') {
+        index += 1;
+        current += command[index] ?? "";
+      } else if (char === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      current += char;
+      continue;
+    }
+    const next = command[index + 1] ?? "";
+    if ((char === "&" && next === "&") || (char === "|" && next === "|")) {
+      segments.push(current);
+      current = "";
+      index += 1;
+      continue;
+    }
+    if (char === ";" || char === "|" || char === "\n" || char === "\r") {
+      segments.push(current);
+      current = "";
+      continue;
+    }
+    current += char;
+  }
+  segments.push(current);
+  return segments;
+}
+
+/** Split one segment into tokens, dropping grouping quotes. */
+function shellTokens(segment: string): string[] {
+  const tokens: string[] = [];
+  let current = "";
+  let quote: string | null = null;
+  let started = false;
+  for (let index = 0; index < segment.length; index += 1) {
+    const char = segment[index] ?? "";
+    if (quote !== null) {
+      if (char === quote) quote = null;
+      else current += char;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      started = true;
+      continue;
+    }
+    if (char === " " || char === "\t" || char === "\n" || char === "\r") {
+      if (started) {
+        tokens.push(current);
+        current = "";
+        started = false;
+      }
+      continue;
+    }
+    current += char;
+    started = true;
+  }
+  if (started) tokens.push(current);
+  return tokens;
+}
+
+function baseName(token: string): string {
+  const slash = Math.max(token.lastIndexOf("/"), token.lastIndexOf("\\"));
+  const leaf = slash === -1 ? token : token.slice(slash + 1);
+  return leaf.toLowerCase().replace(/\.(exe|cmd|bat)$/, "");
+}
+
+/** Index of the `sctl` executable in a segment, or -1 when it is not a sctl call. */
+function sctlIndex(tokens: string[]): number {
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index] ?? "";
+    const base = baseName(token);
+    if (base === "sctl") return index;
+    if (WRAPPERS.has(base) || WRAPPERS.has(token.toLowerCase())) continue;
+    if (token.startsWith("-") || /^[A-Za-z_][A-Za-z0-9_]*=/.test(token)) continue;
+    return -1;
+  }
+  return -1;
+}
+
+/** Positional arguments, with flags and their values removed. */
+function positionals(args: string[]): string[] {
+  const values: string[] = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const token = args[index] ?? "";
+    if (token.startsWith("-")) {
+      if (token.includes("=")) continue;
+      if (BOOLEAN_FLAGS.has(token.toLowerCase())) continue;
+      index += 1;
+      continue;
+    }
+    values.push(token);
+  }
+  return values;
+}
+
+const hasFlag = (args: string[], ...names: string[]): boolean =>
+  args.some((token) => {
+    const lower = token.toLowerCase();
+    return names.some((name) => lower === name || lower.startsWith(name + "="));
+  });
+
+const DESTRUCTIVE: ReadonlyArray<readonly [string, ReadonlySet<string>]> = [
+  ["history", new Set(["rm", "clear"])],
+  ["browsing-data", new Set(["clear"])],
+  ["cookies", new Set(["rm", "clear"])],
+  ["downloads", new Set(["cancel", "erase", "delete-file"])],
+  ["reading-list", new Set(["rm"])],
+  ["extensions", new Set(["disable"])],
+];
+
+/** Returns a deny reason for one shell segment, or null to allow it. */
+function reasonForSegment(segment: string): string | null {
+  const tokens = shellTokens(segment);
+  const start = sctlIndex(tokens);
+  if (start === -1) return null;
+  const args = tokens.slice(start + 1);
+  const words = positionals(args);
+  const group = (words[0] ?? "").toLowerCase();
+  const verb = (words[1] ?? "").toLowerCase();
+
+  // 1. Do not start or install the daemon or its service.
+  if (group === "serve") {
+    return "Starting `sctl serve` from an agent turn dies with the session and can fight the user's own daemon for the port. Ask the user to start it (or run `sctl service start` themselves).";
+  }
+  if (group === "service" && ["install", "start", "restart", "enable"].includes(verb)) {
+    return "Installing or starting the sctl service changes the user's machine and should be done by the user. Ask them to run `sctl service " + verb + "` themselves.";
+  }
+
+  // 2. Destructive commands need an explicit `--yes`.
+  for (const pair of DESTRUCTIVE) {
+    if (pair[0] === group && pair[1].has(verb) && !hasFlag(args, "--yes")) {
+      return "`sctl " + group + " " + verb + "` is destructive and has no undo. Confirm with the user what will be removed, then add `--yes` only when they asked for it.";
+    }
+  }
+
+  // 3. Page, debug and cdp send must pin a tab. `--help` is always allowed.
+  const targetsTab = group === "page" || group === "debug" || (group === "cdp" && verb === "send");
+  if (targetsTab && !hasFlag(args, "--help", "-h", "-?") && !hasFlag(args, "--tab")) {
+    return "`sctl " + group + (verb ? " " + verb : "") + "` must pass `--tab <id>` so it acts on the tab the user meant, not whichever tab is focused. Get the id once with `sctl tabs list -o json` or `sctl tabs open <url> --background -o json`.";
+  }
+
+  return null;
+}
+
+function reasonForCommand(command: string): string | null {
+  for (const segment of shellSegments(command)) {
+    const reason = reasonForSegment(segment);
+    if (reason !== null) return reason;
+  }
+  return null;
+}
+
+let raw = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (chunk) => {
+  raw += String(chunk);
+});
+process.stdin.on("end", () => {
+  const event = parseEvent(raw);
+  const toolName = typeof event.tool_name === "string" ? event.tool_name : "";
+  if (event.hook_event_name !== "PreToolUse" || !isShellTool(toolName)) {
+    allow();
+    return;
+  }
+  const reason = reasonForCommand(bashCommand(event.tool_input));
+  if (reason === null) allow();
+  else deny(reason);
+});

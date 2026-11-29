@@ -12,7 +12,7 @@
  */
 
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -118,7 +118,7 @@ try {
 
   const members: Array<[string, string, string]> = [
     ["serena", "plugins/serena/codex-plugin/hooks/serena-intent.ts", "Find all references to this symbol and rename it safely."],
-    ["rea", "plugins/rea/codex-plugin/hooks/rea-intent.ts", "Decompile this native binary with Ghidra and trace its imports."],
+    ["sctl", "plugins/sctl/codex-plugin/hooks/sctl-intent.ts", "Open this page in my browser and click the submit button."],
   ];
   for (const [plugin, script, prompt] of members) {
     const text = context(run(script, [], {
@@ -137,20 +137,6 @@ try {
   assert.equal(guard.status, 0, guard.stderr);
   assert.equal(guard.stderr.includes("is required"), false, "the guard must not refuse to start without the Codex root");
   assert.equal((JSON.parse(guard.stdout === "" ? "{}" : guard.stdout) as { continue?: boolean }).continue, true, "an unrelated write is allowed");
-
-  // Session state must land in the host data directory, not the temp directory.
-  const stateRoot = await directory("azskills-host-env-state-");
-  const stop = run("no-think-tags/hooks/stop-hook.ts", [], {
-    hook_event_name: "Stop",
-    session_id: "session-a",
-    turn_id: "turn-a",
-    stop_hook_active: false,
-    last_assistant_message: "<thinking>leaked</thinking>\n\nAnswer.",
-  }, hostOnly({ CLAUDE_PLUGIN_DATA: stateRoot }));
-  assert.equal(stop.status, 0, stop.stderr);
-  assert.equal((JSON.parse(stop.stdout === "" ? "{}" : stop.stdout) as { decision?: string }).decision, "block", "a leaked reasoning block is still corrected");
-  const written = await readdir(path.join(stateRoot, "azskills-no-think-tags")).catch(() => [] as string[]);
-  assert.ok(written.length > 0, "correction state is written under the host data directory");
 
   // Child-turn dedup needs a data directory; the Codex variable alone is not it.
   const steerRoot = await directory("azskills-host-env-steer-");

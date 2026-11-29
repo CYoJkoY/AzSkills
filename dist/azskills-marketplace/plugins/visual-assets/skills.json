@@ -478,6 +478,22 @@
         "frontend-slides",
         "ui-design"
       ]
+    },
+    {
+      "id": "windhawk-mod-dev",
+      "path": "references/modules/windhawk-mod-dev.md",
+      "status": "module",
+      "family": "architecture",
+      "modes": [
+        "author",
+        "port",
+        "review"
+      ],
+      "role": "Author, port, and review Windhawk C++ mods with verified metadata, settings, hooks, and process lifetime.",
+      "composes": [
+        "az-clean-code",
+        "architecture"
+      ]
     }
   ]
 }

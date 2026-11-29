@@ -1,6 +1,6 @@
 ---
 name: engineering
-description: Choose runtime, frontend, or Godot 3.x architecture; write against the verified 3.6 API; improve code quality, style consistency, and reusable patterns; connect AI clients with verified setup; and steer judgment, collaboration, and execution behavior.
+description: Choose runtime, frontend stack, persistence, and process boundaries; write explicit, flat, reusable code with consistent style; connect AI clients with verified setup; and steer judgment, collaboration, and execution behavior.
 ---
 
 # Engineering
@@ -12,8 +12,6 @@ contract before acting; do not answer from this index alone.
   Choose and review the smallest maintainable runtime, frontend stack, persistence model, and process boundary before implementation. Use for new applications, browser extensions, desktop shells, web apps, migrations, and stack decisions.
 - [Az Clean Code](../../references/modules/az-clean-code.md)
   Apply explicit, flat, reusable, data-driven constraints when writing, reviewing, refactoring, or consistently styling application code.
-- [Godot 3 Dev](../../references/modules/godot-3-dev.md)
-  Write, review, and down-port Godot 3.x (3.6) GDScript and scenes without re-calling engine-dispatched virtuals, without Godot 4.x symbols, and with the Extensions, Custom, Methods, and Signals layout.
 - [Tool Integration](../../references/modules/tool-integration.md)
   Connect AzSkills to a supported AI client and produce verified install, MCP, or manual setup steps without inventing client capabilities.
 - [Taste](../../references/modules/taste.md)

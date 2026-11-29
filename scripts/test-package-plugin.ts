@@ -72,7 +72,7 @@ try {
   }
 
   assert.equal(built.plugins.length, catalog.plugins.length);
-  assert.equal(registry.modules.length, 17);
+  assert.equal(registry.modules.length, 18);
 
   const manifest = JSON.parse(await readFile(path.join(built.marketplace, ".agents/plugins/marketplace.json"), "utf8")) as {
     name: string;
@@ -96,9 +96,9 @@ try {
       interface?: { composerIcon?: string };
     };
     assert.equal(pluginManifest.name, plugin.id);
-    assert.equal(pluginManifest.version, registry.version);
     const entry = catalog.plugins.find((candidate) => candidate.id === plugin.id);
     assert.ok(entry);
+    assert.equal(pluginManifest.version, entry.version);
     if (entry.kind === "module") {
       const skill = path.join(pluginRoot, "skills", plugin.id, "SKILL.md");
       assert.equal(await exists(skill), true);
@@ -147,29 +147,6 @@ try {
         }
       }
     }
-    if (plugin.id === "rea") {
-      const servers = JSON.parse(await readFile(path.join(pluginRoot, ".codex-plugin/mcp.json"), "utf8")) as {
-        mcpServers?: Record<string, { command?: string; args?: string[] }>;
-      };
-      const rea = servers.mcpServers?.rea;
-      assert.ok(rea !== undefined, "the rea plugin declares its server");
-      assert.equal(rea.command, "node", "REA launches a local script instead of npx");
-      assert.equal(JSON.stringify(servers).includes("npx"), false, "REA never resolves the package at startup");
-      for (const script of ["scripts/rea-mcp.ts", "scripts/rea-setup.ts", "scripts/rea-runtime.ts"]) {
-        assert.equal(await exists(path.join(pluginRoot, script)), true, "REA launcher ships with the plugin: " + script);
-      }
-    }
-    if (plugin.id === "delivery-loop") {
-      assert.equal(pluginManifest.mcpServers, undefined, "the delivery panel MCP server no longer ships");
-      for (const gone of [
-        "delivery-loop/scripts/panel.ts",
-        "delivery-loop/scripts/azflow-panel.ts",
-        "delivery-loop/references/panel.md",
-        "delivery-loop/mcp.json",
-      ]) {
-        assert.equal(await exists(path.join(pluginRoot, gone)), false, "panel file is gone: " + gone);
-      }
-    }
     if (entry.hooks !== null) {
       assert.equal(await exists(path.join(pluginRoot, entry.hooks)), true);
       assert.equal(pluginManifest.hooks, "./" + entry.hooks);
@@ -206,7 +183,7 @@ try {
       license: string;
     };
     assert.equal(claudeManifest.name, plugin.id);
-    assert.equal(claudeManifest.version, registry.version);
+    assert.equal(claudeManifest.version, entry.version);
     assert.equal(claudeManifest.license, "MIT");
     assert.equal(claudeManifest.description, pluginManifest.description, "Both manifests must agree: " + plugin.id);
     const claudeHooks = path.join(pluginRoot, "hooks/hooks.json");
@@ -269,14 +246,15 @@ try {
   const engineering = built.plugins.find((plugin) => plugin.id === "engineering");
   assert.ok(engineering);
   assert.equal(await exists(path.join(engineering.directory, "codex-plugin/hooks/engineering-hooks.json")), true);
-  assert.equal(await exists(path.join(engineering.directory, "codex-plugin/hooks/godot3-guard.ts")), true);
   assert.equal(await exists(path.join(engineering.directory, "codex-plugin/taste/hooks/steer.ts")), true);
   assert.equal(await exists(path.join(engineering.directory, "codex-plugin/taste/hooks/local-tools.ts")), true);
   assert.equal(await exists(path.join(engineering.directory, "codex-plugin/taste/prompts/user-steer.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "codex-plugin/taste/recipe/main.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "scripts/runtime.ts")), true);
-  assert.equal(await exists(path.join(engineering.directory, "godot-3-dev/scripts/check-godot-3x.ts")), true);
-  assert.equal(await exists(path.join(engineering.directory, "godot-3-dev/references/api-3.6.json")), true);
+  // Godot 3.x is now its own plugin, so engineering must stop shipping it.
+  assert.equal(await exists(path.join(engineering.directory, "codex-plugin/hooks/godot3-guard.ts")), false, "Godot guard must move to godot-3-dev");
+  assert.equal(await exists(path.join(engineering.directory, "godot-3-dev/scripts/check-godot-3x.ts")), false, "Godot checker must move to godot-3-dev");
+  assert.equal(await exists(path.join(engineering.directory, "godot-3-dev/references/api-3.6.json")), false, "Godot API snapshot must move to godot-3-dev");
 
   const engineeringHooks = JSON.parse(
     await readFile(path.join(engineering.directory, "codex-plugin/hooks/engineering-hooks.json"), "utf8"),
@@ -284,9 +262,21 @@ try {
   for (const event of ["SessionStart", "UserPromptSubmit", "SubagentStart"]) {
     assert.ok(engineeringHooks.hooks[event]?.some((group) => group.hooks.some((hook) => hook.command.includes("taste/hooks/steer.ts"))), "engineering must keep the taste " + event + " steer");
   }
-  assert.ok(engineeringHooks.hooks.PreToolUse?.some((group) => group.hooks.some((hook) => hook.command.includes("godot3-guard.ts"))), "engineering must keep the Godot guard");
-  assert.ok(engineeringHooks.hooks.PostToolUse?.some((group) => group.hooks.some((hook) => hook.command.includes("godot3-guard.ts"))), "engineering must keep the Godot verifier");
+  assert.equal(JSON.stringify(engineeringHooks).includes("godot3-guard.ts"), false, "engineering hooks must not mention godot3-guard.ts");
   assert.ok(engineeringHooks.hooks.PostToolUse?.some((group) => group.matcher?.includes("wait_agent") && group.hooks.some((hook) => hook.command.includes("taste/hooks/steer.ts"))), "engineering must keep the taste agent-result steer");
+
+  const godot = built.plugins.find((plugin) => plugin.id === "godot-3-dev");
+  assert.ok(godot);
+  assert.equal(await exists(path.join(godot.directory, "codex-plugin/hooks/godot-3-dev-hooks.json")), true);
+  assert.equal(await exists(path.join(godot.directory, "codex-plugin/hooks/godot3-guard.ts")), true);
+  assert.equal(await exists(path.join(godot.directory, "godot-3-dev/scripts/check-godot-3x.ts")), true);
+  assert.equal(await exists(path.join(godot.directory, "godot-3-dev/scripts/godot3-lexical.ts")), true);
+  assert.equal(await exists(path.join(godot.directory, "godot-3-dev/references/api-3.6.json")), true);
+  const godotHooks = JSON.parse(
+    await readFile(path.join(godot.directory, "codex-plugin/hooks/godot-3-dev-hooks.json"), "utf8"),
+  ) as { hooks: Record<string, Array<{ matcher?: string; hooks: Array<{ command: string }> }>> };
+  assert.ok(godotHooks.hooks.PreToolUse?.some((group) => group.hooks.some((hook) => hook.command.includes("godot3-guard.ts"))), "godot-3-dev must ship the Godot guard");
+  assert.ok(godotHooks.hooks.PostToolUse?.some((group) => group.hooks.some((hook) => hook.command.includes("godot3-guard.ts"))), "godot-3-dev must ship the Godot verifier");
 
   const zipRoot = path.join(temp, "zips");
   for (const plugin of built.plugins) {
@@ -308,8 +298,8 @@ try {
   assert.equal(await exists(path.join(skillView, "references/modules/ui-design.md")), true);
   assert.equal(await exists(path.join(skillView, "SKILL-SYSTEM.md")), true);
 
-  // No plugin uses the standalone kind today, but the kind stays supported, so
-  // a throwaway fixture repository keeps both branches covered.
+  // Standalone plugins are copied as authored, so a throwaway fixture
+  // repository keeps that branch covered next to the module build.
   const fixtureRoot = path.join(temp, "fixture-repo");
   const fixturePlugin = path.join(fixtureRoot, "plugins/hook-fixture");
   await mkdir(path.join(fixturePlugin, ".codex-plugin"), { recursive: true });
@@ -319,7 +309,7 @@ try {
     JSON.stringify({
       schemaVersion: catalog.schemaVersion,
       marketplace: catalog.marketplace,
-      plugins: [{ id: "hook-fixture", kind: "standalone", source: "plugins/hook-fixture", description: "Hook fixture." }],
+      plugins: [{ id: "hook-fixture", kind: "standalone", version: "0.0.0", source: "plugins/hook-fixture", description: "Hook fixture." }],
     }),
   );
   await writeFile(path.join(fixtureRoot, "skills.json"), JSON.stringify({ version: registry.version }));
@@ -328,7 +318,7 @@ try {
   assert.equal(standalone.kind, "standalone");
   assert.equal(
     JSON.parse(await readFile(path.join(temp, "standalone-plugin/.codex-plugin/plugin.json"), "utf8")).version,
-    registry.version,
+    "0.0.0",
   );
   await assert.rejects(buildPlugin(fixtureRoot, "hook-fixture", path.join(temp, "standalone-skill"), "skill"), /install as Codex plugins/);
   await assert.rejects(buildPlugin(root, "unknown-plugin", path.join(temp, "unknown")), /Unknown plugin/);

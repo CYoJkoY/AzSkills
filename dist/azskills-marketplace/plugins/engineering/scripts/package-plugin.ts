@@ -188,7 +188,7 @@ async function buildModule(
   await writeFile(skillEntry, pointer(contractPointers, entry.id, description), "utf8");
   if (view === "plugin") {
     const modes = contracts.flatMap(({ module }) => module.modes.map((mode) => module.id + "/" + mode));
-    const manifest = pluginManifest(entry, registry.version, description, modes);
+    const manifest = pluginManifest(entry, entry.version, description, modes);
     await mkdir(path.join(destination, ".codex-plugin"), { recursive: true });
     await writeFile(path.join(destination, ".codex-plugin/plugin.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
     await projectClaude(destination, entry);
@@ -221,7 +221,7 @@ async function buildStandalone(
   const manifestPath = path.join(destination, ".codex-plugin/plugin.json");
   const raw: unknown = JSON.parse(await readFile(manifestPath, "utf8"));
   if (!isRecord(raw) || raw.name !== entry.id) throw new Error(entry.id + ": plugin manifest name must match the catalog id");
-  await writeFile(manifestPath, JSON.stringify({ ...raw, version: registry.version }, null, 2) + "\n", "utf8");
+  await writeFile(manifestPath, JSON.stringify({ ...raw, version: entry.version }, null, 2) + "\n", "utf8");
   await projectClaude(destination, entry);
   await validateBundle(destination);
   return {

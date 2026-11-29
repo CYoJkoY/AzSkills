@@ -17,6 +17,7 @@ const root = process.cwd();
 const asciiOnly = (text: string): boolean => !/[^\x00-\x7F]/.test(text);
 const kebab = (id: string): boolean => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id);
 const hexColor = (value: string): boolean => /^#[0-9A-Fa-f]{6}$/.test(value);
+const semver = (value: string): boolean => /^\d+\.\d+\.\d+$/.test(value);
 
 const errors: string[] = [];
 const fail = (message: string): void => {
@@ -28,6 +29,7 @@ function isPluginEntry(value: unknown): value is PluginCatalogEntry {
     isRecord(value) &&
     typeof value.id === "string" &&
     (value.kind === "module" || value.kind === "standalone") &&
+    typeof value.version === "string" &&
     typeof value.category === "string" &&
     Array.isArray(value.capabilities) &&
     value.capabilities.every((item) => typeof item === "string") &&
@@ -81,6 +83,7 @@ async function main(): Promise<void> {
     if (!kebab(plugin.id)) fail("catalog: invalid plugin id " + plugin.id);
     if (ids.has(plugin.id)) fail("catalog: duplicate plugin id " + plugin.id);
     ids.add(plugin.id);
+    if (!semver(plugin.version)) fail(plugin.id + ": version must be semver x.y.z, got " + JSON.stringify(plugin.version));
     if (plugin.capabilities.length === 0) fail(plugin.id + ": at least one capability is required");
     if (plugin.brandColor !== undefined) {
       if (!hexColor(plugin.brandColor)) fail(plugin.id + ": brandColor must be a #RRGGBB value");

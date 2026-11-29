@@ -42,35 +42,7 @@
         ]
       }
     ],
-    "PreToolUse": [
-      {
-        "matcher": "^(?:apply_patch|Write|Edit|MultiEdit|Bash)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "statusMessage": "Checking Godot 3.x edits",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/codex-plugin/hooks/godot3-guard.ts"
-            ]
-          }
-        ]
-      }
-    ],
     "PostToolUse": [
-      {
-        "matcher": "^(?:apply_patch|Write|Edit|MultiEdit|Bash)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "statusMessage": "Verifying Godot 3.x edits",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/codex-plugin/hooks/godot3-guard.ts"
-            ]
-          }
-        ]
-      },
       {
         "matcher": "^(?:wait_agent|multi_agent_v1\\.wait_agent|multi_agent_v1wait_agent|collaboration\\.wait_agent|collaborationwait_agent)$",
         "hooks": [

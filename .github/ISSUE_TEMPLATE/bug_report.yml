@@ -14,13 +14,15 @@ body:
       description: Which internal module or shared system surface does this defect belong to?
       options:
         - engineering
+        - godot-3-dev
+        - windhawk-mod-dev
         - design
         - visual-assets
         - visual-production
         - writing
         - delivery-loop
         - serena
-        - rea
+        - sctl
         - design-intelligence (root)
         - Compatibility alias path
         - Shared system file (SKILL-SYSTEM.md or skills.json)

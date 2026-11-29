@@ -2,13 +2,12 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { errorCode, readJson } from './runtime.ts';
-import type { IntegrationMechanism, IntegrationRegistry, IntegrationTool, PluginCatalog, SkillCatalog } from './types.ts';
+import type { IntegrationMechanism, IntegrationRegistry, IntegrationTool, PluginCatalog } from './types.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const registryPath = path.join(root, 'integrations/tools.json');
 const registry = await readJson<IntegrationRegistry>(registryPath);
 const catalog = await readJson<PluginCatalog>(path.join(root, 'catalog/plugins.json'));
-const skills = await readJson<SkillCatalog>(path.join(root, 'skills.json'));
 const check = process.argv.includes('--check');
 const workflowIds = catalog.plugins.filter((entry) => entry.kind === 'module').map((entry) => entry.id);
 const standaloneIds = catalog.plugins.filter((entry) => entry.kind === 'standalone').map((entry) => entry.id);
@@ -35,7 +34,7 @@ const guide = (tool: IntegrationTool): string => {
   const lines: string[] = [];
   lines.push('# ' + tool.name);
   lines.push('');
-  lines.push('[Back to integrations](../README.md) | [Repository README](../../README.md)');
+  lines.push('[Back to integrations](../README.md)');
   lines.push('');
   lines.push('| Field | Value |');
   lines.push('| :--- | :--- |');
@@ -63,13 +62,13 @@ const guide = (tool: IntegrationTool): string => {
     lines.push('');
     lines.push('- Workflow plugins: ' + workflowIds.join(', ') + '.');
     if (standaloneIds.length > 0) {
-      lines.push('- Standalone plugins: ' + standaloneIds.join(', ') + '. These bundle an upstream MCP server, so they install only through the marketplace.');
+    lines.push('- Standalone plugins: ' + standaloneIds.join(', ') + '. These bundle an upstream MCP server or CLI, so they install only through the marketplace.');
     }
     lines.push('- `delivery-loop` also carries a dead-loop restart hook, a goal-run continuation hook, and a short-lived review window that admits reviewer sub-agents so an independent model scores the work instead of the session scoring itself.');
     lines.push('');
-  lines.push('Install the plugins the project needs. Each plugin is matched on its own description, so a capability no longer depends on one shared dispatcher entry. Hooks ship with `engineering` (GPT with Taste steering on session start, request, and subagents, plus the Godot 3.x write guard), `delivery-loop` (delivery-state guard that admits reviewer sub-agents only inside an open review window, dead-loop restart, and goal continuation), `serena` and `rea` (a `UserPromptSubmit` pointer to their own skill when a code-intelligence or reverse-engineering prompt matches, including short Chinese prompts), and `design`/`visual-assets`/`visual-production` (a `UserPromptSubmit` pointer to their router skill when an English or Chinese prompt looks visual); review and trust them when prompted. Hooks require Node.js 22.18 or newer on PATH (23.6+ on Node 23) and support installation paths containing spaces.');
+  lines.push('Install the plugins the project needs. Each plugin is matched on its own description, so a capability no longer depends on one shared dispatcher entry. Hooks ship with `engineering` (GPT with Taste steering on session start, request, and subagents), `godot-3-dev` (the Godot 3.x write guard and verifier), `delivery-loop` (delivery-state guard that admits reviewer sub-agents only inside an open review window, dead-loop restart, and goal continuation), `sctl` (a `UserPromptSubmit` pointer to its own skill plus a `PreToolUse` guard that blocks unsafe daemon, destructive, and un-targeted commands), `serena` (a `UserPromptSubmit` pointer to its own skill when a code-intelligence prompt matches, including short Chinese prompts), and `design`/`visual-assets`/`visual-production` (a `UserPromptSubmit` pointer to their router skill when an English or Chinese prompt looks visual); review and trust them when prompted. Hooks require Node.js 22.18 or newer on PATH (23.6+ on Node 23) and support installation paths containing spaces.');
     lines.push('');
-  lines.push('When upgrading from an earlier release, refresh the Git snapshot with `codex plugin marketplace upgrade azskills`, then confirm each installed plugin reports ' + skills.version + ' or later. If a cached installation keeps an older version, remove the marketplace, add the Git source again, and reinstall the selected plugins; changing the checkout alone does not replace a cached installation. Hook trust is keyed to the handler hash, so an upgrade that changes a hook manifest or a bundled script marks those hooks for review again. Open the hook list (or `/hooks` in the CLI) to review and trust the handlers, then start a new session.');
+  lines.push('When upgrading from an earlier release, refresh the Git snapshot with `codex plugin marketplace upgrade azskills`, then confirm each installed plugin reports its own catalog version from `catalog/plugins.json` (' + catalog.plugins.map((entry) => entry.id + '@' + entry.version).join(', ') + '). If a cached installation keeps an older version of one plugin while others move, bump that plugin with `node scripts/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z>` to rebuild it alone, or reinstall the selected plugins after a cross-cutting refresh; changing the checkout alone does not replace a cached installation. Hook trust is keyed to the handler hash, so an upgrade that changes a hook manifest or a bundled script marks those hooks for review again. Open the hook list (or `/hooks` in the CLI) to review and trust the handlers, then start a new session.');
   } else if (tool.mechanism === 'claude-plugin') {
     lines.push('The repository root publishes a Claude Code plugin marketplace, so the Git source installs without a local build:');
     lines.push('');
@@ -83,7 +82,7 @@ const guide = (tool: IntegrationTool): string => {
     lines.push('');
     lines.push('- Workflow plugins: ' + workflowIds.join(', ') + '.');
     if (standaloneIds.length > 0) {
-      lines.push('- Standalone plugins: ' + standaloneIds.join(', ') + '. These bundle an upstream MCP server, so they install only through the marketplace.');
+    lines.push('- Standalone plugins: ' + standaloneIds.join(', ') + '. These bundle an upstream MCP server or CLI, so they install only through the marketplace.');
     }
     lines.push('');
     lines.push('To build the marketplace locally instead, run `node scripts/package-plugin.ts --refresh` and add `dist/azskills-marketplace` as a directory source. Validate a checkout with `claude plugin validate`. Hooks need Node.js 22.18 or newer on PATH (23.6+ on Node 23), and every handler reads the host variables it is given (`CLAUDE_PLUGIN_ROOT` and `CLAUDE_PLUGIN_DATA` on this host), so the same files run unchanged.');

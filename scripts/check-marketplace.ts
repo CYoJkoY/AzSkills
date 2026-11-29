@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { marketplaceManifest } from "./package-plugin.ts";
 import { isRecord, readJson } from "./runtime.ts";
-import type { PluginCatalog, SkillCatalog } from "./types.ts";
+import type { PluginCatalog } from "./types.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -16,7 +16,6 @@ const exists = (file: string): Promise<boolean> =>
 
 const committed = path.join(root, "dist/azskills-marketplace");
 const catalog = await readJson<PluginCatalog>(path.join(root, "catalog/plugins.json"));
-const registry = await readJson<SkillCatalog>(path.join(root, "skills.json"));
 const manifest: unknown = JSON.parse(await readFile(path.join(root, ".agents/plugins/marketplace.json"), "utf8"));
 const expected = marketplaceManifest(catalog, "dist/azskills-marketplace");
 if (JSON.stringify(manifest) !== JSON.stringify(expected)) {
@@ -40,8 +39,11 @@ for (const entry of catalog.plugins) {
   if (pluginManifest.name !== entry.id) {
     throw new Error(entry.id + ": marketplace plugin manifest name must match the catalog id");
   }
-  if (pluginManifest.version !== registry.version) {
-    throw new Error(entry.id + ": marketplace plugin version is stale: " + String(pluginManifest.version));
+  if (pluginManifest.version !== entry.version) {
+    throw new Error(
+      entry.id + ": marketplace plugin version is stale: " + String(pluginManifest.version) +
+        " (expected " + entry.version + ")",
+    );
   }
   const ui = isRecord(pluginManifest.interface) ? pluginManifest.interface : null;
   const composerIcon = ui?.composerIcon;

@@ -1,0 +1,28 @@
+{
+  "name": "windhawk-mod-dev",
+  "version": "0.1.0",
+  "description": "Author, port, and review Windhawk C++ mods with a valid metadata block, settings, function hooks, and safe process lifetime.",
+  "license": "MIT",
+  "keywords": [
+    "windhawk",
+    "mod",
+    "dev",
+    "azskills",
+    "workflow"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Windhawk Mod Dev",
+    "shortDescription": "Author, port, and review Windhawk C++ mods with a valid metadata block, settings, function hooks, and safe process lifetime.",
+    "longDescription": "Author, port, and review Windhawk C++ mods with a valid metadata block, settings, function hooks, and safe process lifetime. Modes: windhawk-mod-dev/author, windhawk-mod-dev/port, windhawk-mod-dev/review.",
+    "developerName": "AzSkills",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#6A1B9A",
+    "composerIcon": "./codex-plugin/assets/icons/windhawk-mod-dev.svg",
+    "logo": "./codex-plugin/assets/icons/windhawk-mod-dev.svg"
+  }
+}

@@ -9,7 +9,19 @@
     {
       "name": "engineering",
       "source": "./plugins/engineering",
-      "description": "Choose runtime, frontend, or Godot 3.x architecture; write against the verified 3.6 API; improve code quality, style consistency, and reusable patterns; connect AI clients with verified setup; and steer judgment, collaboration, and execution behavior.",
+      "description": "Choose runtime, frontend stack, persistence, and process boundaries; write explicit, flat, reusable code with consistent style; connect AI clients with verified setup; and steer judgment, collaboration, and execution behavior.",
+      "category": "Productivity"
+    },
+    {
+      "name": "godot-3-dev",
+      "source": "./plugins/godot-3-dev",
+      "description": "Write, review, and down-port Godot 3.x (3.6) GDScript and scenes without re-calling engine-dispatched virtuals, without Godot 4.x symbols, and with the Extensions, Custom, Methods, and Signals layout.",
+      "category": "Productivity"
+    },
+    {
+      "name": "windhawk-mod-dev",
+      "source": "./plugins/windhawk-mod-dev",
+      "description": "Author, port, and review Windhawk C++ mods with a valid metadata block, settings, function hooks, and safe process lifetime.",
       "category": "Productivity"
     },
     {
@@ -49,9 +61,9 @@
       "category": "Developer Tools"
     },
     {
-      "name": "rea",
-      "source": "./plugins/rea",
-      "description": "Reverse engineer applications, JavaScript bundles, and native binaries through REA's CLI and MCP server.",
+      "name": "sctl",
+      "source": "./plugins/sctl",
+      "description": "Drive the user's real browser and ScriptCat userscripts from the terminal with the sctl CLI.",
       "category": "Developer Tools"
     }
   ]

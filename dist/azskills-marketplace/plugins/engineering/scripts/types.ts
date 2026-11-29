@@ -31,6 +31,8 @@ export type PluginKind = "module" | "standalone";
 export interface PluginCatalogEntry {
   id: string;
   kind: PluginKind;
+  /** Independent semantic version; bumping one plugin never moves the others. */
+  version: string;
   modules?: string[];
   description?: string;
   icon?: string;

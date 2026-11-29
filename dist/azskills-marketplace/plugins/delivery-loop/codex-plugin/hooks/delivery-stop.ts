@@ -15,7 +15,6 @@
 import process from "node:process";
 import { stat } from "node:fs/promises";
 import path from "node:path";
-import { classifyReply } from "../../no-think-tags/lib/reply-guard.ts";
 import {
   detectReplyLoop,
   detectToolLoop,
@@ -42,6 +41,13 @@ interface StopInput {
 
 const MAX_RESTARTS_PER_TURN = 2;
 const BLANK_REPLY = "";
+// Whitespace plus the zero-width marks a model leaves behind when it means to
+// send nothing; a reply built only from these is blank.
+const INVISIBLE = /[\s\u00AD\u200B-\u200D\u2060\uFEFF]/g;
+
+function isBlankReply(message: string): boolean {
+  return message.replace(INVISIBLE, "") === "";
+}
 
 function out(value: unknown): void {
   process.stdout.write(JSON.stringify(value) + "\n");
@@ -100,7 +106,7 @@ async function findScopeProject(start: string): Promise<string | null> {
 /** Records one reply for later repetition checks, keeping the history bounded. */
 function appendReply(state: DeliveryState, message: string | null, turnId: string, now: number): DeliveryState {
   if (message === null) return state;
-  const isBlank = classifyReply(message) === "blank";
+  const isBlank = isBlankReply(message);
   return {
     ...state,
     replies: [
@@ -146,11 +152,11 @@ async function main(): Promise<void> {
     // turn, or from an unknown turn, are not this turn's evidence.
     const sameTurn = (id: string): boolean => input.turnId !== "" && id === input.turnId;
     const stateReplies = pruned.replies.filter((reply) => sameTurn(reply.turnId)).map((reply) => reply.sample);
-    if (input.message !== null && input.message.trim() !== "") {
+    if (input.message !== null && !isBlankReply(input.message)) {
       stateReplies.push(input.message);
     }
 
-    const currentBlank = input.message !== null && classifyReply(input.message) === "blank";
+    const currentBlank = input.message !== null && isBlankReply(input.message);
     const lastSameTurnReply = pruned.replies.filter((reply) => sameTurn(reply.turnId)).at(-1);
     const blankFinding =
       restartScope && currentBlank && lastSameTurnReply?.sample === BLANK_REPLY

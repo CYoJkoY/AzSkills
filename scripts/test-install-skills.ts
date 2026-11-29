@@ -62,9 +62,9 @@ try {
   assert.equal(await exists(target), false, 'Preview must not write target');
   cli(target, ['--plugin', 'ui-design'], false);
   assert.equal(await exists(target), false, 'Missing confirmation must not write');
-  // The standalone no-think-tags plugin folded into delivery-loop, so that id is
-  // no longer selectable: it must fail as unknown rather than write a skills root.
-  assert.match(cli(target, ['--plugin', 'no-think-tags', '--yes'], false), /Unknown plugin: no-think-tags/);
+  // A retired plugin id is no longer selectable: it must fail as unknown rather
+  // than write a skills root.
+  assert.match(cli(target, ['--plugin', 'retired-module', '--yes'], false), /Unknown plugin: retired-module/);
   assert.equal(await exists(target), false, 'Unknown-only selection must not create a skills root');
 
   const legacySelection = path.join(temp, 'legacy-selection');
@@ -183,6 +183,5 @@ try {
   assert.equal(await readFile(manifestFile(failedUpdate), 'utf8'), priorManifest, 'Failed mutation must restore prior manifest bytes');
 
   assert.equal(moduleIds.length, catalog.plugins.filter((plugin) => plugin.kind === 'module').length);
-  assert.equal(moduleIds.includes('no-think-tags'), false);
   console.log('Installer tests passed: per-plugin selection, unknown plugin rejection, legacy schemas, backup migration, byte-preserving rollback, idempotency, content verification, conflicts, unsafe manifests, and missing snapshots.');
 } finally { await rm(temp, { recursive: true, force: true }); }

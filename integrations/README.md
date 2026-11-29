@@ -1,7 +1,7 @@
 # Tool integrations
 
 AzSkills connects to AI tools through native skills, Codex and Claude plugins, MCP servers, and manual import.
-AzSkills is a catalog of 8 independent plugins. Skill folders install the workflow plugins individually, the Codex and Claude marketplaces install every plugin with its hooks and bundled MCP servers, and the MCP server exposes the catalog to clients without a skill folder.
+AzSkills is a catalog of 10 independent plugins. Skill folders install the workflow plugins individually, the Codex and Claude marketplaces install every plugin with its hooks and bundled MCP servers, and the MCP server exposes the catalog to clients without a skill folder.
 Manual import is used only where the vendor workflow is UI-based or not publicly documented for local files.
 
 | Tool | Mechanism | Default target |

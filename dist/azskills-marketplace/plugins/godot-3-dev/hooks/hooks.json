@@ -1,0 +1,34 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(?:apply_patch|Write|Edit|MultiEdit|Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "statusMessage": "Checking Godot 3.x edits",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/codex-plugin/hooks/godot3-guard.ts"
+            ]
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(?:apply_patch|Write|Edit|MultiEdit|Bash)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "statusMessage": "Verifying Godot 3.x edits",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/codex-plugin/hooks/godot3-guard.ts"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

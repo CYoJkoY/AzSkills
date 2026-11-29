@@ -13,13 +13,15 @@ body:
       label: Target Skill
       options:
         - engineering
+        - godot-3-dev
+        - windhawk-mod-dev
         - design
         - visual-assets
         - visual-production
         - writing
         - delivery-loop
         - serena
-        - rea
+        - sctl
         - application-architecture (alias)
         - frontend-architecture (alias)
         - ui-aesthetics (alias)

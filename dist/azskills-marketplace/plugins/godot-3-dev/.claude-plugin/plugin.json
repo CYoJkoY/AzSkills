@@ -1,0 +1,20 @@
+{
+  "name": "godot-3-dev",
+  "displayName": "Godot 3 Dev",
+  "version": "1.0.0",
+  "description": "Write, review, and down-port Godot 3.x (3.6) GDScript and scenes without re-calling engine-dispatched virtuals, without Godot 4.x symbols, and with the Extensions, Custom, Methods, and Signals layout.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "homepage": "https://github.com/CYoJkoY/AzSkills",
+  "repository": "https://github.com/CYoJkoY/AzSkills",
+  "license": "MIT",
+  "keywords": [
+    "godot",
+    "3",
+    "dev",
+    "azskills",
+    "workflow"
+  ]
+}

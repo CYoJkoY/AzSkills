@@ -127,13 +127,15 @@ body:
       multiple: true
       options:
         - engineering
+        - godot-3-dev
+        - windhawk-mod-dev
         - design
         - visual-assets
         - visual-production
         - writing
         - delivery-loop
         - serena
-        - rea
+        - sctl
         - None / Standalone
     validations:
       required: false

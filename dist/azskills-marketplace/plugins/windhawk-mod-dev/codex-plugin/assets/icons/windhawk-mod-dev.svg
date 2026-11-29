@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Windhawk Mod Dev</title>
+  <rect width="64" height="64" rx="8" fill="#6A1B9A"/>
+  <path d="M20 40c4-12 12-16 24-16-8 4-10 10-10 16 0 4 2 6 6 6-2 4-6 6-11 6-6 0-9-5-9-12z" fill="none" stroke="#FAF9F5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="41" cy="23" r="2.6" fill="#FAF9F5"/>
+</svg>

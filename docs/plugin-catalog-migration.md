@@ -15,6 +15,60 @@ workflows into fewer canonical modules and made each module an independent
 plugin with its own manifest, skill entry, trigger description, and reference
 closure. 5.0.0 keeps that independence per task instead of per module.
 
+## Independent plugin versions, the Godot split, Windhawk, and sctl
+
+Four changes ship together and each keeps the per-plugin boundaries intact.
+
+### Per-plugin independent versions
+
+Every entry in `catalog/plugins.json` carries its own semantic `version`.
+`package-plugin.ts` reads `entry.version` when it writes each plugin's Codex and
+Claude manifests, and `validate-catalog.ts` rejects a malformed version, so one
+plugin can move without republishing the catalog.
+
+`node scripts/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z>` rewrites only
+that entry, rebuilds only `dist/azskills-marketplace/plugins/<id>` and
+`dist/zips/<id>.zip`, then rewrites the two marketplace manifests (which carry
+no per-plugin version and are therefore idempotent). Every other plugin keeps
+its version, directory, and archive byte for byte. `--dry-run` prints the change
+without writing, and `--no-verify` skips the isolated `check-marketplace.ts` and
+`test-package-plugin.ts` re-run. `package-plugin.ts --refresh` still rebuilds the
+whole catalog for cross-cutting edits that no single plugin owns.
+
+### `godot-3-dev` splits out of `engineering`
+
+`godot-3-dev` was a member module of `engineering`, so a Godot-only edit
+republished the runtime, code-style, client-setup, and taste surfaces too.
+It is now its own module plugin (`1.0.0`) with a dedicated
+`codex-plugin/hooks/godot-3-dev-hooks.json` carrying the PreToolUse guard and
+PostToolUse verifier, the `godot3-guard.ts` handler, the `godot-3-dev/scripts/`
+checker and lexical helpers, and its own icon. `engineering` keeps
+`architecture`, `az-clean-code`, `tool-integration`, and `taste`, and no longer
+declares any Godot hook group. Module id and modes are unchanged, so a request
+that names `godot-3-dev` still routes to the owning plugin through the installer
+and MCP.
+
+### `windhawk-mod-dev` module
+
+A new `windhawk-mod-dev` module plugin (`0.1.0`) covers authoring, porting, and
+reviewing Windhawk C++ mods: the `// ==WindhawkMod==` and
+`// ==WindhawkModSettings==` blocks, the `Wh_Mod*` callbacks, the `Wh_` API
+surface, function hooks, and process lifetime. It ships three references under
+`windhawk-mod-dev/references/` and its own icon, and declares no hooks. The
+contract is original AzSkills text informed by Windhawk's public wiki; no
+upstream code is vendored. See `THIRD_PARTY_NOTICES.md`.
+
+### `sctl` standalone plugin
+
+The upstream `sctl` browser and ScriptCat userscript CLI
+(https://github.com/scriptscat/sctl) is now a `standalone` catalog entry
+(`0.1.0`). It copies `plugins/sctl/` as authored, keeps the upstream icon, the
+GPL-3.0 license text, one skill entry with four reference guides, and two
+original AzSkills hooks: `sctl-guard.ts` (a PreToolUse guard that blocks unsafe
+daemon, destructive, and un-targeted commands) and `sctl-intent.ts` (a
+UserPromptSubmit pointer to its own skill). It installs only from the
+marketplace, because a skills root carries no hook or CLI configuration.
+
 ## 6.0.0: writing absorbs resume evidence
 
 `resume-evidence-workflow` was a single-module plugin whose job is writing and
@@ -77,24 +131,22 @@ and `delivery-loop`; only the plugin boundary moved. The release is versioned
 
 ## 7.1.0: third-party MCP plugins
 
-Two upstream tools are now installable catalog entries: `serena`
-(https://github.com/oraios/serena) and `rea` (https://github.com/morluto/rea).
-Both use the `standalone` kind, which copies `plugins/<id>/` as authored and
-only rewrites the manifest version. A source directory keeps their own icon and
-MCP manifest intact, which the module kind cannot do: module plugins are
-assembled from canonical module contracts and require a generated SVG icon.
+The upstream `serena` tool is now an installable catalog entry
+(https://github.com/oraios/serena). It uses the `standalone` kind, which copies
+`plugins/<id>/` as authored and only rewrites the manifest version. A source
+directory keeps its own icon and MCP manifest intact, which the module kind
+cannot do: module plugins are assembled from canonical module contracts and
+require a generated SVG icon.
 
-Each plugin ships an upstream icon, an MCP server entry, one skill that states
+The plugin ships an upstream icon, an MCP server entry, one skill that states
 when and how to use the tool, and a third-party notice. `plugins/serena/`
 carries the upstream GPL-3.0-or-later and MIT license texts because the Serena
-application is GPL-3.0-or-later; `plugins/rea/LICENSE` carries its MIT license.
-The MCP entries are `serena start-mcp-server --project-from-cwd --context=codex`
-and `npx -y rea-agents@6.10.1 mcp`; users still install the upstream runtime
-(`uv tool install -p 3.13 serena-agent` or `npx rea-agents@latest setup`) and
-keep it on PATH. (The REA entry was superseded in 7.13.0, which installs and
-runs the runtime from disk; see that section below.)
+application is GPL-3.0-or-later. The MCP entry is
+`serena start-mcp-server --project-from-cwd --context=codex`; users still
+install the upstream runtime (`uv tool install -p 3.13 serena-agent`) and keep
+it on PATH.
 
-This is additive, so the version moves to 7.1.0. Both plugins install only from
+This is additive, so the version moves to 7.1.0. The plugin installs only from
 the marketplace: `install-skills.ts` writes skill folders without an MCP
 configuration, and `buildPlugin` rejects a skill view for standalone entries.
 The packaging test previously asserted the `delivery-loop` hook layout for every
@@ -151,14 +203,10 @@ plus interface motion) needed several installs and several description matches.
 one kind of request, so it stays small enough that grouping never hides a
 capability behind an unrelated name. Every workflow plugin ships one router
 skill that lists its member contracts, so selecting the plugin exposes each
-contract inside it. The former `no-think-tags` answer-hygiene entry folded into
-`delivery-loop`; 7.6.4 removed its reasoning-tag correction hook, leaving the
-delivery guard, dead-loop restart, and goal continuation. 7.7.0 adds allowlist
-auto-approval for repeated reads and tests plus bounded self-repair, budget
-extension, and done-when verification for long goal runs. 7.9.0 restores the
-reasoning-tag guard as three cooperating layers - a standing prompt rule, a
-mid-turn transcript nudge, and one bounded Stop-time re-send - because a tag that
-reaches the screen is a real defect, not only extra tokens.
+contract inside it. `delivery-loop` owns the delivery guard, dead-loop restart,
+and goal continuation. 7.7.0 adds allowlist auto-approval for repeated reads and
+tests plus bounded self-repair, budget extension, and done-when verification for
+long goal runs.
 
 | Plugin | Workflows |
 | :--- | :--- |
@@ -276,69 +324,22 @@ count grows from 47 to 65.
 The release is minor: no plugin ID, module id, or mode changed, so an upgrade
 only refreshes the checkout and the installed plugin.
 
-## 7.13.0: retire the delivery panel and run REA from disk
+## 7.13.0: remove unused modules from the catalog
 
-### The delivery panel is removed
+Two unused surfaces are deleted: the delivery panel and the answer-hygiene
+hook.
 
-7.11.0 added a panel module and an MCP server for it, 7.12.0 tried to make it a
-sidebar destination, and 7.12.2 withdrew that destination. The panel still cost
-a second state view that no command needed: the same goal, ledger, waves, and
-drift findings are already printed by `azflow status`, `azflow plan`, and
-`azflow doctor`, and the HTML page was reachable only by calling a tool by name.
-It is deleted outright.
+- The delivery panel, its MCP server, and `azflow panel` are gone. `azflow
+  status`, `azflow plan`, and `azflow doctor` already print the same goal,
+  ledger, wave, and drift state.
+- The `no-think-tags` answer-hygiene hook is gone. `delivery-loop` keeps the
+  standing `UserPromptSubmit` output rule, the delivery guard, dead-loop
+  restart, and goal continuation.
+- Tests, workflow steps, issue templates, and generated guides no longer
+  reference the retired modules.
 
-- `delivery-loop/scripts/panel.ts`, `delivery-loop/scripts/azflow-panel.ts`,
-  `delivery-loop/tests/panel.test.ts`, `delivery-loop/references/panel.md`, and
-  `delivery-loop/mcp.json` are gone.
-- The `delivery-loop` catalog entry no longer declares `mcpServers`, so the
-  plugin ships no MCP server and the packaged `.mcp.json` disappears with it.
-- `azflow panel` is removed. `azflow config show|keys|set` stays: it is the only
-  supported way to change the ledger configuration under the ledger lock, and it
-  never depended on the panel. Its validation moved to
-  `delivery-loop/scripts/config.ts` as `CONFIG_KEYS` and `applyConfigPatch`, so
-  the command survives the module deletion unchanged.
-- The panel assertions in `cli.test.ts` are replaced by `tests/config.test.ts`,
-  which covers the same patch rules: unknown keys are refused, `base` and
-  `remote` stay out of reach, and the source configuration is never mutated.
-
-### REA installs locally instead of running `npx`
-
-The `rea` MCP entry ran `npx -y rea-agents@6.10.1 mcp`, so every client start
-re-resolved the package. A cold cache, a slow registry, or an offline machine
-turned into an MCP startup timeout. The plugin now installs the pinned version
-once and launches the same files afterwards.
-
-- `plugins/rea/scripts/rea-runtime.ts` resolves the runtime directory
-  (`AZSKILLS_REA_RUNTIME`, else `%LOCALAPPDATA%\AzSkills\rea-runtime` on Windows
-  or `$XDG_DATA_HOME/azskills/rea-runtime` elsewhere), the installed entry
-  script, and the install marker.
-- `plugins/rea/scripts/rea-setup.ts` writes a manifest that pins
-  `rea-agents@6.10.1`, then installs with the first available manager in the
-  order bun, pnpm, npm. `--manager` forces one, `--force` reinstalls, and
-  `--print-path` reports the directory. **Bun is the recommended manager**; pnpm
-  and npm are the documented fallback path.
-- `plugins/rea/scripts/rea-mcp.ts` is the MCP entry. It launches the installed
-  entry with inherited stdio, and when the runtime is missing it exits non-zero
-  with the exact install command instead of downloading during startup. The
-  manifest is now `node ${PLUGIN_ROOT}/scripts/rea-mcp.ts`.
-- The `rea` catalog entry declares `mcpServers`, so the [CC] projection writes
-  `.mcp.json` with the same `node` command retargeted to `${CLAUDE_PLUGIN_ROOT}`.
-  The panel's removal had left the projection with no MCP consumer; REA is now
-  the one plugin that exercises it.
-
-Install once per machine:
-
-```sh
-node plugins/rea/scripts/rea-setup.ts        # bun, then pnpm, then npm
-node plugins/rea/scripts/rea-setup.ts --manager npm
-```
-
-`scripts/test-rea-runtime.ts` asserts the manifest never contains `npx`, that a
-missing runtime fails with the install command, that the launcher forwards the
-child's exit code, and that `--print-path` resolves without a network call.
-
-The release is minor: the panel was an additive surface, and no plugin ID,
-module id, or mode changed.
+The release is a breaking change to installable IDs: `no-think-tags` is no
+longer a marketplace entry. No module id or mode changed.
 
 ## 7.12.2: withdraw the sidebar destination and finish host parity
 
@@ -387,8 +388,8 @@ guard threw `PLUGIN_ROOT is required` on start, the intent hooks pointed at a
 relative skill path, and the session and correction state fell back to the
 system temp directory.
 
-- `godot3-guard`, `visual-intent`, `serena-intent` and `rea-intent` resolve the
-  plugin root from either variable, and the guard's error names both.
+- `godot3-guard`, `visual-intent`, and `serena-intent` resolve the plugin root
+  from either variable, and the guard's error names both.
 - `session-state`, the no-think-tags runtime and the taste steer hook resolve
   the data directory from either variable.
 - `azflow review-open` looks in both plugin caches (`CODEX_HOME`, and
@@ -630,18 +631,16 @@ its owning plugin (`design`) exactly once.
 ## Hooks
 
 The shared routing and session hooks are gone; each plugin ships its own
-manifest. `engineering` carries the Godot 3.x write guard and the GPT with Taste
-steering (SessionStart, UserPromptSubmit, SubagentStart, and the agent-result
-PostToolUse steer). `delivery-loop` carries the delivery-state guard, the
-dead-loop restart, and the goal-run continuation; since 7.7.0 the guard also
-auto-approves repeated reads, tests, a goal's own `--allow` patterns, and a
-bounded push of the goal's own task branch, while base-branch writes, force or
-tag pushes, and a manual merge still go through the deny rules; the Stop hook
-repairs a stalled run within bounds. 7.6.4 retired the reasoning-tag Stop hook;
-7.9.0 restores it as one of three layers under `delivery-loop/no-think-tags/`: a
-`UserPromptSubmit` rule, a `PreToolUse` transcript nudge, and a Stop-time
-correction that also reports a blank final reply, which still counts toward the
-dead-loop restart instead of triggering a re-send.
+manifest. `engineering` carries only the GPT with Taste steering (SessionStart,
+UserPromptSubmit, SubagentStart, and the agent-result PostToolUse steer).
+`godot-3-dev` carries its own PreToolUse/PostToolUse write guard and verifier.
+`delivery-loop` carries the delivery-state guard, the dead-loop restart, and
+the goal-run continuation; since 7.7.0 the guard also auto-approves repeated
+reads, tests, a goal's own `--allow` patterns, and a bounded push of the goal's
+own task branch, while base-branch writes, force or tag pushes, and a manual
+merge still go through the deny rules; the Stop hook repairs a stalled run
+within bounds. `sctl` carries a `PreToolUse` guard and a `UserPromptSubmit`
+pointer. `serena` carries a `UserPromptSubmit` pointer.
 `design`, `visual-assets`, and `visual-production` carry the `UserPromptSubmit`
 visual-intent pointer to their router skill.
 
