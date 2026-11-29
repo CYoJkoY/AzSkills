@@ -185,11 +185,11 @@
       }
     }
   ],
-  "version": "7.13.0",
+  "version": "7.14.0",
   "entry": {
     "id": "azskills",
     "path": "SKILL.md",
-    "version": "7.13.0"
+    "version": "7.14.0"
   },
   "modules": [
     {
@@ -429,22 +429,6 @@
       ]
     },
     {
-      "id": "godot-3-dev",
-      "path": "references/modules/godot-3-dev.md",
-      "status": "module",
-      "family": "architecture",
-      "modes": [
-        "script",
-        "review",
-        "port"
-      ],
-      "role": "Godot 3.x GDScript, four-section script layout, virtual-call safety, 3.6 API surface, and down-porting.",
-      "composes": [
-        "az-clean-code",
-        "architecture"
-      ]
-    },
-    {
       "id": "style-presets",
       "path": "references/modules/style-presets.md",
       "status": "module",
@@ -477,22 +461,6 @@
         "style-presets",
         "frontend-slides",
         "ui-design"
-      ]
-    },
-    {
-      "id": "windhawk-mod-dev",
-      "path": "references/modules/windhawk-mod-dev.md",
-      "status": "module",
-      "family": "architecture",
-      "modes": [
-        "author",
-        "port",
-        "review"
-      ],
-      "role": "Author, port, and review Windhawk C++ mods with verified metadata, settings, hooks, and process lifetime.",
-      "composes": [
-        "az-clean-code",
-        "architecture"
       ]
     }
   ]

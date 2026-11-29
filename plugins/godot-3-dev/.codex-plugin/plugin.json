@@ -1,0 +1,32 @@
+{
+  "name": "godot-3-dev",
+  "version": "1.0.0",
+  "description": "Write, review, and down-port Godot 3.x (3.6) GDScript and scenes with bundled mechanical checks and hooks.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "MIT",
+  "keywords": [
+    "godot",
+    "gdscript",
+    "game-development",
+    "static-analysis"
+  ],
+  "skills": "./skills",
+  "hooks": "./codex-plugin/hooks/godot-3-dev-hooks.json",
+  "interface": {
+    "displayName": "Godot 3 Dev",
+    "shortDescription": "Write and audit Godot 3.x GDScript mechanically",
+    "longDescription": "Author, review, and down-port Godot 3.x (3.6) GDScript and scenes. Bundled static checks catch re-called engine-dispatched virtuals, Godot 4.x symbols, scene drift, broken resource paths, and noncanonical mod script layout; hooks run those checks on relevant edits.",
+    "developerName": "AzSkills",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#478CBF",
+    "composerIcon": "./assets/godot-3-dev.svg",
+    "logo": "./assets/godot-3-dev.svg"
+  }
+}

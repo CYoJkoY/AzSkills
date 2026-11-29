@@ -21,7 +21,7 @@ body:
         - writing
         - delivery-loop
         - serena
-        - sctl
+        - scriptcat-mod-dev
         - application-architecture (alias)
         - frontend-architecture (alias)
         - ui-aesthetics (alias)

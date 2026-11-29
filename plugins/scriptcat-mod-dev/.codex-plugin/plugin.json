@@ -1,0 +1,37 @@
+{
+  "name": "scriptcat-mod-dev",
+  "version": "0.1.0",
+  "description": "Drive the user's real browser through sctl and build ScriptCat userscripts with two integrated skills and safety hooks.",
+  "author": {
+    "name": "ScriptCat",
+    "url": "https://github.com/scriptscat"
+  },
+  "homepage": "https://github.com/scriptscat",
+  "license": "GPL-3.0",
+  "keywords": [
+    "browser-automation",
+    "cli",
+    "cdp",
+    "scriptcat",
+    "userscripts",
+    "browser"
+  ],
+  "skills": "./skills",
+  "hooks": "./codex-plugin/hooks/scriptcat-hooks.json",
+  "interface": {
+    "displayName": "ScriptCat",
+    "shortDescription": "Drive the real browser and build ScriptCat userscripts",
+    "longDescription": "Use the sctl skill to inspect and drive the user's own browser: tabs, page automation, console and network debugging, raw CDP, and ScriptCat script management. Use the scriptcat-userscript skill to author, review, test, and debug userscripts and background scripts. Hooks route both kinds of work and block unsafe daemon, destructive, and un-targeted commands.",
+    "developerName": "ScriptCat",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/scriptscat",
+    "brandColor": "#0F766E",
+    "composerIcon": "./assets/scriptcat-icon.svg",
+    "logo": "./assets/scriptcat-icon.svg"
+  }
+}

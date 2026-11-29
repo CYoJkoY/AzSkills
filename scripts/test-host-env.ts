@@ -116,20 +116,21 @@ try {
     assert.ok(text.includes(path.join(pluginRoot, skill)), plugin + " must resolve its skill through the host root");
   }
 
-  const members: Array<[string, string, string]> = [
-    ["serena", "plugins/serena/codex-plugin/hooks/serena-intent.ts", "Find all references to this symbol and rename it safely."],
-    ["sctl", "plugins/sctl/codex-plugin/hooks/sctl-intent.ts", "Open this page in my browser and click the submit button."],
+  const members: Array<[string, string, string, string]> = [
+    ["serena", "plugins/serena/codex-plugin/hooks/serena-intent.ts", "serena", "Find all references to this symbol and rename it safely."],
+    ["scriptcat-mod-dev", "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-intent.ts", "sctl", "Open this page in my browser and click the submit button."],
+    ["scriptcat-mod-dev", "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-intent.ts", "scriptcat-userscript", "Write a Tampermonkey userscript for this site."],
   ];
-  for (const [plugin, script, prompt] of members) {
+  for (const [plugin, script, skill, prompt] of members) {
     const text = context(run(script, [], {
       hook_event_name: "UserPromptSubmit",
       prompt,
     }, hostOnly({ CLAUDE_PLUGIN_ROOT: pluginRoot })));
-    assert.ok(text.includes(path.join(pluginRoot, "skills", plugin, "SKILL.md")), plugin + " must resolve its skill through the host root");
+    assert.ok(text.includes(path.join(pluginRoot, "skills", skill, "SKILL.md")), plugin + "/" + skill + " must resolve its skill through the host root");
   }
 
   // The Godot guard used to throw when only the second host's root existed.
-  const guard = run("codex-plugin/hooks/godot3-guard.ts", [], {
+  const guard = run("plugins/godot-3-dev/codex-plugin/hooks/godot3-guard.ts", [], {
     hook_event_name: "PreToolUse",
     tool_name: "Write",
     tool_input: { file_path: "notes.txt", content: "plain text" },

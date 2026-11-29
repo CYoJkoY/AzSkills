@@ -124,7 +124,7 @@ request
 
 | Family | Plugins | Purpose |
 | :--- | :--- | :--- |
-| architecture | `architecture`, `az-clean-code`, `godot-3-dev` | Runtime, frontend, storage, process boundaries, code discipline, and Godot 3.x delivery. |
+| architecture | `architecture`, `az-clean-code` | Runtime, frontend, storage, process boundaries, and code discipline. |
 | interface | `design-system`, `ui-design`, `style-presets` | Design contracts, interface execution including motion, and named style presets. |
 | visual | `logo-generator`, `photo-abstract-editorial`, `scientific-figures` | Identity, image-led artifacts, and scientific figures. |
 | production | `frontend-slides`, `remotion-production` | Timed or staged visual production. |

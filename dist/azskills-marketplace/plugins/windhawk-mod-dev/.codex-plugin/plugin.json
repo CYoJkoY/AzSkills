@@ -1,20 +1,23 @@
 {
   "name": "windhawk-mod-dev",
   "version": "0.1.0",
-  "description": "Author, port, and review Windhawk C++ mods with a valid metadata block, settings, function hooks, and safe process lifetime.",
+  "description": "Author, review, and port Windhawk C++ mods with safe hook lifetime and metadata/settings discipline.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
   "license": "MIT",
   "keywords": [
     "windhawk",
-    "mod",
-    "dev",
-    "azskills",
-    "workflow"
+    "windows",
+    "cpp",
+    "mod-development"
   ],
-  "skills": "./skills/",
+  "skills": "./skills",
   "interface": {
     "displayName": "Windhawk Mod Dev",
-    "shortDescription": "Author, port, and review Windhawk C++ mods with a valid metadata block, settings, function hooks, and safe process lifetime.",
-    "longDescription": "Author, port, and review Windhawk C++ mods with a valid metadata block, settings, function hooks, and safe process lifetime. Modes: windhawk-mod-dev/author, windhawk-mod-dev/port, windhawk-mod-dev/review.",
+    "shortDescription": "Write safe, portable Windhawk C++ mods",
+    "longDescription": "Author, review, and port Windhawk C++ mods with valid metadata, typed settings, safe function-hook registration and lifetime, re-entrancy discipline, architecture-aware symbols, and editor-safe debugging guidance.",
     "developerName": "AzSkills",
     "category": "Productivity",
     "capabilities": [
@@ -22,7 +25,7 @@
       "Write"
     ],
     "brandColor": "#6A1B9A",
-    "composerIcon": "./codex-plugin/assets/icons/windhawk-mod-dev.svg",
-    "logo": "./codex-plugin/assets/icons/windhawk-mod-dev.svg"
+    "composerIcon": "./assets/windhawk-mod-dev.svg",
+    "logo": "./assets/windhawk-mod-dev.svg"
   }
 }

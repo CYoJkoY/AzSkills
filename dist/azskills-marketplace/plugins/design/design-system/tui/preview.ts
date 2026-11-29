@@ -222,13 +222,6 @@ const MODULES: readonly SkillEntry[] = [
     contract: "C1-C7 acceptance. Schema before logic. Automated structural checks.",
   },
   {
-    name: "godot-3-dev",
-    group: "ARCH",
-    purpose: "Write, review, and down-port Godot 3.6 GDScript with safe virtuals.",
-    when: "Use when a task targets Godot 3.x, GDScript, scenes, or 4.x down-porting.",
-    contract: "No re-called virtuals. 3.6-only symbols. Version pinned before code.",
-  },
-  {
     name: "style-presets",
     group: "INTERFACE",
     purpose: "Resolve a named style, a keyword, or a loading state to one maintained preset.",
@@ -241,13 +234,6 @@ const MODULES: readonly SkillEntry[] = [
     purpose: "Draw medical and scientific schematics as validated, editable SVG.",
     when: "Use for pathway, mechanism, or figure requests, including SciPrism redraws.",
     contract: "Preserve relationships and ratio. Real text. Named groups. Render inspection.",
-  },
-  {
-    name: "windhawk-mod-dev",
-    group: "ARCH",
-    purpose: "Author, port, and review Windhawk C++ mods with safe hooks and typed settings.",
-    when: "Use when a task writes, reviews, ports, or debugs a Windhawk mod.",
-    contract: "Valid metadata and settings. Hook in Wh_ModInit. Restore before uninit. Re-entrant callbacks.",
   },
 ];
 

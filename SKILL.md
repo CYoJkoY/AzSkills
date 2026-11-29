@@ -1,7 +1,7 @@
 ---
 name: azskills
-description: AzSkills is a catalog of independent Codex plugins for engineering architecture and code style, Godot 3.x, Windhawk mods, design systems and UI motion, visual assets, slides and video, documents, resumes, client setup, and browser automation. Install only the plugins a task needs; each one routes on its own.
-version: 7.13.0
+description: AzSkills is a catalog of independent Codex plugins for engineering architecture and code style, Godot 3.x, Windhawk mods, design systems and UI motion, visual assets, slides and video, documents, resumes, client setup, browser automation, and ScriptCat userscripts. Install only the plugins a task needs; each one routes on its own.
+version: 7.14.0
 ---
 
 # AzSkills
@@ -20,33 +20,33 @@ so grouping never hides a capability behind an unrelated name.
 | Plugin | Workflows | Outcome |
 | :--- | :--- | :--- |
 | `engineering` | architecture, az-clean-code, tool-integration, taste | Runtime, frontend stack, persistence, process boundaries, explicit code, code style, AI client setup, and judgment and collaboration behavior. |
-| `godot-3-dev` | godot-3-dev | Godot 3.x GDScript, four-section script layout, virtual-call safety, the 3.6 API surface, and down-porting, with a write guard. |
-| `windhawk-mod-dev` | windhawk-mod-dev | Windhawk C++ mods: metadata and settings blocks, `Wh_` APIs, function hooks, process lifetime, and porting. |
 | `design` | design-system, ui-design, style-presets | Design systems, interface hierarchy, states, responsive behavior, motion, visual QA, and named presets. |
 | `visual-assets` | logo-generator, photo-abstract-editorial, scientific-figures | Logos, editorial image treatments, and verified scientific or medical figures. |
 | `visual-production` | frontend-slides, remotion-production | Responsive HTML reports, fixed-stage presentations, and deterministic video. |
 | `writing` | document-writing, localization, resume-evidence-workflow | GitHub READMEs, Steam Workshop pages, game CSV localization, and evidence-backed resumes. |
 | `delivery-loop` | delivery-loop | Unattended issue-to-merge delivery with touch-scope leases, worktree isolation, enforced commit and PR standards, independent Elephant-Goldfish review, and gated auto-merge. |
 | `serena` | upstream MCP | Serena's semantic code intelligence for symbol-aware retrieval, editing, refactoring, and project navigation. |
-| `sctl` | upstream CLI | Drive the real browser and ScriptCat userscripts from the terminal with the `sctl` CLI. |
+| `scriptcat-mod-dev` | sctl, scriptcat-userscript | Drive the real browser through `sctl` and author, review, test, and debug ScriptCat userscripts. |
+| `godot-3-dev` | godot-3-dev | Godot 3.x GDScript, four-section script layout, virtual-call safety, the 3.6 API surface, and down-porting, with a write guard. |
+| `windhawk-mod-dev` | windhawk-mod-dev | Windhawk C++ mods: metadata and settings blocks, `Wh_` APIs, function hooks, process lifetime, and porting. |
 
 Every workflow plugin ships one router skill that lists its member contracts, so
 selecting the plugin exposes each contract inside it.
 
-`serena` and `sctl` are standalone plugins. Each bundles an upstream tool, its
-own repository icon, and one skill entry, and installs from the Codex plugin
-marketplace; a skills root cannot carry their MCP or CLI configuration.
-`serena`'s MCP server must be installed before use through
-`uv tool install -p 3.13 serena-agent`; `sctl` drives the user's browser through
-the upstream `sctl` CLI.
+`serena`, `scriptcat-mod-dev`, `godot-3-dev`, and `windhawk-mod-dev` are standalone
+plugins affiliated with `engineering`. Each bundles its own icon, skill entries,
+and references and installs from the Codex plugin marketplace; a skills root
+cannot carry their MCP, CLI, or hook configuration. `serena`'s MCP server needs
+`uv tool install -p 3.13 serena-agent`; `scriptcat-mod-dev` ships `sctl` for the user's
+browser and `scriptcat-userscript` for ScriptCat userscripts.
 
 `engineering` also ships the GPT with Taste behavior hooks: `SessionStart`,
 `UserPromptSubmit`, and `SubagentStart` load the Main recipe and steer each
 turn, and a completed local-agent wait injects the agent steer.
 
 `godot-3-dev` ships its own `PreToolUse`/`PostToolUse` write guard and verifier,
-and `sctl` ships a `UserPromptSubmit` pointer plus a `PreToolUse` guard that
-blocks unsafe daemon, destructive, and un-targeted commands.
+and `scriptcat-mod-dev` ships two `UserPromptSubmit` pointers plus a `PreToolUse` guard
+that blocks unsafe daemon, destructive, and un-targeted commands.
 
 `delivery-loop` also carries the delivery guard: a PreToolUse hook that permits
 reviewer sub-agents only inside an `azflow review-open` window and auto-approves

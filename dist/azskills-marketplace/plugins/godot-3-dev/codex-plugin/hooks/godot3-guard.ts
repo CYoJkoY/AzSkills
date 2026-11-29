@@ -9,7 +9,7 @@ import {
   findVirtualRecalls,
   fourXSceneTypes,
   maskCommentsAndStrings,
-} from '../../godot-3-dev/scripts/godot3-lexical.ts';
+} from '../../scripts/godot3-lexical.ts';
 import { errorMessage, isRecord } from '../../scripts/runtime.ts';
 import type { HookEvent } from '../../scripts/types.ts';
 
@@ -492,8 +492,8 @@ function deny(findings: Violation[]): Record<string, unknown> {
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: findings.map((item) => item.file + ': ' + item.code + ' - ' + item.message).join('; ') } };
 }
 
-const checkerScript = (): string => path.join(pluginRoot, 'godot-3-dev', 'scripts', 'check-godot-3x.ts');
-const apiScript = (): string => path.join(pluginRoot, 'godot-3-dev', 'references', 'api-3.6.json');
+const checkerScript = (): string => path.join(pluginRoot, 'scripts', 'check-godot-3x.ts');
+const apiScript = (): string => path.join(pluginRoot, 'references', 'api-3.6.json');
 
 // Run the full checker with the project on disk as `--root` and the proposed
 // contents as `--overlay`, so inheritance, signals, and res:// targets resolve

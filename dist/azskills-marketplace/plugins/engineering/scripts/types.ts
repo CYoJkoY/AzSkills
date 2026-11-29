@@ -34,15 +34,21 @@ export interface PluginCatalogEntry {
   /** Independent semantic version; bumping one plugin never moves the others. */
   version: string;
   modules?: string[];
+  /** Standalone plugins: the skill directories shipped under skills/. */
+  skills?: string[];
+  /** Standalone plugins: the module plugin this plugin is an affiliate of. */
+  parent?: string;
   description?: string;
   icon?: string;
   brandColor?: string;
+  /** SPDX license identifier for the plugin manifest; defaults to MIT. */
+  license?: string;
   source?: string;
   category: string;
   capabilities: string[];
   extra: string[];
   hooks: string | null;
-    mcpServers?: string;
+  mcpServers?: string;
 }
 
 export interface PluginCatalog {

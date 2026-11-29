@@ -72,7 +72,7 @@ try {
   }
 
   assert.equal(built.plugins.length, catalog.plugins.length);
-  assert.equal(registry.modules.length, 18);
+  assert.equal(registry.modules.length, 16);
 
   const manifest = JSON.parse(await readFile(path.join(built.marketplace, ".agents/plugins/marketplace.json"), "utf8")) as {
     name: string;
@@ -91,6 +91,7 @@ try {
       name: string;
       version: string;
       description?: string;
+      license?: string;
       hooks?: string;
       mcpServers?: string;
       interface?: { composerIcon?: string };
@@ -120,7 +121,11 @@ try {
         assert.equal(await exists(path.join(pluginRoot, "references/modules/steam-mod-page.md")), true);
       }
     } else {
-      assert.equal(await exists(path.join(pluginRoot, "skills", plugin.id, "SKILL.md")), true);
+      const skills = entry.skills ?? [entry.id];
+      assert.ok(skills.length > 0, "Standalone plugin must declare at least one skill: " + plugin.id);
+      for (const skill of skills) {
+        assert.equal(await exists(path.join(pluginRoot, "skills", skill, "SKILL.md")), true, "Standalone skill must ship: " + plugin.id + "/" + skill);
+      }
       const composerIcon = pluginManifest.interface?.composerIcon;
       assert.ok(typeof composerIcon === "string" && composerIcon.length > 0, "Standalone plugin needs interface.composerIcon");
       assert.equal(await exists(path.resolve(pluginRoot, composerIcon)), true);
@@ -184,7 +189,7 @@ try {
     };
     assert.equal(claudeManifest.name, plugin.id);
     assert.equal(claudeManifest.version, entry.version);
-    assert.equal(claudeManifest.license, "MIT");
+    assert.equal(claudeManifest.license, pluginManifest.license ?? "MIT");
     assert.equal(claudeManifest.description, pluginManifest.description, "Both manifests must agree: " + plugin.id);
     const claudeHooks = path.join(pluginRoot, "hooks/hooks.json");
     assert.equal(await exists(claudeHooks), entry.hooks !== null, "Claude hook file presence must follow the catalog: " + plugin.id);
@@ -269,14 +274,23 @@ try {
   assert.ok(godot);
   assert.equal(await exists(path.join(godot.directory, "codex-plugin/hooks/godot-3-dev-hooks.json")), true);
   assert.equal(await exists(path.join(godot.directory, "codex-plugin/hooks/godot3-guard.ts")), true);
-  assert.equal(await exists(path.join(godot.directory, "godot-3-dev/scripts/check-godot-3x.ts")), true);
-  assert.equal(await exists(path.join(godot.directory, "godot-3-dev/scripts/godot3-lexical.ts")), true);
-  assert.equal(await exists(path.join(godot.directory, "godot-3-dev/references/api-3.6.json")), true);
+  assert.equal(await exists(path.join(godot.directory, "scripts/check-godot-3x.ts")), true);
+  assert.equal(await exists(path.join(godot.directory, "scripts/godot3-lexical.ts")), true);
+  assert.equal(await exists(path.join(godot.directory, "references/api-3.6.json")), true);
   const godotHooks = JSON.parse(
     await readFile(path.join(godot.directory, "codex-plugin/hooks/godot-3-dev-hooks.json"), "utf8"),
   ) as { hooks: Record<string, Array<{ matcher?: string; hooks: Array<{ command: string }> }>> };
   assert.ok(godotHooks.hooks.PreToolUse?.some((group) => group.hooks.some((hook) => hook.command.includes("godot3-guard.ts"))), "godot-3-dev must ship the Godot guard");
   assert.ok(godotHooks.hooks.PostToolUse?.some((group) => group.hooks.some((hook) => hook.command.includes("godot3-guard.ts"))), "godot-3-dev must ship the Godot verifier");
+
+  const scriptCat = built.plugins.find((plugin) => plugin.id === "scriptcat-mod-dev");
+  assert.ok(scriptCat);
+  for (const skill of ["sctl", "scriptcat-userscript"]) {
+    assert.equal(await exists(path.join(scriptCat.directory, "skills", skill, "SKILL.md")), true, "scriptcat-mod-dev must ship skill " + skill);
+  }
+  assert.equal(await exists(path.join(scriptCat.directory, "codex-plugin/hooks/scriptcat-intent.ts")), true);
+  assert.equal(await exists(path.join(scriptCat.directory, "codex-plugin/hooks/scriptcat-guard.ts")), true);
+  assert.equal(await exists(path.join(built.marketplace, "plugins/sctl")), false, "the retired sctl plugin must not ship");
 
   const zipRoot = path.join(temp, "zips");
   for (const plugin of built.plugins) {

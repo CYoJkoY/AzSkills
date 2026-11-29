@@ -27,7 +27,8 @@ const iconFingerprints = new Map<string, string>();
 for (const entry of catalog.plugins) {
   const pluginRoot = path.join(committed, "plugins", entry.id);
   const manifestPath = path.join(pluginRoot, ".codex-plugin", "plugin.json");
-  const checks = [manifestPath, path.join(pluginRoot, "skills", entry.id, "SKILL.md")];
+  const skillIds = entry.skills ?? [entry.id];
+  const checks = [manifestPath, ...skillIds.map((skill) => path.join(pluginRoot, "skills", skill, "SKILL.md"))];
   if (entry.hooks !== null) checks.push(path.join(pluginRoot, entry.hooks));
   for (const file of checks) {
     if (!await exists(file)) throw new Error("Missing marketplace file: " + file);

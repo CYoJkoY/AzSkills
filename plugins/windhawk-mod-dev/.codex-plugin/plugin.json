@@ -1,0 +1,31 @@
+{
+  "name": "windhawk-mod-dev",
+  "version": "0.1.0",
+  "description": "Author, review, and port Windhawk C++ mods with safe hook lifetime and metadata/settings discipline.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "MIT",
+  "keywords": [
+    "windhawk",
+    "windows",
+    "cpp",
+    "mod-development"
+  ],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Windhawk Mod Dev",
+    "shortDescription": "Write safe, portable Windhawk C++ mods",
+    "longDescription": "Author, review, and port Windhawk C++ mods with valid metadata, typed settings, safe function-hook registration and lifetime, re-entrancy discipline, architecture-aware symbols, and editor-safe debugging guidance.",
+    "developerName": "AzSkills",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#6A1B9A",
+    "composerIcon": "./assets/windhawk-mod-dev.svg",
+    "logo": "./assets/windhawk-mod-dev.svg"
+  }
+}

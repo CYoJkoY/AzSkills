@@ -38,6 +38,9 @@ function isPluginEntry(value: unknown): value is PluginCatalogEntry {
     (value.hooks === null || typeof value.hooks === "string") &&
     (value.mcpServers === undefined || typeof value.mcpServers === "string") &&
     (value.modules === undefined || (Array.isArray(value.modules) && value.modules.every((module) => typeof module === "string" && kebab(module)))) &&
+    (value.skills === undefined || (Array.isArray(value.skills) && value.skills.every((skill) => typeof skill === "string" && kebab(skill)))) &&
+    (value.parent === undefined || typeof value.parent === "string") &&
+    (value.license === undefined || typeof value.license === "string") &&
     (value.source === undefined || typeof value.source === "string") &&
     (value.description === undefined || typeof value.description === "string") &&
     (value.icon === undefined || typeof value.icon === "string") &&
@@ -155,7 +158,14 @@ async function main(): Promise<void> {
       continue;
     }
     if (!(await exists(path.join(source, ".codex-plugin/plugin.json")))) fail(plugin.id + ": .codex-plugin/plugin.json is missing");
-    if (!(await exists(path.join(source, "skills", plugin.id, "SKILL.md")))) fail(plugin.id + ": skills/" + plugin.id + "/SKILL.md is missing");
+    const skills = plugin.skills ?? [plugin.id];
+    if (skills.length === 0) fail(plugin.id + ": standalone plugins must declare at least one skill");
+    if (skills.length !== new Set(skills).size) fail(plugin.id + ": duplicate skill in skills");
+    for (const skill of skills) {
+      if (!(await exists(path.join(source, "skills", skill, "SKILL.md")))) {
+        fail(plugin.id + ": skills/" + skill + "/SKILL.md is missing");
+      }
+    }
     if (plugin.hooks !== null && !(await exists(path.join(source, plugin.hooks)))) fail(plugin.id + ": hooks manifest is missing: " + plugin.hooks);
     if (plugin.brandColor !== undefined) {
       const manifestPath = path.join(source, ".codex-plugin/plugin.json");
@@ -165,6 +175,15 @@ async function main(): Promise<void> {
           fail(plugin.id + ": catalog brandColor must match .codex-plugin/plugin.json interface.brandColor");
         }
       }
+    }
+  }
+
+  for (const plugin of catalog.plugins) {
+    if (!isPluginEntry(plugin) || plugin.parent === undefined) continue;
+    if (plugin.parent === plugin.id) {
+      fail(plugin.id + ": parent must not name itself");
+    } else if (!ids.has(plugin.parent)) {
+      fail(plugin.id + ": parent is not a known plugin: " + plugin.parent);
     }
   }
 

@@ -114,10 +114,10 @@
       "category": "Developer Tools"
     },
     {
-      "name": "sctl",
+      "name": "scriptcat-mod-dev",
       "source": {
         "source": "local",
-        "path": "./plugins/sctl"
+        "path": "./plugins/scriptcat-mod-dev"
       },
       "policy": {
         "installation": "AVAILABLE",

@@ -1,7 +1,7 @@
 {
   "name": "serena",
   "displayName": "Serena",
-  "version": "7.13.0",
+  "version": "7.14.0",
   "description": "Semantic code intelligence and symbol-aware editing through Serena's MCP server.",
   "author": {
     "name": "AzSkills",
@@ -9,7 +9,7 @@
   },
   "homepage": "https://github.com/CYoJkoY/AzSkills",
   "repository": "https://github.com/CYoJkoY/AzSkills",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "keywords": [
     "semantic-code",
     "mcp-server",

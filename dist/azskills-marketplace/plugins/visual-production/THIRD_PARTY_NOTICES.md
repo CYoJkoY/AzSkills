@@ -8,7 +8,7 @@ The Codex plugin includes GPT with Taste's Main, Sub, and Independent recipes, i
 
 ## Godot 3.6 API snapshot
 
-`godot-3-dev/references/api-3.6.json` contains extracted class, method,
+`plugins/godot-3-dev/references/api-3.6.json` contains extracted class, method,
 property, signal, constant, project-setting, and GDScript built-in function
 names from Godot Engine `3.6-stable`. The source is available at
 https://github.com/godotengine/godot/tree/3.6-stable and
@@ -268,34 +268,41 @@ included at `plugins/serena/LICENSES/`. AzSkills packages the icon and an
 install and usage contract only; it does not redistribute Serena source code or
 the `serena-agent` package.
 
-## sctl
+## scriptcat-mod-dev
 
-The `sctl` plugin at `plugins/sctl/` packages the Skill documentation and
-command reference for the `sctl` browser and ScriptCat userscript CLI from
-https://github.com/scriptscat/sctl, inspected at commit `832530a`. The upstream
-repository is licensed GPL-3.0, and its license text is included at
-`plugins/sctl/LICENSES/GPL-3.0.txt`.
+The `scriptcat-mod-dev` plugin at `plugins/scriptcat-mod-dev/` packages two Skills that belong
+to the same ScriptCat project, both licensed GPL-3.0 with the license text at
+`plugins/scriptcat-mod-dev/LICENSES/GPL-3.0.txt`:
 
-AzSkills carries the Skill prose and reference guides only. It does not bundle
-the `sctl` binary, the sctl Browser or ScriptCat extensions, or any upstream
-source code. The hooks in `plugins/sctl/codex-plugin/hooks/` (`sctl-guard.ts`
-and `sctl-intent.ts`) are original AzSkills code that enforces the upstream
+- The `sctl` Skill documentation and command reference for the `sctl` browser
+  and ScriptCat userscript CLI from https://github.com/scriptscat/sctl,
+  inspected at commit `832530a`.
+- The `scriptcat-userscript` Skill, references, and development-loop test
+  helpers from
+  https://github.com/scriptscat/scriptcat/tree/main/skills/scriptcat-userscript,
+  inspected at commit `28d6b0d2e537a092698982b0a4e5529d2e6f0df5`.
+
+AzSkills carries the Skill prose, reference guides, and test helpers only. It
+does not bundle the `sctl` binary, the ScriptCat browser extension, daemon,
+installer, or any upstream source code. The hooks in
+`plugins/scriptcat-mod-dev/codex-plugin/hooks/` (`scriptcat-guard.ts` and
+`scriptcat-intent.ts`) are original AzSkills code that enforces the upstream
 safety guidance through a `PreToolUse` guard and a `UserPromptSubmit` pointer;
-they do not modify the upstream tool. `sctl` is a project of ScriptCat
-(https://github.com/scriptscat); this plugin is not affiliated with or endorsed
-by it.
+they do not modify the upstream tools. `sctl` and ScriptCat are projects of
+ScriptCat (https://github.com/scriptscat); this plugin is not affiliated with or
+endorsed by either upstream project.
 
 ## Windhawk mod development
 
-The `windhawk-mod-dev` module is informed by Windhawk's public documentation and
+The `windhawk-mod-dev` standalone plugin is informed by Windhawk's public documentation and
 modding wiki, in particular the "Creating a new mod" guide at
 https://github.com/ramensoftware/windhawk/wiki/creating-a-new-mod, along with
 the mod lifetime, debugging, and development-tips pages of the same wiki.
 Windhawk is developed by Ramen Software (https://windhawk.net).
 
 AzSkills rewrites those practices into an original contract and reference set
-(`references/modules/windhawk-mod-dev.md` and
-`windhawk-mod-dev/references/`). No Windhawk source code, compiler, engine, or
+(`plugins/windhawk-mod-dev/skills/windhawk-mod-dev/SKILL.md` and
+`plugins/windhawk-mod-dev/references/`). No Windhawk source code, compiler, engine, or
 wiki text is vendored. The module documents the `// ==WindhawkMod==` and
 `// ==WindhawkModSettings==` blocks, the `Wh_Mod*` callbacks, and the `Wh_` API
 surface as public interface facts only. Windhawk is a trademark of its owner;

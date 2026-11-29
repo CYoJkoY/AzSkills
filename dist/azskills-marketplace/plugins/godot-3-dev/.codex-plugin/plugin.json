@@ -1,21 +1,24 @@
 {
   "name": "godot-3-dev",
   "version": "1.0.0",
-  "description": "Write, review, and down-port Godot 3.x (3.6) GDScript and scenes without re-calling engine-dispatched virtuals, without Godot 4.x symbols, and with the Extensions, Custom, Methods, and Signals layout.",
+  "description": "Write, review, and down-port Godot 3.x (3.6) GDScript and scenes with bundled mechanical checks and hooks.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
   "license": "MIT",
   "keywords": [
     "godot",
-    "3",
-    "dev",
-    "azskills",
-    "workflow"
+    "gdscript",
+    "game-development",
+    "static-analysis"
   ],
-  "skills": "./skills/",
+  "skills": "./skills",
   "hooks": "./codex-plugin/hooks/godot-3-dev-hooks.json",
   "interface": {
     "displayName": "Godot 3 Dev",
-    "shortDescription": "Write, review, and down-port Godot 3.x (3.6) GDScript and scenes without re-calling engine-dispatched virtuals, without Godot 4.x symbols, and with the Extensions, Custom, Methods, and Signals layout.",
-    "longDescription": "Write, review, and down-port Godot 3.x (3.6) GDScript and scenes without re-calling engine-dispatched virtuals, without Godot 4.x symbols, and with the Extensions, Custom, Methods, and Signals layout. Modes: godot-3-dev/script, godot-3-dev/review, godot-3-dev/port.",
+    "shortDescription": "Write and audit Godot 3.x GDScript mechanically",
+    "longDescription": "Author, review, and down-port Godot 3.x (3.6) GDScript and scenes. Bundled static checks catch re-called engine-dispatched virtuals, Godot 4.x symbols, scene drift, broken resource paths, and noncanonical mod script layout; hooks run those checks on relevant edits.",
     "developerName": "AzSkills",
     "category": "Productivity",
     "capabilities": [
@@ -23,7 +26,7 @@
       "Write"
     ],
     "brandColor": "#478CBF",
-    "composerIcon": "./codex-plugin/assets/icons/godot-3-dev.svg",
-    "logo": "./codex-plugin/assets/icons/godot-3-dev.svg"
+    "composerIcon": "./assets/godot-3-dev.svg",
+    "logo": "./assets/godot-3-dev.svg"
   }
 }

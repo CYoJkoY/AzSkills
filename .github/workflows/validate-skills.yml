@@ -21,7 +21,6 @@ on:
       - "plugins/**"
       - "docs/**"
       - "codex-plugin/**"
-      - "godot-3-dev/**"
       - "style-presets/**"
       - "references/style-presets/**"
       - "scientific-figures/**"
@@ -59,7 +58,7 @@ jobs:
 
       - name: Check Godot 3.x guard behavior
         run: |
-          node godot-3-dev/scripts/check-godot-3x.ts --self-test
+          node plugins/godot-3-dev/scripts/check-godot-3x.ts --self-test
 
       - name: Validate registry and contracts
         run: |
@@ -91,7 +90,7 @@ jobs:
         run: |
           node scripts/test-link-bundle.ts
           node scripts/test-package-plugin.ts
-          node scripts/test-sctl-guard.ts
+          node scripts/test-scriptcat-guard.ts
 
       - name: Test the delivery-loop dead-loop guard
         run: |

@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/codex-plugin/hooks/scriptcat-intent.ts\"",
+            "statusMessage": "Routing ScriptCat browser and userscript work"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(?:Bash|Shell|LocalShell|exec_command|run_command|run_shell|Terminal|PowerShell|pwsh)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/codex-plugin/hooks/scriptcat-guard.ts\"",
+            "statusMessage": "Checking ScriptCat command safety"
+          }
+        ]
+      }
+    ]
+  }
+}

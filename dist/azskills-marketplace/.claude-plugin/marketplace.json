@@ -61,9 +61,9 @@
       "category": "Developer Tools"
     },
     {
-      "name": "sctl",
-      "source": "./plugins/sctl",
-      "description": "Drive the user's real browser and ScriptCat userscripts from the terminal with the sctl CLI.",
+      "name": "scriptcat-mod-dev",
+      "source": "./plugins/scriptcat-mod-dev",
+      "description": "Drive the user's real browser through the sctl CLI and author, review, test, and debug ScriptCat userscripts with two integrated skills and safety hooks.",
       "category": "Developer Tools"
     }
   ]

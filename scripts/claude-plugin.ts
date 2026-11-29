@@ -137,6 +137,7 @@ export interface ClaudePluginMetadata {
   readonly version: string;
   readonly description: string;
   readonly keywords: readonly string[];
+  readonly license: string;
 }
 
 /**
@@ -153,7 +154,7 @@ export function claudePluginManifest(metadata: ClaudePluginMetadata): Record<str
     author: { name: "AzSkills", url: REPOSITORY_URL },
     homepage: REPOSITORY_URL,
     repository: REPOSITORY_URL,
-    license: "MIT",
+    license: metadata.license,
     keywords: [...metadata.keywords],
   };
 }

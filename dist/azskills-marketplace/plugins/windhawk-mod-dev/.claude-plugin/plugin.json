@@ -2,7 +2,7 @@
   "name": "windhawk-mod-dev",
   "displayName": "Windhawk Mod Dev",
   "version": "0.1.0",
-  "description": "Author, port, and review Windhawk C++ mods with a valid metadata block, settings, function hooks, and safe process lifetime.",
+  "description": "Author, review, and port Windhawk C++ mods with safe hook lifetime and metadata/settings discipline.",
   "author": {
     "name": "AzSkills",
     "url": "https://github.com/CYoJkoY/AzSkills"
@@ -12,9 +12,8 @@
   "license": "MIT",
   "keywords": [
     "windhawk",
-    "mod",
-    "dev",
-    "azskills",
-    "workflow"
+    "windows",
+    "cpp",
+    "mod-development"
   ]
 }

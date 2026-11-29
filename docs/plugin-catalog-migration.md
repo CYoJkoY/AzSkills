@@ -15,7 +15,52 @@ workflows into fewer canonical modules and made each module an independent
 plugin with its own manifest, skill entry, trigger description, and reference
 closure. 5.0.0 keeps that independence per task instead of per module.
 
+## 7.14.0: ScriptCat consolidation and standalone engineering affiliates
+
+Three packaging changes ship together and keep every existing module id and
+mode reachable.
+
+### `scriptcat-mod-dev` replaces the `sctl` standalone plugin
+
+`sctl` and the `scriptcat-userscript` skill are two halves of the same ScriptCat
+project, so they now ship as one standalone plugin, `scriptcat-mod-dev` (`0.1.0`,
+GPL-3.0). It carries two skills under `plugins/scriptcat-mod-dev/skills/`:
+
+- `sctl` — the browser and ScriptCat userscript CLI documentation from
+  https://github.com/scriptscat/sctl, with its four reference guides.
+- `scriptcat-userscript` — the userscript authoring contract, references, and
+  development-loop test helpers from
+  https://github.com/scriptscat/scriptcat/tree/main/skills/scriptcat-userscript.
+
+The old `plugins/sctl` plugin is deleted. The two original AzSkills hooks move
+to `plugins/scriptcat-mod-dev/codex-plugin/hooks/`: `scriptcat-guard.ts` keeps the
+`PreToolUse` guard that blocks unsafe daemon, destructive, and un-targeted
+commands, and `scriptcat-intent.ts` is a `UserPromptSubmit` pointer that routes
+browser prompts to the `sctl` skill and userscript prompts to the
+`scriptcat-userscript` skill, emitting both pointers when a prompt mixes them.
+
+### `godot-3-dev` and `windhawk-mod-dev` become standalone plugins
+
+Both were module plugins bundled with `engineering`. They now ship as standalone
+plugins at `plugins/godot-3-dev/` (`1.0.0`) and `plugins/windhawk-mod-dev/`
+(`0.1.0`), each with its own `.codex-plugin/plugin.json`, icon, and references.
+`godot-3-dev` keeps its `codex-plugin/hooks/godot-3-dev-hooks.json` guard and
+verifier plus its `scripts/` checkers; `windhawk-mod-dev` declares no hooks.
+
+### Catalog shape after 7.14.0
+
+`catalog/plugins.json` now lists six workflow modules and four standalone
+plugins (`serena`, `scriptcat-mod-dev`, `godot-3-dev`, `windhawk-mod-dev`). Each
+standalone plugin records `parent: "engineering"` so it stays grouped with the
+engineering family without being a member module. `skills.json` drops the
+`godot-3-dev` and `windhawk-mod-dev` module entries (sixteen modules remain) and
+moves to `7.14.0`.
+
 ## Independent plugin versions, the Godot split, Windhawk, and sctl
+
+> Superseded by 7.14.0: `godot-3-dev` and `windhawk-mod-dev` are now standalone
+> plugins, and `sctl` is folded into `scriptcat-mod-dev`. This section records the
+> earlier state.
 
 Four changes ship together and each keeps the per-plugin boundaries intact.
 
@@ -292,7 +337,7 @@ The divider is `#`, one space, 42 U+2550 bars, one space, the label, one space,
 ```
 
 Copy the literal lines from
-[script layout](../godot-3-dev/references/script-layout.md); the labels are
+[script layout](../plugins/godot-3-dev/references/script-layout.md); the labels are
 plural, and both bars carry 42 characters. Declarations stay above the first
 divider, and a `Variables` or `Setters` divider may appear there. A section
 with no function is omitted with its divider.

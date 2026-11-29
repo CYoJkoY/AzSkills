@@ -114,7 +114,7 @@ export function pluginManifest(
     name: entry.id,
     version,
     description,
-    license: "MIT",
+    license: entry.license ?? "MIT",
     keywords: [...entry.id.split("-"), "azskills", "workflow"],
     skills: "./skills/",
     ...hooks,
@@ -154,6 +154,7 @@ async function projectClaude(directory: string, entry: PluginCatalogEntry): Prom
       version: typeof raw.version === "string" ? raw.version : "",
       description: typeof raw.description === "string" ? raw.description : "",
       keywords,
+      license: typeof raw.license === "string" ? raw.license : "MIT",
     },
     entry.hooks ?? null,
     entry.mcpServers ?? null,
@@ -228,7 +229,7 @@ async function buildStandalone(
     id: entry.id,
     kind: "standalone",
     directory: destination,
-    skillEntry: path.join(destination, "skills", entry.id, "SKILL.md"),
+    skillEntry: path.join(destination, "skills", (entry.skills ?? [entry.id])[0] as string, "SKILL.md"),
     hooks: entry.hooks,
   };
 }

@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.13.0",
+      "version": "7.14.0",
       "modules": [
         "architecture",
         "az-clean-code",
@@ -39,13 +39,15 @@
     },
     {
       "id": "godot-3-dev",
-      "kind": "module",
+      "kind": "standalone",
       "version": "1.0.0",
-      "modules": [
+      "source": "plugins/godot-3-dev",
+      "skills": [
         "godot-3-dev"
       ],
+      "parent": "engineering",
       "description": "Write, review, and down-port Godot 3.x (3.6) GDScript and scenes without re-calling engine-dispatched virtuals, without Godot 4.x symbols, and with the Extensions, Custom, Methods, and Signals layout.",
-      "icon": "codex-plugin/assets/icons/godot-3-dev.svg",
+      "icon": "plugins/godot-3-dev/assets/godot-3-dev.svg",
       "brandColor": "#478CBF",
       "category": "Productivity",
       "capabilities": [
@@ -53,26 +55,28 @@
         "Write"
       ],
       "extra": [
-        "godot-3-dev/references",
-        "godot-3-dev/scripts/godot3-lexical.ts",
-        "godot-3-dev/scripts/check-godot-3x.ts",
-        "codex-plugin/hooks/godot-3-dev-hooks.json",
-        "codex-plugin/hooks/godot3-guard.ts",
-        "scripts/runtime.ts",
-        "scripts/types.ts",
-        "codex-plugin/assets/icons/godot-3-dev.svg"
+        "plugins/godot-3-dev/references",
+        "plugins/godot-3-dev/scripts/check-godot-3x.ts",
+        "plugins/godot-3-dev/scripts/godot3-lexical.ts",
+        "plugins/godot-3-dev/scripts/runtime.ts",
+        "plugins/godot-3-dev/scripts/types.ts",
+        "plugins/godot-3-dev/codex-plugin/hooks/godot-3-dev-hooks.json",
+        "plugins/godot-3-dev/codex-plugin/hooks/godot3-guard.ts",
+        "plugins/godot-3-dev/assets/godot-3-dev.svg"
       ],
       "hooks": "codex-plugin/hooks/godot-3-dev-hooks.json"
     },
     {
       "id": "windhawk-mod-dev",
-      "kind": "module",
+      "kind": "standalone",
       "version": "0.1.0",
-      "modules": [
+      "source": "plugins/windhawk-mod-dev",
+      "skills": [
         "windhawk-mod-dev"
       ],
+      "parent": "engineering",
       "description": "Author, port, and review Windhawk C++ mods with a valid metadata block, settings, function hooks, and safe process lifetime.",
-      "icon": "codex-plugin/assets/icons/windhawk-mod-dev.svg",
+      "icon": "plugins/windhawk-mod-dev/assets/windhawk-mod-dev.svg",
       "brandColor": "#6A1B9A",
       "category": "Productivity",
       "capabilities": [
@@ -80,15 +84,15 @@
         "Write"
       ],
       "extra": [
-        "windhawk-mod-dev/references",
-        "codex-plugin/assets/icons/windhawk-mod-dev.svg"
+        "plugins/windhawk-mod-dev/references",
+        "plugins/windhawk-mod-dev/assets/windhawk-mod-dev.svg"
       ],
       "hooks": null
     },
     {
       "id": "design",
       "kind": "module",
-      "version": "7.13.0",
+      "version": "7.14.0",
       "modules": [
         "design-system",
         "ui-design",
@@ -117,7 +121,7 @@
     {
       "id": "visual-assets",
       "kind": "module",
-      "version": "7.13.0",
+      "version": "7.14.0",
       "modules": [
         "logo-generator",
         "photo-abstract-editorial",
@@ -144,7 +148,7 @@
     {
       "id": "visual-production",
       "kind": "module",
-      "version": "7.13.0",
+      "version": "7.14.0",
       "modules": [
         "frontend-slides",
         "remotion-production"
@@ -177,7 +181,7 @@
     {
       "id": "writing",
       "kind": "module",
-      "version": "7.13.0",
+      "version": "7.14.0",
       "modules": [
         "document-writing",
         "localization",
@@ -238,8 +242,11 @@
     {
       "id": "serena",
       "kind": "standalone",
-      "version": "7.13.0",
+      "version": "7.14.0",
       "source": "plugins/serena",
+      "skills": [
+        "serena"
+      ],
       "description": "Use Serena's semantic code intelligence and MCP tools for symbol-aware retrieval, editing, refactoring, and project navigation.",
       "category": "Developer Tools",
       "capabilities": [
@@ -257,11 +264,19 @@
       "hooks": "codex-plugin/hooks/serena-hooks.json"
     },
     {
-      "id": "sctl",
+      "id": "scriptcat-mod-dev",
       "kind": "standalone",
       "version": "0.1.0",
-      "source": "plugins/sctl",
-      "description": "Drive the user's real browser and ScriptCat userscripts from the terminal with the sctl CLI.",
+      "source": "plugins/scriptcat-mod-dev",
+      "skills": [
+        "sctl",
+        "scriptcat-userscript"
+      ],
+      "parent": "engineering",
+      "license": "GPL-3.0",
+      "description": "Drive the user's real browser through the sctl CLI and author, review, test, and debug ScriptCat userscripts with two integrated skills and safety hooks.",
+      "icon": "plugins/scriptcat-mod-dev/assets/scriptcat-icon.svg",
+      "brandColor": "#0F766E",
       "category": "Developer Tools",
       "capabilities": [
         "Interactive",
@@ -269,13 +284,13 @@
         "Write"
       ],
       "extra": [
-        "plugins/sctl/assets/sctl-icon.svg",
-        "plugins/sctl/LICENSES/GPL-3.0.txt",
-        "plugins/sctl/codex-plugin/hooks/sctl-hooks.json",
-        "plugins/sctl/codex-plugin/hooks/sctl-guard.ts",
-        "plugins/sctl/codex-plugin/hooks/sctl-intent.ts"
+        "plugins/scriptcat-mod-dev/assets/scriptcat-icon.svg",
+        "plugins/scriptcat-mod-dev/LICENSES/GPL-3.0.txt",
+        "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-hooks.json",
+        "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-guard.ts",
+        "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-intent.ts"
       ],
-      "hooks": "codex-plugin/hooks/sctl-hooks.json"
+      "hooks": "codex-plugin/hooks/scriptcat-hooks.json"
     }
   ]
 }

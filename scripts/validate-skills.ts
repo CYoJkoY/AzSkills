@@ -334,7 +334,7 @@ async function main(): Promise<void> {
   for (const [entryPath, entry] of allPathEntries) {
     if (!files.some((file) => relative(file) === entryPath)) fail(entry.id + ": registered file is missing: " + entryPath);
   }
-  interface PluginShape { id: string; kind: string; modules?: string[] }
+  interface PluginShape { id: string; kind: string; modules?: string[]; skills?: string[] }
   let pluginRegistry: { plugins: PluginShape[] } | null = null;
   try {
     const parsedPlugins: unknown = JSON.parse(await readFile(path.join(root, "catalog/plugins.json"), "utf8"));
@@ -351,7 +351,11 @@ async function main(): Promise<void> {
   const allowedSkillPaths = new Set(["SKILL.md", "az-clean-code/SKILL.md"]);
   if (pluginRegistry !== null) {
     for (const plugin of pluginRegistry.plugins) {
-      if (plugin.kind === "standalone") allowedSkillPaths.add("plugins/" + plugin.id + "/skills/" + plugin.id + "/SKILL.md");
+      if (plugin.kind === "standalone") {
+        for (const skill of plugin.skills ?? [plugin.id]) {
+          allowedSkillPaths.add("plugins/" + plugin.id + "/skills/" + skill + "/SKILL.md");
+        }
+      }
     }
   }
   for (const found of foundPaths) {
@@ -364,8 +368,11 @@ async function main(): Promise<void> {
       if (!modulePlugins.has(module.id)) fail("catalog/plugins.json: missing module plugin for " + module.id);
     }
     for (const plugin of pluginRegistry.plugins) {
-      if (plugin.kind === "standalone" && !foundPaths.has("plugins/" + plugin.id + "/skills/" + plugin.id + "/SKILL.md")) {
-        fail("plugins/" + plugin.id + "/skills/" + plugin.id + "/SKILL.md: standalone skill entry is required");
+      if (plugin.kind !== "standalone") continue;
+      for (const skill of plugin.skills ?? [plugin.id]) {
+        if (!foundPaths.has("plugins/" + plugin.id + "/skills/" + skill + "/SKILL.md")) {
+          fail("plugins/" + plugin.id + "/skills/" + skill + "/SKILL.md: standalone skill entry is required");
+        }
       }
     }
   }
