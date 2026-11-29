@@ -1,7 +1,7 @@
 ---
 name: azskills
 description: AzSkills is a catalog of independent Codex plugins for engineering architecture and code style, Godot 3.x, Windhawk mods, design systems and UI motion, visual assets, slides and video, documents, resumes, client setup, browser automation, and ScriptCat userscripts. Install only the plugins a task needs; each one routes on its own.
-version: 7.15.0
+version: 7.15.1
 ---
 
 # AzSkills

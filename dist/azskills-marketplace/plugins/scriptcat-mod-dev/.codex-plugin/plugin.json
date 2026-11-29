@@ -1,6 +1,6 @@
 {
   "name": "scriptcat-mod-dev",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Drive the user's real browser through the sctl CLI or its MCP server and build ScriptCat userscripts with two integrated skills and safety hooks.",
   "author": {
     "name": "ScriptCat",

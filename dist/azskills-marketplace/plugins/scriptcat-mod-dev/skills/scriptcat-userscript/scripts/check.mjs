@@ -11,7 +11,8 @@ import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import process from "node:process";
 
-// Mirror of SUPPORTED_GRANTS in src/pkg/utils/script_compat.ts; check.test.mjs fails when the two differ.
+// Mirror of SUPPORTED_GRANTS in the ScriptCat monorepo (src/pkg/utils/script_compat.ts). Re-read that file when
+// upstream adds or removes a grant; check.test.mjs asserts the core entries this skill relies on.
 export const KNOWN_GRANTS = new Set([
   "none",
   "unsafeWindow",

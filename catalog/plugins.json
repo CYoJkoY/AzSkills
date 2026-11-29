@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.15.0",
+      "version": "7.15.1",
       "modules": [
         "architecture",
         "az-clean-code",
@@ -92,7 +92,7 @@
     {
       "id": "design",
       "kind": "module",
-      "version": "7.15.0",
+      "version": "7.15.1",
       "modules": [
         "design-system",
         "ui-design",
@@ -121,7 +121,7 @@
     {
       "id": "visual-assets",
       "kind": "module",
-      "version": "7.15.0",
+      "version": "7.15.1",
       "modules": [
         "logo-generator",
         "photo-abstract-editorial",
@@ -148,7 +148,7 @@
     {
       "id": "visual-production",
       "kind": "module",
-      "version": "7.15.0",
+      "version": "7.15.1",
       "modules": [
         "frontend-slides",
         "remotion-production"
@@ -181,7 +181,7 @@
     {
       "id": "writing",
       "kind": "module",
-      "version": "7.15.0",
+      "version": "7.15.1",
       "modules": [
         "document-writing",
         "localization",
@@ -266,7 +266,7 @@
     {
       "id": "scriptcat-mod-dev",
       "kind": "standalone",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "source": "plugins/scriptcat-mod-dev",
       "skills": [
         "sctl",

@@ -15,6 +15,26 @@ workflows into fewer canonical modules and made each module an independent
 plugin with its own manifest, skill entry, trigger description, and reference
 closure. 5.0.0 keeps that independence per task instead of per module.
 
+## 7.15.1: the userscript skill's own tests run in this repository
+
+`scriptcat-mod-dev` (`0.2.1`) ships the two helper tests of
+`skills/scriptcat-userscript/scripts/` in a form this repository can actually
+run. Upstream authors them against `vitest` and the ScriptCat monorepo's
+`@App/pkg/utils/script_compat` alias, so in AzSkills they failed on import and
+were never exercised; an agent that tried to run them lost a turn to
+`ERR_MODULE_NOT_FOUND`.
+
+- `check.test.mjs` (30 cases) and `stub.test.mjs` (5 cases) keep every upstream
+  case but use a 20-line `describe`/`it`/`expect` harness over `node:assert`,
+  with no dependency to install.
+- The one upstream-only case — parity with `SUPPORTED_GRANTS` — becomes a local
+  sanity check that the grant list still carries the core entries the skill
+  relies on, and the comment in `check.mjs` now says to re-read the upstream
+  file instead of claiming a failing test.
+- `npm test` runs both files, so the skill's `check.mjs` and `stub.mjs` are
+  gated by CI like the rest of the repository.
+- `THIRD_PARTY_NOTICES.md` records the port so the GPL attribution stays
+  accurate.
 ## 7.15.0: the sctl MCP server ships with `scriptcat-mod-dev`
 
 `scriptcat-mod-dev` (`0.2.0`) now declares an MCP server next to its two skills.

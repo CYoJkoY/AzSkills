@@ -1,14 +1,60 @@
-import { describe, it, expect } from "vitest";
+#!/usr/bin/env node
+// Tests for check.mjs. Upstream ships these against vitest and the ScriptCat
+// monorepo's `@App/pkg/utils/script_compat`; this port keeps every case but runs
+// on node:assert so the skill's tools are verified by `npm test` with no extra
+// dependency. The one upstream-only case (parity with SUPPORTED_GRANTS) becomes
+// a local sanity check on the grant list check.mjs ships.
+import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath } from "node:url";
-import { SUPPORTED_GRANTS } from "@App/pkg/utils/script_compat";
 import { checkScript, KNOWN_GRANTS } from "./check.mjs";
 import process from "node:process";
 
 const CHECK = path.join(path.dirname(fileURLToPath(import.meta.url)), "check.mjs");
+
+const results = [];
+let group = "";
+
+const describe = (name, body) => {
+  const previous = group;
+  group = previous ? `${previous} > ${name}` : name;
+  try {
+    body();
+  } finally {
+    group = previous;
+  }
+};
+
+const it = (name, arg2, arg3) => {
+  const body = typeof arg2 === "function" ? arg2 : arg3;
+  try {
+    body();
+    results.push({ label: `${group} > ${name}`, error: null });
+  } catch (error) {
+    results.push({ label: `${group} > ${name}`, error });
+  }
+};
+
+const expect = (actual, message) => ({
+  toBe: (value) => assert.strictEqual(actual, value, message),
+  toEqual: (value) => assert.deepStrictEqual(actual, value, message),
+  toMatch: (pattern) => assert.match(String(actual), pattern, message),
+  toContain: (value) =>
+    assert.ok(String(actual).includes(value), message ?? `expected value to contain ${String(value)}`),
+  toThrow: (pattern) => {
+    let thrown = null;
+    try {
+      actual();
+    } catch (error) {
+      thrown = error;
+    }
+    assert.notStrictEqual(thrown, null, message ?? "expected the call to throw");
+    if (pattern instanceof RegExp) assert.match(String(thrown.message), pattern, message);
+  },
+});
 
 function script(headerLines, body = "") {
   return ["// ==UserScript==", ...headerLines.map((l) => `// ${l}`), "// ==/UserScript==", "", body].join("\n");
@@ -22,8 +68,21 @@ const BASE_NAME = ["@name Demo", "@namespace https://example.com/demo"];
 const summary = (code) => checkScript(code).map(({ level, rule, line }) => ({ level, rule, line }));
 
 describe("check.mjs 内置 grant 清单", () => {
-  it("与脚本猫的 SUPPORTED_GRANTS 完全一致", () => {
-    expect([...KNOWN_GRANTS].sort()).toEqual([...SUPPORTED_GRANTS].sort());
+  it("包含脚本猫运行时提供的核心 grant，且没有空项", () => {
+    for (const grant of [
+      "none",
+      "unsafeWindow",
+      "GM_info",
+      "GM_setValue",
+      "GM_getValue",
+      "GM_xmlhttpRequest",
+      "window.onurlchange",
+      "CAT_userConfig",
+    ]) {
+      expect(KNOWN_GRANTS.has(grant), `missing grant ${grant}`).toBe(true);
+    }
+    for (const grant of KNOWN_GRANTS) expect(typeof grant).toBe("string");
+    expect([...KNOWN_GRANTS].filter((grant) => grant.trim() === "")).toEqual([]);
   });
 });
 
@@ -220,11 +279,8 @@ describe("checkScript", () => {
   });
 });
 
-// 这些用例真实 spawn node 子进程（满载时单次可达 1s），不适用 vitest.config.ts 给单元测试定的 340ms 预算；
-// 与 scripts/check-i18n.test.mjs 的命令行用例同一做法
-const CLI_TIMEOUT = 15_000;
-
-describe("check.mjs 命令行", { timeout: CLI_TIMEOUT }, () => {
+// 这些用例真实 spawn node 子进程（满载时单次可达 1s），所以单独一组，不设单用例时间预算
+describe("check.mjs 命令行", () => {
   const run = (code, extraBefore = []) => {
     const dir = mkdtempSync(path.join(os.tmpdir(), "sc-check-"));
     const file = path.join(dir, "a.user.js");
@@ -260,3 +316,14 @@ describe("check.mjs 命令行", { timeout: CLI_TIMEOUT }, () => {
     expect(res.status).toBe(2);
   });
 });
+
+const failures = results.filter((result) => result.error !== null);
+for (const failure of failures) {
+  console.error(`FAIL: ${failure.label}`);
+  console.error(failure.error?.stack ?? failure.error);
+}
+if (failures.length > 0) {
+  console.error(`scriptcat-userscript check.mjs tests: ${failures.length} of ${results.length} failed`);
+  process.exit(1);
+}
+console.log(`scriptcat-userscript check.mjs tests passed: ${results.length} cases`);
