@@ -151,12 +151,18 @@ async function main(): Promise<void> {
   }
 
   const staging = await mkdtemp(path.join(tmpdir(), "azskills-bump-"));
+  let committed = false;
   try {
+    // Write the new version first: buildPlugin re-reads catalog/plugins.json to
+    // stamp the version into each built manifest, so the catalog must already
+    // carry the target version or the rebuilt plugin keeps the old one and
+    // check-marketplace reports it as stale.
+    await writeFile(catalogFile, updated, "utf8");
+
     const built = await buildPlugin(repositoryRoot, id, path.join(staging, "plugin"));
     const zip = path.join(staging, "plugin.zip");
     await writeZip(built.directory, zip);
 
-    await writeFile(catalogFile, updated, "utf8");
     await rm(existing, { recursive: true, force: true });
     await cp(built.directory, existing, { recursive: true });
     await rm(existingArchive, { force: true });
@@ -165,7 +171,9 @@ async function main(): Promise<void> {
     const marketplace = path.join(repositoryRoot, "dist/azskills-marketplace");
     await publishRepositoryMarketplace(repositoryRoot, marketplace);
     await publishClaudeMarketplace(repositoryRoot, marketplace);
+    committed = true;
   } finally {
+    if (!committed) await writeFile(catalogFile, raw, "utf8").catch(() => {});
     await rm(staging, { recursive: true, force: true });
   }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Stop hook for the delivery loop: dead-loop restart plus goal continuation.
+ * Stop hook for the delivery loop: dead-loop restart plus goal and task continuation.
  *
  * The Stop event is the moment the model believes the turn is finished. That
  * makes it the right place to catch a turn that just repeated itself: the
@@ -30,6 +30,12 @@ import {
 } from "./session-state.ts";
 import { readTurnSnapshot } from "./transcript.ts";
 import { advanceGoal, findGoalProject } from "../../delivery-loop/scripts/goal.ts";
+import { readState } from "../../delivery-loop/scripts/state.ts";
+import {
+  deliveryContinueReason,
+  nextDeliveryAction,
+  resumableDeliveryTasks,
+} from "../../delivery-loop/scripts/next-action.ts";
 
 interface StopInput {
   readonly sessionId: string;
@@ -41,6 +47,7 @@ interface StopInput {
 
 const MAX_RESTARTS_PER_TURN = 2;
 const BLANK_REPLY = "";
+const env = (name: string): boolean => process.env[name] === "1" || process.env[name] === "true";
 // Whitespace plus the zero-width marks a model leaves behind when it means to
 // send nothing; a reply built only from these is blank.
 const INVISIBLE = /[\s\u00AD\u200B-\u200D\u2060\uFEFF]/g;
@@ -198,12 +205,30 @@ async function main(): Promise<void> {
   // rather than running without bound, and a missing or erroring goal file lets
   // the turn end as usual.
   const project = await findGoalProject(process.cwd()).catch(() => null);
-  if (project === null) return;
-  // The turn's final message is the only reliable description of why it
-  // stopped, so a transient failure can be retried instead of counted as a
-  // stall. A complete goal still blocks once, so the model reports it.
-  const advance = await advanceGoal(project, Date.now(), { reply: input.message }).catch(() => null);
-  if (advance !== null && advance.reason !== null) block(advance.reason);
+  if (project !== null) {
+    // The turn's final message is the only reliable description of why it
+    // stopped, so a transient failure can be retried instead of counted as a
+    // stall. A complete goal still blocks once, so the model reports it.
+    const advance = await advanceGoal(project, Date.now(), { reply: input.message }).catch(() => null);
+    if (advance !== null && advance.reason !== null) {
+      block(advance.reason);
+      return;
+    }
+  }
+
+  // A plain delivery task has no goal file. Its gates are correct, but they are
+  // only reached when the model remembers to run them, so a turn that opens the
+  // pull request and stops leaves the task half-delivered without any error.
+  // Continue once from the ledger; the stop_hook_active flag ends the retry and
+  // an explicit escape keeps a deliberate stop possible.
+  if (input.stopHookActive) return;
+  if (env("AZFLOW_ALLOW_STOP")) return;
+  if (scope === null) return;
+  const flow = await readState(scope).catch(() => null);
+  if (flow === null || flow.config.autonomy !== "full") return;
+  const action = nextDeliveryAction(resumableDeliveryTasks(flow.tasks));
+  if (action === null) return;
+  block(deliveryContinueReason(action));
 }
 
 main().catch(() => undefined);

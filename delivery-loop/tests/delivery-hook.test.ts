@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_CONFIG } from "../scripts/state.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const promptHook = path.join(root, "codex-plugin/hooks/delivery-prompt.ts");
@@ -19,6 +20,54 @@ const transcript = path.join(state, "session.jsonl");
 const project = path.join(state, "project");
 await mkdir(path.join(project, ".azflow"), { recursive: true });
 await writeFile(path.join(project, ".azflow", "state.json"), "{}\n", "utf8");
+
+// A valid ledger with one reviewed task and no pull request yet: the task-level
+// continuation must resume it, while a manual ledger, a planned-only ledger,
+// and the explicit escape must all let the turn end.
+const deliveryProject = path.join(state, "delivery-project");
+const deliveryTask = {
+  id: "T-0001",
+  title: "Ship the delivery loop",
+  status: "review",
+  touch: ["delivery-loop/**"],
+  dependsOn: [],
+  issue: 42,
+  branch: "issue/t-0001",
+  worktree: path.join(deliveryProject, ".azflow", "worktrees", "T-0001"),
+  pr: null,
+  owner: "agent",
+  lease: null,
+  review: {
+    headSha: "abc123",
+    round: 1,
+    score: 4.85,
+    verdict: "PASS",
+    at: "2026-01-01T00:00:00.000Z",
+  },
+  stageReviews: {},
+  notes: "",
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+async function writeLedger(directory: string, config: Record<string, unknown>, tasks: readonly unknown[]): Promise<void> {
+  await mkdir(path.join(directory, ".azflow"), { recursive: true });
+  await writeFile(
+    path.join(directory, ".azflow", "state.json"),
+    JSON.stringify(
+      { schemaVersion: 1, config: { ...DEFAULT_CONFIG, ...config }, sequence: tasks.length, tasks },
+      null,
+      2,
+    ) + "\n",
+    "utf8",
+  );
+}
+
+await writeLedger(deliveryProject, {}, [deliveryTask]);
+const manualProject = path.join(state, "manual-project");
+await writeLedger(manualProject, { autonomy: "manual" }, [deliveryTask]);
+const plannedProject = path.join(state, "planned-project");
+await writeLedger(plannedProject, {}, [{ ...deliveryTask, status: "planned", issue: null, branch: null, worktree: null, review: null }]);
 const prompt = "Repair the delivery loop without losing the user's original request.";
 
 interface EventInput {
@@ -37,25 +86,33 @@ function run(hook: string, event: EventInput): string {
   return runIn(root, hook, event);
 }
 
-function runIn(cwd: string, hook: string, event: EventInput): string {
+function runIn(cwd: string, hook: string, event: EventInput, extraEnv: Record<string, string> = {}): string {
   const result = spawnSync(process.execPath, [hook], {
     cwd,
     encoding: "utf8",
     input: JSON.stringify(event),
     timeout: 30000,
-    env: { ...process.env, PLUGIN_DATA: state },
+    env: { ...process.env, PLUGIN_DATA: state, ...extraEnv },
   });
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.trim();
 }
 
-function stop(event: Omit<EventInput, "hook_event_name" | "session_id"> & { session_id?: string }): { decision?: string; reason?: string } {
-  const output = runIn(project, stopHook, {
+function stopIn(
+  cwd: string,
+  event: Omit<EventInput, "hook_event_name" | "session_id"> & { session_id?: string },
+  extraEnv: Record<string, string> = {},
+): { decision?: string; reason?: string } {
+  const output = runIn(cwd, stopHook, {
     hook_event_name: "Stop",
     session_id: event.session_id ?? "session-a",
     ...event,
-  });
+  }, extraEnv);
   return output === "" ? {} : (JSON.parse(output) as { decision?: string; reason?: string });
+}
+
+function stop(event: Omit<EventInput, "hook_event_name" | "session_id"> & { session_id?: string }): { decision?: string; reason?: string } {
+  return stopIn(project, event);
 }
 
 try {
@@ -200,9 +257,69 @@ try {
   const scopedLoop = stop({ turn_id: "", session_id: "session-f", transcript_path: scopedLoopFile, last_assistant_message: "Working" });
   assert.equal(scopedLoop.decision, "block", "four calls after the newest prompt are still a loop");
 
-  // No goal file is present in the repository, so a clean stop still ends the turn.
+  // The placeholder ledger in this project is not a valid delivery state, so a
+  // clean stop still ends the turn instead of inventing work from it.
   const noGoal = stop({ turn_id: "turn-g", session_id: "session-g", last_assistant_message: "A clean, finished reply." });
   assert.equal(noGoal.decision, undefined, "without an active goal the turn is allowed to end");
+
+  // A plain delivery task has no goal file. Its reviewed branch with no pull
+  // request is half-delivered, so the Stop hook resumes it once with the exact
+  // next command and the closing reference the pull request must carry.
+  const delivery = stopIn(deliveryProject, {
+    turn_id: "delivery-turn-1",
+    session_id: "delivery-session",
+    last_assistant_message: "The review passed, so I think that is everything.",
+  });
+  assert.equal(delivery.decision, "block", "an open delivery task holds the turn open");
+  assert.match(delivery.reason ?? "", /AZFLOW DELIVERY INCOMPLETE/);
+  assert.match(delivery.reason ?? "", /azflow pr T-0001/);
+  assert.match(delivery.reason ?? "", /Closes #42/);
+
+  // The continuation is one per turn: the Stop hook is already re-entering, so
+  // a second pass must not start another round.
+  const deliveryRetry = stopIn(deliveryProject, {
+    turn_id: "delivery-turn-1",
+    session_id: "delivery-session",
+    stop_hook_active: true,
+    last_assistant_message: "Continuing the delivery loop.",
+  });
+  assert.equal(deliveryRetry.decision, undefined, "stop_hook_active lets the continued turn finish");
+
+  // Manual autonomy asks before each irreversible step, so it must not be
+  // dragged back into the loop; a planned task was never started and is not
+  // resumed either.
+  const manual = stopIn(manualProject, {
+    turn_id: "manual-turn-1",
+    session_id: "manual-session",
+    last_assistant_message: "Pausing for approval.",
+  });
+  assert.equal(manual.decision, undefined, "manual autonomy is not resumed automatically");
+  const planned = stopIn(plannedProject, {
+    turn_id: "planned-turn-1",
+    session_id: "planned-session",
+    last_assistant_message: "Ready to start when asked.",
+  });
+  assert.equal(planned.decision, undefined, "a planned task is not started by the Stop hook");
+
+  // A deliberate stop remains possible.
+  const escaped = stopIn(
+    deliveryProject,
+    {
+      turn_id: "escape-turn-1",
+      session_id: "escape-session",
+      last_assistant_message: "Stopping deliberately.",
+    },
+    { AZFLOW_ALLOW_STOP: "1" },
+  );
+  assert.equal(escaped.decision, undefined, "AZFLOW_ALLOW_STOP ends the turn");
+
+  // SessionStart re-grounds the open task from the ledger, so a fresh context
+  // sees the same next step instead of starting unrelated work.
+  const deliveryRestored = JSON.parse(
+    runIn(deliveryProject, sessionHook, { hook_event_name: "SessionStart", session_id: "fresh-delivery", turn_id: "" }),
+  ) as { hookSpecificOutput?: { additionalContext?: string } };
+  assert.match(deliveryRestored.hookSpecificOutput?.additionalContext ?? "", /<azflow-delivery>/);
+  assert.match(deliveryRestored.hookSpecificOutput?.additionalContext ?? "", /azflow pr T-0001/);
 
   // Outside a delivery project there is nothing for a restart to repair: three
   // identical replies are ordinary work, not a dead loop, and voiding the turn

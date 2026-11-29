@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * SessionStart hook for the delivery loop: re-grounds an active goal run.
+ * SessionStart hook for the delivery loop: re-grounds an active goal or task.
  *
  * A long run outlives one context window. When the session starts or resumes,
  * the goal file on disk is the authoritative record of the objective, its
@@ -19,6 +19,7 @@ import path from "node:path";
 import { goalCompass, readGoal } from "../../delivery-loop/scripts/goal.ts";
 import { readState, worktreesRoot } from "../../delivery-loop/scripts/state.ts";
 import { continuityBriefing } from "../../delivery-loop/scripts/continuity.ts";
+import { deliveryBriefing } from "../../delivery-loop/scripts/next-action.ts";
 import { isRecord } from "./session-state.ts";
 
 function out(value: unknown): void {
@@ -83,6 +84,7 @@ async function main(): Promise<void> {
   const brief = continuityBriefing(input, Date.now(), active ? "" : resume, {
     exclude: active ? ["goal-active-work-done"] : [],
   });
+  const delivery = active ? null : deliveryBriefing(flow?.tasks ?? []);
 
   const blocks: string[] = [];
   if (active && goal !== null) {
@@ -105,6 +107,7 @@ async function main(): Promise<void> {
     );
   }
   if (brief !== null) blocks.push(brief);
+  if (delivery !== null) blocks.push(delivery);
   if (blocks.length === 0) return;
 
   out({ continue: true, hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: blocks.join("\n\n") } });

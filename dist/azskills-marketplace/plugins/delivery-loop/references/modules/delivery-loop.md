@@ -1,7 +1,7 @@
 ---
 name: delivery-loop
 description: Run a repository delivery loop that plans concurrent tasks as a dependency DAG with touch-scope leases, isolates each task in its own git worktree, scores reviews mechanically through independent Elephant-Goldfish reviewers, merges automatically on green evidence, and breaks out of dead loops.
-version: 1.8.0
+version: 1.9.0
 status: module
 family: operations
 modes: [init, plan, work, review, ship, recover, goal]
@@ -54,6 +54,12 @@ pass first gets one diagnostic pass and then stalls. A long run retries a transi
 failure, extends a healthy budget, and completes only when every done-when
 criterion verifies. See [goal-run.md](../../delivery-loop/references/goal-run.md)
 for the state file and the full command set.
+
+Delivery tasks do not need a goal file to survive a stop. `azflow next` derives
+one command from the ledger, the same rule that `SessionStart` uses to re-ground
+an open task and that the `Stop` hook uses in full autonomy to continue a turn
+once toward `azflow ship`; planned tasks and manual autonomy are never pulled
+forward, and `AZFLOW_ALLOW_STOP=1` makes the stop deliberate.
 
 ## Continuity and performance
 

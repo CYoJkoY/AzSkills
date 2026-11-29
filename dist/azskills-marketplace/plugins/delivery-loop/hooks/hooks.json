@@ -6,7 +6,7 @@
           {
             "type": "command",
             "command": "node",
-            "statusMessage": "Re-grounding an active delivery-loop goal",
+            "statusMessage": "Re-grounding an active delivery-loop goal or task",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/codex-plugin/hooks/delivery-session.ts"
             ]
