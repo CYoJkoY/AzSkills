@@ -32,10 +32,19 @@ are all still open.
 
 ## Where it shows up
 
+- `azflow next` prints the single command that advances the most complete open
+  task, so a person and a model ask "what now" and get the same answer the loop
+  will act on.
 - `SessionStart` injects an `<azflow-continuity>` briefing when the findings are
   non-empty, listing each finding and the one command that repairs it, plus the
   resume point. A healthy project gets nothing, so the briefing is never noise. In
   a task worktree the briefing resolves to the project that owns it.
+- A project with no active goal still gets an `<azflow-delivery>` briefing when
+  a task is open. In full autonomy the `Stop` hook continues such a task once per
+  turn until it reaches `azflow ship`, a gate fails visibly, or the run is a
+  deliberate stop (`AZFLOW_ALLOW_STOP=1`). Planned tasks are not started, manual
+  autonomy keeps its approvals, and the stop-hook-active retry guard prevents an
+  endless hook loop.
 - `azflow doctor` reports a `continuity` gate whose detail names the finding
   kinds, and fails the check while any remains. It runs outside the ledger block,
   so a project that lost its ledger but left a goal or a worktree is still

@@ -86,6 +86,7 @@ import {
 } from "./state.ts";
 import type { FlowState, ReviewRecord, ReviewWindow, Task } from "./state.ts";
 import { detectDrift, driftSummary, openTasks } from "./continuity.ts";
+import { nextDeliveryAction } from "./next-action.ts";
 import {
   DEFAULT_MAX_ITERATIONS,
   DEFAULT_MAX_NO_PROGRESS,
@@ -1086,6 +1087,33 @@ async function status(args: Args): Promise<void> {
     print("  " + item.id + " [" + item.status + "] " + item.title + (item.leased ? " lease=" + String(item.owner) : "") + review);
   }
   if (view.length === 0) print("  no tasks");
+}
+
+/**
+ * Prints the single command that advances the most complete open task.
+ *
+ * The Stop hook and the SessionStart briefing use the same pure rule, so this
+ * command is the one place a model or a person can ask "what now" and get the
+ * same answer the loop would act on.
+ */
+async function next(args: Args): Promise<void> {
+  const project = projectRoot(args);
+  const state = await requireState(project);
+  const id = args.positionals[0];
+  const tasks = id === undefined ? state.tasks : [findTask(state, id)];
+  const action = nextDeliveryAction(tasks);
+  if (args.flags.has("json")) {
+    printJson({ next: action });
+    return;
+  }
+  if (action === null) {
+    print("No open task; every recorded task is merged or abandoned.");
+    return;
+  }
+  print(action.taskId + " [" + action.status + "] " + action.title);
+  print("  next: " + action.command);
+  print("  why:  " + action.detail);
+  if (action.issue !== null) print("  issue: #" + String(action.issue) + " (the pull request must close it)");
 }
 
 function readReviewInput(raw: unknown): ReviewInput {
@@ -2229,6 +2257,7 @@ function help(): void {
       "  azflow review <task> --input <review.json> --reviewer <fresh id> [--engine egm|self] [--scan] [--no-post] [--pr N] [--json]",
       "  azflow review-post <task> [--round N] [--pr N] [--json]",
       "  azflow ship <task>|--pr <n> [--dry-run] [--verify-issue] [--json]",
+      "  azflow next [<task>] [--json]",
       "  azflow recover [--force]",
       "  azflow goal start|status|next|note|next-step|pause|resume|extend|verify|complete|reopen|abandon",
       "  azflow config [show|keys|set <key> <value>] [--json]",
@@ -2259,6 +2288,7 @@ async function main(): Promise<void> {
     case "review-post": await reviewPost(args); break;
     case "review-open": await reviewOpen(args); break;
     case "ship": await ship(args); break;
+    case "next": await next(args); break;
     case "recover": await recover(args); break;
     case "goal": await goalCommand(args); break;
     case "config": await configCommand(args); break;
