@@ -34,6 +34,7 @@ given a reason to fail.
 | `pass-budget` | `advanceGoal` | `iteration > maxIterations` after the two auto-extensions | by design |
 | `review-floor` | `advanceGoal` | review score below 4.00, or the two repairs are spent | by design |
 | `marker-unreadable` | `progressMarkerDetail` | git cannot be spawned, times out, or the buffer overflows | **was an interruption** - now fail-open |
+| `recorded-evidence` | `recordedMarker` | a note records remote evidence the working tree cannot show | **was an interruption** - now counts as progress |
 | `host-cwd` | `findGoalProject` | the host runs the hook outside the project | **was an interruption** - now `AZFLOW_PROJECT` |
 | `wait-spent` | `advanceGoal` | the bounded wait for pending checks is spent | by design - a run that only waits still stalls |
 | `stop-hook-active` | `delivery-stop.ts` | the host's second Stop in one turn, for a plain task | host limit - one continuation per turn |
@@ -83,6 +84,27 @@ its own budget instead: `WAIT_BUDGET_FACTOR` (3) times `maxNoProgress` passes,
 twelve by default. Once that is spent the pass counts like any other, so a run
 that only ever waits still reaches the stall rules.
 
+### Recorded evidence was invisible to the marker
+
+`azflow goal note` is how a run records what the working tree cannot show: a pull
+request whose checks went green, a review that landed, an issue that closed. The
+marker hashed the ledger, the checkouts and the review reports - but not the goal
+file the note is written to, so the one channel for remote evidence was the one
+channel the marker ignored. A run that spent a pass waiting for GitHub looked
+exactly like a run that spent a pass idling.
+
+`recordedMarker` fingerprints the goal's authored content: the objective, the
+done-when criteria, the next step, and the progress entries nobody but the run's
+author wrote. The pass bookkeeping `advanceGoal` writes itself - its `(auto)`
+progress lines, its blockers, the iteration and the timestamps - is deliberately
+excluded, or the marker would move on every pass and no run would ever be idle
+again.
+
+That exclusion also forced a fix in `createGoal`: the marker is now taken
+*after* the goal file exists. Taken before, it could not see the goal it was
+recording and every new goal started by looking like it had already advanced,
+which quietly disabled the stall rules for the first two passes.
+
 ### The project was found only through the process cwd
 
 `findGoalProject` walked up from `process.cwd()`. A host that starts the hook in
@@ -125,6 +147,7 @@ each case was red against the previous code:
 | pending checks | no such classification: the wait spent the budget | six wait passes report `WAITING FOR CHECKS`, then count normally |
 | blind pass | the same throw, so the hook allowed the turn to end | a directive that still names the open task |
 | review-only progress | - | a pass that produced only a review report resets `noProgress` |
+| recorded remote evidence | `azflow goal note` left the marker untouched, so the pass counted as idling | a recorded note resets `noProgress` to 0 |
 | cross-turn budget | - | two passes continue inside a budget of two, the third pauses |
 
 The unbounded cases are covered by the existing `goal-long-run.test.ts`
