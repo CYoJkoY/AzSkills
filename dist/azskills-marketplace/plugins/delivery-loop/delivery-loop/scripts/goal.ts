@@ -438,6 +438,31 @@ async function reviewMarker(project: string): Promise<string> {
 }
 
 /**
+ * Fingerprints the evidence a pass *recorded* rather than produced in the working
+ * tree: a pull request whose checks went green, a review that landed, an issue
+ * that closed. None of it moves the repository, so without this the ledger's own
+ * record of it is invisible and honest remote work stacks up as idling.
+ *
+ * Only authored entries count. The pass bookkeeping `advanceGoal` writes itself
+ * (its `(auto)` progress lines, blockers, iteration, timestamps) is excluded, or
+ * the marker would move on every pass and no run would ever be idle again.
+ */
+async function recordedMarker(project: string): Promise<string> {
+  const goal = await readGoal(project).catch(() => null);
+  if (goal === null) return "";
+  const authored = goal.progress.filter((entry) => !entry.note.startsWith("(auto)"));
+  return createHash("sha256")
+    .update(JSON.stringify([
+      goal.objective,
+      goal.doneWhen,
+      goal.nextStep,
+      authored.map((entry) => [entry.iteration, entry.note, entry.evidence]),
+    ]))
+    .digest("hex")
+    .slice(0, 16);
+}
+
+/**
  * A fingerprint of everything that counts as real progress: the base checkout's
  * HEAD and working tree, the delivery ledger, every live worktree's HEAD and
  * working tree, and the weak evidence of a review. The model's prose does not
@@ -466,6 +491,7 @@ export async function progressMarkerDetail(project: string): Promise<ProgressMar
   if (base.marker !== "") parts.push("base:" + base.marker);
   parts.push("ledger:" + (await hashFile(statePath(project))));
   parts.push("reviews:" + await reviewMarker(project));
+  parts.push("recorded:" + await recordedMarker(project));
 
   const worktrees = path.join(flowRoot(project), "worktrees");
   const names = await readdir(worktrees).catch(() => [] as string[]);
@@ -1133,7 +1159,6 @@ export async function createGoal(
   if (!isPositiveInt(maxIterations)) throw new Error("--max-iterations must be a positive integer.");
   if (!isPositiveInt(maxNoProgress)) throw new Error("--max-no-progress must be a positive integer.");
 
-  const marker = await progressMarker(project);
   const at = nowIso(Date.now());
   const goal: GoalState = {
     schemaVersion: GOAL_SCHEMA_VERSION,
@@ -1147,7 +1172,10 @@ export async function createGoal(
     nextStep: clip(input.nextStep ?? ""),
     progress: [],
     blockers: [],
-    lastMarker: marker,
+    // Filled below, after the file exists: the marker also fingerprints the goal's
+    // recorded evidence, so a marker taken before the write would differ from the
+    // very next pass and every new goal would start by looking like progress.
+    lastMarker: "",
     lastProgressAt: "",
     lastProgressIteration: 0,
     summary: "",
@@ -1168,6 +1196,8 @@ export async function createGoal(
       throw new Error("An active goal already exists. Finish it, run `azflow goal abandon`, or pass --replace.");
     }
     await writeGoal(project, goal);
-    return goal;
+    const created: GoalState = { ...goal, lastMarker: await progressMarker(project) };
+    await writeGoal(project, created);
+    return created;
   });
 }
