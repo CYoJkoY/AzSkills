@@ -40,9 +40,9 @@ cannot carry their MCP, CLI, or hook configuration. `serena`'s MCP server needs
 `uv tool install -p 3.13 serena-agent`; `scriptcat-mod-dev` ships `sctl` for the user's
 browser and `scriptcat-userscript` for ScriptCat userscripts.
 
-`engineering` also ships the GPT with Taste behavior hooks: `SessionStart`,
-`UserPromptSubmit`, and `SubagentStart` load the Main recipe and steer each
-turn, and a completed local-agent wait injects the agent steer.
+`engineering` also ships the GPT with Taste hooks: `SessionStart`,
+`UserPromptSubmit`, and `SubagentStart` steer each turn, and a `PreToolUse`
+guard keeps Windows terminal work on PowerShell 7 by denying other shells.
 
 `godot-3-dev` ships its own `PreToolUse`/`PostToolUse` write guard and verifier,
 and `scriptcat-mod-dev` ships two `UserPromptSubmit` pointers plus a `PreToolUse` guard

@@ -19,7 +19,7 @@ This module preserves GPT with Taste as an AzSkills capability. Codex plugin hoo
 - Inputs: Codex lifecycle events and the user's current task.
 - Outputs: role behavior loaded automatically and prompts available for explicit standalone use.
 - Compose with: the AzSkills module that owns the requested artifact.
-- Gates: follow the user's latest language, preserve agent ownership, and keep tool actions within actual authorization.
+- Gates: follow the user's latest language, preserve agent ownership, keep tool actions within actual authorization, run Windows terminal work in PowerShell 7, and deliver repository work through the issue-to-merge route.
 
 ## Modes
 
@@ -35,7 +35,8 @@ This module preserves GPT with Taste as an AzSkills capability. Codex plugin hoo
 2. UserPromptSubmit injects the user steer alongside AzSkills task routing.
 3. SubagentStart and child prompts receive the Sub steer.
 4. A completed supported local-agent wait injects the agent steer into Main; timeouts, partial results, and child results are ignored.
-5. Load a complete Sub or Independent recipe when a separate agent needs the full role contract.
+5. A `PreToolUse` guard in `codex-plugin/hooks/powershell-guard.ts` blocks shell tools that would run `cmd`, `bash`, `sh`, `wsl`, Git Bash, or Windows PowerShell 5.1 on Windows, so the PowerShell 7 rule holds even when a prompt or script assumes another interpreter.
+6. Load a complete Sub or Independent recipe when a separate agent needs the full role contract.
 
 ## Role prompts
 
@@ -56,6 +57,8 @@ The Codex hook implementation is in `codex-plugin/taste/hooks`. It matches only 
 - [ ] The hook event is routed to its intended Main or child consumer.
 - [ ] Main agent steering is emitted only for completed results or the supported mailbox wake event.
 - [ ] The Codex hook output names the actual event and emits valid JSON.
+- [ ] Terminal work stays in PowerShell 7 on Windows; the guard denies `cmd`, `bash`, `sh`, `wsl`, Git Bash, and `powershell.exe` at the command position and inside nested command strings.
+- [ ] Repository delivery defaults to issue, branch, commit, pull request, and merge after checks.
 - [ ] Full role recipes remain available to callers that need them.
 
 ## Output contract
@@ -68,3 +71,4 @@ Hooks emit Codex `hookSpecificOutput` with the originating `hookEventName` and `
 - [Subagent behavior](../../codex-plugin/taste/recipe/sub.md)
 - [Independent behavior](../../codex-plugin/taste/recipe/independent.md)
 - [Hook implementation](../../codex-plugin/taste/hooks/steer.ts)
+- [PowerShell 7 guard](../../codex-plugin/hooks/powershell-guard.ts)

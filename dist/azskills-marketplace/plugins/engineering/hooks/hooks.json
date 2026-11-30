@@ -42,6 +42,21 @@
         ]
       }
     ],
+    "PreToolUse": [
+      {
+        "matcher": "^(?:Bash|bash|Shell|shell|LocalShell|local_shell|exec_command|run_command|run_shell|Terminal|terminal|PowerShell|powershell|pwsh)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "statusMessage": "Enforcing PowerShell 7 terminal discipline",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/codex-plugin/hooks/powershell-guard.ts"
+            ]
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "^(?:wait_agent|multi_agent_v1\\.wait_agent|multi_agent_v1wait_agent|collaboration\\.wait_agent|collaborationwait_agent)$",

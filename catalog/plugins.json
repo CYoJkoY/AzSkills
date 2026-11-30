@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.15.1",
+      "version": "7.16.0",
       "modules": [
         "architecture",
         "az-clean-code",
@@ -31,6 +31,7 @@
         "az-clean-code/constraints.json",
         "codex-plugin/taste/hooks/local-tools.ts",
         "codex-plugin/hooks/engineering-hooks.json",
+        "codex-plugin/hooks/powershell-guard.ts",
         "scripts/runtime.ts",
         "scripts/types.ts",
         "codex-plugin/assets/icons/engineering.svg"

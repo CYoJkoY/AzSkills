@@ -91,6 +91,7 @@ jobs:
           node scripts/test-link-bundle.ts
           node scripts/test-package-plugin.ts
           node scripts/test-scriptcat-guard.ts
+          node scripts/test-powershell-guard.ts
 
       - name: Test the delivery-loop dead-loop guard
         run: |
