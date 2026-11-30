@@ -16,7 +16,7 @@ Manual import is used only where the vendor workflow is UI-based or not publicly
 | [WorkBuddy (CN)](guides/workbuddy-cn.md) | Native skill folders | .workbuddy/skills |
 | [WorkBuddy AI](guides/workbuddy-ai.md) | Native skill folders | .workbuddy/skills |
 | [OpenCode](guides/opencode.md) | Native skill folders | .opencode/skills |
-| [Pi](guides/pi.md) | Shared skill folders | .agents/skills |
+| [Pi](guides/pi.md) | Pi native skills and Pi packages | .pi/skills |
 | [OMP](guides/omp.md) | Shared skill folders | .agents/skills |
 | [Hermes](guides/hermes.md) | Native skill folders | .hermes/skills |
 | [OpenClaw](guides/openclaw.md) | Native skill folders | skills |

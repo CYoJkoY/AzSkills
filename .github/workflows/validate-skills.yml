@@ -83,6 +83,9 @@ jobs:
       - name: Validate integration registry and guides
         run: node scripts/validate-integrations.ts
 
+      - name: Test Pi native host integration
+        run: node scripts/test-package-pi.ts
+
       - name: Test installer lifecycle
         run: node scripts/test-install-skills.ts
 
