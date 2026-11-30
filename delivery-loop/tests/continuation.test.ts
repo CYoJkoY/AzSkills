@@ -23,6 +23,7 @@ import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   advanceGoal,
   createGoal,
@@ -31,6 +32,9 @@ import {
   readGoal,
 } from "../scripts/goal.ts";
 import { DEFAULT_CONFIG, makeTask, writeState, type FlowState, type Task } from "../scripts/state.ts";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const azflowCli = path.join(root, "delivery-loop/scripts/azflow.ts");
 
 function git(cwd: string, args: readonly string[]): string {
   const result = spawnSync("git", ["-C", cwd, ...args], { encoding: "utf8", windowsHide: true });
@@ -202,6 +206,25 @@ try {
     "the advancing pass is recorded in the progress log",
   );
 
+  // --- Gate 8: evidence from outside the working tree still counts ---------
+  // A pull request whose checks went green, a review that landed, an issue that
+  // closed: none of it touches the working tree, so the marker cannot see it.
+  // The run records it in the ledger, and that record must count as progress -
+  // otherwise honest remote work stacks up as idling.
+  const remoteRoot = await freshRepo();
+  await writeState(remoteRoot, flowWith("review"));
+  await createGoal(remoteRoot, { objective: "Count recorded remote evidence", doneWhen: ["Ship it"], maxNoProgress: 4 });
+  await advanceGoal(remoteRoot, Date.now());
+  const noted = spawnSync(
+    process.execPath,
+    [azflowCli, "goal", "note", "PR checks went green on GitHub", "--evidence", "gh pr checks: 4 passed", "--project", remoteRoot],
+    { cwd: remoteRoot, encoding: "utf8", windowsHide: true },
+  );
+  assert.equal(noted.status, 0, "recording remote evidence succeeds: " + String(noted.stderr));
+  const afterNote = await advanceGoal(remoteRoot, Date.now());
+  assert.equal(afterNote.action, "continue", "the pass after recorded evidence continues");
+  assert.equal(afterNote.goal?.noProgress, 0, "recorded remote evidence is progress, not idling");
+
   // --- Gate 7: an active goal continues across turns, then pauses on budget -
   // The point of the whole hook: several Stop rounds inside the budget, and a
   // real pause - not a stall - when the budget is genuinely spent.
@@ -218,7 +241,7 @@ try {
 
   console.log(
     "continuation.test.ts: fail-open marker, unknown marker, pinned project, bounded CI wait, blind pass, " +
-      "review-only progress, cross-turn budget passed",
+      "review-only progress, recorded remote evidence, cross-turn budget passed",
   );
 } finally {
   for (const dir of dirs) await rm(dir, { recursive: true, force: true });
