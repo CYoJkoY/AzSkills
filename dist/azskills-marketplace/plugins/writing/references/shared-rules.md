@@ -16,3 +16,5 @@ These rules apply to every internal module. User and repository instructions tak
 | R10 | Native before dependency. | Use the smallest mechanism that fully satisfies the interaction. |
 | R11 | Render before done. | Inspect the produced artifact at real sizes, themes, states, and content extremes. |
 | R12 | Output is a contract. | Return the requested artifact, evidence, unresolved items, and verification status. |
+| R13 | PowerShell 7 is the terminal. | Every Windows shell action uses pwsh 7.x; no cmd, bash, sh, wsl, Git Bash, or Windows PowerShell fallback, and no interpreter switch mid-task. |
+| R14 | Deliver through the issue. | Default repository work to issue, branch, commit, pull request, and merge after checks; ask only for publishing, deploying, and destructive remote changes. |
