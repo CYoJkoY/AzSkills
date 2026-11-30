@@ -37,7 +37,7 @@ interface ModuleContract {
 
 const asciiOnly = (text: string): boolean => !/[^\x00-\x7F]/.test(text);
 
-function parseFrontmatter(text: string): Record<string, string> {
+export function parseFrontmatter(text: string): Record<string, string> {
   const normalized = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
   if (!normalized.startsWith("---\n")) return {};
   const end = normalized.indexOf("\n---", 4);

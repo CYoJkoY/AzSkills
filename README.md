@@ -56,6 +56,8 @@ The Git repository is a ready-to-use marketplace: it publishes the built catalog
 
 See [client integration guides](integrations/README.md) for Codex plugin setup, skill folders, manual import, and MCP configuration. Client discovery depends on the client scan scope and may require a restart. The installer verifies local contents separately from actual client discovery and invocation.
 
+Pi installs as a first-class host: `node scripts/install-skills.ts --tool pi --mode project --project <path>` writes the native `.pi/skills` directory (user scope targets `~/.pi/agent/skills`), and `node scripts/package-pi.ts` builds a `dist/azskills-pi` Pi package of skills and prompt templates for `pi install`. Pi loads project resources only after project trust, so approve it once in Pi; the installer never writes `trust.json`, `settings.json`, or `auth.json`. See the [Pi guide](integrations/guides/pi.md).
+
 ## Use
 
 Ask naturally, for example:

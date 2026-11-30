@@ -175,16 +175,16 @@
       "id": "pi",
       "name": "Pi",
       "mechanism": "shared-skills",
-      "target": ".agents/skills",
-      "userTarget": "~/.agents/skills",
-      "source": "https://github.com/vercel-labs/skills/blob/main/src/agents.ts",
-      "verify": "Restart Pi and ask it to enumerate available skills.",
+      "target": ".pi/skills",
+      "userTarget": "~/.pi/agent/skills",
+      "source": "https://pi.dev/docs/latest/packages",
+      "verify": "Start Pi in the project and grant project trust once (/trust or --approve); .pi/skills stays invisible until then. Ask Pi to enumerate skills or force one with /skill:engineering, then run `pi list` to confirm any installed packages.",
       "automation": "managed-copy",
       "detection": "target-directory",
       "configTarget": null,
       "verification": [
         "filesystem",
-        "client-discovery",
+        "trust-gated-discovery",
         "invocation"
       ]
     },

@@ -294,7 +294,7 @@ async function maintain(destination: string, action: string, selection: readonly
   console.log('Completed install; rollback snapshot: ' + state.directory);
 }
 
-function selection(): string[] {
+function selection(standaloneHint: (id: string) => string): string[] {
   const everything = has('--all-plugins') || has('--all-skills');
   const explicit = everything ? pluginCatalog.plugins.map((plugin) => plugin.id).join(',') : value('--plugin') || value('--skills');
   if (has('--skills') || has('--all-skills')) console.log('Note: --skills and --all-skills are legacy aliases for --plugin and --all-plugins.');
@@ -306,9 +306,7 @@ function selection(): string[] {
   }))];
   const unknown = expanded.filter((id) => !knownIds.has(id));
   if (unknown.length) throw new Error('Unknown plugin: ' + unknown.join(', '));
-  for (const id of expanded.filter((id) => standaloneIds.has(id))) {
-    console.log(id + ': standalone hook plugin; install it through the Codex plugin marketplace, not a skills root.');
-  }
+  for (const id of expanded.filter((id) => standaloneIds.has(id))) console.log(standaloneHint(id));
   return expanded.filter((id) => !standaloneIds.has(id));
 }
 
@@ -320,7 +318,7 @@ async function main(): Promise<void> {
       'Bare install (or --all-plugins) installs every module plugin; --plugin selects a subset.',
       'Legacy --skills/--all-skills stay accepted; alias ids resolve to their canonical module.',
       'Maintenance: --verify | --uninstall | --rollback with --target.',
-      '--list lists clients; --all selects all clients. Standalone hook plugins install only through the Codex plugin marketplace.',
+      '--list lists clients; --all selects all clients. Standalone hook plugins install only through the Codex or Claude plugin marketplace, or the skills-only Pi package.',
     ].join('\n'));
     return;
   }
@@ -331,11 +329,6 @@ async function main(): Promise<void> {
   if (actions.length > 1) throw new Error('Select one maintenance action');
   const firstAction = actions[0];
   const action = firstAction ? firstAction.slice(2) : 'install';
-  const selected = action === 'install' ? selection() : [];
-  if (action === 'install' && selected.length === 0) {
-    console.log('No module plugins selected; nothing to install in a skills root.');
-    return;
-  }
   let chosen: IntegrationTool[] = has('--all') ? tools : tools.filter((tool) => tool.id === value('--tool'));
   if (has('--tool') && !chosen.length) throw new Error('Unknown client: ' + value('--tool'));
   if (!chosen.length && !has('--target')) {
@@ -345,6 +338,15 @@ async function main(): Promise<void> {
     try { const id = (await rl.question('Client ID: ')).trim(); chosen = tools.filter((tool) => tool.id === id); } finally { rl.close(); }
     if (!chosen.length) throw new Error('Unknown client');
   }
+  const piSelected = chosen.some((tool) => tool.id === 'pi');
+  const standaloneHint = (id: string): string => piSelected
+    ? id + ': standalone hook plugin; Pi receives skills only, so its hooks and MCP server stay unsupported there. Use the skills-only Pi package instead of adding it to a skills root.'
+    : id + ': standalone hook plugin; install it through the Codex or Claude plugin marketplace, not a skills root.';
+  const selected = action === 'install' ? selection(standaloneHint) : [];
+  if (action === 'install' && selected.length === 0) {
+    console.log('No module plugins selected; nothing to install in a skills root.');
+    return;
+  }
   const managed = (tool: IntegrationTool): boolean => tool.mechanism === 'native-skills' || tool.mechanism === 'shared-skills';
   const targets = has('--target') ? [path.resolve(value('--target'))] : chosen.filter(managed).map((tool) => mode === 'project' ? path.resolve(value('--project', process.cwd()), tool.target) : tool.userTarget.startsWith('~/') ? path.join(homedir(), tool.userTarget.slice(2)) : path.resolve(tool.userTarget));
   for (const tool of chosen.filter((candidate) => !managed(candidate))) console.log(tool.name + ': follow integrations/guides/' + tool.id + '.md');
@@ -353,6 +355,9 @@ async function main(): Promise<void> {
   try {
     for (const target of new Set(targets)) await maintain(target, action, selected, staging);
   } finally { await rm(staging, { recursive: true, force: true }); }
+  if (action === 'install' && piSelected && mode === 'project' && !has('--target')) {
+    console.log('Pi: project .pi/skills loads only after project trust; approve it in Pi (/trust or --approve). This installer never writes trust.json, settings.json, or auth.json.');
+  }
 }
 
 try { await main(); } catch (error) { console.error('AzSkills installer: ' + errorMessage(error)); process.exitCode = 1; }

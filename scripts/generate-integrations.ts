@@ -22,6 +22,11 @@ const labels: Record<IntegrationMechanism, string> = {
   mcp: 'MCP server',
 };
 
+// Pi has native skill folders and a package channel, so the shared-folder
+// label would understate what the guide actually delivers.
+const connectionLabel = (tool: IntegrationTool): string =>
+  tool.id === 'pi' ? 'Pi native skills and Pi packages' : labels[tool.mechanism];
+
 const wizard = (scope: string): string[] => [
   'For an interactive setup, run the guided wizard from the AzSkills checkout:',
   '',
@@ -38,7 +43,7 @@ const guide = (tool: IntegrationTool): string => {
   lines.push('');
   lines.push('| Field | Value |');
   lines.push('| :--- | :--- |');
-  lines.push('| Connection | ' + labels[tool.mechanism] + ' |');
+  lines.push('| Connection | ' + connectionLabel(tool) + ' |');
   lines.push('| Project target | ' + tool.target + ' |');
   lines.push('| User target | ' + tool.userTarget + ' |');
   lines.push('| Automation | ' + tool.automation + ' |');
@@ -87,6 +92,31 @@ const guide = (tool: IntegrationTool): string => {
     lines.push('');
     lines.push('To build the marketplace locally instead, run `node scripts/package-plugin.ts --refresh` and add `dist/azskills-marketplace` as a directory source. Validate a checkout with `claude plugin validate`. Hooks need Node.js 22.18 or newer on PATH (23.6+ on Node 23), and every handler reads the host variables it is given (`CLAUDE_PLUGIN_ROOT` and `CLAUDE_PLUGIN_DATA` on this host), so the same files run unchanged.');
     lines.push('');
+  } else if (tool.id === 'pi') {
+    lines.push('Install the workflow plugins as Pi-native skills. The project target is `.pi/skills` and the user target is `~/.pi/agent/skills`, the project and personal skill directories Pi documents:');
+    lines.push('');
+    lines.push('    node scripts/install-skills.ts --tool pi --mode project --project /path/to/project --plugin engineering,design');
+    lines.push('    node scripts/install-skills.ts --tool pi --mode user --plugin engineering');
+    lines.push('');
+    lines.push('Each selected module plugin becomes its own `<skills-root>/<id>/SKILL.md` with its own reference closure, so Pi advertises each plugin by its own name and description. Pi discovers directories containing `SKILL.md` recursively, so this layout needs no Pi settings entry.');
+    lines.push('');
+    lines.push('Pi loads project `.pi/skills` only after project trust. On startup it either prompts, or follows a saved decision in `~/.pi/agent/trust.json`, or follows `defaultProjectTrust`. Print, JSON, and RPC runs cannot show the prompt, and under the default `ask` they skip protected project resources, so pass `--approve` for an automated run. This installer writes files only: it never creates, edits, or copies `trust.json`, `settings.json`, or `auth.json`, and it never grants trust for you.');
+    lines.push('');
+    lines.push('The previous shared-directory target keeps working: `--target /path/to/project/.agents/skills` still installs into the Agent Skills location Pi also reads. Nothing is moved or deleted on upgrade, so install into the native directory and remove the old copy with `--uninstall --target` when you are ready. `--dry-run`, `--yes`, `--verify`, `--rollback`, and `--uninstall` keep the same schema 4 manifest, sibling backups, and rollback snapshot as every other skill folder.');
+    lines.push('');
+    lines.push('To deliver skills and prompt templates as one Pi package instead, build it and install it. Without `-l`, Pi records the declaration in `~/.pi/agent/settings.json`; `-l` writes `.pi/settings.json`, which Pi reads only after project trust:');
+    lines.push('');
+    lines.push('    node scripts/package-pi.ts');
+    lines.push('    pi install ./dist/azskills-pi');
+    lines.push('    pi install -l ./dist/azskills-pi');
+    lines.push('');
+    lines.push('Pi has no plugin marketplace and no per-field equivalent of the Codex hooks, so this channel delivers skills and prompt templates only:');
+    lines.push('');
+    lines.push('- Extension: Pi loads `.ts` extensions with the full permissions of the Pi process and they can override built-in tools, so this repository ships none and registers nothing automatically. Review any extension source before installing it.');
+    lines.push('- Hooks: the PowerShell 7 guard, the ScriptCat guard, the Godot write guard, the visual and Serena intent pointers, and the delivery-loop state guard, dead-loop restart, and goal continuation have no Pi equivalent. In Pi, name the skill or use `/skill:<id>` instead of relying on a prompt pointer, and keep loop-guarded work in Codex or Claude Code.');
+    lines.push('- MCP: `serena` and `scriptcat-mod-dev` bundle MCP servers. Add them by hand with `pi mcp add`; the package does not configure MCP or write any MCP file.');
+    lines.push('');
+    lines.push('That leaves the four standalone plugins unsupported on Pi: they ship hooks or MCP servers that a skills root or skills-only package cannot carry.');
   } else if (tool.mechanism === 'native-skills' || tool.mechanism === 'shared-skills') {
     lines.push(...wizard('user scope'));
     lines.push('');
@@ -140,6 +170,8 @@ const guide = (tool: IntegrationTool): string => {
     lines.push('Start a new Codex session and make a request covered by an installed plugin without naming it. The matching plugin is selected by its own description; no shared routing hook is involved.');
   } else if (tool.mechanism === 'claude-plugin') {
     lines.push('Start a new session and make a request covered by an installed plugin without naming it, for example: review this architecture. Each installed plugin is its own entry, and its skills, hooks, and bundled MCP servers load from the plugin directory.');
+  } else if (tool.id === 'pi') {
+    lines.push('Start Pi in the project, grant project trust once, and make a request covered by an installed skill without naming it: Pi matches on each skill description. Force a skill with `/skill:<id>` when the model does not pick it up, and run a bundled prompt with `/<id>` after the Pi package install. Alias ids such as frontend-architecture stay prompt and issue vocabulary and never install a second entry; when two skills share a name Pi keeps the first one discovered, so install each plugin once per skills root.');
   } else if (tool.mechanism === 'mcp') {
     lines.push('After the client connects, call the azskills tool with action catalog to list plugins, action plugin with id to read one plugin entry, or action module and action file to read a contract and its support files. Resources: azskills://catalog and azskills://plugins/<id>[/<path>].');
   } else {
@@ -160,6 +192,11 @@ const guide = (tool: IntegrationTool): string => {
     lines.push('Uninstall the plugins you no longer need in Codex, then remove the marketplace with `codex plugin marketplace remove azskills` when it is no longer used.');
   } else if (tool.mechanism === 'claude-plugin') {
     lines.push('Uninstall the plugins you no longer need with `/plugin uninstall <id>@azskills`, then remove the marketplace with `claude plugin marketplace remove azskills` when it is no longer used.');
+  } else if (tool.id === 'pi') {
+    lines.push('Remove the skill copy with the manifest-based uninstaller so files AzSkills does not own are preserved, and drop any package declaration with `pi remove`:');
+    lines.push('');
+    lines.push('    node scripts/install-skills.ts --uninstall --target /path/to/project/.pi/skills');
+    lines.push('    pi remove ./dist/azskills-pi');
   } else if (tool.mechanism === 'native-skills' || tool.mechanism === 'shared-skills') {
     lines.push('Use the manifest-based uninstaller so files not owned by AzSkills are preserved:');
     lines.push('');
@@ -174,7 +211,7 @@ const guide = (tool: IntegrationTool): string => {
 };
 
 const index = () => {
-  const rows = registry.tools.map((tool) => '| [' + tool.name + '](guides/' + tool.id + '.md) | ' + labels[tool.mechanism] + ' | ' + tool.target + ' |');
+  const rows = registry.tools.map((tool) => '| [' + tool.name + '](guides/' + tool.id + '.md) | ' + connectionLabel(tool) + ' | ' + tool.target + ' |');
   return [
     '# Tool integrations',
     '',
