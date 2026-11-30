@@ -47,6 +47,15 @@ export const MAX_AUTO_REPAIRS = 2;
 export const MAX_TRANSIENT_RETRIES = 3;
 /** Passes granted for one automatic diagnosis before a stall is declared. */
 export const DIAGNOSE_GRACE = 2;
+/**
+ * Wait passes granted per unit of `maxNoProgress` while external checks settle.
+ * Twelve passes by default: long enough for a slow CI run, still bounded so a
+ * run that only ever waits reaches the stall rules.
+ */
+export const WAIT_BUDGET_FACTOR = 3;
+/** Recorded once when a pass cannot measure the repository at all. */
+const MARKER_UNAVAILABLE =
+  "Progress marker degraded: git could not be read this pass, so no-progress counting is paused.";
 /** Review score below which an automatic repair is not safe. */
 export const MIN_REPAIRABLE_SCORE = 4.0;
 /** Automatic reopens allowed when a complete goal still has open ledger work. */
@@ -256,11 +265,25 @@ export async function writeGoal(project: string, goal: GoalState): Promise<void>
   await rename(temp, target);
 }
 
+/** The project a host pins explicitly when its cwd cannot point at the goal. */
+const pinnedProject = (): string => (process.env.AZFLOW_PROJECT ?? "").trim();
+
 /**
  * Finds the nearest ancestor (including `start`) that holds an `.azflow/goal.json`.
  * A worktree under `.azflow/worktrees/<id>` still resolves to the project goal.
+ *
+ * `AZFLOW_PROJECT` is read first, so a host that starts the hook outside the
+ * project (or from a directory `azflow ship` just deleted) still finds the run.
+ * A pinned path without a goal resolves to null: a stale pin must never make the
+ * loop act on a repository the user did not point it at.
  */
 export async function findGoalProject(start: string): Promise<string | null> {
+  const pinned = pinnedProject();
+  if (pinned !== "") {
+    const project = path.resolve(pinned);
+    const candidate = goalPath(project);
+    if (await stat(candidate).then(() => true).catch(() => false)) return project;
+  }
   let current = path.resolve(start);
   for (;;) {
     const candidate = goalPath(current);
@@ -314,10 +337,28 @@ export async function updateGoal(
   });
 }
 
-function runGit(cwd: string, args: readonly string[]): string {
+/** One git answer, and whether git could be run at all. */
+interface GitAnswer {
+  readonly output: string;
+  /** True when the process never ran: no binary, a timeout, a full buffer. */
+  readonly unreadable: boolean;
+}
+
+/**
+ * Reads one git answer. This runs on the Stop path, where a throw ends the whole
+ * turn, so a git that cannot run at all (missing binary, a timeout on a hung
+ * index or a network path, a `maxBuffer` overflow) reports `unreadable` instead
+ * of throwing: "I could not read the repository" is not a reason to stop a run.
+ */
+function readGit(cwd: string, args: readonly string[]): GitAnswer {
   const result = spawnSync("git", ["-C", cwd, ...args], { encoding: "utf8", windowsHide: true, timeout: 3000, maxBuffer: 8 * 1024 * 1024 });
-  if (result.error !== undefined) throw result.error;
-  return result.status === 0 && typeof result.stdout === "string" ? result.stdout : "";
+  if (result.error !== undefined) return { output: "", unreadable: true };
+  return { output: result.status === 0 && typeof result.stdout === "string" ? result.stdout : "", unreadable: false };
+}
+
+/** The output of one git call, or the empty string when it has nothing to say. */
+function runGit(cwd: string, args: readonly string[]): string {
+  return readGit(cwd, args).output;
 }
 
 async function hashFile(file: string): Promise<string> {
@@ -344,19 +385,34 @@ async function dirtyPathMarker(file: string): Promise<string> {
   return hash.digest("hex");
 }
 
-async function checkoutMarker(directory: string): Promise<string> {
-  const status = runGit(directory, ["status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"]);
+/** One checkout's fingerprint, and whether the checkout could be read. */
+interface CheckoutMarker {
+  readonly marker: string;
+  /** True when git could not run, so nothing about this checkout was measured. */
+  readonly unreadable: boolean;
+}
+
+/**
+ * Fingerprints one checkout. An empty marker with `unreadable: false` means the
+ * directory is honestly measurable and simply has no HEAD yet; an empty marker
+ * with `unreadable: true` means git never ran, which the caller must not read as
+ * "nothing changed".
+ */
+async function checkoutMarker(directory: string): Promise<CheckoutMarker> {
+  const head = readGit(directory, ["rev-parse", "HEAD"]);
+  if (head.output.trim() === "") return { marker: "", unreadable: head.unreadable };
+  const status = readGit(directory, ["status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"]);
   const hash = createHash("sha256").update(JSON.stringify([
-    runGit(directory, ["rev-parse", "HEAD"]),
+    head.output,
     runGit(directory, ["diff", "--cached", "--raw", "--no-abbrev", "--no-renames", "-z"]),
-    status,
+    status.output,
   ]));
-  for (const entry of status.split("\0")) {
+  for (const entry of status.output.split("\0")) {
     if (entry === "" || entry[1] === " ") continue;
     const file = entry.slice(3);
     hash.update(JSON.stringify([file, await dirtyPathMarker(path.join(directory, file))]));
   }
-  return hash.digest("hex");
+  return { marker: hash.digest("hex"), unreadable: head.unreadable || status.unreadable };
 }
 
 /**
@@ -386,10 +442,28 @@ async function reviewMarker(project: string): Promise<string> {
  * HEAD and working tree, the delivery ledger, every live worktree's HEAD and
  * working tree, and the weak evidence of a review. The model's prose does not
  * move it; a commit, an edit, a claim, a review, or a merge does.
+ *
+ * Returns the empty string when the project checkout cannot be measured at all.
+ * That is the only honest answer when git cannot run, and the caller treats it
+ * as "unknown" rather than as "unchanged" so an unreadable pass is never scored
+ * against the no-progress budget.
  */
-export async function progressMarker(project: string): Promise<string> {
+export interface ProgressMarkerDetail {
+  /** The fingerprint itself; stable and comparable even when it is degraded. */
+  readonly marker: string;
+  /**
+   * True when git could not be read for at least one checkout, so the marker
+   * covers only the ledger and the review reports. A degraded marker is a real
+   * measurement of less - not a measurement of nothing.
+   */
+  readonly unreadable: boolean;
+}
+
+export async function progressMarkerDetail(project: string): Promise<ProgressMarkerDetail> {
   const parts: string[] = [];
-  parts.push("base:" + await checkoutMarker(project));
+  const base = await checkoutMarker(project);
+  let unreadable = base.unreadable;
+  if (base.marker !== "") parts.push("base:" + base.marker);
   parts.push("ledger:" + (await hashFile(statePath(project))));
   parts.push("reviews:" + await reviewMarker(project));
 
@@ -399,9 +473,16 @@ export async function progressMarker(project: string): Promise<string> {
     const dir = path.join(worktrees, name);
     const info = await stat(dir).catch(() => null);
     if (info === null || !info.isDirectory()) continue;
-    parts.push("wt:" + name + ":" + await checkoutMarker(dir));
+    const checkout = await checkoutMarker(dir);
+    if (checkout.unreadable) unreadable = true;
+    if (checkout.marker !== "") parts.push("wt:" + name + ":" + checkout.marker);
   }
-  return createHash("sha256").update(parts.join("\u0000")).digest("hex").slice(0, 32);
+  return { marker: createHash("sha256").update(parts.join("\u0000")).digest("hex").slice(0, 32), unreadable };
+}
+
+/** The marker alone, for callers that only need the fingerprint. */
+export async function progressMarker(project: string): Promise<string> {
+  return (await progressMarkerDetail(project)).marker;
 }
 
 async function readFlowSafe(project: string): Promise<FlowState | null> {
@@ -457,7 +538,11 @@ export function goalCompass(goal: GoalState, flow: FlowState | null): string {
     lines.push("Resume from: " + goal.checkpoint.sha.slice(0, 12) + (goal.checkpoint.step === "" ? "" : " - " + goal.checkpoint.step));
   }
   if (goal.retry !== null && goal.retry.count > 0) {
-    lines.push("Retrying a transient failure (" + goal.retry.count + " of " + MAX_TRANSIENT_RETRIES + "): " + goal.retry.note);
+    lines.push(
+      goal.retry.count > MAX_TRANSIENT_RETRIES
+        ? "Waiting on external checks (" + goal.retry.count + " passes): " + goal.retry.note
+        : "Retrying a transient failure (" + goal.retry.count + " of " + MAX_TRANSIENT_RETRIES + "): " + goal.retry.note,
+    );
   }
   if (goal.doneWhen.length === 0) {
     lines.push("Done when: (no explicit criteria; infer them from the objective)");
@@ -559,6 +644,25 @@ const TRANSIENT_PATTERNS: readonly RegExp[] = [
 export function isTransientFailure(reply: string | null | undefined): boolean {
   if (typeof reply !== "string" || reply.trim() === "") return false;
   return TRANSIENT_PATTERNS.some((pattern) => pattern.test(reply));
+}
+
+/**
+ * Patterns for a pass that is *waiting on something outside the run*: checks in
+ * flight, a pull request whose CI has not reported yet. These are deliberately
+ * a small subset of the transient patterns - a network error is a failure to
+ * retry, a pending check is a clock the run cannot wind forward.
+ */
+const PENDING_CHECK_PATTERNS: readonly RegExp[] = [
+  /\bchecks?\b[^.]{0,40}\b(still running|still pending|pending|queued|in progress)\b/i,
+  /\bCI\b[^.]{0,40}\b(still running|running|pending|queued)\b/i,
+  /still waiting (on|for) (the )?(checks|CI|review)/i,
+  /awaiting (the )?(checks|CI|review)/i,
+];
+
+/** True when the pass is waiting for an outside state to settle. */
+export function isPendingChecks(reply: string | null | undefined): boolean {
+  if (typeof reply !== "string" || reply.trim() === "") return false;
+  return PENDING_CHECK_PATTERNS.some((pattern) => pattern.test(reply));
 }
 
 /**
@@ -677,6 +781,21 @@ function diagnosisReason(goal: GoalState, flow: FlowState | null): string {
   ].join("\n");
 }
 
+function waitReason(goal: GoalState, flow: FlowState | null, count: number, budget: number): string {
+  return [
+    "AZFLOW GOAL RUN - WAITING FOR CHECKS (" + count + " of " + budget + " wait passes).",
+    "The last pass ended while checks outside the run were still in flight. Waiting is not idling,",
+    "so this pass does not spend the no-progress budget - but the wait is bounded, and once it is",
+    "spent the pass counts like any other.",
+    "",
+    "Do not re-plan and do not repeat the command that is waiting. Check the real state once",
+    "(for example `gh pr checks`, or the CI run's log); if the check is still pending, wait about",
+    "a minute and check again. If it failed, fix the failure - a red check is progress, not a wait.",
+    "",
+    goalCompass(goal, flow),
+  ].join("\n");
+}
+
 function repairReason(goal: GoalState, flow: FlowState | null, review: ReviewSignal): string {
   const findings = review.findings.length === 0
     ? ["(the report did not parse individual findings; re-read the review report)"]
@@ -768,8 +887,19 @@ export async function advanceGoal(project: string, now: number, signal: AdvanceS
     }
     if (goal.status !== "active") return { action: "allow", reason: null, goal };
     const flow = await readFlowSafe(project);
-    const marker = await progressMarker(project);
-    const changed = goal.lastMarker !== "" && marker !== goal.lastMarker;
+    const detail = await progressMarkerDetail(project).catch(
+      () => ({ marker: goal.lastMarker, unreadable: true }),
+    );
+    const marker = detail.marker;
+    // A repository this pass cannot read is *unknown*, not unchanged. Scoring an
+    // unreadable pass against the no-progress budget is how an honest run in a
+    // large or slow checkout stalled while it was working, so the pass carries
+    // on and the iteration budget stays the only bound.
+    const measurable = !detail.unreadable;
+    const changed = measurable && goal.lastMarker !== "" && marker !== goal.lastMarker;
+    const blockers = !measurable && !goal.blockers.some((entry) => entry.startsWith(MARKER_UNAVAILABLE))
+      ? pushBlocker(goal.blockers, MARKER_UNAVAILABLE)
+      : goal.blockers;
     const iteration = goal.iteration + 1;
     const at = nowIso(now);
     const task = currentTask(flow);
@@ -779,7 +909,7 @@ export async function advanceGoal(project: string, now: number, signal: AdvanceS
     const record = (next: GoalState, pass = iteration): GoalState => ({
       ...next,
       iteration: pass,
-      lastMarker: marker,
+      lastMarker: measurable ? marker : goal.lastMarker,
       updatedAt: at,
     });
 
@@ -830,6 +960,26 @@ export async function advanceGoal(project: string, now: number, signal: AdvanceS
       return { action: "pause", reason: budgetReason(paused), goal: paused };
     }
 
+    // Waiting on checks is not idling: the run cannot make CI finish faster, so
+    // a wait pass does not spend the no-progress budget. The wait itself is
+    // bounded, so a run that only ever waits still reaches the stall rules.
+    const pendingWait = isPendingChecks(signal.reply);
+    const waitCount = pendingWait ? (goal.retry?.count ?? 0) + 1 : 0;
+    const waitBudget = Math.max(1, goal.maxNoProgress) * WAIT_BUDGET_FACTOR;
+    if (pendingWait && waitCount <= waitBudget) {
+      const waitNote = (signal.reply ?? "").replace(/\s+/g, " ").trim().slice(-180);
+      const next = record({
+        ...goal,
+        maxIterations,
+        extensions,
+        noProgress: goal.noProgress,
+        retry: { count: waitCount, at, note: waitNote },
+        blockers,
+      });
+      await writeGoal(project, next);
+      return { action: "continue", reason: waitReason(next, flow, waitCount, waitBudget), goal: next };
+    }
+
     // A transient failure is retried without spending the no-progress budget,
     // so a flaky network cannot stall a run that is otherwise healthy.
     const transient = isTransientFailure(signal.reply);
@@ -847,7 +997,7 @@ export async function advanceGoal(project: string, now: number, signal: AdvanceS
       return { action: "continue", reason: retryReason(next, flow, retryCount), goal: next };
     }
 
-    const noProgress = changed ? 0 : goal.noProgress + 1;
+    const noProgress = !measurable ? goal.noProgress : changed ? 0 : goal.noProgress + 1;
     const progress = changed
       ? [
           ...goal.progress.slice(-(MAX_PROGRESS_ENTRIES - 1)),
@@ -947,6 +1097,7 @@ export async function advanceGoal(project: string, now: number, signal: AdvanceS
       retry: null,
       diagnosed: changed ? false : goal.diagnosed,
       progress,
+      blockers,
       checkpoint,
       lastProgressAt: changed ? at : goal.lastProgressAt,
       lastProgressIteration: changed ? iteration : goal.lastProgressIteration,
