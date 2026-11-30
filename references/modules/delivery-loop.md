@@ -271,6 +271,7 @@ SHA is a failed delivery, not a shortcut.
 - [Automation surface](../../delivery-loop/references/automation.md) - command surface, issue and pull request automation, and the guard.
 - [Goal run](../../delivery-loop/references/goal-run.md) - durable objective, stop-hook continuation, progress from real state, and stall and budget safety.
 - [Continuity](../../delivery-loop/references/continuity.md) - drift kinds, interrupted tasks, blank commits, and where each one surfaces.
+- [Continuation](../../delivery-loop/references/continuation.md) - every gate that ends a turn, which ones may fire, and the host limits that stay.
 - [Performance](../../delivery-loop/references/performance.md) - the performance-first rule and the checks the loop trades away for speed.
 - [Configuration](../../delivery-loop/references/automation.md) - the `azflow config` keys, their validation, and where the values live.
 - [Loop guard](../../delivery-loop/references/loop-guard.md) - dead-loop detection, the in-turn breaker, the restart budget, and prompt replay.
