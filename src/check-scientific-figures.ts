@@ -19,7 +19,7 @@ import {
   FIGURE_CONVERSION_PHRASES,
   FIGURE_PHRASES,
   isScientificFigureRequest,
-} from "../references/scientific-figures/figure-triggers.ts";
+} from "../skills/scientific-figures/figure-triggers.ts";
 import { loadPolicy, parseScene } from "../plugins/scientific-figures/scripts/figure-model.ts";
 import { renderScene } from "../plugins/scientific-figures/scripts/render-figure.ts";
 import { pathwayScene } from "../plugins/scientific-figures/scripts/figure-fixtures.ts";
@@ -284,7 +284,7 @@ async function checkTriggers(): Promise<number> {
     "skills.json aliases and the trigger source disagree",
   );
 
-  const contract = await read("references/modules/scientific-figures.md");
+  const contract = await read("skills/modules/scientific-figures.md");
   for (const alias of routedAliases) {
     const entry = registry.aliases.find((candidate) => candidate.id === alias);
     assert.ok(entry, "skills.json lost alias " + alias);
@@ -389,7 +389,7 @@ async function checkTriggers(): Promise<number> {
 /** Files that must stay ASCII; CJK fixtures and trigger phrases live in two named sources. */
 async function checkAscii(): Promise<number> {
   const files = [
-    "references/modules/scientific-figures.md",
+    "skills/modules/scientific-figures.md",
     "plugins/scientific-figures/references/figure-scene.schema.json",
     "plugins/scientific-figures/references/quality-policy.json",
     "plugins/scientific-figures/references/example.scene.json",
@@ -404,11 +404,11 @@ async function checkAscii(): Promise<number> {
     "plugins/scientific-figures/scripts/xml-document.ts",
     "plugins/scientific-figures/scripts/color-contrast.ts",
     "plugins/scientific-figures/scripts/check-figure-regression.ts",
-    "references/scientific-figures/figure-triggers.ts",
+    "skills/scientific-figures/figure-triggers.ts",
   ];
   for (const file of files) {
     const text = await read(file);
-    const exempt = file === "plugins/scientific-figures/scripts/figure-fixtures.ts" || file === "references/scientific-figures/figure-triggers.ts";
+    const exempt = file === "plugins/scientific-figures/scripts/figure-fixtures.ts" || file === "skills/scientific-figures/figure-triggers.ts";
     if (exempt) continue;
     assert.ok(!/[^\x00-\x7F]/.test(text), file + " must stay ASCII");
   }

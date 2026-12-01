@@ -77,9 +77,9 @@ try {
   const manifest = await readManifest(target);
   assert.equal(manifest.schemaVersion, 4);
   assert.deepEqual(manifest.plugins, ['engineering', 'design']);
-  assert.match(await readFile(path.join(installed, 'references/modules/ui-design.md'), 'utf8'), /name: ui-design/);
+  assert.match(await readFile(path.join(installed, 'skills/modules/ui-design.md'), 'utf8'), /name: ui-design/);
   assert.equal(await exists(path.join(installed, '.codex-plugin/plugin.json')), false, 'Skill view must not ship a plugin manifest');
-  assert.match(await readFile(path.join(installed, 'SKILL.md'), 'utf8'), /references\/modules\/ui-design\.md/);
+  assert.match(await readFile(path.join(installed, 'SKILL.md'), 'utf8'), /skills\/modules\/ui-design\.md/);
 
   const unrelated = path.join(temp, 'unrelated-skill');
   await mkdir(unrelated);
@@ -105,7 +105,7 @@ try {
   assert.equal(await exists(path.join(target, 'engineering')), false);
   assert.equal(await readFile(path.join(target, 'user-notes.txt'), 'utf8'), 'keep');
   cli(target, ['--rollback', '--yes']);
-  assert.match(await readFile(path.join(target, 'engineering', 'SKILL.md'), 'utf8'), /references\/modules\/architecture\.md/);
+  assert.match(await readFile(path.join(target, 'engineering', 'SKILL.md'), 'utf8'), /skills\/modules\/architecture\.md/);
 
   for (const schemaVersion of [1, 2, 3] as const) {
     const legacy = path.join(temp, 'legacy-' + schemaVersion, 'skills');

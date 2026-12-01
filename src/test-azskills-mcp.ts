@@ -38,7 +38,7 @@ const requests: [string, Record<string, unknown>][] = [
   ["tools/call", { name: "azskills", arguments: { action: "file", id: "ui-design", path: "../skills.json" } }],
   ["tools/call", { name: "azskills", arguments: { action: "plugin", id: "unknown" } }],
   ["tools/call", { name: "azskills", arguments: { action: "module", id: "architecture", mode: "wrong" } }],
-  ["resources/read", { uri: "azskills://plugins/ui-design/references/modules/ui-design.md" }],
+  ["resources/read", { uri: "azskills://plugins/ui-design/skills/modules/ui-design.md" }],
   ["resources/read", { uri: "azskills://plugins/ui-design/../../skills.json" }],
   ["resources/read", { uri: "azskills://catalog" }],
   ["resources/read", { uri: "azskills://plugins/delivery-loop" }],
@@ -51,7 +51,7 @@ const requests: [string, Record<string, unknown>][] = [
   ["tools/call", { name: "azskills", arguments: { action: "plugin", id: "rare-ui-motion" } }],
   ["tools/call", { name: "azskills", arguments: { action: "plugin", id: "readme-craft", mode: "audit" } }],
   ["tools/call", { name: "azskills", arguments: { action: "plugin", id: "steam-mod-page", mode: "developer" } }],
-  ["resources/read", { uri: "azskills://plugins/ui-motion/references/modules/ui-design.md" }],
+  ["resources/read", { uri: "azskills://plugins/ui-motion/skills/modules/ui-design.md" }],
   ["resources/read", { uri: "azskills://plugins/readme-craft" }],
   ["tools/call", { name: "azskills", arguments: { action: "plugin", id: "ui-motion", mode: "unknown" } }],
 ];
@@ -91,7 +91,7 @@ assert.equal(resourceUris[0], "azskills://catalog");
 assert.ok(resourceUris.includes("azskills://plugins/design"));
 assert.equal(text(4), await readFile(path.join(root, "catalog/plugins.json"), "utf8"));
 assert.match(text(5), /name: azskills/);
-assert.equal(text(5), await readFile(path.join(root, "SKILL.md"), "utf8"));
+assert.equal(text(5), await readFile(path.join(root, "skills", "SKILL.md"), "utf8"));
 assert.match(text(6), /resume-evidence-workflow/);
 assert.match(text(7), /Selected mode: frontend/);
 assert.match(text(7), /name: architecture/);
@@ -104,7 +104,7 @@ assert.equal(response(14).error?.code, -32602);
 assert.match(resourceText(15), /"plugins"/);
 assert.match(resourceText(16), /name: delivery-loop/);
 assert.equal(text(17), await readFile(path.join(root, "plugins/az-clean-code/SKILL.md"), "utf8"));
-assert.equal(text(18), await readFile(path.join(root, "SKILL.md"), "utf8"));
+assert.equal(text(18), await readFile(path.join(root, "skills", "SKILL.md"), "utf8"));
 assert.equal(response(19).result?.isError, true);
 assert.match(text(20), /Selected mode: write/);
 assert.match(text(21), /Selected mode: motion-review/);

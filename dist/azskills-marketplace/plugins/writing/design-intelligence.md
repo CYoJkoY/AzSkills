@@ -1,6 +1,6 @@
 # AzSkills Design Intelligence
 
-This is a visual extension layer, not a Skill. [`SKILL-SYSTEM.md`](SKILL-SYSTEM.md)
+This is a visual extension layer, not a Skill. [`SKILL-SYSTEM.md`](skills/SKILL-SYSTEM.md)
 owns the shared rules R01-R12 and precedence. This file adds only visual
 judgment not already owned by a canonical Skill. The active Skill owns workflow,
 quality gates, and output.
@@ -42,7 +42,7 @@ from unrelated section templates.
 ### Motion is owned by `ui-design`
 
 Motion purpose, mechanism, timing, review, audit, patterns, and SVG output
-belong to the motion branch of [`ui-design`](references/modules/ui-motion.md). Visual composition may reserve a
+belong to the motion branch of [`ui-design`](skills/modules/ui-motion.md). Visual composition may reserve a
 motion role; it does not define duration, easing, or a second motion gate.
 
 ### Visual evidence
@@ -54,7 +54,7 @@ A result that only works in the author's viewport is unfinished.
 ## DESIGN.md adaptation
 
 DESIGN.md is a visual input format, not a behavior contract. Use
-[`design-system`](references/modules/design-system.md) for ingestion, normalization,
+[`design-system`](skills/modules/design-system.md) for ingestion, normalization,
 reconciliation, and provenance.
 
 ```text

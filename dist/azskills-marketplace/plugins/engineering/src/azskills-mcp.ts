@@ -157,8 +157,8 @@ async function call(input: Record<string, unknown>): Promise<unknown> {
   if (Object.keys(input).some((key) => !["action", "id", "mode", "path"].includes(key))) throw new Error("Unknown argument");
   const action = input.action ?? "entry";
   if (action === "catalog") return textResult(await readFile(path.join(root, "catalog/plugins.json"), "utf8"));
-  if (action === "entry") return textResult(await readFile(path.join(root, "SKILL.md"), "utf8"));
-  if (action === "route") return textResult(await readFile(path.join(root, "references/routing.md"), "utf8"));
+  if (action === "entry") return textResult(await readFile(path.join(root, "skills", "SKILL.md"), "utf8"));
+  if (action === "route") return textResult(await readFile(path.join(root, "skills/routing.md"), "utf8"));
   if (action === "plugin" || action === "module") {
     const rawId = typeof input.id === "string" ? input.id : "";
     const alias = aliasIndex.get(rawId);

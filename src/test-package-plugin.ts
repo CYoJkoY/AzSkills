@@ -106,17 +106,17 @@ try {
       const members = entry.modules ?? [];
       assert.ok(members.length > 0, "Module plugin must own at least one module: " + plugin.id);
       for (const member of members) {
-        assert.ok(text.includes("../../references/modules/" + member + ".md"), "Router must link module " + member);
-        assert.equal(await exists(path.join(pluginRoot, "references/modules", member + ".md")), true);
+        assert.ok(text.includes("../../skills/modules/" + member + ".md"), "Router must link module " + member);
+        assert.equal(await exists(path.join(pluginRoot, "skills/modules", member + ".md")), true);
       }
-      if (plugin.id === "design") assert.equal(await exists(path.join(pluginRoot, "SKILL-SYSTEM.md")), true);
+      if (plugin.id === "design") assert.equal(await exists(path.join(pluginRoot, "skills", "SKILL-SYSTEM.md")), true);
       if (plugin.id === "design") {
         assert.equal(await exists(path.join(pluginRoot, "plugins/ui-motion/references/review.md")), true);
         assert.equal(await exists(path.join(pluginRoot, "plugins/ui-motion/references/svg-animation.md")), true);
       }
       if (plugin.id === "writing") {
-        assert.equal(await exists(path.join(pluginRoot, "references/modules/readme-craft.md")), true);
-        assert.equal(await exists(path.join(pluginRoot, "references/modules/steam-mod-page.md")), true);
+        assert.equal(await exists(path.join(pluginRoot, "skills/modules/readme-craft.md")), true);
+        assert.equal(await exists(path.join(pluginRoot, "skills/modules/steam-mod-page.md")), true);
       }
     } else {
       const skills = entry.skills ?? [entry.id];
@@ -243,10 +243,10 @@ try {
   const skillBuild = await buildPlugin(root, "design", skillView, "skill");
   assert.equal(skillBuild.skillEntry, path.join(skillView, "SKILL.md"));
   const skillText = await readFile(path.join(skillView, "SKILL.md"), "utf8");
-  assert.ok(skillText.includes("(references/modules/ui-design.md)"));
+  assert.ok(skillText.includes("(skills/modules/ui-design.md)"));
   assert.equal(await exists(path.join(skillView, ".codex-plugin")), false);
-  assert.equal(await exists(path.join(skillView, "references/modules/ui-design.md")), true);
-  assert.equal(await exists(path.join(skillView, "SKILL-SYSTEM.md")), true);
+  assert.equal(await exists(path.join(skillView, "skills/modules/ui-design.md")), true);
+  assert.equal(await exists(path.join(skillView, "skills", "SKILL-SYSTEM.md")), true);
 
   // Standalone plugins are copied as authored, so a throwaway fixture
   // repository keeps that branch covered next to the module build.

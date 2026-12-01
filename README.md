@@ -67,7 +67,7 @@ Ask naturally, for example:
 - "Turn these findings into an HTML report." matches the `visual-production` plugin.
 - "Write the README for this repository." matches the `writing` plugin.
 
-You may name a workflow such as `plugins/architecture/frontend` or a legacy name such as `frontend-architecture`; both resolve to the workflow plugin that owns the contract. Read [routing](references/routing.md) for outcomes and modes; the [catalog index](SKILL.md) lists every plugin.
+You may name a workflow such as `plugins/architecture/frontend` or a legacy name such as `frontend-architecture`; both resolve to the workflow plugin that owns the contract. Read [routing](skills/routing.md) for outcomes and modes; the [catalog index](skills/SKILL.md) lists every plugin.
 
 ## Upgrade and rollback
 
@@ -103,29 +103,29 @@ For a visual starting point, open the [preset catalog](plugins/style-presets/ref
 or the [interactive style and loader gallery](plugins/style-presets/assets/gallery.html).
 Say "show the style catalog", "use BioRender style", or "add a CSS loader";
 the request resolves to the owning workflow. Medical or research drawing
-requests select [Scientific Figures](references/modules/scientific-figures.md),
+requests select [Scientific Figures](skills/modules/scientific-figures.md),
 also available as `sciprism-svg`. Its [runnable pipeline](plugins/scientific-figures/references/pipeline.md)
 turns scene JSON into editable SVG and checks the result.
 
 <!-- SKILL-CATALOG:START -->
 | Family | Module | Modes | Focus |
 | :--- | :--- | :--- | :--- |
-| Architecture | [`architecture`](references/modules/architecture.md) | runtime, frontend, migration, review | Runtime, frontend stack, persistence, and process boundaries. |
-| Interface | [`design-system`](references/modules/design-system.md) | ingest, author, migrate, audit | DESIGN.md ingestion, normalization, provenance, and verification. |
-| Interface | [`ui-design`](references/modules/ui-design.md) | build, refine, review, system, motion, motion-review, motion-audit, motion-pattern, svg | Interface hierarchy, components, states, responsive behavior, visual QA, motion construction, review, audit, patterns, and SVG animation. |
-| Visual | [`logo-generator`](references/modules/logo-generator.md) | mark, character, system | Logos, product marks, character marks, and identity systems. |
-| Visual | [`photo-abstract-editorial`](references/modules/photo-abstract-editorial.md) | treatment, audit | Photograph-preserving abstract editorial diptychs. |
-| Production | [`frontend-slides`](references/modules/frontend-slides.md) | new, convert, enhance, report | Responsive HTML reports, fixed-stage presentations, and rendered QA. |
-| Production | [`remotion-production`](references/modules/remotion-production.md) | video, data, 3d, ui-showcase, motion, av | Deterministic programmatic video and render delivery. |
-| Publishing | [`document-writing`](references/modules/document-writing.md) | readme, readme-rewrite, readme-audit, steam-player, steam-developer, steam-audit | GitHub README architecture, visuals, links, QA, Steam Workshop BBCode pages, and bilingual delivery. |
-| Publishing | [`localization`](references/modules/localization.md) | translate, audit | Game CSV localization with locale completeness and markup safety. |
-| Career | [`resume-evidence-workflow`](references/modules/resume-evidence-workflow.md) | evidence, tailor, review | Career evidence, requirement alignment, and editable resume delivery. |
-| Operations | [`tool-integration`](references/modules/tool-integration.md) | install, configure, troubleshoot, remove | Connect AzSkills to AI clients with verified installation and setup workflows. |
-| Operations | [`delivery-loop`](references/modules/delivery-loop.md) | init, plan, work, review, ship, recover, goal | Unattended issue-to-merge delivery with touch-scope leases, worktree isolation, enforced commit and PR standards, independent Elephant-Goldfish review, gated auto-merge, and a long-horizon goal run. |
-| Operations | [`taste`](references/modules/taste.md) | main, subagent, independent | Judgment, collaboration, and execution behavior automatically supplied by Codex hooks. |
-| Architecture | [`az-clean-code`](references/modules/az-clean-code.md) | write, review, refactor, style | Explicit code, flat control flow, reuse, code style consistency, and business data externalized before coding. |
-| Interface | [`style-presets`](references/modules/style-presets.md) | catalog, apply, loaders, audit | Named visual presets, keyword triggers, preset token packs, and loading indicators. |
-| Visual | [`scientific-figures`](references/modules/scientific-figures.md) | redraw, author, verify | Medical and scientific schematics, faithful redraws, editable SVG, and deterministic figure verification. |
+| Architecture | [`architecture`](skills/modules/architecture.md) | runtime, frontend, migration, review | Runtime, frontend stack, persistence, and process boundaries. |
+| Interface | [`design-system`](skills/modules/design-system.md) | ingest, author, migrate, audit | DESIGN.md ingestion, normalization, provenance, and verification. |
+| Interface | [`ui-design`](skills/modules/ui-design.md) | build, refine, review, system, motion, motion-review, motion-audit, motion-pattern, svg | Interface hierarchy, components, states, responsive behavior, visual QA, motion construction, review, audit, patterns, and SVG animation. |
+| Visual | [`logo-generator`](skills/modules/logo-generator.md) | mark, character, system | Logos, product marks, character marks, and identity systems. |
+| Visual | [`photo-abstract-editorial`](skills/modules/photo-abstract-editorial.md) | treatment, audit | Photograph-preserving abstract editorial diptychs. |
+| Production | [`frontend-slides`](skills/modules/frontend-slides.md) | new, convert, enhance, report | Responsive HTML reports, fixed-stage presentations, and rendered QA. |
+| Production | [`remotion-production`](skills/modules/remotion-production.md) | video, data, 3d, ui-showcase, motion, av | Deterministic programmatic video and render delivery. |
+| Publishing | [`document-writing`](skills/modules/document-writing.md) | readme, readme-rewrite, readme-audit, steam-player, steam-developer, steam-audit | GitHub README architecture, visuals, links, QA, Steam Workshop BBCode pages, and bilingual delivery. |
+| Publishing | [`localization`](skills/modules/localization.md) | translate, audit | Game CSV localization with locale completeness and markup safety. |
+| Career | [`resume-evidence-workflow`](skills/modules/resume-evidence-workflow.md) | evidence, tailor, review | Career evidence, requirement alignment, and editable resume delivery. |
+| Operations | [`tool-integration`](skills/modules/tool-integration.md) | install, configure, troubleshoot, remove | Connect AzSkills to AI clients with verified installation and setup workflows. |
+| Operations | [`delivery-loop`](skills/modules/delivery-loop.md) | init, plan, work, review, ship, recover, goal | Unattended issue-to-merge delivery with touch-scope leases, worktree isolation, enforced commit and PR standards, independent Elephant-Goldfish review, gated auto-merge, and a long-horizon goal run. |
+| Operations | [`taste`](skills/modules/taste.md) | main, subagent, independent | Judgment, collaboration, and execution behavior automatically supplied by Codex hooks. |
+| Architecture | [`az-clean-code`](skills/modules/az-clean-code.md) | write, review, refactor, style | Explicit code, flat control flow, reuse, code style consistency, and business data externalized before coding. |
+| Interface | [`style-presets`](skills/modules/style-presets.md) | catalog, apply, loaders, audit | Named visual presets, keyword triggers, preset token packs, and loading indicators. |
+| Visual | [`scientific-figures`](skills/modules/scientific-figures.md) | redraw, author, verify | Medical and scientific schematics, faithful redraws, editable SVG, and deterministic figure verification. |
 <!-- SKILL-CATALOG:END -->
 
 ## Legacy names
@@ -133,28 +133,28 @@ turns scene JSON into editable SVG and checks the result.
 <!-- SKILL-ALIASES:START -->
 | Alias | Module | Mode |
 | :--- | :--- | :--- |
-| `application-architecture` | [`architecture`](references/modules/architecture.md) | runtime |
-| `frontend-architecture` | [`architecture`](references/modules/architecture.md) | frontend |
-| `ui-aesthetics` | [`ui-design`](references/modules/ui-design.md) | refine |
-| `ui-ux-design-intelligence` | [`ui-design`](references/modules/ui-design.md) | review |
-| `ui-motion-review` | [`ui-design`](references/modules/ui-design.md) | motion-review |
-| `ui-motion-audit` | [`ui-design`](references/modules/ui-design.md) | motion-audit |
-| `rare-ui-motion` | [`ui-design`](references/modules/ui-design.md) | motion-pattern |
-| `svg-animation` | [`ui-design`](references/modules/ui-design.md) | svg |
-| `ip-as-logo` | [`logo-generator`](references/modules/logo-generator.md) | character |
-| `l13n` | [`localization`](references/modules/localization.md) | translate |
-| `biorender` | [`style-presets`](references/modules/style-presets.md) | apply |
-| `biorender-style` | [`style-presets`](references/modules/style-presets.md) | apply |
-| `cobalt-kit` | [`style-presets`](references/modules/style-presets.md) | apply |
-| `css-loaders` | [`style-presets`](references/modules/style-presets.md) | loaders |
-| `style-catalog` | [`style-presets`](references/modules/style-presets.md) | catalog |
-| `sciprism-svg` | [`scientific-figures`](references/modules/scientific-figures.md) | redraw |
-| `readme-craft` | [`document-writing`](references/modules/document-writing.md) | readme |
-| `readme-rewrite` | [`document-writing`](references/modules/document-writing.md) | readme-rewrite |
-| `steam-mod-page` | [`document-writing`](references/modules/document-writing.md) | steam-player |
-| `ui-motion` | [`ui-design`](references/modules/ui-design.md) | motion |
-| `ui-motion-build` | [`ui-design`](references/modules/ui-design.md) | motion |
-| `sci-figure` | [`scientific-figures`](references/modules/scientific-figures.md) | author |
+| `application-architecture` | [`architecture`](skills/modules/architecture.md) | runtime |
+| `frontend-architecture` | [`architecture`](skills/modules/architecture.md) | frontend |
+| `ui-aesthetics` | [`ui-design`](skills/modules/ui-design.md) | refine |
+| `ui-ux-design-intelligence` | [`ui-design`](skills/modules/ui-design.md) | review |
+| `ui-motion-review` | [`ui-design`](skills/modules/ui-design.md) | motion-review |
+| `ui-motion-audit` | [`ui-design`](skills/modules/ui-design.md) | motion-audit |
+| `rare-ui-motion` | [`ui-design`](skills/modules/ui-design.md) | motion-pattern |
+| `svg-animation` | [`ui-design`](skills/modules/ui-design.md) | svg |
+| `ip-as-logo` | [`logo-generator`](skills/modules/logo-generator.md) | character |
+| `l13n` | [`localization`](skills/modules/localization.md) | translate |
+| `biorender` | [`style-presets`](skills/modules/style-presets.md) | apply |
+| `biorender-style` | [`style-presets`](skills/modules/style-presets.md) | apply |
+| `cobalt-kit` | [`style-presets`](skills/modules/style-presets.md) | apply |
+| `css-loaders` | [`style-presets`](skills/modules/style-presets.md) | loaders |
+| `style-catalog` | [`style-presets`](skills/modules/style-presets.md) | catalog |
+| `sciprism-svg` | [`scientific-figures`](skills/modules/scientific-figures.md) | redraw |
+| `readme-craft` | [`document-writing`](skills/modules/document-writing.md) | readme |
+| `readme-rewrite` | [`document-writing`](skills/modules/document-writing.md) | readme-rewrite |
+| `steam-mod-page` | [`document-writing`](skills/modules/document-writing.md) | steam-player |
+| `ui-motion` | [`ui-design`](skills/modules/ui-design.md) | motion |
+| `ui-motion-build` | [`ui-design`](skills/modules/ui-design.md) | motion |
+| `sci-figure` | [`scientific-figures`](skills/modules/scientific-figures.md) | author |
 <!-- SKILL-ALIASES:END -->
 
 ## MCP
@@ -163,7 +163,7 @@ Register `node src/azskills-mcp.ts` as a stdio server named `azskills`. Call `az
 
 ## Contributing and verification
 
-See [module system](SKILL-SYSTEM.md), [design contract](DESIGN.md), [design intelligence](design-intelligence.md), [catalog migration](docs/plugin-catalog-migration.md), and [third-party notices](THIRD_PARTY_NOTICES.md). License: [MIT](LICENSE).
+See [module system](skills/SKILL-SYSTEM.md), [design contract](DESIGN.md), [design intelligence](design-intelligence.md), [catalog migration](docs/plugin-catalog-migration.md), and [third-party notices](THIRD_PARTY_NOTICES.md). License: [MIT](LICENSE).
 
 After `npm ci`, `npm run check` runs the type check, validators, and tests. The individual commands are:
 

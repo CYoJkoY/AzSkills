@@ -8,7 +8,7 @@ This reference documents that workflow. It is not a copy of Remotion documentati
 
 The canonical `remotion-production` contract owns activation, exclusions,
 composition, and gates. This reference supplies production detail only.
-Shared precedence comes from [`SKILL-SYSTEM.md`](../../../SKILL-SYSTEM.md);
+Shared precedence comes from [`SKILL-SYSTEM.md`](../../../skills/SKILL-SYSTEM.md);
 nothing in this file reorders it.
 
 ## Core operating model

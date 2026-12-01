@@ -39,7 +39,7 @@ those observations now live in the opt-in
 [`cobalt-kit`](plugins/style-presets/references/cobalt-kit.md) preset, not in this
 palette. Its brand palette, logos and proprietary assets are not part of this
 system.
-Evidence and source reconciliation follow `references/modules/design-system.md`.
+Evidence and source reconciliation follow `skills/modules/design-system.md`.
 
 ## Workbench layout
 
@@ -520,7 +520,7 @@ Wabi Press is the default and the only direction that owns `:root`. Other named
 styles ship as opt-in presets with their own prefixed token pack, and each one
 needs an explicit request, a trigger keyword, or a project identity that already
 points at it. The entry point is
-[`style-presets`](references/modules/style-presets.md); the list is
+[`style-presets`](skills/modules/style-presets.md); the list is
 [`plugins/style-presets/references/catalog.md`](plugins/style-presets/references/catalog.md).
 
 | Preset | Scope | Standing |

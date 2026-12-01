@@ -291,8 +291,8 @@ async function main(): Promise<void> {
     if (!Array.isArray(skill.modes) || skill.modes.length === 0) {
       fail(skill.id + ": at least one mode is required");
     }
-    if (skill.path !== "references/modules/" + skill.id + ".md") {
-      fail(skill.id + ": module path must be references/modules/<id>.md");
+    if (skill.path !== "skills/modules/" + skill.id + ".md") {
+      fail(skill.id + ": module path must be skills/modules/<id>.md");
     }
     canonical.set(skill.id, skill);
     allPathEntries.set(skill.path, skill);
@@ -348,7 +348,7 @@ async function main(): Promise<void> {
     fail("catalog/plugins.json: missing");
   }
 
-  const allowedSkillPaths = new Set(["SKILL.md", "plugins/az-clean-code/SKILL.md"]);
+  const allowedSkillPaths = new Set(["skills/SKILL.md", "plugins/az-clean-code/SKILL.md"]);
   if (pluginRegistry !== null) {
     for (const plugin of pluginRegistry.plugins) {
       if (plugin.kind === "standalone") {
@@ -361,7 +361,7 @@ async function main(): Promise<void> {
   for (const found of foundPaths) {
     if (!allowedSkillPaths.has(found)) fail(found + ": unregistered SKILL.md");
   }
-  if (!foundPaths.has("SKILL.md")) fail("Root SKILL.md is required");
+  if (!foundPaths.has("skills/SKILL.md")) fail("skills/SKILL.md is required");
   if (pluginRegistry !== null) {
     const modulePlugins = new Set(pluginRegistry.plugins.filter((plugin) => plugin.kind === "module").flatMap((plugin) => plugin.modules ?? []));
     for (const module of catalog.modules) {
@@ -386,9 +386,9 @@ async function main(): Promise<void> {
     if (cleanCodeDescription && !/\bwhen\b/i.test(cleanCodeDescription)) fail("plugins/az-clean-code/SKILL.md: description must state when to use it");
     if (!asciiOnly(cleanCodeText)) fail("plugins/az-clean-code/SKILL.md: content must be ASCII");
   }
-  const publicEntry = await readFile(path.join(root, "SKILL.md"), "utf8");
+  const publicEntry = await readFile(path.join(root, "skills", "SKILL.md"), "utf8");
   const publicMetadata = parseFrontmatter(publicEntry, "SKILL.md").data;
-  if (publicMetadata.name !== "azskills" || publicMetadata.version !== catalog.version || catalog.entry?.version !== catalog.version || catalog.entry?.path !== "SKILL.md" || catalog.entry?.id !== "azskills") fail("Public entry/version mismatch");
+  if (publicMetadata.name !== "azskills" || publicMetadata.version !== catalog.version || catalog.entry?.version !== catalog.version || catalog.entry?.path !== "skills/SKILL.md" || catalog.entry?.id !== "azskills") fail("Public entry/version mismatch");
   if (publicEntry.split("\n").length > 100) fail("Public entry exceeds 100 lines");
   for (const entry of catalog.modules) {
     const file = path.join(root, entry.path);
@@ -617,7 +617,7 @@ async function main(): Promise<void> {
     }
   }
 
-  for (const name of ["SKILL-SYSTEM.md", "design-intelligence.md", "THIRD_PARTY_NOTICES.md", "DESIGN.md"]) {
+  for (const name of ["skills/SKILL-SYSTEM.md", "design-intelligence.md", "THIRD_PARTY_NOTICES.md", "DESIGN.md"]) {
     const file = path.join(root, name);
     try {
       await scanLinks(file, await readFile(file, "utf8"));

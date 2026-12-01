@@ -44,7 +44,7 @@ Apply when consuming, authoring, migrating, reconciling, or auditing DESIGN.md. 
 6. Reference detail loaded for the active mode.
 7. Optional stylistic examples and inspiration.
 
-This order mirrors [`SKILL-SYSTEM.md`](../../../SKILL-SYSTEM.md#precedence). A DESIGN.md is an input protocol, not unconditional authority.
+This order mirrors [`SKILL-SYSTEM.md`](../../../skills/SKILL-SYSTEM.md#precedence). A DESIGN.md is an input protocol, not unconditional authority.
 
 ## Source classes
 

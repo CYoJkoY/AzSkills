@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { PRESET_TRIGGERS, STYLE_INTENT_PATTERN, isLoaderRequest } from "../references/style-presets/style-triggers.ts";
+import { PRESET_TRIGGERS, STYLE_INTENT_PATTERN, isLoaderRequest } from "../skills/style-presets/style-triggers.ts";
 
 const read = (path: string): string =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -327,7 +327,7 @@ for (const allowed of ["transform: scale(1.1)", "background-size: 4px 4px", "bor
 }
 
 // Documented triggers, catalog rows, and routed phrases come from one source.
-const triggers = read("references/style-presets/style-triggers.ts");
+const triggers = read("skills/style-presets/style-triggers.ts");
 for (const group of PRESET_TRIGGERS) {
   for (const trigger of group.triggers) {
     assert.ok(catalog.includes("`" + trigger + "`"), "Catalog omits routed trigger: " + trigger);

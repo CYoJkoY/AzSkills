@@ -718,7 +718,7 @@ carries its Stop hook as ordinary plugin files rather than as a second entry.
 <dir>/azskills-marketplace/.agents/plugins/marketplace.json
 <dir>/azskills-marketplace/plugins/<id>/.codex-plugin/plugin.json
 <dir>/azskills-marketplace/plugins/<id>/skills/<id>/SKILL.md
-<dir>/azskills-marketplace/plugins/<id>/references/modules/<member>.md
+<dir>/azskills-marketplace/plugins/<id>/skills/modules/<member>.md
 <dir>/zips/<id>.zip
 ```
 

@@ -1,7 +1,7 @@
 /*
  * Builds every catalog plugin as a self-contained Codex plugin directory.
  *
- * Module plugins are derived from references/modules/<id>.md plus the local
+ * Module plugins are derived from skills/modules/<id>.md plus the local
  * reference closure, keeping repository-relative paths so no contract text is
  * rewritten. Standalone plugins under plugins/<id>/ are copied as authored.
  */

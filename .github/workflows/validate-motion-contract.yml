@@ -9,7 +9,7 @@ on:
       - "SKILL.md"
       - "plugins/ui-motion/**"
       - "design-intelligence.md"
-      - "references/modules/ui-design.md"
+      - "skills/modules/ui-design.md"
       - ".github/workflows/validate-motion-contract.yml"
   workflow_dispatch:
 
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          test -f references/modules/ui-motion.md
+          test -f skills/modules/ui-motion.md
           test -f plugins/ui-motion/references/animation-standards.md
           test -f plugins/ui-motion/references/animation-vocabulary.md
           test -f plugins/ui-motion/references/animation-recipes.md
@@ -47,13 +47,13 @@ jobs:
           test -f plugins/ui-motion/references/svg-animation.md
           test -f plugins/ui-motion/references/icon-morphing.md
 
-          grep -q '^name: ui-motion-branch$' references/modules/ui-motion.md
-          grep -q '^## Contract$' references/modules/ui-motion.md
-          grep -q '^## Modes$' references/modules/ui-motion.md
-          grep -q '^## Workflow$' references/modules/ui-motion.md
-          grep -q '^## Quality gates$' references/modules/ui-motion.md
-          grep -q '^## Output contract$' references/modules/ui-motion.md
-          grep -q '^## References$' references/modules/ui-motion.md
+          grep -q '^name: ui-motion-branch$' skills/modules/ui-motion.md
+          grep -q '^## Contract$' skills/modules/ui-motion.md
+          grep -q '^## Modes$' skills/modules/ui-motion.md
+          grep -q '^## Workflow$' skills/modules/ui-motion.md
+          grep -q '^## Quality gates$' skills/modules/ui-motion.md
+          grep -q '^## Output contract$' skills/modules/ui-motion.md
+          grep -q '^## References$' skills/modules/ui-motion.md
 
           grep -q '^# Motion Review Reference$' plugins/ui-motion/references/review.md
           grep -q '^## Review sequence$' plugins/ui-motion/references/review.md
@@ -77,14 +77,14 @@ jobs:
           set -euo pipefail
           grep -q 'ui-design' design-intelligence.md
           grep -q 'Rare UI-inspired interaction craft' THIRD_PARTY_NOTICES.md
-          grep -q 'ui-motion.md' references/modules/ui-design.md
-          grep -q 'references/review.md' references/modules/ui-motion.md
-          grep -q 'references/audit.md' references/modules/ui-motion.md
-          grep -q 'references/rare-interactions.md' references/modules/ui-motion.md
-          grep -q 'references/svg-animation.md' references/modules/ui-motion.md
-          grep -q 'references/icon-morphing.md' references/modules/ui-motion.md
-          ! grep -q 'icon-morphing' references/modules/ui-design.md
-          ! grep -nE 'ui-motion-review|ui-motion-audit|rare-ui-motion|svg-animation' design-intelligence.md references/modules/ui-design.md
+          grep -q 'ui-motion.md' skills/modules/ui-design.md
+          grep -q 'references/review.md' skills/modules/ui-motion.md
+          grep -q 'references/audit.md' skills/modules/ui-motion.md
+          grep -q 'references/rare-interactions.md' skills/modules/ui-motion.md
+          grep -q 'references/svg-animation.md' skills/modules/ui-motion.md
+          grep -q 'references/icon-morphing.md' skills/modules/ui-motion.md
+          ! grep -q 'icon-morphing' skills/modules/ui-design.md
+          ! grep -nE 'ui-motion-review|ui-motion-audit|rare-ui-motion|svg-animation' design-intelligence.md skills/modules/ui-design.md
 
       - name: Validate shared motion reference
         shell: bash
@@ -95,13 +95,13 @@ jobs:
           grep -q 'cubic-bezier(0.77, 0, 0.175, 1)' plugins/ui-motion/references/animation-standards.md
           grep -q 'prefers-reduced-motion' plugins/ui-motion/references/animation-standards.md
           grep -q 'hover: hover' plugins/ui-motion/references/animation-standards.md
-          ! grep -Rni 'disable-model-invocation' ui-motion references/modules/ui-motion.md
+          ! grep -Rni 'disable-model-invocation' ui-motion skills/modules/ui-motion.md
 
       - name: Reject mechanical upstream copy markers
         shell: bash
         run: |
           set -euo pipefail
-          if grep -RniE 'emilkowalski/skills|framer motion.*mandatory|install.*sonner' ui-motion references/modules/ui-motion.md; then
+          if grep -RniE 'emilkowalski/skills|framer motion.*mandatory|install.*sonner' ui-motion skills/modules/ui-motion.md; then
             echo "Motion Skills contain provider-specific integration markers that belong at the edge, not in core contracts."
             exit 1
           fi

@@ -22,9 +22,9 @@ on:
       - "docs/**"
       - "plugins/codex-plugin/**"
       - "plugins/style-presets/**"
-      - "references/style-presets/**"
+      - "skills/style-presets/**"
       - "plugins/scientific-figures/**"
-      - "references/scientific-figures/**"
+      - "skills/scientific-figures/**"
       - "integrations/**"
       - "README.md"
       - "assets/**"
@@ -118,7 +118,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/azskills-extracted"
           unzip -q "$RUNNER_TEMP/azskills-export/zips/design.zip" -d "$RUNNER_TEMP/azskills-extracted"
           test -f "$RUNNER_TEMP/azskills-extracted/skills/design/SKILL.md"
-          test -f "$RUNNER_TEMP/azskills-extracted/references/modules/ui-design.md"
+          test -f "$RUNNER_TEMP/azskills-extracted/skills/modules/ui-design.md"
           test -f "$RUNNER_TEMP/azskills-extracted/ui-design/references/ux/overview.md"
 
       - name: Test MCP bundle resources

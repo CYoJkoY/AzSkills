@@ -24,7 +24,7 @@ const content = [
   '| Name | Plugin | Workflow | Mode |', '| :--- | :--- | :--- | :--- |',
   ...registry.aliases.map(a => '| ' + a.id + ' | ' + pluginColumn(a.canonical) + ' | [' + a.canonical + '](modules/' + a.canonical + '.md) | ' + a.mode + ' |'), '',
 ].join('\n');
-const output = new URL('references/routing.md', root);
+const output = new URL('skills/routing.md', root);
 if (process.argv.includes('--check')) {
   if ((await readFile(output, 'utf8')).replace(/\r\n/g, '\n') !== content) throw new Error('Routing is stale: run node src/generate-routing.ts');
 } else await writeFile(output, content);
