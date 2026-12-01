@@ -91,13 +91,16 @@ const guide = (tool: IntegrationTool): string => {
     lines.push('    pi install ./dist/azskills-pi');
     lines.push('    pi install -l ./dist/azskills-pi');
     lines.push('');
+    lines.push('`npm run build:pi` is that build under a script name, and it is deterministic: two builds from the same sources are byte-identical, which `npm run check` asserts. `npm run verify:pi` builds, installs, loads and removes the package inside a throwaway agent directory, so it never touches `~/.pi`.');
+    lines.push('');
     lines.push('Pi has no plugin marketplace, so this channel delivers the skills, the prompt templates and the plugin extensions as a Pi package:');
     lines.push('');
-    lines.push('- Extension: `pi install ./dist/azskills-pi` installs `extensions/` alongside the skills. Each extension is a thin adapter that runs the same guard script the Codex hooks run, so the PowerShell 7 rule, the ScriptCat rules, the Godot checker, the intent pointers and the delivery-loop guard behave the same in both hosts. Extensions run with the full permissions of the Pi process and can override built-in tools, so install the package only in a repository you trust and read `src/pi-extensions/` before approving it.');
+    lines.push('- Extension: `pi install ./dist/azskills-pi` installs `extensions/` alongside the skills. Each extension is a thin adapter that calls the same guard core the Codex hooks call, so the PowerShell 7 rule, the ScriptCat rules, the Godot checker, the intent pointers and the delivery-loop guard behave the same in both hosts. Extensions run with the full permissions of the Pi process and can override built-in tools, so install the package only in a repository you trust and read `src/pi-extensions/` before approving it.');
+    lines.push('- Tools: the package registers `azskills_route`, which maps a request to the workflow that owns it, and `azskills_skills`, which lists the skills the package actually shipped so you can name one exactly. The `/azskills` command answers the same question from the prompt line: bare, it lists the catalogue; with a request, it routes it.');
     lines.push('- Skills only: `node src/install-skills.ts --tool pi` copies the skills without any extension, for a setup that wants no hook layer.');
     lines.push('- MCP: `serena` and `scriptcat-mod-dev` bundle MCP servers. Add them by hand with `pi mcp add`; the package does not configure MCP or write any MCP file.');
     lines.push('');
-    lines.push('The package carries extensions for `engineering`, `delivery-loop`, `serena`, `scriptcat-mod-dev` and `godot-3-dev`. The three standalone plugins travel with their skill trees, so `godot-3-dev` gets its write guard, `serena` its code-intelligence pointer, and `scriptcat-mod-dev` both its pointer and its browser guard. `windhawk-mod-dev` owns no hook and is not packaged. MCP servers stay manual: add them with `pi mcp add`.');
+    lines.push('The package carries extensions for `engineering`, `delivery-loop`, `serena`, `scriptcat-mod-dev` and `godot-3-dev`. Its skill channel carries a directory per module plugin plus the skills of the standalone plugins, so `serena`, `sctl`, `scriptcat-userscript`, `godot-3-dev` and `windhawk-mod-dev` are skills Pi discovers on its own, not only files an extension points at. The extensions travel with them: `godot-3-dev` gets its write guard, `serena` its code-intelligence pointer, and `scriptcat-mod-dev` both its pointer and its browser guard. `windhawk-mod-dev` owns no hook, so it ships as a skill with no extension. MCP servers stay manual: add them with `pi mcp add`.');
   } else if (tool.mechanism === 'native-skills' || tool.mechanism === 'shared-skills') {
     lines.push(...wizard('user scope'));
     lines.push('');

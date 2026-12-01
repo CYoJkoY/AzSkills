@@ -67,7 +67,7 @@ schema 4 manifest, never `settings.json`, `trust.json`, or `auth.json`.
 | Dimension | Codex | Pi (skills) | Pi (extensions) |
 | :--- | :--- | :--- | :--- |
 | Install 6 workflow plugins | native (marketplace) | native (`.pi/skills` or package) | native |
-| Install 4 standalone plugins | native (marketplace, hooks + MCP) | unsupported (a skills root cannot carry hooks or MCP) | supported: hook parity via extensions, MCP entry stays manual via `pi mcp add` |
+| Install 4 standalone plugins | native (marketplace, hooks + MCP) | the skill ships and Pi discovers it, but no hook and no MCP entry travel with it | supported: hook parity via extensions and the skill in the same package; MCP entry stays manual via `pi mcp add` |
 | Skill directory and scope | native | native (`.pi/skills`, `~/.pi/agent/skills`) | native |
 | Reference closure | native | native (same builder) | native |
 | Router frontmatter (name/description, ASCII, 320 chars) | native | native | native |
@@ -82,6 +82,8 @@ schema 4 manifest, never `settings.json`, `trust.json`, or `auth.json`.
 | Project trust | n/a | native: `.pi/skills` loads only after trust; installer prints the step and never grants it | same |
 | Permissions and approval | host-native | host-native | host-native (extensions run with the Pi process permissions; documented before install) |
 | Package distribution | marketplace + zips | native (`dist/azskills-pi` Pi package) | same package, now carrying `extensions/` |
+| Host-only tools and commands | none (hooks answer) | none | `azskills_route` maps a request to its workflow, `azskills_skills` lists what the package shipped, and `/azskills` answers both from the prompt line |
+| Reproducible build | `package-plugin.ts --refresh` | `npm run build:pi`; two builds of the same sources are byte-identical, asserted in `npm run check` | same build, and `npm run verify:pi` builds before it installs |
 | Plugin marketplace equivalent | native | unsupported; replaced by Pi Package + `pi install/list/remove/update --extensions` | same |
 | Install / discover / update / uninstall | native | native for skills and packages | same |
 | Idempotent schema 4 manifest and rollback | n/a | native (unchanged semantics) | same |

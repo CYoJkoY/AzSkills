@@ -73,8 +73,25 @@ if (!staticOnly) {
   const temp = await mkdtemp(path.join(tmpdir(), 'azskills-pi-'));
   try {
     const built = await packagePi(root, path.join(temp, 'azskills-pi'));
-    assert.deepEqual([...built.plugins].sort(), [...moduleIds].sort(), 'One skill per module plugin, no standalone plugins');
+    assert.deepEqual([...built.plugins].sort(), [...moduleIds].sort(), 'One prompt template per module plugin');
+    const standaloneSkills = ['godot-3-dev', 'windhawk-mod-dev', 'serena', 'sctl', 'scriptcat-userscript'];
+    assert.deepEqual(
+      [...built.skills].sort(),
+      [...moduleIds, ...standaloneSkills].sort(),
+      'The skill channel carries module plugins and standalone plugins alike',
+    );
+    assert.equal(new Set(built.skills).size, built.skills.length, 'No two skills share a directory name, which Pi would silently collapse');
     assert.equal(built.prompts.length, moduleIds.length, 'One prompt template per module plugin');
+
+    // Pi reads a skill only when its frontmatter names it and describes it: a skill
+    // without a description is skipped without a message, so assert it here.
+    for (const name of built.skills) {
+      const text = await readFile(path.join(temp, 'azskills-pi/skills', name, 'SKILL.md'), 'utf8');
+      const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+      assert.ok(front, 'A packaged skill opens with frontmatter: ' + name);
+      assert.match(String(front?.[1]), /^name:\s*\S/m, 'The skill declares a name: ' + name);
+      assert.match(String(front?.[1]), /^description:\s*\S/m, 'The skill declares the description Pi routes on: ' + name);
+    }
 
     const manifestText = await readFile(path.join(temp, 'azskills-pi/package.json'), 'utf8');
     const manifest = JSON.parse(manifestText) as {
@@ -126,9 +143,21 @@ if (!staticOnly) {
       assert.match(prompt, /^---\ndescription: /, 'Prompt template starts with a description frontmatter: ' + id);
       assert.ok(prompt.includes('$@'), 'Prompt template forwards its arguments: ' + id);
     }
-    for (const id of standaloneIds) {
-      assert.equal(await exists(path.join(temp, 'azskills-pi/skills', id)), false, 'Standalone plugin must not be packaged on Pi: ' + id);
+    for (const entry of catalog.plugins) {
+      if (entry.kind === 'module') continue;
+      for (const name of entry.skills ?? []) {
+        assert.equal(
+          await exists(path.join(temp, 'azskills-pi/skills', name, 'SKILL.md')),
+          true,
+          'A standalone plugin ships its skill to Pi, not only its hook: ' + name,
+        );
+      }
     }
+    assert.equal(
+      await exists(path.join(temp, 'azskills-pi/skills', 'scriptcat-mod-dev')),
+      false,
+      'A plugin id is not a skill directory when the plugin names its skills differently',
+    );
     assert.deepEqual(
       [...built.extensions].sort(),
       ['azskills', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev', 'serena'],
@@ -176,5 +205,37 @@ if (!staticOnly) {
     await rm(temp, { recursive: true, force: true });
   }
 
-  console.log('Pi package and installer tests passed: package.json pi key, skills plus prompts plus extensions, native .pi/skills install, schema 4 manifest, idempotent re-run, uninstall, and the shared-target compatibility path.');
+  // A build users are told to install must be the build the sources describe. Two
+  // builds from the same sources have to agree file for file, or `dist/` drifts
+  // silently because nothing tracks it.
+  const twice = await mkdtemp(path.join(tmpdir(), 'azskills-pi-twice-'));
+  try {
+    const first = await packagePi(root, path.join(twice, 'a'));
+    const second = await packagePi(root, path.join(twice, 'b'));
+    const files = async (directory: string): Promise<string[]> => {
+      const out: string[] = [];
+      const walk = async (current: string): Promise<void> => {
+        for (const entry of await readdir(current, { withFileTypes: true })) {
+          const full = path.join(current, entry.name);
+          if (entry.isDirectory()) await walk(full);
+          else out.push(path.relative(directory, full).split(path.sep).join('/'));
+        }
+      };
+      await walk(directory);
+      return out.sort();
+    };
+    const a = await files(first.directory);
+    assert.deepEqual(await files(second.directory), a, 'Two builds of the same sources ship the same file list');
+    for (const file of a) {
+      const [left, right] = await Promise.all([
+        readFile(path.join(first.directory, file), 'utf8'),
+        readFile(path.join(second.directory, file), 'utf8'),
+      ]);
+      assert.equal(right, left, 'A repeated build leaves this file unchanged: ' + file);
+    }
+  } finally {
+    await rm(twice, { recursive: true, force: true });
+  }
+
+  console.log('Pi package and installer tests passed: package.json pi key, skills plus prompts plus extensions, native .pi/skills install, schema 4 manifest, idempotent re-run, a byte-identical repeated build, uninstall, and the shared-target compatibility path.');
 }

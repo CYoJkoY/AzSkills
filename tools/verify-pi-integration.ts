@@ -18,6 +18,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { packagePi } from '../src/package-pi.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const packagePath = path.join(root, 'dist', 'azskills-pi');
@@ -73,6 +74,11 @@ function run(step: Step): { ok: boolean; status: number; output: string } {
 try {
   console.log(`Isolated agent directory: ${agentDir}`);
   console.log(`Package under test: ${packagePath}\n`);
+
+  // Build before installing: `dist/` is ignored, so whatever is on disk may predate
+  // the sources. Verifying a stale tree would report a package nobody ships.
+  const built = await packagePi(root, packagePath);
+  console.log(`ok   built ${built.skills.length} skills, ${built.prompts.length} prompt templates, ${built.extensions.length} extensions\n`);
 
   // Nothing outside the throwaway directory may exist yet: that is the baseline.
   await mkdir(agentDir, { recursive: true });

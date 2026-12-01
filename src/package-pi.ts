@@ -24,6 +24,9 @@ const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url))
 
 export interface PiPackageBuild {
   readonly directory: string;
+  /** Every skill directory at the package root, modules and standalone plugins alike. */
+  readonly skills: string[];
+  /** The plugins that also ship a prompt template, one each. */
   readonly plugins: string[];
   readonly prompts: string[];
   readonly extensions: string[];
@@ -74,14 +77,14 @@ const EXTENSION_SOURCES: readonly (readonly [string, string])[] = [
   ['plugins/godot-3-dev/references', 'plugins/godot-3-dev/references'],
 ];
 
-const readme = (version: string, plugins: readonly string[], extensions: readonly string[]): string => [
+const readme = (version: string, skills: readonly string[], prompts: readonly string[], extensions: readonly string[]): string => [
   '# AzSkills for Pi',
   '',
   'Version ' + version + '. This package ships the AzSkills workflow plugins as',
-  'Pi skills, one prompt template per plugin, and the matching Pi extensions.',
+  'Pi skills, one prompt template per workflow plugin, and the matching Pi extensions.',
   '',
-  '- Skills: ' + plugins.join(', ') + '.',
-  '- Prompt templates: /' + plugins.join(', /') + '.',
+  '- Skills: ' + skills.join(', ') + '.',
+  '- Prompt templates: /' + prompts.join(', /') + '.',
   '- Extensions: ' + extensions.join(', ') + '.',
   '',
   '## Install',
@@ -131,6 +134,7 @@ export async function packagePi(repoRoot: string, destination: string): Promise<
   await rm(destination, { recursive: true, force: true });
   await mkdir(path.join(destination, 'prompts'), { recursive: true });
   const plugins: string[] = [];
+  const skills: string[] = [];
   const prompts: string[] = [];
   for (const plugin of modules) {
     const skill = path.join(destination, 'skills', plugin.id);
@@ -150,7 +154,26 @@ export async function packagePi(repoRoot: string, destination: string): Promise<
     ].join('\n');
     await writeFile(path.join(destination, 'prompts', plugin.id + '.md'), prompt);
     plugins.push(plugin.id);
+    skills.push(plugin.id);
     prompts.push(plugin.id + '.md');
+  }
+  // Pi discovers a skill through the description in its frontmatter, so a plugin that
+  // ships only a Codex hook stays invisible to Pi without its skill at the package
+  // root. Standalone plugins keep theirs under `plugins/<id>/skills/<name>`.
+  for (const plugin of catalog.plugins) {
+    if (plugin.kind === 'module') continue;
+    for (const name of plugin.skills ?? []) {
+      // Pi keeps the first skill of a duplicate name, which would silently hide one.
+      if (skills.includes(name)) throw new Error('Two plugins ship a Pi skill named ' + name);
+      const source = path.join(repoRoot, plugin.source ?? path.join('plugins', plugin.id), 'skills', name);
+      const target = path.join(destination, 'skills', name);
+      await cp(source, target, { recursive: true, force: true });
+      const contract = parseFrontmatter(await readFile(path.join(target, 'SKILL.md'), 'utf8'));
+      if (contract.name === undefined || contract.description === undefined) {
+        throw new Error('Pi ignores a skill without a name and a description: ' + name);
+      }
+      skills.push(name);
+    }
   }
   const extensions = await writeExtensions(repoRoot, destination);
   const manifest = {
@@ -178,9 +201,9 @@ export async function packagePi(repoRoot: string, destination: string): Promise<
     files: ['skills', 'prompts', 'extensions', 'README.md', 'CHANGELOG.md'],
   };
   await writeFile(path.join(destination, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
-  await writeFile(path.join(destination, 'README.md'), readme(registry.version, plugins, extensions));
+  await writeFile(path.join(destination, 'README.md'), readme(registry.version, skills, plugins, extensions));
   await writeChangelog(repoRoot, destination);
-  return { directory: destination, plugins, prompts, extensions };
+  return { directory: destination, skills, plugins, prompts, extensions };
 }
 
 /**
@@ -296,7 +319,7 @@ if (isMain) {
       console.log('Pi package at ' + destination + ' matches the catalog build.');
     } else {
       const built = await packagePi(repositoryRoot, destination);
-      console.log('Built Pi package at ' + built.directory + ': ' + built.plugins.length + ' skills, ' + built.prompts.length + ' prompt templates, ' + built.extensions.length + ' extensions.');
+      console.log('Built Pi package at ' + built.directory + ': ' + built.skills.length + ' skills, ' + built.prompts.length + ' prompt templates, ' + built.extensions.length + ' extensions.');
     }
   } catch (error) {
     console.error('AzSkills Pi package: ' + errorMessage(error));
