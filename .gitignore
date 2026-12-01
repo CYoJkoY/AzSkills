@@ -5,3 +5,6 @@ build/
 __pycache__/
 *.py[cod]
 .tmp_*
+
+# Pi agent runtime state (goals, ledger checkpoints)
+.pi/

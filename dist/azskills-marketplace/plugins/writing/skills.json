@@ -185,11 +185,11 @@
       }
     }
   ],
-  "version": "7.16.0",
+  "version": "7.17.0",
   "entry": {
     "id": "azskills",
     "path": "skills/SKILL.md",
-    "version": "7.16.0"
+    "version": "7.17.0"
   },
   "modules": [
     {

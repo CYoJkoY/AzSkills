@@ -24,7 +24,7 @@ import { errorMessage, isRecord } from "./runtime.ts";
 import type { PluginCatalog } from "./types.ts";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const catalogFile = path.join(repositoryRoot, "catalog", "plugins.json");
+const catalogFile = path.join(repositoryRoot, "tools", "catalog", "plugins.json");
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
 
@@ -75,7 +75,7 @@ function bumpSource(raw: string, id: string, version: string): string {
 }
 
 function runCheck(script: string): void {
-  const result = spawnSync(process.execPath, [path.join(repositoryRoot, "scripts", script)], {
+  const result = spawnSync(process.execPath, [path.join(repositoryRoot, "src", script)], {
     cwd: repositoryRoot,
     encoding: "utf8",
     timeout: 120000,
