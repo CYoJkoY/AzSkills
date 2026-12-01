@@ -99,10 +99,23 @@ try {
 
   // `--print` loads every installed extension before it looks for a model, so this
   // step proves the package loads. Progress on the task is the last thing asserted.
+  //
+  // `PI_E2E_API_KEY` turns the same step into a real model turn: the run must then
+  // exit 0, and the transcript below is the record a reader checks. Nothing about the
+  // model's answer is asserted here, because the point is that the package loads and
+  // the guard answers, not that a particular sentence comes back.
+  const apiKey = process.env.PI_E2E_API_KEY?.trim();
   run({
-    what: 'pi --print (extension load)',
-    argv: ['--print', '--no-mcp', '--agent-dir', agentDir, 'Reply with the single word ready.'],
-    expect: 'model-unavailable',
+    what: apiKey === undefined ? 'pi --print (extension load)' : 'pi --print (model turn)',
+    argv: [
+      '--print',
+      '--no-mcp',
+      '--agent-dir',
+      agentDir,
+      ...(apiKey === undefined ? [] : ['--api-key', apiKey]),
+      'Reply with the single word ready.',
+    ],
+    expect: apiKey === undefined ? 'model-unavailable' : 'success',
   });
 
   run({ what: 'pi remove ./dist/azskills-pi', argv: ['remove', packagePath, '--agent-dir', agentDir], expect: 'success' });
