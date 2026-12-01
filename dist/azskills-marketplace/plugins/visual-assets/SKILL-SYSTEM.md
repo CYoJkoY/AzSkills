@@ -160,7 +160,7 @@ shorten a rule until it becomes ambiguous.
 2. Add the internal module or mode to the registry.
 3. Write or update the contract and references.
 4. Update routing, catalog, and notices.
-5. Run `node scripts/validate-skills.ts` and `node design-system/tui/preview.ts --check`.
+5. Run `node src/validate-skills.ts` and `node design-system/tui/preview.ts --check`.
 6. Wait for CI. Do not merge without manual review.
 
 ## Validation

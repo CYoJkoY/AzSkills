@@ -38,16 +38,16 @@ Manual import is used only where the vendor workflow is UI-based or not publicly
 
 Start the interactive setup and maintenance wizard:
 
-    node scripts/install-skills.ts
+    node src/install-skills.ts
 
 Or select a client, scope, and plugins explicitly:
 
-    node scripts/install-skills.ts --list
-    node scripts/install-skills.ts --tool codex --mode project --project /path/to/project --plugin engineering,design --dry-run
-    node scripts/install-skills.ts --tool codex --mode project --project /path/to/project --plugin engineering,design --yes
-    node scripts/install-skills.ts --tool codex --mode project --project /path/to/project --all-plugins --yes
-    node scripts/package-plugin.ts --output /path/to/fresh/exports
-    node scripts/install-skills.ts --rollback --target /path/to/project/.agents/skills --yes
-    node scripts/install-skills.ts --uninstall --target /path/to/project/.agents/skills --yes
+    node src/install-skills.ts --list
+    node src/install-skills.ts --tool codex --mode project --project /path/to/project --plugin engineering,design --dry-run
+    node src/install-skills.ts --tool codex --mode project --project /path/to/project --plugin engineering,design --yes
+    node src/install-skills.ts --tool codex --mode project --project /path/to/project --all-plugins --yes
+    node src/package-plugin.ts --output /path/to/fresh/exports
+    node src/install-skills.ts --rollback --target /path/to/project/.agents/skills --yes
+    node src/install-skills.ts --uninstall --target /path/to/project/.agents/skills --yes
 
-See [tool installers](../scripts/install-skills.ts), the [plugin packager](../scripts/package-plugin.ts), and the [MCP server](../scripts/azskills-mcp.ts).
+See [tool installers](../src/install-skills.ts), the [plugin packager](../src/package-plugin.ts), and the [MCP server](../src/azskills-mcp.ts).

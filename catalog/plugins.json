@@ -32,8 +32,8 @@
         "codex-plugin/taste/hooks/local-tools.ts",
         "codex-plugin/hooks/engineering-hooks.json",
         "codex-plugin/hooks/powershell-guard.ts",
-        "scripts/runtime.ts",
-        "scripts/types.ts",
+        "src/runtime.ts",
+        "src/types.ts",
         "codex-plugin/assets/icons/engineering.svg"
       ],
       "hooks": "codex-plugin/hooks/engineering-hooks.json"

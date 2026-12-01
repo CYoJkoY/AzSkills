@@ -16,13 +16,13 @@
 
 For an interactive setup, run the guided wizard from the AzSkills checkout:
 
-    node scripts/install-skills.ts
+    node src/install-skills.ts
 
 The wizard asks for a client ID and defaults to user scope. Pass --mode project for project scope.
 
 This client has no verified filesystem skill folder in the repository registry. Export the plugin archives and import the ones you need:
 
-    node scripts/package-plugin.ts --output /path/to/fresh/exports
+    node src/package-plugin.ts --output /path/to/fresh/exports
 
 1. Open the client project or workspace settings.
 2. Import the archives from /path/to/fresh/exports/zips using Import or attach SKILL.md in the client as the client import destination; retain all supporting files.

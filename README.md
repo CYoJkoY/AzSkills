@@ -35,8 +35,8 @@ Requires Node.js 22.18 or later (23.6+ on Node 23, which enabled type stripping 
 Install selected workflow plugins as skill folders:
 
 ```sh
-node scripts/install-skills.ts --tool codex --mode project --project /path/to/project --plugin engineering,design --dry-run
-node scripts/install-skills.ts --tool codex --mode project --project /path/to/project --plugin engineering,design --yes
+node src/install-skills.ts --tool codex --mode project --project /path/to/project --plugin engineering,design --dry-run
+node src/install-skills.ts --tool codex --mode project --project /path/to/project --plugin engineering,design --yes
 ```
 
 Each selected plugin becomes `/path/to/project/.agents/skills/<id>/SKILL.md` with its own reference closure. A module id such as `ui-design` installs the workflow plugin that owns it, so old names keep working. Use `--all-plugins` for every workflow plugin, `--mode user` for the client user directory, `--target <skills-root>` to override the destination, or `--list` to see supported clients. Running without arguments opens a client-selection prompt. Bare installs select all workflow plugins.
@@ -44,7 +44,7 @@ Each selected plugin becomes `/path/to/project/.agents/skills/<id>/SKILL.md` wit
 For the full catalog including hooks, use the Codex plugin marketplace:
 
 ```sh
-node scripts/package-plugin.ts --output /path/to/fresh/exports
+node src/package-plugin.ts --output /path/to/fresh/exports
 codex plugin marketplace add /path/to/fresh/exports/azskills-marketplace
 ```
 
@@ -56,7 +56,7 @@ The Git repository is a ready-to-use marketplace: it publishes the built catalog
 
 See [client integration guides](integrations/README.md) for Codex plugin setup, skill folders, manual import, and MCP configuration. Client discovery depends on the client scan scope and may require a restart. The installer verifies local contents separately from actual client discovery and invocation.
 
-Pi installs as a first-class host: `node scripts/install-skills.ts --tool pi --mode project --project <path>` writes the native `.pi/skills` directory (user scope targets `~/.pi/agent/skills`), and `node scripts/package-pi.ts` builds a `dist/azskills-pi` Pi package of skills and prompt templates for `pi install`. Pi loads project resources only after project trust, so approve it once in Pi; the installer never writes `trust.json`, `settings.json`, or `auth.json`. See the [Pi guide](integrations/guides/pi.md).
+Pi installs as a first-class host: `node src/install-skills.ts --tool pi --mode project --project <path>` writes the native `.pi/skills` directory (user scope targets `~/.pi/agent/skills`), and `node src/package-pi.ts` builds a `dist/azskills-pi` Pi package of skills and prompt templates for `pi install`. Pi loads project resources only after project trust, so approve it once in Pi; the installer never writes `trust.json`, `settings.json`, or `auth.json`. See the [Pi guide](integrations/guides/pi.md).
 
 ## Use
 
@@ -76,9 +76,9 @@ The installer records installed plugin ids in a schema 4 `.azskills-manifest.jso
 Backups live outside the scan root, in a sibling `.<skills-root-name>-azskills-backups` directory. Existing in-root AzSkills backups move there during migration so their old manifests cannot be rediscovered. Rollback restores the previous entries, previous manifest bytes, and previous in-root backup location, so it intentionally restores the previous discovery behavior too.
 
 ```sh
-node scripts/install-skills.ts --verify --target /path/to/skills
-node scripts/install-skills.ts --rollback --target /path/to/skills --yes
-node scripts/install-skills.ts --uninstall --target /path/to/skills --yes
+node src/install-skills.ts --verify --target /path/to/skills
+node src/install-skills.ts --rollback --target /path/to/skills --yes
+node src/install-skills.ts --uninstall --target /path/to/skills --yes
 ```
 
 Uninstall backs up and removes managed plugin directories. Rollback restores the immediately preceding operation; an unchanged install preserves the existing rollback point. Backups are retained for recovery and are not automatically purged. A missing or modified rollback snapshot requires manual recovery.
@@ -90,10 +90,10 @@ Each catalog entry in `catalog/plugins.json` carries its own semantic `version`,
 Bump one plugin, rebuild only that plugin under `dist/azskills-marketplace/plugins/<id>` and `dist/zips/<id>.zip`, then rewrite both marketplace manifests; every other plugin keeps its version, directory, and archive byte for byte:
 
 ```sh
-node scripts/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z> [--dry-run] [--no-verify]
+node src/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z> [--dry-run] [--no-verify]
 ```
 
-`--dry-run` prints the version change without writing, and `--no-verify` skips the isolated `check-marketplace.ts` and `test-package-plugin.ts` re-run. To rebuild every plugin from the current source after a cross-cutting edit, use `node scripts/package-plugin.ts --refresh` instead; that path republishes the whole catalog and is the one to use when no single plugin owns the change.
+`--dry-run` prints the version change without writing, and `--no-verify` skips the isolated `check-marketplace.ts` and `test-package-plugin.ts` re-run. To rebuild every plugin from the current source after a cross-cutting edit, use `node src/package-plugin.ts --refresh` instead; that path republishes the whole catalog and is the one to use when no single plugin owns the change.
 
 ## Workflow contracts
 
@@ -159,7 +159,7 @@ turns scene JSON into editable SVG and checks the result.
 
 ## MCP
 
-Register `node scripts/azskills-mcp.ts` as a stdio server named `azskills`. Call `azskills` with `action: catalog` to list plugins, `entry` for this catalog index, `plugin` plus `id` for one plugin contract, `route` for the routing table, `module` plus `id` (optionally `mode`) for one contract, or `file` plus a path for supporting content. Paths are matched against packaged files; arbitrary filesystem access is unavailable. Resources are `azskills://catalog` and `azskills://plugins/<id>[/<path>]`.
+Register `node src/azskills-mcp.ts` as a stdio server named `azskills`. Call `azskills` with `action: catalog` to list plugins, `entry` for this catalog index, `plugin` plus `id` for one plugin contract, `route` for the routing table, `module` plus `id` (optionally `mode`) for one contract, or `file` plus a path for supporting content. Paths are matched against packaged files; arbitrary filesystem access is unavailable. Resources are `azskills://catalog` and `azskills://plugins/<id>[/<path>]`.
 
 ## Contributing and verification
 
@@ -168,16 +168,16 @@ See [module system](SKILL-SYSTEM.md), [design contract](DESIGN.md), [design inte
 After `npm ci`, `npm run check` runs the type check, validators, and tests. The individual commands are:
 
 ```sh
-node scripts/generate-routing.ts --check
-node scripts/validate-skills.ts
-node scripts/validate-catalog.ts
-node scripts/validate-integrations.ts
-node scripts/check-marketplace.ts
-node scripts/test-link-bundle.ts
-node scripts/test-package-plugin.ts
-node scripts/test-mcp-intent-hook.ts
-node scripts/test-install-skills.ts
-node scripts/test-azskills-mcp.ts
+node src/generate-routing.ts --check
+node src/validate-skills.ts
+node src/validate-catalog.ts
+node src/validate-integrations.ts
+node src/check-marketplace.ts
+node src/test-link-bundle.ts
+node src/test-package-plugin.ts
+node src/test-mcp-intent-hook.ts
+node src/test-install-skills.ts
+node src/test-azskills-mcp.ts
 node design-system/tui/preview.ts --check
 ```
 

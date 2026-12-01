@@ -180,9 +180,9 @@ the official pages only, and the smoke test is reported as SKIP.
 ## 8. Migration from a shared `.agents/skills` install
 
 1. Install into the native directory:
-   `node scripts/install-skills.ts --tool pi --mode project --project <path> --plugin engineering,design`
+   `node src/install-skills.ts --tool pi --mode project --project <path> --plugin engineering,design`
 2. Remove the old managed copy (only AzSkills-owned directories):
-   `node scripts/install-skills.ts --uninstall --target <path>/.agents/skills`
+   `node src/install-skills.ts --uninstall --target <path>/.agents/skills`
 3. Start Pi in the project, grant project trust once (`/trust` or
    `--approve`), and confirm the skills appear.
 

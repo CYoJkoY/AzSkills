@@ -75,7 +75,7 @@ The CSS file is the executable source of truth. These semantic roles are normati
 Canonical paper, ink, pigment and reading tokens live at `:root` in
 `design-system/wabi-press.css`; `:root[data-theme="dark"]` remaps material values.
 The report template must match them. The pigment table below documents both
-themes; `scripts/check-editorial.ts` verifies text contrast and report parity.
+themes; `src/check-editorial.ts` verifies text contrast and report parity.
 
 ~~~css
 :root {

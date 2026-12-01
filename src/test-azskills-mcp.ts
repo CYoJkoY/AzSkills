@@ -55,7 +55,7 @@ const requests: [string, Record<string, unknown>][] = [
   ["resources/read", { uri: "azskills://plugins/readme-craft" }],
   ["tools/call", { name: "azskills", arguments: { action: "plugin", id: "ui-motion", mode: "unknown" } }],
 ];
-const result = spawnSync(process.execPath, ["scripts/azskills-mcp.ts"], {
+const result = spawnSync(process.execPath, ["src/azskills-mcp.ts"], {
   cwd: root,
   encoding: "utf8",
   timeout: 30000,

@@ -16,13 +16,13 @@
 
 For an interactive setup, run the guided wizard from the AzSkills checkout:
 
-    node scripts/install-skills.ts
+    node src/install-skills.ts
 
 The wizard asks for a client ID and defaults to user scope. Pass --mode project for project scope.
 
 Run the dependency-free server from the AzSkills checkout:
 
-    node scripts/azskills-mcp.ts
+    node src/azskills-mcp.ts
 
 Register it as a stdio MCP server named azskills. Example configuration:
 
@@ -30,7 +30,7 @@ Register it as a stdio MCP server named azskills. Example configuration:
       "mcpServers": {
         "azskills": {
           "command": "node",
-          "args": ["<AzSkills>/scripts/azskills-mcp.ts"]
+          "args": ["<AzSkills>/src/azskills-mcp.ts"]
         }
       }
     }

@@ -42,7 +42,7 @@ for (const tool of registry.tools) {
   if (!existsSync(path.join(root, 'integrations/guides', tool.id + '.md'))) errors.push(tool.name + ': guide is missing');
 }
 
-const check = spawnSync(process.execPath, [path.join(root, 'scripts/generate-integrations.ts'), '--check'], { encoding: 'utf8' });
+const check = spawnSync(process.execPath, [path.join(root, 'src/generate-integrations.ts'), '--check'], { encoding: 'utf8' });
 if (check.status !== 0) errors.push((check.stderr || check.stdout).trim());
 
 if (errors.length > 0) {

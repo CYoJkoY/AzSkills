@@ -12,7 +12,7 @@ on:
       - "DESIGN.md"
       - "THIRD_PARTY_NOTICES.md"
       - ".github/ISSUE_TEMPLATE/**"
-      - "scripts/**"
+      - "src/**"
       - "package.json"
       - "package-lock.json"
       - "tsconfig.json"
@@ -62,39 +62,39 @@ jobs:
 
       - name: Validate registry and contracts
         run: |
-          node scripts/validate-skills.ts
-          node scripts/generate-routing.ts --check
+          node src/validate-skills.ts
+          node src/generate-routing.ts --check
 
       - name: Validate plugin catalog
-        run: node scripts/validate-catalog.ts
+        run: node src/validate-catalog.ts
 
       - name: Validate published marketplace
-        run: node scripts/check-marketplace.ts
+        run: node src/check-marketplace.ts
 
       - name: Test editable resume copy behavior
         run: node resume-evidence-workflow/tests/copy-description.test.ts
 
       - name: Validate style presets and loader layer
-        run: node scripts/check-style-presets.ts
+        run: node src/check-style-presets.ts
 
       - name: Validate scientific figure pipeline
-        run: node scripts/check-scientific-figures.ts
+        run: node src/check-scientific-figures.ts
 
       - name: Validate integration registry and guides
-        run: node scripts/validate-integrations.ts
+        run: node src/validate-integrations.ts
 
       - name: Test Pi native host integration
-        run: node scripts/test-package-pi.ts
+        run: node src/test-package-pi.ts
 
       - name: Test installer lifecycle
-        run: node scripts/test-install-skills.ts
+        run: node src/test-install-skills.ts
 
       - name: Test self-contained plugin bundles
         run: |
-          node scripts/test-link-bundle.ts
-          node scripts/test-package-plugin.ts
-          node scripts/test-scriptcat-guard.ts
-          node scripts/test-powershell-guard.ts
+          node src/test-link-bundle.ts
+          node src/test-package-plugin.ts
+          node src/test-scriptcat-guard.ts
+          node src/test-powershell-guard.ts
 
       - name: Test the delivery-loop dead-loop guard
         run: |
@@ -104,7 +104,7 @@ jobs:
 
       - name: Export all plugin archives
         run: |
-          node scripts/package-plugin.ts --output "$RUNNER_TEMP/azskills-export"
+          node src/package-plugin.ts --output "$RUNNER_TEMP/azskills-export"
           for archive in "$RUNNER_TEMP"/azskills-export/zips/*.zip; do
             unzip -tq "$archive"
           done
@@ -122,7 +122,7 @@ jobs:
           test -f "$RUNNER_TEMP/azskills-extracted/ui-design/references/ux/overview.md"
 
       - name: Test MCP bundle resources
-        run: node scripts/test-azskills-mcp.ts
+        run: node src/test-azskills-mcp.ts
 
       - name: Check generated integration guides
-        run: node scripts/generate-integrations.ts --check
+        run: node src/generate-integrations.ts --check

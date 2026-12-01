@@ -19,7 +19,7 @@ const catalog = await readJson<PluginCatalog>(path.join(root, "catalog/plugins.j
 const manifest: unknown = JSON.parse(await readFile(path.join(root, ".agents/plugins/marketplace.json"), "utf8"));
 const expected = marketplaceManifest(catalog, "dist/azskills-marketplace");
 if (JSON.stringify(manifest) !== JSON.stringify(expected)) {
-  throw new Error("Repository marketplace manifest is stale; run node scripts/package-plugin.ts --refresh");
+  throw new Error("Repository marketplace manifest is stale; run node src/package-plugin.ts --refresh");
 }
 
 const iconFingerprints = new Map<string, string>();

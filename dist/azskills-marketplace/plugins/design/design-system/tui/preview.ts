@@ -11,7 +11,7 @@ import process from "node:process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-import { errorMessage, isRecord } from "../../scripts/runtime.ts";
+import { errorMessage, isRecord } from "../../src/runtime.ts";
 
 interface SkillEntry {
   name: string;

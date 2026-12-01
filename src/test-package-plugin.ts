@@ -191,7 +191,7 @@ try {
   assert.equal(await exists(path.join(engineering.directory, "codex-plugin/taste/hooks/local-tools.ts")), true);
   assert.equal(await exists(path.join(engineering.directory, "codex-plugin/taste/prompts/user-steer.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "codex-plugin/taste/recipe/main.md")), true);
-  assert.equal(await exists(path.join(engineering.directory, "scripts/runtime.ts")), true);
+  assert.equal(await exists(path.join(engineering.directory, "src/runtime.ts")), true);
   // Godot 3.x is now its own plugin, so engineering must stop shipping it.
   assert.equal(await exists(path.join(engineering.directory, "codex-plugin/hooks/godot3-guard.ts")), false, "Godot guard must move to godot-3-dev");
   assert.equal(await exists(path.join(engineering.directory, "godot-3-dev/scripts/check-godot-3x.ts")), false, "Godot checker must move to godot-3-dev");

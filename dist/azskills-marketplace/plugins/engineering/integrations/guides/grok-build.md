@@ -16,21 +16,21 @@
 
 For an interactive setup, run the guided wizard from the AzSkills checkout:
 
-    node scripts/install-skills.ts
+    node src/install-skills.ts
 
 The wizard asks for a client ID and defaults to user scope. Pass --mode project for project scope.
 
 Install a subset of the catalog into a project skill directory:
 
-    node scripts/install-skills.ts --tool grok-build --mode project --project /path/to/project --plugin engineering,design
+    node src/install-skills.ts --tool grok-build --mode project --project /path/to/project --plugin engineering,design
 
 Install every workflow plugin instead:
 
-    node scripts/install-skills.ts --tool grok-build --mode project --project /path/to/project --all-plugins
+    node src/install-skills.ts --tool grok-build --mode project --project /path/to/project --all-plugins
 
 Install for the current user instead:
 
-    node scripts/install-skills.ts --tool grok-build --mode user --plugin engineering
+    node src/install-skills.ts --tool grok-build --mode user --plugin engineering
 
 Each selected plugin becomes its own `<skills-root>/<id>/SKILL.md` with its own reference closure, so clients discover them independently. Use --target to choose another skills root, --dry-run to inspect without writing, --rollback to restore the previous run, and --uninstall to remove only manifest-managed plugin directories. Non-interactive writes require --yes after reviewing the preview. A skills root carries no hooks, so install `delivery-loop` through the Codex plugin marketplace when you want its delivery guard, dead-loop restart, and goal continuation.
 
@@ -47,4 +47,4 @@ Restart Grok Build and ask it to enumerate available skills.
 
 Use the manifest-based uninstaller so files not owned by AzSkills are preserved:
 
-    node scripts/install-skills.ts --uninstall --target /path/to/project/.grok/skills
+    node src/install-skills.ts --uninstall --target /path/to/project/.grok/skills

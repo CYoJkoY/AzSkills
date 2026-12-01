@@ -16,8 +16,8 @@
 
 Install the workflow plugins as Pi-native skills. The project target is `.pi/skills` and the user target is `~/.pi/agent/skills`, the project and personal skill directories Pi documents:
 
-    node scripts/install-skills.ts --tool pi --mode project --project /path/to/project --plugin engineering,design
-    node scripts/install-skills.ts --tool pi --mode user --plugin engineering
+    node src/install-skills.ts --tool pi --mode project --project /path/to/project --plugin engineering,design
+    node src/install-skills.ts --tool pi --mode user --plugin engineering
 
 Each selected module plugin becomes its own `<skills-root>/<id>/SKILL.md` with its own reference closure, so Pi advertises each plugin by its own name and description. Pi discovers directories containing `SKILL.md` recursively, so this layout needs no Pi settings entry.
 
@@ -27,7 +27,7 @@ The previous shared-directory target keeps working: `--target /path/to/project/.
 
 To deliver skills and prompt templates as one Pi package instead, build it and install it. Without `-l`, Pi records the declaration in `~/.pi/agent/settings.json`; `-l` writes `.pi/settings.json`, which Pi reads only after project trust:
 
-    node scripts/package-pi.ts
+    node src/package-pi.ts
     pi install ./dist/azskills-pi
     pi install -l ./dist/azskills-pi
 
@@ -52,5 +52,5 @@ Start Pi in the project and grant project trust once (/trust or --approve); .pi/
 
 Remove the skill copy with the manifest-based uninstaller so files AzSkills does not own are preserved, and drop any package declaration with `pi remove`:
 
-    node scripts/install-skills.ts --uninstall --target /path/to/project/.pi/skills
+    node src/install-skills.ts --uninstall --target /path/to/project/.pi/skills
     pi remove ./dist/azskills-pi

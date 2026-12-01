@@ -93,7 +93,7 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   if (args.includes("--help") || args.includes("-h")) {
     console.log([
-      "Usage: node scripts/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z> [--dry-run] [--no-verify]",
+      "Usage: node src/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z> [--dry-run] [--no-verify]",
       "",
       "Bumps one catalog entry, rebuilds only that plugin under",
       "dist/azskills-marketplace/plugins/<id> and dist/zips/<id>.zip, then",
@@ -109,7 +109,7 @@ async function main(): Promise<void> {
   const id = positional[0];
   const requested = positional[1];
   if (id === undefined || requested === undefined) {
-    throw new Error("usage: node scripts/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z>");
+    throw new Error("usage: node src/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z>");
   }
   if (requested !== "major" && requested !== "minor" && requested !== "patch" && !SEMVER.test(requested)) {
     throw new Error("release must be major, minor, patch, or an explicit x.y.z version: " + requested);
@@ -130,7 +130,7 @@ async function main(): Promise<void> {
   const existingArchive = path.join(repositoryRoot, "dist/zips", id + ".zip");
   const hasBuilt = await readFile(path.join(existing, ".codex-plugin/plugin.json"), "utf8").then(() => true).catch(() => false);
   if (!hasBuilt) {
-    throw new Error("dist is missing plugins/" + id + "; run node scripts/package-plugin.ts --refresh first");
+    throw new Error("dist is missing plugins/" + id + "; run node src/package-plugin.ts --refresh first");
   }
 
   console.log(id + ": " + entry.version + " -> " + version);

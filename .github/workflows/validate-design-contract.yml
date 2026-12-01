@@ -8,8 +8,8 @@ on:
       - "references/**"
       - "SKILL.md"
       - "DESIGN.md"
-      - "scripts/check-editorial.ts"
-      - "scripts/check-design-contract.ts"
+      - "src/check-editorial.ts"
+      - "src/check-design-contract.ts"
       - ".github/badges/**"
       - "assets/**"
       - "frontend-slides/**"
@@ -42,10 +42,10 @@ jobs:
           node-version: 22.18
 
       - name: Validate canonical contract and implementation
-        run: node scripts/check-design-contract.ts
+        run: node src/check-design-contract.ts
 
       - name: Validate terminal rendering and accessible states
         run: node design-system/tui/preview.ts --check
 
       - name: Validate contrast and report token parity
-        run: node scripts/check-editorial.ts
+        run: node src/check-editorial.ts

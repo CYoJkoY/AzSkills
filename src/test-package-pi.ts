@@ -57,7 +57,7 @@ assert.ok(piGuide.includes('~/.pi/agent/skills'), 'Guide names the user skill di
 assert.ok(piGuide.includes('project trust'), 'Guide explains trust-gated project loading');
 assert.ok(piGuide.includes('pi install ./dist/azskills-pi'), 'Guide shows the Pi package install');
 assert.ok(piGuide.includes('pi remove'), 'Guide shows how to remove the package');
-assert.ok(piGuide.includes('node scripts/package-pi.ts'), 'Guide points at the Pi package builder');
+assert.ok(piGuide.includes('node src/package-pi.ts'), 'Guide points at the Pi package builder');
 assert.equal(piGuide.includes('Restart Pi and ask it to enumerate available skills'), false, 'Guide no longer uses the stale generic verification line');
 assert.equal(piGuide.includes('install `delivery-loop` through the Codex plugin marketplace'), false, 'Pi guide must not misdirect users to the Codex marketplace');
 assert.equal(piGuide.includes('install it through the Codex plugin marketplace'), false, 'Pi guide must not carry the Codex-only standalone hint');
@@ -115,7 +115,7 @@ if (!staticOnly) {
     const project = path.join(temp, 'project');
     await mkdir(project);
     const installCli = (args: string[], pass = true): string => {
-      const result = spawnSync(process.execPath, ['scripts/install-skills.ts', ...args], { cwd: root, encoding: 'utf8', timeout: 120000 });
+      const result = spawnSync(process.execPath, ['src/install-skills.ts', ...args], { cwd: root, encoding: 'utf8', timeout: 120000 });
       if (result.error) throw result.error;
       assert.equal(result.status === 0, pass, result.stdout + result.stderr);
       return result.stdout + result.stderr;

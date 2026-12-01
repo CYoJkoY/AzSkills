@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {normalizeLocalTool} from './local-tools.ts';
-import {errorCode, errorMessage, isRecord} from '../../../scripts/runtime.ts';
-import type {HookEvent} from '../../../scripts/types.ts';
+import {errorCode, errorMessage, isRecord} from '../../../src/runtime.ts';
+import type {HookEvent} from '../../../src/types.ts';
 
 type Route = 'main' | 'user' | 'sub' | 'agent';
 type HookEventName = 'SessionStart' | 'UserPromptSubmit' | 'SubagentStart' | 'PostToolUse';

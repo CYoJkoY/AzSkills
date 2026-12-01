@@ -314,7 +314,7 @@ async function main(): Promise<void> {
   if (has('--help') || has('-h')) {
     console.log([
       'AzSkills ' + catalog.version + ': a catalog of independent Codex plugins.',
-      'node scripts/install-skills.ts --tool <id> [--mode user|project] [--project <path>] [--target <skills-root>] [--plugin <id,...>|--all-plugins] [--dry-run|--yes]',
+      'node src/install-skills.ts --tool <id> [--mode user|project] [--project <path>] [--target <skills-root>] [--plugin <id,...>|--all-plugins] [--dry-run|--yes]',
       'Bare install (or --all-plugins) installs every module plugin; --plugin selects a subset.',
       'Legacy --skills/--all-skills stay accepted; alias ids resolve to their canonical module.',
       'Maintenance: --verify | --uninstall | --rollback with --target.',

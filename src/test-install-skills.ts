@@ -43,7 +43,7 @@ async function installedPlugins(directory: string): Promise<string[]> {
 }
 
 function cli(target: string, options: string[] = [], pass = true): string {
-  const result = spawnSync(process.execPath, ['scripts/install-skills.ts', '--target', target, ...options], { cwd: root, encoding: 'utf8', timeout: 120000 });
+  const result = spawnSync(process.execPath, ['src/install-skills.ts', '--target', target, ...options], { cwd: root, encoding: 'utf8', timeout: 120000 });
   if (result.error) throw result.error;
   assert.equal(result.status === 0, pass, result.stdout + result.stderr);
   return result.stdout + result.stderr;
@@ -173,7 +173,7 @@ try {
     '  return cp(source, destination, options);',
     '}; syncBuiltinESMExports();',
   ].join('\n'));
-  const failure = spawnSync(process.execPath, ['--import', pathToFileURL(preload).href, 'scripts/install-skills.ts', '--target', failedUpdate, '--plugin', 'ui-design', '--yes'], {
+  const failure = spawnSync(process.execPath, ['--import', pathToFileURL(preload).href, 'src/install-skills.ts', '--target', failedUpdate, '--plugin', 'ui-design', '--yes'], {
     cwd: root, encoding: 'utf8', timeout: 120000, env: { ...process.env, AZSKILLS_FAIL_DESTINATION: path.join(failedUpdate, 'design') },
   });
   if (failure.error) throw failure.error;

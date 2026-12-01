@@ -35,7 +35,7 @@ const readme = (version: string, plugins: readonly string[]): string => [
   '',
   '## Install',
   '',
-  '    node scripts/package-pi.ts',
+  '    node src/package-pi.ts',
   '    pi install ./dist/azskills-pi',
   '',
   'Add `-l` to declare the package in `.pi/settings.json` instead of the user',
@@ -136,7 +136,7 @@ if (isMain) {
   try {
     if (args.includes('--help') || args.includes('-h')) {
       console.log([
-        'Usage: node scripts/package-pi.ts [--output <directory>] [--check]',
+        'Usage: node src/package-pi.ts [--output <directory>] [--check]',
         '',
         'Builds the Pi package from the module plugins:',
         '  <output>/azskills-pi/package.json (pi key, pi-package keyword)',
@@ -153,7 +153,7 @@ if (isMain) {
       const staging = await mkdtemp(path.join(tmpdir(), 'azskills-pi-check-'));
       try {
         await packagePi(repositoryRoot, path.join(staging, 'azskills-pi'));
-        if (!await sameTree(path.join(staging, 'azskills-pi'), destination)) throw new Error('Pi package is stale or missing; run node scripts/package-pi.ts');
+        if (!await sameTree(path.join(staging, 'azskills-pi'), destination)) throw new Error('Pi package is stale or missing; run node src/package-pi.ts');
       } finally {
         await rm(staging, { recursive: true, force: true });
       }

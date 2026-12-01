@@ -295,7 +295,7 @@ if (isMain) {
   };
   if (args.includes("--help") || args.includes("-h")) {
     console.log([
-      "Usage: node scripts/package-plugin.ts [--output <directory>] [--refresh]",
+      "Usage: node src/package-plugin.ts [--output <directory>] [--refresh]",
       "",
       "Builds one self-contained Codex plugin per catalog entry:",
       "  <output>/azskills-marketplace/.agents/plugins/marketplace.json",

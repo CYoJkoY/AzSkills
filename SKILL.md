@@ -72,11 +72,11 @@ linked contract; the contract is not an alternative entry point.
 
 - Marketplace: `codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git`,
   then install only the plugins a task needs.
-- Local build: `node scripts/package-plugin.ts --output <dir>`, then add
+- Local build: `node src/package-plugin.ts --output <dir>`, then add
   `<dir>/azskills-marketplace`.
-- Skills roots: `node scripts/install-skills.ts --tool codex --plugin <id,...>`
+- Skills roots: `node src/install-skills.ts --tool codex --plugin <id,...>`
   installs the owning plugin directories. `--all-plugins` installs all of them.
-- MCP catalog: `node scripts/azskills-mcp.ts` exposes `azskills://catalog` and
+- MCP catalog: `node src/azskills-mcp.ts` exposes `azskills://catalog` and
   `azskills://plugins/<id>[/<path>]`.
 
 Installing a plugin never grants permission to publish, deploy, merge, send
