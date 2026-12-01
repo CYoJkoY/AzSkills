@@ -33,6 +33,8 @@ export interface PluginCatalogInput {
     readonly kind?: string;
     readonly description?: string;
     readonly modules?: readonly string[];
+    /** Skill directory names a standalone plugin ships under `plugins/<id>/skills/`. */
+    readonly skills?: readonly string[];
   }[];
 }
 
@@ -92,6 +94,23 @@ export function buildRouteIndex(skills: SkillCatalogInput, catalog: PluginCatalo
       aliases: aliasesByCanonical.get(module.id) ?? [],
     };
   });
+  // A standalone plugin owns no skill module, so `skills.json` never names it. Its
+  // skills still ship to Pi, and a routing answer that ignored them would point a
+  // Serena or ScriptCat request at nothing.
+  for (const plugin of catalog.plugins ?? []) {
+    if (plugin.kind === 'module') continue;
+    for (const name of plugin.skills ?? []) {
+      entries.push({
+        module: name,
+        family: null,
+        familyLabel: null,
+        role: plugin.description ?? "",
+        plugin: plugin.id,
+        skill: "skills/" + name + "/SKILL.md",
+        aliases: aliasesByCanonical.get(name) ?? [],
+      });
+    }
+  }
   return { version: skills.version ?? "", entries };
 }
 

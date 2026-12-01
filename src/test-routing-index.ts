@@ -23,17 +23,28 @@ const catalog = JSON.parse(
 
 const index = buildRouteIndex(skills, catalog);
 
-// Every module in the catalogue is indexed once, with its family resolved.
+// Every module in the catalogue is indexed once, with its family resolved, and every
+// skill a standalone plugin ships is indexed too: those own no module, and a route
+// that skipped them would answer a Serena request with nothing.
+const standaloneSkills = (catalog.plugins ?? []).flatMap((plugin) =>
+  plugin.kind === 'module' ? [] : [...(plugin.skills ?? [])],
+);
 assert.equal(
   index.entries.length,
-  (skills.modules ?? []).length,
-  "The index covers every module the catalogue declares",
+  (skills.modules ?? []).length + standaloneSkills.length,
+  "The index covers every module the catalogue declares and every standalone plugin skill",
 );
+for (const name of standaloneSkills) {
+  const entry = index.entries.find((candidate) => candidate.module === name);
+  assert.equal(entry?.skill, "skills/" + name + "/SKILL.md", "A standalone skill routes to its packaged file: " + name);
+  assert.equal(entry?.family, null, "A standalone skill belongs to no family: " + name);
+}
 assert.equal(index.version, skills.version ?? "", "The index reports the catalogue version");
 
 // A module resolves to the plugin that owns it, so the answer names a real file.
+// Standalone skills are covered above: their directory is the skill, not the plugin.
 for (const entry of index.entries) {
-  if (entry.plugin === null) continue;
+  if (entry.plugin === null || standaloneSkills.includes(entry.module)) continue;
   assert.equal(
     entry.skill,
     "skills/" + entry.plugin + "/SKILL.md",

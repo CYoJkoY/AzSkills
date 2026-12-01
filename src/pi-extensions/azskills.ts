@@ -114,6 +114,49 @@ export default function azskills(pi: PiNativeApi): void {
     },
   });
 
+  pi.registerTool?.({
+    name: "azskills_skills",
+    label: "AzSkills Skills",
+    description:
+      "List the AzSkills skills this package ships, with the workflow each one owns and the skill file to open. Optionally filter by a substring.",
+    promptSnippet: "List the AzSkills skills shipped to this host",
+    promptGuidelines: [
+      "Use azskills_skills when you need the exact name or file of a shipped skill, including the standalone plugins that own no skill module.",
+    ],
+    parameters: {
+      type: "object",
+      properties: {
+        filter: {
+          type: "string",
+          description: "Only return skills whose name, owning plugin or role contains this text.",
+        },
+      },
+      additionalProperties: false,
+    },
+    execute(_toolCallId, params) {
+      const filter = (typeof params.filter === "string" ? params.filter : "").trim().toLowerCase();
+      if (index === null) {
+        return {
+          content: [{ type: "text", text: "The AzSkills catalogue is not readable from this package, so the skill list is unavailable." }],
+          details: { indexed: false },
+        };
+      }
+      const rows = index.entries.filter((entry) => {
+        if (filter === "") return true;
+        return (entry.module + " " + (entry.plugin ?? "") + " " + entry.role).toLowerCase().includes(filter);
+      });
+      const text =
+        rows.length === 0
+          ? "No shipped AzSkills skill matches " + JSON.stringify(filter) + ". Call azskills_skills without a filter to see all " + index.entries.length + "."
+          : ["AzSkills skills (" + rows.length + " of " + index.entries.length + "):"].concat(
+              rows.map((entry) =>
+                "- " + entry.module + (entry.plugin === null ? "" : " [" + entry.plugin + "]") + " — " + entry.skill,
+              ),
+            ).join("\n");
+      return { content: [{ type: "text", text }], details: { filter, matched: rows.length, total: index.entries.length, indexed: true } };
+    },
+  });
+
   pi.registerCommand?.("azskills", {
     description: "Route a request to AzSkills workflows and print the skill file to open.",
     handler: async (args, ctx) => {
