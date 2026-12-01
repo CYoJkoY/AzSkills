@@ -173,9 +173,23 @@ packaged hook closure is complete.
 | Settings resource keys | `packages`, `extensions`, `skills`, `prompts`, `themes` (arrays of files or directories) | `settings` |
 | Built-in shell tool | Pi exposes `powershell` on Windows and `bash` elsewhere | `cli` |
 
-Local `pi --help` could not be captured: no `pi` executable exists on this
-machine (`Get-Command pi` fails). Every command above therefore rests on
-the official pages only, and the smoke test is reported as SKIP.
+Measured against the executable on this machine, pi 1.7.0, with
+`node tools/verify-pi-integration.ts`:
+
+| Observation | Result |
+| :--- | :--- |
+| `pi --help` | resolves; documents `--agent-dir <dir>` as "config directory for settings, auth, and resources (overrides `PI_CODING_AGENT_DIR`)", and `install`/`remove`/`uninstall`/`update`/`list`/`config`/`auth`/`mcp` as commands |
+| `pi install <local dir> --agent-dir <temp>` | exit 0, reports `Installing …` then `Installed …`, and records the path under `packages` in that directory's `settings.json` |
+| `pi list --agent-dir <temp>` | exit 0, prints `User packages:` followed by the installed path |
+| `pi --print` with the package installed | loads every installed extension before it looks for a model; an isolated directory holds no credentials, so the run stops at the model step (`pi auth check --provider …` answers `not_ready`) |
+| `pi remove <same dir> --agent-dir <temp>` | exit 0, the package disappears from `pi list` and from the settings; an empty `packages: []` array is left behind, which is pi's own convention rather than residue |
+| `~/.pi` | never read or written: the script sets `PI_CODING_AGENT_DIR` and passes `--agent-dir` to every call |
+
+The rows above the table remain documentation-sourced where the executable cannot answer:
+trust ordering needs an interactive trust prompt, and the package-source forms need a
+network fetch. A model turn was not observed, because it needs provider credentials the
+isolated directory does not have; guard and tool behaviour is therefore evidenced at test
+level through the packaged extension, not claimed as a session-level result.
 
 ## 6. Risks and pitfalls
 
@@ -199,6 +213,19 @@ the official pages only, and the smoke test is reported as SKIP.
 7. **Stale `.agents/skills` copies.** Users upgrading from the shared
    directory keep two copies. Mitigation: migration section in the guide;
    nothing is moved or deleted automatically.
+8. **A goal-only project settles under Pi.** The Codex stop hook advances the
+   goal file before it decides, and that needs git probes and done-when command
+   execution. An in-process extension may do neither, so the Pi delivery
+   extension passes `goalReason: null` and the ledger rule alone applies: where
+   Codex hands the turn back to continue a goal run, Pi lets it settle.
+   Mitigation: the boundary is stated in the extension
+   (`src/pi-extensions/delivery-loop.ts`) and here rather than papered over; the
+   fix is a host-side goal runner, not a weaker rule inside the extension.
+9. **Guard evidence stops at the test boundary.** The packaged extension decides
+   exactly as the Codex hook does (28 parity rows), but no model turn has been
+   observed on an isolated directory, so "the model was blocked from `cmd`"
+   rests on the extension tests, not on a recorded session. Mitigation: state
+   it as a test-level result; one run with `--api-key` upgrades it.
 
 ## 7. Decision record
 
