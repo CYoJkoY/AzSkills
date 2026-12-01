@@ -91,13 +91,13 @@ const guide = (tool: IntegrationTool): string => {
     lines.push('    pi install ./dist/azskills-pi');
     lines.push('    pi install -l ./dist/azskills-pi');
     lines.push('');
-    lines.push('Pi has no plugin marketplace and no per-field equivalent of the Codex hooks, so this channel delivers skills and prompt templates only:');
+    lines.push('Pi has no plugin marketplace, so this channel delivers the skills, the prompt templates and the plugin extensions as a Pi package:');
     lines.push('');
-    lines.push('- Extension: Pi loads `.ts` extensions with the full permissions of the Pi process and they can override built-in tools, so this repository ships none and registers nothing automatically. Review any extension source before installing it.');
-    lines.push('- Hooks: the PowerShell 7 guard, the ScriptCat guard, the Godot write guard, the visual and Serena intent pointers, and the delivery-loop state guard, dead-loop restart, and goal continuation have no Pi equivalent. In Pi, name the skill or use `/skill:<id>` instead of relying on a prompt pointer, and keep loop-guarded work in Codex.');
+    lines.push('- Extension: `pi install ./dist/azskills-pi` installs `extensions/` alongside the skills. Each extension is a thin adapter that runs the same guard script the Codex hooks run, so the PowerShell 7 rule, the ScriptCat rules, the Godot checker, the intent pointers and the delivery-loop guard behave the same in both hosts. Extensions run with the full permissions of the Pi process and can override built-in tools, so install the package only in a repository you trust and read `src/pi-extensions/` before approving it.');
+    lines.push('- Skills only: `node src/install-skills.ts --tool pi` copies the skills without any extension, for a setup that wants no hook layer.');
     lines.push('- MCP: `serena` and `scriptcat-mod-dev` bundle MCP servers. Add them by hand with `pi mcp add`; the package does not configure MCP or write any MCP file.');
     lines.push('');
-    lines.push('That leaves the four standalone plugins unsupported on Pi: they ship hooks or MCP servers that a skills root or skills-only package cannot carry.');
+    lines.push('The package carries extensions for `engineering`, `delivery-loop`, `serena`, `scriptcat-mod-dev` and `godot-3-dev`. The three standalone plugins travel with their skill trees, so `godot-3-dev` gets its write guard, `serena` its code-intelligence pointer, and `scriptcat-mod-dev` both its pointer and its browser guard. `windhawk-mod-dev` owns no hook and is not packaged. MCP servers stay manual: add them with `pi mcp add`.');
   } else if (tool.mechanism === 'native-skills' || tool.mechanism === 'shared-skills') {
     lines.push(...wizard('user scope'));
     lines.push('');

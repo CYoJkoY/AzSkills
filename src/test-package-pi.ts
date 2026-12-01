@@ -82,14 +82,16 @@ if (!staticOnly) {
       version: string;
       keywords?: string[];
       files?: string[];
-      pi?: { skills?: string[]; prompts?: string[] };
+      pi?: { extensions?: string[]; skills?: string[]; prompts?: string[] };
     };
     assert.equal(manifest.name, 'azskills-pi');
     assert.equal(manifest.version, skills.version, 'Package version follows skills.json');
     assert.ok((manifest.keywords ?? []).includes('pi-package'), 'The pi-package keyword puts the package in the Pi gallery');
     assert.deepEqual(manifest.pi?.skills, ['./skills'], 'The pi key declares the skills directory');
     assert.deepEqual(manifest.pi?.prompts, ['./prompts/*.md'], 'The pi key declares the flat prompt templates');
+    assert.deepEqual(manifest.pi?.extensions, ['./extensions'], 'The pi key declares the packaged extensions');
     assert.ok((manifest.files ?? []).includes('skills'), 'The package ships its skills directory');
+    assert.ok((manifest.files ?? []).includes('extensions'), 'The package ships its extensions directory');
 
     for (const id of moduleIds) {
       const skillFile = path.join(temp, 'azskills-pi/skills', id, 'SKILL.md');
@@ -105,9 +107,11 @@ if (!staticOnly) {
     for (const id of standaloneIds) {
       assert.equal(await exists(path.join(temp, 'azskills-pi/skills', id)), false, 'Standalone plugin must not be packaged on Pi: ' + id);
     }
-    assert.equal(await exists(path.join(temp, 'azskills-pi/extensions')), false, 'The package ships no extensions directory');
+    assert.deepEqual([...built.extensions].sort(), ['delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev', 'serena'], 'The package ships the five plugin extensions');
+    assert.equal(await exists(path.join(temp, 'azskills-pi/extensions')), true, 'The package ships an extensions directory');
     const readme = await readFile(path.join(temp, 'azskills-pi/README.md'), 'utf8');
-    assert.ok(readme.includes('extensions'), 'The package README explains why there are no extensions');
+    assert.ok(readme.includes('Extensions: '), 'The package README lists the shipped extensions');
+    assert.ok(readme.includes('delivery-loop` — the ledger guard'), 'The package README explains what the delivery extension does');
     assert.ok(readme.includes('pi update --extensions'), 'The package README documents the update command');
 
     // --- Installer against the Pi-native directories ----------------------
@@ -146,5 +150,5 @@ if (!staticOnly) {
     await rm(temp, { recursive: true, force: true });
   }
 
-  console.log('Pi package and installer tests passed: package.json pi key, skills plus prompts, no extensions, native .pi/skills install, schema 4 manifest, idempotent re-run, uninstall, and the shared-target compatibility path.');
+  console.log('Pi package and installer tests passed: package.json pi key, skills plus prompts plus extensions, native .pi/skills install, schema 4 manifest, idempotent re-run, uninstall, and the shared-target compatibility path.');
 }

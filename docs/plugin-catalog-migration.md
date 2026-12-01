@@ -14,13 +14,18 @@ second host left.
 Entries below that describe releases before 7.17.0 are the historical record of
 what those releases did and are left as written.
 
-Repository layout is now `scripts/` for build, validation, and test code,
-`plugins/` for every plugin and its domain directory, `references/` for canonical
-module contracts, and `docs/` for design records.
+Repository layout is now five top-level layers: `src/` for build, validation, test
+and Pi extension code, `plugins/` for every plugin and its domain directory,
+`skills/` for the skill system and the canonical module contracts, `docs/` for the
+design records and marketing assets, and `tools/` for the plugin catalog and the
+integration registry.
 
 Pi gains `src/pi-extensions/`: one TypeScript extension per plugin that
-registers the same guards and pointers the Codex hooks register, shipped inside
-`dist/azskills-pi` as `extensions/`.
+registers the same guards and pointers the Codex hooks register. Each extension
+is a thin adapter: it converts the Pi event into the event the existing hook
+reads, runs that hook, and converts the answer back. The guards therefore have a
+single implementation shared by both hosts, and `dist/azskills-pi` ships them
+under `extensions/` next to the skills and the prompt templates.
 
 ## Why the packaging changed
 

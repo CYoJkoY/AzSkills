@@ -122,6 +122,35 @@ guide states that installing the package grants those permissions. Users who do
 not want the hook layer install the skills-only channel instead
 (`install-skills.ts --tool pi`), which carries no extension.
 
+#### L3 status: implemented
+
+Each extension is a thin adapter, not a second implementation of the guards.
+It converts the Pi event into the event the equivalent Codex hook already reads,
+runs that script from the copy shipped under `extensions/`, and converts the JSON
+answer back into a Pi result, so the PowerShell 7 rule, the ScriptCat rules, the
+Godot checker, the intent pointers and the delivery-loop guard have exactly one
+source. `src/pi-extensions/hook-runner.ts` holds that translation.
+
+| Piece | Path in the repository | Path in the Pi package |
+| :--- | :--- | :--- |
+| Extension modules | `src/pi-extensions/<plugin>.ts` | `extensions/src/pi-extensions/<plugin>.ts` |
+| Discoverable entry points | — (Pi does not load this repository) | `extensions/<plugin>.ts`, one `export { default }` line each |
+| Guard, pointer and delivery scripts | `plugins/**` | `extensions/plugins/**`, same repository-relative path |
+| Shared runtime imported by a hook | `src/runtime.ts`, `src/types.ts` | `extensions/src/runtime.ts`, `extensions/src/types.ts` |
+
+The packaged copy keeps the repository layout below `extensions/` so a hook's
+relative imports and `hookLocation()` resolve without rewriting paths. The entry
+points live at the top level because Pi discovers `extensions/*.ts` one level
+deep only.
+
+Evidence: `node src/package-pi.ts` reports five extensions, and
+`src/test-pi-extensions.ts` loads each one from a freshly built package, asserts
+the events it registers, and asserts the guards' answers (a Windows PowerShell
+command is blocked, `pwsh` is allowed, an unconfirmed destructive ScriptCat call
+is blocked, the visual and Serena pointers fire on a matching prompt, and the
+delivery prompt carries the output-hygiene rule). The same test checks that the
+packaged hook closure is complete.
+
 ## 5. Official contract checklist
 
 | Item | Official statement | Source |
@@ -153,7 +182,9 @@ the official pages only, and the smoke test is reported as SKIP.
    prompt under `ask`/`never`. Mitigation: document `--approve` for
    automated runs.
 3. **Extension blast radius.** Extensions run in-process with full
-   permissions. Mitigation: ship no `extensions/` directory and say so.
+   permissions. Mitigation: ship one reviewed extension per plugin, include the
+   full source in the package, state the permission in the README and the guide,
+   and keep the skills-only channel free of extensions.
 4. **Package scope confusion.** `pi install` without `-l` is personal and
    writes the user settings file. Mitigation: the guide shows both forms
    and warns that the repository never edits settings.
@@ -172,7 +203,7 @@ the official pages only, and the smoke test is reported as SKIP.
 | Keep `mechanism=shared-skills` and only retarget `target`/`userTarget` | Add a `pi-skills` mechanism | Avoids touching `types.ts`, the validator set, `managed()`, and every generator branch; the installer behaviour is identical |
 | Retarget the Pi entry to `.pi/skills` / `~/.pi/agent/skills` | Keep `.agents/skills` as the default | Pi native directories are trust-gated and documented; the compat path still works through `--target` |
 | Dedicated `tool.id === 'pi'` generator branch | Extend the generic template with conditionals | The Pi guide needs trust, package, prompt, extension, and MCP boundaries that would bloat every other host's guide |
-| Ship a Pi package without extensions | Ship ported hooks as extensions | Extensions run with full permissions; fail-closed default is required |
+| Ship one thin Pi extension per plugin that runs the existing hook | Port every hook into a second TypeScript implementation | One implementation keeps Codex and Pi behaviour identical and testable; the extension only translates events |
 | Generate prompts from the six module contracts | Hand-written prompts | Keeps a single source of truth and stays inside the 320-char ASCII description budget |
 | Local package only, no npm publish | Publish to npm | Publishing requires explicit user authorization |
 | Keep `verification` at three stages but rename them | Add a fourth stage | The type and validator fix the tuple at three; the names now reflect the Pi chain |
