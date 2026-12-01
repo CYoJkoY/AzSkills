@@ -2,10 +2,14 @@
 
 Status: implemented in the same change set. Evidence date 2026-11-30.
 Contract checked against `https://pi.dev/docs/latest` (pages: `packages`,
-`skills`, `prompt-templates`, `security`, `settings`, `cli`). No `pi`
-executable is installed on this machine, so every CLI behaviour below is
-quoted from the official documentation and flagged where a local
-`pi --help` would still be the final word.
+`skills`, `prompt-templates`, `security`, `settings`, `cli`) **and against the
+`pi` 1.7.0 executable installed on this machine**. Where the two disagree the
+executable wins, because that is what users run. The install, list, load and
+remove steps below are measured, not quoted: `node tools/verify-pi-integration.ts`
+runs them against the built package in a throwaway `--agent-dir`, so no local
+configuration is read or written. A model turn needs provider credentials, which
+an isolated directory does not have; the script records that limitation instead
+of reporting a success it did not observe.
 
 The document separates three registers:
 
@@ -22,8 +26,8 @@ The document separates three registers:
 | 3 | Host projections are Codex, the Pi skill folder, the Pi package, and the MCP server. The former second-host projection was removed with the Claude compatibility work. | `src/package-plugin.ts`, `src/package-pi.ts`, `src/install-skills.ts` | Repo |
 | 4 | Skill-folder projection calls `buildPlugin(root, id, dest, 'skill')` and writes schema 4 manifests with `lastRun` snapshots and sibling backups. | `src/install-skills.ts:217`, `:43`, `:292` | Repo |
 | 5 | MCP projection is `src/azskills-mcp.ts` (stdio, server `azskills`, actions catalog/entry/route/plugin/module/file). | `src/azskills-mcp.ts:112` | Repo |
-| 6 | `tools/integrations/tools.json` has 29 tools; `pi` uses `mechanism=shared-skills`, `target=.agents/skills`, `userTarget=~/.agents/skills`, third-party source, 3 verification stages. | `tools/integrations/tools.json:175`-`:190` | Repo |
-| 7 | The Pi source is the third-party `vercel-labs/skills` agents file, and `.agents/skills` is shared with OMP, omo, and Gentle Shell. | `tools/integrations/tools.json:180`, `:195`, `:399`, `:467` | Repo |
+| 6 | `tools/integrations/tools.json` has 29 tools; `pi` uses `mechanism=shared-skills`, `target=.pi/skills`, `userTarget=~/.pi/agent/skills`, third-party source, 3 verification stages. | `tools/integrations/tools.json:175`-`:190` | Repo |
+| 7 | The Pi source is the third-party `vercel-labs/skills` agents file, and the shared `.agents/skills` path is used by OMP, omo, and Gentle Shell, which is why the Pi entry no longer points at it. | `tools/integrations/tools.json:180`, `:195`, `:399`, `:467` | Repo |
 | 8 | `tools/integrations/README.md` and `tools/integrations/guides/*.md` are generated; native-skills and shared-skills share one template that points hooks back at the Codex marketplace. | `src/generate-integrations.ts:90`, `:105` | Repo |
 | 9 | `validate-integrations.ts` pins 29 expected names, the 6 mechanisms, the 3 automations, 2 detections, 3 verification stages, `configTarget === null`, https sources, guide presence, and re-runs the generator check. | `src/validate-integrations.ts:11`-`:52` | Repo |
 | 10 | `IntegrationMechanism` is a 6-literal union; `configTarget` is typed as `null`. | `src/types.ts:60`, `:81` | Repo |
