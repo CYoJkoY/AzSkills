@@ -119,7 +119,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/azskills-export/zips/design.zip" -d "$RUNNER_TEMP/azskills-extracted"
           test -f "$RUNNER_TEMP/azskills-extracted/skills/design/SKILL.md"
           test -f "$RUNNER_TEMP/azskills-extracted/skills/modules/ui-design.md"
-          test -f "$RUNNER_TEMP/azskills-extracted/ui-design/references/ux/overview.md"
+          test -f "$RUNNER_TEMP/azskills-extracted/plugins/ui-design/references/ux/overview.md"
 
       - name: Test MCP bundle resources
         run: node src/test-azskills-mcp.ts

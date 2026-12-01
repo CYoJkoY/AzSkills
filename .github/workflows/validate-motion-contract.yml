@@ -94,13 +94,13 @@ jobs:
           grep -q 'cubic-bezier(0.77, 0, 0.175, 1)' plugins/ui-motion/references/animation-standards.md
           grep -q 'prefers-reduced-motion' plugins/ui-motion/references/animation-standards.md
           grep -q 'hover: hover' plugins/ui-motion/references/animation-standards.md
-          ! grep -Rni 'disable-model-invocation' ui-motion skills/modules/ui-motion.md
+          ! grep -Rni 'disable-model-invocation' plugins/ui-motion skills/modules/ui-motion.md
 
       - name: Reject mechanical upstream copy markers
         shell: bash
         run: |
           set -euo pipefail
-          if grep -RniE 'emilkowalski/skills|framer motion.*mandatory|install.*sonner' ui-motion skills/modules/ui-motion.md; then
+          if grep -RniE 'emilkowalski/skills|framer motion.*mandatory|install.*sonner' plugins/ui-motion skills/modules/ui-motion.md; then
             echo "Motion Skills contain provider-specific integration markers that belong at the edge, not in core contracts."
             exit 1
           fi
