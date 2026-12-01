@@ -5,8 +5,7 @@ on:
     branches:
       - main
     paths:
-      - "references/**"
-      - "SKILL.md"
+      - "skills/**"
       - "docs/DESIGN.md"
       - "src/check-editorial.ts"
       - "src/check-design-contract.ts"

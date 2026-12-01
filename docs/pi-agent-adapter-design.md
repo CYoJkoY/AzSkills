@@ -18,18 +18,18 @@ The document separates three registers:
 | # | Fact | Evidence | Verdict |
 | :-- | :--- | :--- | :--- |
 | 1 | Canonical source layer is `skills.json` plus `tools/catalog/plugins.json` (10 plugins, schemaVersion 1) and `skills/modules/*.md`. | `skills.json:1`, `tools/catalog/plugins.json:2`, `tools/catalog/plugins.json:11` | Repo |
-| 2 | Codex projection is `.agents/plugins/marketplace.json` plus one `.codex-plugin/plugin.json` per plugin plus `plugins/codex-plugin/hooks/*.json`. | `.agents/plugins/marketplace.json:1`, `scripts/package-plugin.ts:237` | Repo |
-| 3 | Host projections are Codex, the Pi skill folder, the Pi package, and the MCP server. The former second-host projection was removed with the Claude compatibility work. | `scripts/package-plugin.ts`, `scripts/package-pi.ts`, `scripts/install-skills.ts` | Repo |
-| 4 | Skill-folder projection calls `buildPlugin(root, id, dest, 'skill')` and writes schema 4 manifests with `lastRun` snapshots and sibling backups. | `scripts/install-skills.ts:217`, `:43`, `:292` | Repo |
-| 5 | MCP projection is `scripts/azskills-mcp.ts` (stdio, server `azskills`, actions catalog/entry/route/plugin/module/file). | `scripts/azskills-mcp.ts:112` | Repo |
+| 2 | Codex projection is `.agents/plugins/marketplace.json` plus one `.codex-plugin/plugin.json` per plugin plus `plugins/codex-plugin/hooks/*.json`. | `.agents/plugins/marketplace.json:1`, `src/package-plugin.ts:237` | Repo |
+| 3 | Host projections are Codex, the Pi skill folder, the Pi package, and the MCP server. The former second-host projection was removed with the Claude compatibility work. | `src/package-plugin.ts`, `src/package-pi.ts`, `src/install-skills.ts` | Repo |
+| 4 | Skill-folder projection calls `buildPlugin(root, id, dest, 'skill')` and writes schema 4 manifests with `lastRun` snapshots and sibling backups. | `src/install-skills.ts:217`, `:43`, `:292` | Repo |
+| 5 | MCP projection is `src/azskills-mcp.ts` (stdio, server `azskills`, actions catalog/entry/route/plugin/module/file). | `src/azskills-mcp.ts:112` | Repo |
 | 6 | `tools/integrations/tools.json` has 29 tools; `pi` uses `mechanism=shared-skills`, `target=.agents/skills`, `userTarget=~/.agents/skills`, third-party source, 3 verification stages. | `tools/integrations/tools.json:175`-`:190` | Repo |
 | 7 | The Pi source is the third-party `vercel-labs/skills` agents file, and `.agents/skills` is shared with OMP, omo, and Gentle Shell. | `tools/integrations/tools.json:180`, `:195`, `:399`, `:467` | Repo |
-| 8 | `tools/integrations/README.md` and `tools/integrations/guides/*.md` are generated; native-skills and shared-skills share one template that points hooks back at the Codex marketplace. | `scripts/generate-integrations.ts:90`, `:105` | Repo |
-| 9 | `validate-integrations.ts` pins 29 expected names, the 6 mechanisms, the 3 automations, 2 detections, 3 verification stages, `configTarget === null`, https sources, guide presence, and re-runs the generator check. | `scripts/validate-integrations.ts:11`-`:52` | Repo |
-| 10 | `IntegrationMechanism` is a 6-literal union; `configTarget` is typed as `null`. | `scripts/types.ts:60`, `:81` | Repo |
-| 11 | `managed()` accepts native-skills and shared-skills, targets resolve from `--project`/`~/`, and `selection()` prints the Codex-only standalone hint. | `scripts/install-skills.ts:348`, `:349`, `:310` | Repo |
+| 8 | `tools/integrations/README.md` and `tools/integrations/guides/*.md` are generated; native-skills and shared-skills share one template that points hooks back at the Codex marketplace. | `src/generate-integrations.ts:90`, `:105` | Repo |
+| 9 | `validate-integrations.ts` pins 29 expected names, the 6 mechanisms, the 3 automations, 2 detections, 3 verification stages, `configTarget === null`, https sources, guide presence, and re-runs the generator check. | `src/validate-integrations.ts:11`-`:52` | Repo |
+| 10 | `IntegrationMechanism` is a 6-literal union; `configTarget` is typed as `null`. | `src/types.ts:60`, `:81` | Repo |
+| 11 | `managed()` accepts native-skills and shared-skills, targets resolve from `--project`/`~/`, and `selection()` prints the Codex-only standalone hint. | `src/install-skills.ts:348`, `:349`, `:310` | Repo |
 | 12 | Catalog has 6 module plugins and 4 standalone plugins. | `tools/catalog/plugins.json:11`, `:43`, `:72`, `:245`, `:269` | Repo |
-| 13 | `check-marketplace.ts` validates the committed `dist/azskills-marketplace` manifests, versions, and icon fingerprints. | `scripts/check-marketplace.ts:17`, `:43` | Repo |
+| 13 | `check-marketplace.ts` validates the committed `dist/azskills-marketplace` manifests, versions, and icon fingerprints. | `src/check-marketplace.ts:17`, `:43` | Repo |
 | 14 | `scripts.validate` chains 9 validators and `scripts.test` chains ~25 suites. | `package.json:8`, `:9` | Repo |
 
 Correction to the brief: the registry holds 29 tools, not 30
@@ -43,7 +43,7 @@ Host-neutral inputs (never rewritten by this change):
 * `tools/catalog/plugins.json` - plugin id, kind, version, description, icon,
   modules, hooks and `extra` paths.
 * `skills/modules/*.md` - contract prose and frontmatter.
-* Plugin resource directories - `references/`, `scripts/`, `assets/`.
+* Plugin resource directories - `references/`, `scripts/`, `assets/` below each plugin.
 
 Projection interfaces (the only translation points):
 
@@ -89,7 +89,7 @@ schema 4 manifest, never `settings.json`, `trust.json`, or `auth.json`.
 
 ### L2 delivery channel
 
-1. **New `scripts/package-pi.ts` writing `dist/azskills-pi`** (chosen).
+1. **New `src/package-pi.ts` writing `dist/azskills-pi`** (chosen).
    Keeps the Codex marketplace builder untouched, reuses `buildPlugin`,
    and lets the package shape follow Pi conventions independently.
 2. **`package-plugin.ts --pi` flag** (rejected). It would entangle the

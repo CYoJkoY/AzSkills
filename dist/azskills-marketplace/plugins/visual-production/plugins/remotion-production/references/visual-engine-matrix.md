@@ -131,7 +131,7 @@ The rule is not never use the technology. The rule is never let an uncontrolled 
 
 ### Brand animation
 
-    design-intelligence.md
+    docs/design-intelligence.md
      └─ visual thesis
           ↓
     Remotion

@@ -673,4 +673,4 @@ The normal combinations are:
     Difficult production architecture
       → remotion-production
 
-design-intelligence.md remains a shared reasoning layer. It should not be duplicated inside these references.
+docs/design-intelligence.md remains a shared reasoning layer. It should not be duplicated inside these references.

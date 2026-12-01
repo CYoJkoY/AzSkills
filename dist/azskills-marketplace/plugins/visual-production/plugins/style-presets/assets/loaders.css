@@ -8,7 +8,7 @@
    squish morphs - are common pure-CSS patterns shown across public galleries
    such as css-loaders.com. No upstream stylesheet or example is reproduced;
    every variant is written against AzSkills tokens with its own geometry,
-   timing, and fallback. See THIRD_PARTY_NOTICES.md.
+   timing, and fallback. See docs/THIRD_PARTY_NOTICES.md.
 
    Tokens (set on the loader or any ancestor):
      --sp-size       bounding box          default 32px

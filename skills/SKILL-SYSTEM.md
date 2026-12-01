@@ -80,7 +80,7 @@ What the user receives, including unresolved items.
 
 ## References
 
-- `references/name.md` - when to load it.
+- `plugins/<domain>/references/name.md` - when to load it.
 ```
 
 The `description` field is limited to 320 characters. The contract block is
@@ -104,7 +104,7 @@ request
 
 - Choose one canonical owner. Add a second internal module only when it owns a
   separate artifact or a separate decision class.
-- `design-intelligence.md` is the visual extension layer, not a canonical owner.
+- `docs/design-intelligence.md` is the visual extension layer, not a canonical owner.
   A visual Skill may load it; it adds visual judgment inside that owner's
   contract and cannot change scope, gates, or motion ownership.
 - In `skills.json`, `composes` is the exact set of canonical IDs named in the

@@ -11,7 +11,7 @@ This reference describes what notices, what repairs, and what refuses.
 
 ## Drift
 
-`scripts/continuity.ts` is pure. It reads a goal status, the ledger tasks, and the
+`../scripts/continuity.ts` is pure. It reads a goal status, the ledger tasks, and the
 worktree directory names, and reports the ways they disagree:
 
 - `interrupted-task`: a task is `active` but holds no live lease, so the pass that

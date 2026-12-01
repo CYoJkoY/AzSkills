@@ -6,7 +6,7 @@
  * Source: https://github.com/godotengine/godot/tree/3.6-stable/doc/classes
  *
  * Usage:
- *   node scripts/build-api-index.ts [--ref 3.6-stable] [--out <file>]
+ *   node plugins/godot-3-dev/scripts/build-api-index.ts [--ref 3.6-stable] [--out <file>]
  */
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';

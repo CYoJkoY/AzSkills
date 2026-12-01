@@ -5,8 +5,7 @@ on:
     branches:
       - main
     paths:
-      - "references/**"
-      - "SKILL.md"
+      - "skills/**"
       - "plugins/remotion-production/**"
       - "README.md"
       - "docs/THIRD_PARTY_NOTICES.md"

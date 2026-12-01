@@ -7,7 +7,7 @@ on:
     paths:
       - "**/*.md"
       - "skills.json"
-      - "SKILL-SYSTEM.md"
+      - "skills/SKILL-SYSTEM.md"
       - "docs/design-intelligence.md"
       - "docs/DESIGN.md"
       - "docs/THIRD_PARTY_NOTICES.md"

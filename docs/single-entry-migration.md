@@ -5,7 +5,7 @@
 
 Issue: #55. Baseline: main at 2dd4fbf.
 
-Baseline checks passed: validate-skills, validate-integrations, test-package-skill, test-install-skills, and test-azskills-mcp (all under scripts/, using node).
+Baseline checks passed: validate-skills, validate-integrations, test-package-skill, test-install-skills, and test-azskills-mcp (all under src/, using node).
 
 AzSkills 2.0.0 changes the public packaging contract from separate skills to one azskills entry. Registry schema 1 becomes 2; MCP 1.1.0 becomes 2.0.0. Existing module contracts retain their content and receive a major version for their changed location and internal-only role. Aliases become routing metadata.
 

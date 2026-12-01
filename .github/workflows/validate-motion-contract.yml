@@ -5,8 +5,7 @@ on:
     branches:
       - main
     paths:
-      - "references/**"
-      - "SKILL.md"
+      - "skills/**"
       - "plugins/ui-motion/**"
       - "docs/design-intelligence.md"
       - "skills/modules/ui-design.md"
