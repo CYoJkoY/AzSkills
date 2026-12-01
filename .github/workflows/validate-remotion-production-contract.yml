@@ -5,11 +5,10 @@ on:
     branches:
       - main
     paths:
-      - "references/**"
-      - "SKILL.md"
-      - "remotion-production/**"
+      - "skills/**"
+      - "plugins/remotion-production/**"
       - "README.md"
-      - "THIRD_PARTY_NOTICES.md"
+      - "docs/THIRD_PARTY_NOTICES.md"
       - ".github/workflows/validate-remotion-production-contract.yml"
   workflow_dispatch:
 
@@ -30,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          test -f references/modules/remotion-production.md
+          test -f skills/modules/remotion-production.md
 
           for reference in \
             timeline-composition-patterns.md \
@@ -43,19 +42,19 @@ jobs:
             production-checklist.md \
             visual-engine-matrix.md
           do
-            test -f "remotion-production/references/$reference"
+            test -f "plugins/remotion-production/references/$reference"
           done
 
-          grep -q '^name: remotion-production$' references/modules/remotion-production.md
-          grep -q '^description:' references/modules/remotion-production.md
-          grep -q '^## Contract$' references/modules/remotion-production.md
-          grep -q '^## Modes$' references/modules/remotion-production.md
-          grep -q '^## Workflow$' references/modules/remotion-production.md
-          grep -q '^## Determinism rules$' references/modules/remotion-production.md
-          grep -q '^## Quality gates$' references/modules/remotion-production.md
-          grep -q '^## Output contract$' references/modules/remotion-production.md
-          grep -q '^## Failure handling$' references/modules/remotion-production.md
-          grep -q '^## References$' references/modules/remotion-production.md
+          grep -q '^name: remotion-production$' skills/modules/remotion-production.md
+          grep -q '^description:' skills/modules/remotion-production.md
+          grep -q '^## Contract$' skills/modules/remotion-production.md
+          grep -q '^## Modes$' skills/modules/remotion-production.md
+          grep -q '^## Workflow$' skills/modules/remotion-production.md
+          grep -q '^## Determinism rules$' skills/modules/remotion-production.md
+          grep -q '^## Quality gates$' skills/modules/remotion-production.md
+          grep -q '^## Output contract$' skills/modules/remotion-production.md
+          grep -q '^## Failure handling$' skills/modules/remotion-production.md
+          grep -q '^## References$' skills/modules/remotion-production.md
 
       - name: Validate engine coverage and deterministic timing
         shell: bash
@@ -76,13 +75,13 @@ jobs:
             "Flubber" \
             "Canvas"
           do
-            grep -q "$engine" remotion-production/references/animation-engine-selection.md
-            grep -q "$engine" remotion-production/references/visual-engine-matrix.md
+            grep -q "$engine" plugins/remotion-production/references/animation-engine-selection.md
+            grep -q "$engine" plugins/remotion-production/references/visual-engine-matrix.md
           done
 
-          grep -q 'Frame number is the only authoritative time input.' references/modules/remotion-production.md
-          grep -q 'Randomness is seeded and stable across renders.' references/modules/remotion-production.md
-          grep -q 'Any wall-clock or network-dependent path is isolated' references/modules/remotion-production.md
+          grep -q 'Frame number is the only authoritative time input.' skills/modules/remotion-production.md
+          grep -q 'Randomness is seeded and stable across renders.' skills/modules/remotion-production.md
+          grep -q 'Any wall-clock or network-dependent path is isolated' skills/modules/remotion-production.md
 
       - name: Validate cross-skill routing
         shell: bash
@@ -94,13 +93,13 @@ jobs:
             "frontend-slides" \
             "logo-generator"
           do
-            grep -q "$skill" references/modules/remotion-production.md
+            grep -q "$skill" skills/modules/remotion-production.md
           done
 
           grep -q 'remotion-production' README.md
           grep -q 'visual-production' .github/ISSUE_TEMPLATE/new_skill.yml
           grep -q 'visual-production' .github/ISSUE_TEMPLATE/skill_improvement.yml
-          grep -q 'design-intelligence.md' remotion-production/references/visual-engine-matrix.md
+          grep -q 'docs/design-intelligence.md' plugins/remotion-production/references/visual-engine-matrix.md
           grep -q 'Remotion Production Contract' .github/workflows/validate-remotion-production-contract.yml
 
       - name: Reject mechanical upstream-copy markers

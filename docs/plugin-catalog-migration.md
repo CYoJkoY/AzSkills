@@ -3,6 +3,30 @@
 Issue: #85. This document supersedes the single-entry packaging described in
 [single entry migration](single-entry-migration.md).
 
+## 7.17.0: Claude support removed, repository restructured, Pi extensions added
+
+Every Claude artifact is gone: the `.claude-plugin/` marketplace, the
+`.claude/` settings directory, `scripts/claude-plugin.ts`, the Claude guides,
+and the `claude-plugin` integration mechanism. Hooks now read only
+`PLUGIN_ROOT` and `PLUGIN_DATA`; the `CLAUDE_*` fallbacks were dead once the
+second host left.
+
+Entries below that describe releases before 7.17.0 are the historical record of
+what those releases did and are left as written.
+
+Repository layout is now five top-level layers: `src/` for build, validation, test
+and Pi extension code, `plugins/` for every plugin and its domain directory,
+`skills/` for the skill system and the canonical module contracts, `docs/` for the
+design records and marketing assets, and `tools/` for the plugin catalog and the
+integration registry.
+
+Pi gains `src/pi-extensions/`: one TypeScript extension per plugin that
+registers the same guards and pointers the Codex hooks register. Each extension
+is a thin adapter: it converts the Pi event into the event the existing hook
+reads, runs that hook, and converts the answer back. The guards therefore have a
+single implementation shared by both hosts, and `dist/azskills-pi` ships them
+under `extensions/` next to the skills and the prompt templates.
+
 ## Why the packaging changed
 
 AzSkills 2.x shipped one `azskills` entry that described eighteen capabilities in
@@ -33,7 +57,7 @@ were never exercised; an agent that tried to run them lost a turn to
   file instead of claiming a failing test.
 - `npm test` runs both files, so the skill's `check.mjs` and `stub.mjs` are
   gated by CI like the rest of the repository.
-- `THIRD_PARTY_NOTICES.md` records the port so the GPL attribution stays
+- `docs/THIRD_PARTY_NOTICES.md` records the port so the GPL attribution stays
   accurate.
 ## 7.15.0: the sctl MCP server ships with `scriptcat-mod-dev`
 
@@ -70,7 +94,7 @@ The hook manifest gains a second `PreToolUse` group matching
 the agent to prefer the MCP tools when the host lists them and that both
 surfaces reach one daemon.
 
-`scripts/test-package-plugin.ts` stopped requiring every Claude `.mcp.json` to
+`src/test-package-plugin.ts` stopped requiring every Claude `.mcp.json` to
 contain `${CLAUDE_PLUGIN_ROOT}` -- an external command has nothing to resolve --
 and instead deep-compares the projection with the translation of the Codex
 manifest, then resolves any argument that does name the root variable. The
@@ -106,12 +130,12 @@ browser prompts to the `sctl` skill and userscript prompts to the
 Both were module plugins bundled with `engineering`. They now ship as standalone
 plugins at `plugins/godot-3-dev/` (`1.0.0`) and `plugins/windhawk-mod-dev/`
 (`0.1.0`), each with its own `.codex-plugin/plugin.json`, icon, and references.
-`godot-3-dev` keeps its `codex-plugin/hooks/godot-3-dev-hooks.json` guard and
-verifier plus its `scripts/` checkers; `windhawk-mod-dev` declares no hooks.
+`godot-3-dev` keeps its `plugins/codex-plugin/hooks/godot-3-dev-hooks.json` guard and
+verifier plus its `plugins/godot-3-dev/scripts/` checkers; `windhawk-mod-dev` declares no hooks.
 
 ### Catalog shape after 7.14.0
 
-`catalog/plugins.json` now lists six workflow modules and four standalone
+`tools/catalog/plugins.json` now lists six workflow modules and four standalone
 plugins (`serena`, `scriptcat-mod-dev`, `godot-3-dev`, `windhawk-mod-dev`). Each
 standalone plugin records `parent: "engineering"` so it stays grouped with the
 engineering family without being a member module. `skills.json` drops the
@@ -128,12 +152,12 @@ Four changes ship together and each keeps the per-plugin boundaries intact.
 
 ### Per-plugin independent versions
 
-Every entry in `catalog/plugins.json` carries its own semantic `version`.
+Every entry in `tools/catalog/plugins.json` carries its own semantic `version`.
 `package-plugin.ts` reads `entry.version` when it writes each plugin's Codex and
 Claude manifests, and `validate-catalog.ts` rejects a malformed version, so one
 plugin can move without republishing the catalog.
 
-`node scripts/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z>` rewrites only
+`node src/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z>` rewrites only
 that entry, rebuilds only `dist/azskills-marketplace/plugins/<id>` and
 `dist/zips/<id>.zip`, then rewrites the two marketplace manifests (which carry
 no per-plugin version and are therefore idempotent). Every other plugin keeps
@@ -147,7 +171,7 @@ whole catalog for cross-cutting edits that no single plugin owns.
 `godot-3-dev` was a member module of `engineering`, so a Godot-only edit
 republished the runtime, code-style, client-setup, and taste surfaces too.
 It is now its own module plugin (`1.0.0`) with a dedicated
-`codex-plugin/hooks/godot-3-dev-hooks.json` carrying the PreToolUse guard and
+`plugins/codex-plugin/hooks/godot-3-dev-hooks.json` carrying the PreToolUse guard and
 PostToolUse verifier, the `godot3-guard.ts` handler, the `godot-3-dev/scripts/`
 checker and lexical helpers, and its own icon. `engineering` keeps
 `architecture`, `az-clean-code`, `tool-integration`, and `taste`, and no longer
@@ -163,7 +187,7 @@ reviewing Windhawk C++ mods: the `// ==WindhawkMod==` and
 surface, function hooks, and process lifetime. It ships three references under
 `windhawk-mod-dev/references/` and its own icon, and declares no hooks. The
 contract is original AzSkills text informed by Windhawk's public wiki; no
-upstream code is vendored. See `THIRD_PARTY_NOTICES.md`.
+upstream code is vendored. See `docs/THIRD_PARTY_NOTICES.md`.
 
 ### `sctl` standalone plugin
 
@@ -201,7 +225,7 @@ Two related proposals were reviewed and decided in the same pass:
 - `design`, `visual-assets`, and `visual-production` previously declared no
   hooks, so their skills only fired when a prompt matched the plugin
   description. Each now ships a `UserPromptSubmit` hook
-  (`codex-plugin/hooks/visual-intent.ts` plus a per-plugin manifest) that matches
+  (`plugins/codex-plugin/hooks/visual-intent.ts` plus a per-plugin manifest) that matches
   the prompt against that plugin's keywords and injects `additionalContext`
   pointing at its router skill. Keywords stay specific (interface, design
   system, motion; logo, icon, scientific figure; slide, deck, video, HTML
@@ -228,7 +252,7 @@ and one install; every `command` target resolves through `PLUGIN_ROOT` and is
 packaged with the plugin, which the packaging test now asserts.
 
 This is a breaking change to installable IDs: `operations` is no longer a
-marketplace entry, and `codex-plugin/hooks/taste-hooks.json` plus the
+marketplace entry, and `plugins/codex-plugin/hooks/taste-hooks.json` plus the
 `operations` icon are removed. Install `engineering` in place of `operations`.
 The `tool-integration` and `taste` module ids and their modes still resolve to
 the owning plugin through the installer and MCP. The `operations` family label
@@ -271,7 +295,7 @@ never asked for permission in the first place; it denies bypasses (a direct
 now says so explicitly instead of framing those denials as a request for consent.
 
 The two message standards were prose in `AGENTS.md` and are now enforced code.
-`delivery-loop/scripts/message.ts` validates and builds commit messages and pull
+`plugins/delivery-loop/scripts/message.ts` validates and builds commit messages and pull
 request titles and bodies; `azflow commit` is a new command that refuses an empty
 index, refuses a ledger that records no static check, runs the ledger's static
 checks before writing anything, constructs the message from the staged diff,
@@ -329,7 +353,7 @@ long goal runs.
 Merge points live inside a contract as modes, not as extra plugins: code style
 is a mode of `az-clean-code`, motion is a branch of `ui-design`, and README plus
 Steam Workshop writing are modes of `document-writing`. Each plugin also carries
-its own icon and brand color; `scripts/check-marketplace.ts` rejects a
+its own icon and brand color; `src/check-marketplace.ts` rejects a
 marketplace whose plugins ship duplicate icons or miss `interface.composerIcon`.
 
 The release is versioned 5.0.0 because plugin IDs changed again. Remove the old
@@ -483,7 +507,7 @@ hook runs, so dropping it removed a working feature: all seven hook manifests in
 the catalog declare one.
 
 `retargetValue()` now rewrites the root variable and nothing else.
-`scripts/test-package-plugin.ts` compares the `statusMessage` values of the
+`src/test-package-plugin.ts` compares the `statusMessage` values of the
 source manifest against the projection, in document order, for every plugin.
 
 ### Handlers read whichever host variables exist
@@ -501,7 +525,7 @@ system temp directory.
   the data directory from either variable.
 - `azflow review-open` looks in both plugin caches (`CODEX_HOME`, and
   `CLAUDE_CONFIG_DIR` or `~/.claude`) before it warns that EGM is missing.
-- `scripts/test-host-env.ts` runs the hooks with only the second host's pair
+- `src/test-host-env.ts` runs the hooks with only the second host's pair
   set and asserts the resolved skill paths, the state directory, and that no
   handler refuses to start for a missing Codex variable.
 
@@ -574,7 +598,7 @@ expires mid-task, a commit with no message, and a goal that reports complete
 while ledger work is still open each leave the goal, the ledger, and the
 worktrees disagreeing.
 
-- `scripts/continuity.ts` is pure: it reads the goal status, the ledger, and the
+- `src/continuity.ts` is pure: it reads the goal status, the ledger, and the
   worktree directory names and reports `interrupted-task`, `merged-issue-open`,
   `goal-complete-work-open`, `goal-active-work-done`, and `orphan-worktree`.
 - `azflow doctor` gains a `continuity` gate, and the `SessionStart` hook injects
@@ -588,12 +612,12 @@ worktrees disagreeing.
   check that costs more than the failure it prevents is dropped and named in the
   change summary.
 
-The panel makes the same state visible. `scripts/panel.ts` joins the goal, the
+The panel makes the same state visible. `src/panel.ts` joins the goal, the
 ledger, the wave plan, the blocked list, and the drift findings into one
 snapshot, validates configuration patches strictly, and renders a self-contained
-HTML page. `scripts/azflow-panel.ts` serves it over MCP as `azflow_panel` and
+HTML page. `src/azflow-panel.ts` serves it over MCP as `azflow_panel` and
 `azflow_config` with `ui://azflow/panel.html` and `azflow://snapshot` resources,
-started from the bundled `delivery-loop/mcp.json` at `${PLUGIN_ROOT}`. The same
+started from the bundled `plugins/delivery-loop/mcp.json` at `${PLUGIN_ROOT}`. The same
 data is reachable without a host: `azflow panel` writes `.azflow/panel.html` or
 prints JSON, and `azflow config show|keys|set` edits the configuration through the
 ledger lock. Live sidebar rendering needs an installed client; the snapshot,
@@ -626,7 +650,7 @@ capability again:
 Merge points live inside a contract as modes, not as extra plugins: code style
 is a mode of `az-clean-code`, motion is a branch of `ui-design`, and README plus
 Steam Workshop writing are modes of `document-writing`. Each plugin also carries
-its own icon and brand color; `scripts/check-marketplace.ts` rejects a
+its own icon and brand color; `src/check-marketplace.ts` rejects a
 marketplace whose plugins ship duplicate icons or miss `interface.composerIcon`.
 
 The release is versioned 5.0.0 because plugin IDs changed again. Remove the old
@@ -682,24 +706,24 @@ recreate removed installable plugin IDs.
 
 | File | Role |
 | :--- | :--- |
-| `catalog/plugins.json` | Distribution registry: plugin ids, kinds, sources, categories, capabilities, and hook manifests |
+| `tools/catalog/plugins.json` | Distribution registry: plugin ids, kinds, sources, categories, capabilities, and hook manifests |
 | `skills.json` | Canonical module and alias source; unchanged schema 2 |
 | `SKILL.md` | Catalog index that lists every plugin and the install entry points |
 
-Every plugin in `catalog/plugins.json` is one installable marketplace entry.
+Every plugin in `tools/catalog/plugins.json` is one installable marketplace entry.
 Workflow plugins list their member modules and share one reference closure; the
 hook code ships inside the workflow plugin that owns it, so `delivery-loop`
 carries its Stop hook as ordinary plugin files rather than as a second entry.
 
 ## Package layout
 
-`node scripts/package-plugin.ts --output <dir>` writes:
+`node src/package-plugin.ts --output <dir>` writes:
 
 ```text
 <dir>/azskills-marketplace/.agents/plugins/marketplace.json
 <dir>/azskills-marketplace/plugins/<id>/.codex-plugin/plugin.json
 <dir>/azskills-marketplace/plugins/<id>/skills/<id>/SKILL.md
-<dir>/azskills-marketplace/plugins/<id>/references/modules/<member>.md
+<dir>/azskills-marketplace/plugins/<id>/skills/modules/<member>.md
 <dir>/zips/<id>.zip
 ```
 
@@ -711,8 +735,8 @@ The repository also publishes this built marketplace at
 `dist/azskills-marketplace/` and tracks `.agents/plugins/marketplace.json` at
 the root with plugin paths that point into that directory. This makes the Git
 URL directly consumable by Codex without first cloning and building locally.
-`scripts/check-marketplace.ts` verifies the published catalog against
-`catalog/plugins.json`.
+`src/check-marketplace.ts` verifies the published catalog against
+`tools/catalog/plugins.json`.
 
 ## Installer
 
@@ -721,11 +745,11 @@ Schemas 1 (`paths`), 2, and 3 (`skills`) are read and migrated, including the
 former single `azskills` directory and the old in-root backup directory.
 
 ```sh
-node scripts/install-skills.ts --tool codex --plugin engineering,design --yes
-node scripts/install-skills.ts --tool codex --all-plugins --yes
-node scripts/install-skills.ts --verify --target /path/to/skills
-node scripts/install-skills.ts --rollback --target /path/to/skills --yes
-node scripts/install-skills.ts --uninstall --target /path/to/skills --yes
+node src/install-skills.ts --tool codex --plugin engineering,design --yes
+node src/install-skills.ts --tool codex --all-plugins --yes
+node src/install-skills.ts --verify --target /path/to/skills
+node src/install-skills.ts --rollback --target /path/to/skills --yes
+node src/install-skills.ts --uninstall --target /path/to/skills --yes
 ```
 
 Skills roots receive one directory per selected workflow plugin. A skills root
@@ -753,7 +777,7 @@ visual-intent pointer to their router skill.
 
 ## MCP
 
-`scripts/azskills-mcp.ts` exposes `azskills://catalog` and
+`src/azskills-mcp.ts` exposes `azskills://catalog` and
 `azskills://plugins/<id>[/<path>]`. Actions are `catalog`, `entry`, `plugin`,
 `route`, `module`, and `file`.
 

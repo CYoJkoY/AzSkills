@@ -112,7 +112,7 @@ The checker ships with 65 fixtures that assert clean 3.x code passes and known
 regressions fail:
 
 ```text
-node scripts/check-godot-3x.ts --self-test
+node plugins/godot-3-dev/scripts/check-godot-3x.ts --self-test
 ```
 
 The API snapshot is generated from the official `3.6-stable` Godot source:
@@ -123,7 +123,7 @@ https://github.com/godotengine/godot/blob/3.6-stable/modules/gdscript/gdscript_f
 ```
 
 The bundled index is a generated data file, not a replacement for the engine.
-Regenerate it with `node scripts/build-api-index.ts` when the
+Regenerate it with `node plugins/godot-3-dev/scripts/build-api-index.ts` when the
 source snapshot is intentionally refreshed.
 
 ## Limits

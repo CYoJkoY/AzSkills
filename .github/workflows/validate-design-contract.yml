@@ -5,22 +5,21 @@ on:
     branches:
       - main
     paths:
-      - "references/**"
-      - "SKILL.md"
-      - "DESIGN.md"
-      - "scripts/check-editorial.ts"
-      - "scripts/check-design-contract.ts"
+      - "skills/**"
+      - "docs/DESIGN.md"
+      - "src/check-editorial.ts"
+      - "src/check-design-contract.ts"
       - ".github/badges/**"
-      - "assets/**"
-      - "frontend-slides/**"
-      - "readme-craft/**"
-      - "architecture/**"
-      - "design-system/**"
-      - "design-intelligence.md"
-      - "ui-design/**"
+      - "docs/assets/**"
+      - "plugins/frontend-slides/**"
+      - "plugins/readme-craft/**"
+      - "plugins/architecture/**"
+      - "plugins/design-system/**"
+      - "docs/design-intelligence.md"
+      - "plugins/ui-design/**"
       - "skills.json"
       - "README.md"
-      - "THIRD_PARTY_NOTICES.md"
+      - "docs/THIRD_PARTY_NOTICES.md"
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/workflows/validate-design-contract.yml"
   workflow_dispatch:
@@ -42,10 +41,10 @@ jobs:
           node-version: 22.18
 
       - name: Validate canonical contract and implementation
-        run: node scripts/check-design-contract.ts
+        run: node src/check-design-contract.ts
 
       - name: Validate terminal rendering and accessible states
-        run: node design-system/tui/preview.ts --check
+        run: node plugins/design-system/tui/preview.ts --check
 
       - name: Validate contrast and report token parity
-        run: node scripts/check-editorial.ts
+        run: node src/check-editorial.ts

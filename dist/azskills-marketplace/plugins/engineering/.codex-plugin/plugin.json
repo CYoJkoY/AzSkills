@@ -9,7 +9,7 @@
     "workflow"
   ],
   "skills": "./skills/",
-  "hooks": "./codex-plugin/hooks/engineering-hooks.json",
+  "hooks": "./plugins/codex-plugin/hooks/engineering-hooks.json",
   "interface": {
     "displayName": "Engineering",
     "shortDescription": "Choose runtime, frontend stack, persistence, and process boundaries; write explicit, flat, reusable code with consistent style; connect AI clients with verified setup; and steer judgment, collaboration, and execution behavior.",
@@ -21,7 +21,7 @@
       "Write"
     ],
     "brandColor": "#1F4E79",
-    "composerIcon": "./codex-plugin/assets/icons/engineering.svg",
-    "logo": "./codex-plugin/assets/icons/engineering.svg"
+    "composerIcon": "./plugins/codex-plugin/assets/icons/engineering.svg",
+    "logo": "./plugins/codex-plugin/assets/icons/engineering.svg"
   }
 }

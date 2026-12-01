@@ -52,7 +52,7 @@ const wantsBrowser = browserPatterns.some((pattern) => pattern.test(prompt));
 const wantsUserscript = userscriptPatterns.some((pattern) => pattern.test(prompt));
 if (!wantsBrowser && !wantsUserscript) process.exit(0);
 
-const pluginRoot = process.env.PLUGIN_ROOT ?? process.env.CLAUDE_PLUGIN_ROOT;
+const pluginRoot = process.env.PLUGIN_ROOT;
 const skill = (name: string): string => pluginRoot
   ? path.join(pluginRoot, "skills", name, "SKILL.md")
   : path.join("skills", name, "SKILL.md");

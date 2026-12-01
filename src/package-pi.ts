@@ -1,0 +1,235 @@
+/*
+ * Builds the AzSkills Pi package: one skill per workflow plugin, one prompt
+ * template per plugin, and the per-plugin Pi extensions.
+ *
+ * A Pi package is an ordinary directory. This one uses the conventional
+ * `skills/`, `prompts/` and `extensions/` directories, so Pi discovers all
+ * three without a settings entry.
+ *
+ * The packaged extensions are the files in `src/pi-extensions/`, which adapt Pi
+ * lifecycle events to the Codex hook scripts and run them. Those scripts live at
+ * the same repository-relative paths below `extensions/`, so the packaged copy
+ * has the identical layout and the same guards run in both hosts.
+ */
+
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildPlugin, parseFrontmatter } from './package-plugin.ts';
+import { errorMessage, readJson } from './runtime.ts';
+import type { PluginCatalog, SkillCatalog } from './types.ts';
+
+const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+export interface PiPackageBuild {
+  readonly directory: string;
+  readonly plugins: string[];
+  readonly prompts: string[];
+  readonly extensions: string[];
+}
+
+/** One extension module per plugin, as the adapter design names them. */
+const EXTENSION_NAMES = ['engineering', 'serena', 'scriptcat-mod-dev', 'godot-3-dev', 'delivery-loop'] as const;
+
+/**
+ * Everything the extensions and the hooks they run need, copied at its
+ * repository-relative path. The entry on the left is the source, the entry on the
+ * right is its destination below `extensions/`; when both are equal the tree is
+ * copied as-is.
+ */
+const EXTENSION_SOURCES: readonly (readonly [string, string])[] = [
+  ['src/pi-extensions', 'src/pi-extensions'],
+  ['src/runtime.ts', 'src/runtime.ts'],
+  ['src/types.ts', 'src/types.ts'],
+  ['plugins/codex-plugin/hooks', 'plugins/codex-plugin/hooks'],
+  ['plugins/codex-plugin/taste', 'plugins/codex-plugin/taste'],
+  ['plugins/serena/codex-plugin/hooks', 'plugins/serena/codex-plugin/hooks'],
+  // The standalone pointer hooks name `skills/<id>/SKILL.md` below their own plugin
+  // directory, so the skill tree travels with them and the pointer stays a real path.
+  ['plugins/serena/skills', 'plugins/serena/skills'],
+  ['plugins/scriptcat-mod-dev/codex-plugin/hooks', 'plugins/scriptcat-mod-dev/codex-plugin/hooks'],
+  ['plugins/scriptcat-mod-dev/skills', 'plugins/scriptcat-mod-dev/skills'],
+  ['plugins/godot-3-dev/codex-plugin/hooks', 'plugins/godot-3-dev/codex-plugin/hooks'],
+  ['plugins/godot-3-dev/scripts', 'plugins/godot-3-dev/scripts'],
+  ['plugins/godot-3-dev/skills', 'plugins/godot-3-dev/skills'],
+  ['plugins/godot-3-dev/references', 'plugins/godot-3-dev/references'],
+];
+
+const readme = (version: string, plugins: readonly string[], extensions: readonly string[]): string => [
+  '# AzSkills for Pi',
+  '',
+  'Version ' + version + '. This package ships the AzSkills workflow plugins as',
+  'Pi skills, one prompt template per plugin, and the matching Pi extensions.',
+  '',
+  '- Skills: ' + plugins.join(', ') + '.',
+  '- Prompt templates: /' + plugins.join(', /') + '.',
+  '- Extensions: ' + extensions.join(', ') + '.',
+  '',
+  '## Install',
+  '',
+  '    node src/package-pi.ts',
+  '    pi install ./dist/azskills-pi',
+  '',
+  'Add `-l` to declare the package in `.pi/settings.json` instead of the user',
+  'settings. Pi reads that file only after project trust is granted, so start',
+  'Pi in the project and approve trust once (`/trust` or `--approve`).',
+  '',
+  '## What the extensions do',
+  '',
+  'The extensions are thin adapters, not a second implementation. Each one turns',
+  'the Pi lifecycle event into the event the equivalent Codex hook already reads,',
+  'runs that script from the copy under `extensions/`, and translates the answer',
+  'back into a Pi result:',
+  '',
+  '- `engineering` — PowerShell 7 guard on shell calls, visual intent pointers, and',
+  '  the taste steering recipe.',
+  '- `serena` — semantic code-intelligence pointer.',
+  '- `scriptcat-mod-dev` — intent pointer plus the ScriptCat guard on browser and',
+  '  MCP calls.',
+  '- `godot-3-dev` — the Godot 3.x write guard and its post-write static check.',
+  '- `delivery-loop` — the ledger guard, the dead-loop restart, and goal',
+  '  continuation.',
+  '',
+  'Extensions run with the full permissions of the Pi process, so install this',
+  'package only in a repository you trust. A guard fails open when its script',
+  'cannot run, exactly as it does in Codex.',
+  '',
+  '`windhawk-mod-dev` is not packaged: it carries no hooks, and its skills ship',
+  'with the marketplace. Add an MCP server by hand with `pi mcp add` when you need',
+  'one.',
+  '',
+  '## Update and remove',
+  '',
+  '    pi update --extensions',
+  '    pi remove ./dist/azskills-pi',
+  '',
+].join('\n');
+
+export async function packagePi(repoRoot: string, destination: string): Promise<PiPackageBuild> {
+  const catalog = await readJson<PluginCatalog>(path.join(repoRoot, 'tools/catalog/plugins.json'));
+  const registry = await readJson<SkillCatalog>(path.join(repoRoot, 'skills.json'));
+  const modules = catalog.plugins.filter((plugin) => plugin.kind === 'module');
+  await rm(destination, { recursive: true, force: true });
+  await mkdir(path.join(destination, 'prompts'), { recursive: true });
+  const plugins: string[] = [];
+  const prompts: string[] = [];
+  for (const plugin of modules) {
+    const skill = path.join(destination, 'skills', plugin.id);
+    await buildPlugin(repoRoot, plugin.id, skill, 'skill');
+    const contract = parseFrontmatter(await readFile(path.join(skill, 'SKILL.md'), 'utf8'));
+    const name = contract.name ?? plugin.id;
+    const description = contract.description ?? plugin.description;
+    const prompt = [
+      '---',
+      'description: ' + JSON.stringify(description),
+      '---',
+      '',
+      'Handle this request with the AzSkills `' + name + '` skill: read its SKILL.md, follow its contract, and load the reference files it names.',
+      '',
+      '$@',
+      '',
+    ].join('\n');
+    await writeFile(path.join(destination, 'prompts', plugin.id + '.md'), prompt);
+    plugins.push(plugin.id);
+    prompts.push(plugin.id + '.md');
+  }
+  const extensions = await writeExtensions(repoRoot, destination);
+  const manifest = {
+    name: 'azskills-pi',
+    version: registry.version,
+    description: 'AzSkills workflow skills, prompt templates and extensions as a Pi package.',
+    license: 'MIT',
+    type: 'module',
+    keywords: ['pi-package'],
+    pi: { extensions: ['./extensions'], skills: ['./skills'], prompts: ['./prompts/*.md'] },
+    files: ['skills', 'prompts', 'extensions', 'README.md'],
+  };
+  await writeFile(path.join(destination, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
+  await writeFile(path.join(destination, 'README.md'), readme(registry.version, plugins, extensions));
+  return { directory: destination, plugins, prompts, extensions };
+}
+
+/**
+ * Copy the extension sources and write one discoverable entry point per plugin.
+ *
+ * Pi discovers `extensions/*.ts` one level deep, so each plugin gets a one-line
+ * re-export at the top of `extensions/` while the module keeps its
+ * repository-relative path. That is what lets `hookLocation()` resolve the same
+ * roots in the package as in the repository.
+ */
+async function writeExtensions(repoRoot: string, destination: string): Promise<string[]> {
+  const root = path.join(destination, 'extensions');
+  await mkdir(root, { recursive: true });
+  for (const [from, to] of EXTENSION_SOURCES) {
+    await cp(path.join(repoRoot, ...from.split('/')), path.join(root, ...to.split('/')), { recursive: true });
+  }
+  for (const name of EXTENSION_NAMES) {
+    await writeFile(path.join(root, name + '.ts'), "export { default } from './src/pi-extensions/" + name + ".ts';\n");
+  }
+  return [...EXTENSION_NAMES];
+}
+
+async function tree(directory: string, base = directory): Promise<string[]> {
+  const output: string[] = [];
+  for (const item of await readdir(directory, { withFileTypes: true })) {
+    const full = path.join(directory, item.name);
+    if (item.isDirectory()) output.push(...await tree(full, base));
+    else output.push(path.relative(base, full).split(path.sep).join('/'));
+  }
+  return output.sort();
+}
+
+async function sameTree(a: string, b: string): Promise<boolean> {
+  const [left, right] = [await tree(a), await tree(b)];
+  if (left.join('\n') !== right.join('\n')) return false;
+  for (const name of left) {
+    if (!(await readFile(path.join(a, name))).equals(await readFile(path.join(b, name)))) return false;
+  }
+  return true;
+}
+
+const isMain = process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const args = process.argv.slice(2);
+  const option = (key: string): string => {
+    const index = args.indexOf(key);
+    if (index < 0) return '';
+    const result = args[index + 1];
+    if (!result || result.startsWith('--')) throw new Error(key + ' requires a value');
+    return result;
+  };
+  try {
+    if (args.includes('--help') || args.includes('-h')) {
+      console.log([
+        'Usage: node src/package-pi.ts [--output <directory>] [--check]',
+        '',
+        'Builds the Pi package from the module plugins:',
+        '  <output>/azskills-pi/package.json (pi key, pi-package keyword)',
+        '  <output>/azskills-pi/skills/<id>/SKILL.md plus its reference closure',
+        '  <output>/azskills-pi/prompts/<id>.md (flat prompt templates)',
+        '  <output>/azskills-pi/extensions/<plugin>.ts plus the hook closure it runs',
+        '  --check builds into a temporary directory and compares the result',
+      ].join('\n'));
+      process.exit(0);
+    }
+    const outputRoot = path.resolve(option('--output') || path.join(repositoryRoot, 'dist'));
+    const destination = path.join(outputRoot, 'azskills-pi');
+    if (args.includes('--check')) {
+      const staging = await mkdtemp(path.join(tmpdir(), 'azskills-pi-check-'));
+      try {
+        await packagePi(repositoryRoot, path.join(staging, 'azskills-pi'));
+        if (!await sameTree(path.join(staging, 'azskills-pi'), destination)) throw new Error('Pi package is stale or missing; run node src/package-pi.ts');
+      } finally {
+        await rm(staging, { recursive: true, force: true });
+      }
+      console.log('Pi package at ' + destination + ' matches the catalog build.');
+    } else {
+      const built = await packagePi(repositoryRoot, destination);
+      console.log('Built Pi package at ' + built.directory + ': ' + built.plugins.length + ' skills, ' + built.prompts.length + ' prompt templates, ' + built.extensions.length + ' extensions.');
+    }
+  } catch (error) {
+    console.error('AzSkills Pi package: ' + errorMessage(error));
+    process.exitCode = 1;
+  }
+}

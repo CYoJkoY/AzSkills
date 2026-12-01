@@ -7,29 +7,29 @@ on:
     paths:
       - "**/*.md"
       - "skills.json"
-      - "SKILL-SYSTEM.md"
-      - "design-intelligence.md"
-      - "DESIGN.md"
-      - "THIRD_PARTY_NOTICES.md"
+      - "skills/SKILL-SYSTEM.md"
+      - "docs/design-intelligence.md"
+      - "docs/DESIGN.md"
+      - "docs/THIRD_PARTY_NOTICES.md"
       - ".github/ISSUE_TEMPLATE/**"
-      - "scripts/**"
+      - "src/**"
       - "package.json"
       - "package-lock.json"
       - "tsconfig.json"
-      - "catalog/**"
+      - "tools/catalog/**"
       - "dist/azskills-marketplace/**"
       - "plugins/**"
       - "docs/**"
-      - "codex-plugin/**"
-      - "style-presets/**"
-      - "references/style-presets/**"
-      - "scientific-figures/**"
-      - "references/scientific-figures/**"
-      - "integrations/**"
+      - "plugins/codex-plugin/**"
+      - "plugins/style-presets/**"
+      - "skills/style-presets/**"
+      - "plugins/scientific-figures/**"
+      - "skills/scientific-figures/**"
+      - "tools/integrations/**"
       - "README.md"
-      - "assets/**"
-      - "resume-evidence-workflow/assets/**"
-      - "resume-evidence-workflow/tests/**"
+      - "docs/assets/**"
+      - "plugins/resume-evidence-workflow/assets/**"
+      - "plugins/resume-evidence-workflow/tests/**"
       - ".gitattributes"
       - ".github/workflows/validate-skills.yml"
   workflow_dispatch:
@@ -62,67 +62,67 @@ jobs:
 
       - name: Validate registry and contracts
         run: |
-          node scripts/validate-skills.ts
-          node scripts/generate-routing.ts --check
+          node src/validate-skills.ts
+          node src/generate-routing.ts --check
 
       - name: Validate plugin catalog
-        run: node scripts/validate-catalog.ts
+        run: node src/validate-catalog.ts
 
       - name: Validate published marketplace
-        run: node scripts/check-marketplace.ts
+        run: node src/check-marketplace.ts
 
       - name: Test editable resume copy behavior
-        run: node resume-evidence-workflow/tests/copy-description.test.ts
+        run: node plugins/resume-evidence-workflow/tests/copy-description.test.ts
 
       - name: Validate style presets and loader layer
-        run: node scripts/check-style-presets.ts
+        run: node src/check-style-presets.ts
 
       - name: Validate scientific figure pipeline
-        run: node scripts/check-scientific-figures.ts
+        run: node src/check-scientific-figures.ts
 
       - name: Validate integration registry and guides
-        run: node scripts/validate-integrations.ts
+        run: node src/validate-integrations.ts
 
       - name: Test Pi native host integration
-        run: node scripts/test-package-pi.ts
+        run: node src/test-package-pi.ts
 
       - name: Test installer lifecycle
-        run: node scripts/test-install-skills.ts
+        run: node src/test-install-skills.ts
 
       - name: Test self-contained plugin bundles
         run: |
-          node scripts/test-link-bundle.ts
-          node scripts/test-package-plugin.ts
-          node scripts/test-scriptcat-guard.ts
-          node scripts/test-powershell-guard.ts
+          node src/test-link-bundle.ts
+          node src/test-package-plugin.ts
+          node src/test-scriptcat-guard.ts
+          node src/test-powershell-guard.ts
 
       - name: Test the delivery-loop dead-loop guard
         run: |
-          node delivery-loop/tests/loop-guard.test.ts
-          node delivery-loop/tests/loop-breaker.test.ts
-          node delivery-loop/tests/delivery-hook.test.ts
+          node plugins/delivery-loop/tests/loop-guard.test.ts
+          node plugins/delivery-loop/tests/loop-breaker.test.ts
+          node plugins/delivery-loop/tests/delivery-hook.test.ts
 
       - name: Export all plugin archives
         run: |
-          node scripts/package-plugin.ts --output "$RUNNER_TEMP/azskills-export"
+          node src/package-plugin.ts --output "$RUNNER_TEMP/azskills-export"
           for archive in "$RUNNER_TEMP"/azskills-export/zips/*.zip; do
             unzip -tq "$archive"
           done
-          expected="$(node -p "require('./catalog/plugins.json').plugins.length")"
+          expected="$(node -p "require('./tools/catalog/plugins.json').plugins.length")"
           actual="$(find "$RUNNER_TEMP/azskills-export/zips" -maxdepth 1 -name '*.zip' | wc -l)"
           test "$actual" -eq "$expected"
           test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/.agents/plugins/marketplace.json"
           test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/plugins/design/.codex-plugin/plugin.json"
-          test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/plugins/delivery-loop/codex-plugin/hooks/delivery-stop.ts"
-          test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/plugins/delivery-loop/codex-plugin/hooks/loop-guard.ts"
+          test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/plugins/delivery-loop/plugins/codex-plugin/hooks/delivery-stop.ts"
+          test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/plugins/delivery-loop/plugins/codex-plugin/hooks/loop-guard.ts"
           mkdir -p "$RUNNER_TEMP/azskills-extracted"
           unzip -q "$RUNNER_TEMP/azskills-export/zips/design.zip" -d "$RUNNER_TEMP/azskills-extracted"
           test -f "$RUNNER_TEMP/azskills-extracted/skills/design/SKILL.md"
-          test -f "$RUNNER_TEMP/azskills-extracted/references/modules/ui-design.md"
-          test -f "$RUNNER_TEMP/azskills-extracted/ui-design/references/ux/overview.md"
+          test -f "$RUNNER_TEMP/azskills-extracted/skills/modules/ui-design.md"
+          test -f "$RUNNER_TEMP/azskills-extracted/plugins/ui-design/references/ux/overview.md"
 
       - name: Test MCP bundle resources
-        run: node scripts/test-azskills-mcp.ts
+        run: node src/test-azskills-mcp.ts
 
       - name: Check generated integration guides
-        run: node scripts/generate-integrations.ts --check
+        run: node src/generate-integrations.ts --check

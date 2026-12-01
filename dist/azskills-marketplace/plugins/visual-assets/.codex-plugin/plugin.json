@@ -10,7 +10,7 @@
     "workflow"
   ],
   "skills": "./skills/",
-  "hooks": "./codex-plugin/hooks/visual-assets-hooks.json",
+  "hooks": "./plugins/codex-plugin/hooks/visual-assets-hooks.json",
   "interface": {
     "displayName": "Visual Assets",
     "shortDescription": "Create logos, editorial image treatments, and accurate scientific or medical figures with editable deliverables.",
@@ -22,7 +22,7 @@
       "Write"
     ],
     "brandColor": "#7A3E9D",
-    "composerIcon": "./codex-plugin/assets/icons/visual-assets.svg",
-    "logo": "./codex-plugin/assets/icons/visual-assets.svg"
+    "composerIcon": "./plugins/codex-plugin/assets/icons/visual-assets.svg",
+    "logo": "./plugins/codex-plugin/assets/icons/visual-assets.svg"
   }
 }

@@ -82,8 +82,8 @@ body:
         Describe the AI agent runtime, model, and task that exposed the defect.
         This project is runtime-agnostic, so the environment matters.
       value: |
-        - **Agent / Runtime**: (e.g. Claude Code, Cursor, GitHub Copilot, custom)
-        - **Model**: (e.g. claude-sonnet-4, gpt-4o)
+        - **Agent / Runtime**: (e.g. Codex, Cursor, GitHub Copilot, custom)
+        - **Model**: (e.g. gpt-5.1-codex, gpt-5)
         - **Task prompt** (redacted if sensitive):
     validations:
       required: false

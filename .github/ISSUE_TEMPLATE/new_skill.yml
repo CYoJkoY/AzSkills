@@ -21,7 +21,7 @@ body:
     attributes:
       label: Target Directory
       description: >
-        For a new internal module, use references/modules/<id>.md. For a mode, reference, or alias, name the existing module
+        For a new internal module, use skills/modules/<id>.md. For a mode, reference, or alias, name the existing module
         and the target file or mode.
       placeholder: my-new-skill
     validations:
@@ -113,8 +113,8 @@ body:
         Will this module need supporting files
         (references, examples, templates, assets)?
       placeholder: |
-        - references/example-input.md
-        - references/example-output.md
+        - plugins/\<domain\>/references/example-input.md
+        - plugins/\<domain\>/references/example-output.md
     validations:
       required: false
 
