@@ -1,105 +1,89 @@
 /**
  * Godot extension: the Pi counterpart of `godot3-guard.ts`.
  *
- * The guard is the largest piece of plugin logic in the repository, and it needs its
- * own plugin directory for `PLUGIN_ROOT` (it reads `scripts/` and the static checker),
- * so the extension only translates Pi's tool events into the shapes the guard already
- * understands and passes that directory through:
+ * The rule is the largest piece of plugin logic in the repository, and it needs its own
+ * plugin directory: it reads `scripts/` and the static checker from there. Pi gives the
+ * extension the same tool events, so this file translates them into the shapes the rule
+ * already understands, passes the plugin directory, and hands the answer back:
  *
- *  - `PreToolUse` on `Bash`, `Write` and `Edit` — lexical and manifest pre-checks.
- *  - `PostToolUse` on `Bash` — the Godot 3.x static checker, run after a shell write.
+ *  - `tool_call` on `bash`, `write` and `edit` — lexical and manifest pre-checks.
+ *  - `tool_result` on `bash` — the Godot 3.x static checker, run after a shell write.
+ *
+ * `runGodotGuard` is the same function the Codex shell calls, so the verdicts cannot
+ * drift between hosts.
  */
-import path from 'node:path';
 import {
-  additionalContext,
-  blockReason,
-  hookLocation,
-  runHook,
+  PI_TOOL_NAMES,
+  codexToolInput,
+  extensionRoots,
+  mirrorPath,
+  usefulContext,
   type PiExtensionApi,
   type PiExtensionContext,
   type PiToolCallEvent,
   type PiToolResultEvent,
 } from './hook-runner.ts';
-
-const GUARD_HOOK = 'plugins/godot-3-dev/codex-plugin/hooks/godot3-guard.ts';
-
-/** The guard's own plugin directory, which it reads `scripts/` and `references/` from. */
-const PLUGIN_DIR = 'plugins/godot-3-dev';
-
-/** Pi tool name → the Codex tool name the guard switches on. */
-const TOOL_NAMES: Readonly<Record<string, string>> = {
-  bash: 'Bash',
-  write: 'Write',
-  edit: 'Edit',
-};
-
-function text(value: unknown): string {
-  return typeof value === 'string' ? value : '';
-}
+import { godotGuardOutcome, runGodotGuard, type GodotGuardOutcome } from '../../src/guards/godot3-guard.ts';
+import type { HookEvent } from '../../src/types.ts';
 
 /**
- * Translate a Pi tool input into the Codex input shape the guard reads.
- *
- * Pi names the target `path` and keeps edits in an `edits` array; the guard looks for
- * `file_path` plus a `content`/`new_string` body. The new text is what the lexical rules
- * must inspect, so the edit replacements are joined into `new_string`.
+ * The plugin's own directory, which the rule reads `scripts/` and `references/` from.
+ * It is the Pi package's copy of `plugins/godot-3-dev`, so the packaged checker runs.
  */
-function translateInput(toolName: string, input: Record<string, unknown>): Record<string, unknown> {
-  if (toolName === 'bash') return { command: text(input.command) };
-  const filePath = text(input.file_path ?? input.path ?? input.filePath);
-  if (toolName === 'write') return { file_path: filePath, content: text(input.content) };
-  if (toolName === 'edit') {
-    const edits = Array.isArray(input.edits) ? input.edits : [];
-    const added = edits
-      .map((entry) => (typeof entry === 'object' && entry !== null ? text((entry as Record<string, unknown>).newText) : ''))
-      .join('\n');
-    return { file_path: filePath, new_string: added };
-  }
-  return {};
+const PLUGIN_DIR = 'plugins/godot-3-dev';
+
+/** The guard answers with a payload; this hands the extension the two facts it needs. */
+function outcome(payload: Record<string, unknown>): GodotGuardOutcome {
+  return godotGuardOutcome(payload);
 }
 
 export default function godotExtension(pi: PiExtensionApi): void {
-  const location = hookLocation(import.meta.url);
-  const pluginRoot = path.join(location.mirror, ...PLUGIN_DIR.split('/'));
+  const roots = extensionRoots(import.meta.url);
+  const pluginRoot = mirrorPath(roots, PLUGIN_DIR);
+
+  const judge = async (
+    hookEventName: 'PreToolUse' | 'PostToolUse',
+    piToolName: string,
+    input: Record<string, unknown>,
+    cwd: string,
+  ): Promise<Record<string, unknown>> => {
+    const toolName = PI_TOOL_NAMES[piToolName] ?? piToolName;
+    const event: HookEvent = {
+      hook_event_name: hookEventName,
+      tool_name: toolName,
+      tool_input: codexToolInput(piToolName, input),
+      cwd,
+    };
+    return await runGodotGuard(event, pluginRoot);
+  };
 
   pi.on<PiToolCallEvent>('tool_call', (event, context: PiExtensionContext) => {
-    const toolName = TOOL_NAMES[event.toolName];
+    const toolName = PI_TOOL_NAMES[event.toolName];
     if (toolName === undefined) return undefined;
-    const payload = runHook(
-      location,
-      GUARD_HOOK,
-      { hook_event_name: 'PreToolUse', tool_name: toolName, tool_input: translateInput(event.toolName, event.input) },
-      { cwd: context.cwd, pluginRoot, timeoutMs: 20_000 },
-    );
-    const reason = blockReason(payload);
-    if (reason !== null) return { block: true, reason };
-    // The guard may answer with non-blocking notes instead of a denial.
-    const notes = additionalContext(payload);
-    if (notes !== null) {
-      pi.sendMessage({ customType: 'azskills-godot-precheck', content: notes, display: false }, { deliverAs: 'nextTurn' });
-    }
-    return undefined;
+    // The rule runs the static checker for a genesis write, which is slow; Pi awaits a
+    // promise here, so the turn waits for the verdict the same way Codex does.
+    return judge('PreToolUse', event.toolName, event.input, context.cwd).then((payload) => {
+      const answer = outcome(payload);
+      if (answer.block !== null) return { block: true, reason: answer.block };
+      // The rule may answer with non-blocking notes instead of a denial.
+      const notes = usefulContext(answer.context);
+      if (notes !== null) {
+        pi.sendMessage({ customType: 'azskills-godot-precheck', content: notes, display: false }, { deliverAs: 'nextTurn' });
+      }
+      return undefined;
+    });
   });
 
   pi.on<PiToolResultEvent>('tool_result', (event, context: PiExtensionContext) => {
     // Only a shell write can hide Godot changes from the pre-check, so that is the case
-    // the guard post-checks; Pi reports it as a `tool_result` on `bash`.
+    // the rule post-checks; Pi reports it as a `tool_result` on `bash`.
     if (event.toolName !== 'bash' || event.isError) return undefined;
-    const notes = additionalContext(
-      runHook(
-        location,
-        GUARD_HOOK,
-        {
-          hook_event_name: 'PostToolUse',
-          tool_name: 'Bash',
-          tool_input: translateInput('bash', event.input),
-        },
-        { cwd: context.cwd, pluginRoot, timeoutMs: 30_000 },
-      ),
-    );
-    if (notes !== null) {
-      pi.sendMessage({ customType: 'azskills-godot-postcheck', content: notes, display: false }, { deliverAs: 'nextTurn' });
-    }
-    return undefined;
+    return judge('PostToolUse', 'bash', event.input, context.cwd).then((payload) => {
+      const notes = usefulContext(outcome(payload).context);
+      if (notes !== null) {
+        pi.sendMessage({ customType: 'azskills-godot-postcheck', content: notes, display: false }, { deliverAs: 'nextTurn' });
+      }
+      return undefined;
+    });
   });
 }

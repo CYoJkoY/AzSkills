@@ -82,7 +82,9 @@ if (!staticOnly) {
       version: string;
       keywords?: string[];
       files?: string[];
-      pi?: { extensions?: string[]; skills?: string[]; prompts?: string[] };
+      dependencies?: Record<string, string>;
+      peerDependencies?: Record<string, string>;
+      pi?: { extensions?: string[]; skills?: string[]; prompts?: string[]; changelogPath?: string };
     };
     assert.equal(manifest.name, 'azskills-pi');
     assert.equal(manifest.version, skills.version, 'Package version follows skills.json');
@@ -92,6 +94,26 @@ if (!staticOnly) {
     assert.deepEqual(manifest.pi?.extensions, ['./extensions'], 'The pi key declares the packaged extensions');
     assert.ok((manifest.files ?? []).includes('skills'), 'The package ships its skills directory');
     assert.ok((manifest.files ?? []).includes('extensions'), 'The package ships its extensions directory');
+    assert.ok((manifest.files ?? []).includes('CHANGELOG.md'), 'The package ships the changelog the pi key points at');
+    assert.equal(manifest.pi?.changelogPath, './CHANGELOG.md', 'The pi key points at a packaged changelog');
+    const hostPackages = [
+      '@earendil-works/pi-agent-core',
+      '@earendil-works/pi-ai',
+      '@earendil-works/pi-coding-agent',
+      '@earendil-works/pi-tui',
+      'typebox',
+    ];
+    for (const host of hostPackages) {
+      assert.equal(manifest.peerDependencies?.[host], '*', 'A host-provided package is a peer: ' + host);
+      assert.equal(
+        manifest.dependencies?.[host],
+        undefined,
+        'A host-provided package must never be a dependency: ' + host,
+      );
+    }
+    const changelog = await readFile(path.join(temp, 'azskills-pi/CHANGELOG.md'), 'utf8');
+    assert.match(changelog, /^## \d+\.\d+\.\d+ - /m, 'The changelog uses version headings Pi can parse');
+    assert.equal(changelog.includes('## 7.17.0:'), false, 'Release headings are rewritten to the dash form');
 
     for (const id of moduleIds) {
       const skillFile = path.join(temp, 'azskills-pi/skills', id, 'SKILL.md');
@@ -107,7 +129,11 @@ if (!staticOnly) {
     for (const id of standaloneIds) {
       assert.equal(await exists(path.join(temp, 'azskills-pi/skills', id)), false, 'Standalone plugin must not be packaged on Pi: ' + id);
     }
-    assert.deepEqual([...built.extensions].sort(), ['delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev', 'serena'], 'The package ships the five plugin extensions');
+    assert.deepEqual(
+      [...built.extensions].sort(),
+      ['azskills', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev', 'serena'],
+      'The package ships one extension per plugin plus the azskills host-integration extension',
+    );
     assert.equal(await exists(path.join(temp, 'azskills-pi/extensions')), true, 'The package ships an extensions directory');
     const readme = await readFile(path.join(temp, 'azskills-pi/README.md'), 'utf8');
     assert.ok(readme.includes('Extensions: '), 'The package README lists the shipped extensions');

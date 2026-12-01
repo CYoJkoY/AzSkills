@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * SessionStart hook for the delivery loop: re-grounds an active goal or task.
+ * Codex SessionStart shell over the host-neutral delivery briefing.
  *
  * A long run outlives one context window. When the session starts or resumes,
  * the goal file on disk is the authoritative record of the objective, its
@@ -9,6 +9,11 @@
  * the goal from disk instead of from memory, so the run keeps moving even when
  * Codex's Goal mode is off.
  *
+ * The context text itself is assembled in `src/guards/delivery-session.ts`,
+ * shared with the Pi extension so the two hosts cannot drift. This file only
+ * reads the Codex hook envelope, probes the project on disk, and writes the
+ * envelope back.
+ *
  * The hook is inert unless a goal file with status `active` resolves from the
  * working directory, and it fails open on any error.
  */
@@ -16,10 +21,9 @@
 import process from "node:process";
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { goalCompass, readGoal } from "../../delivery-loop/scripts/goal.ts";
+import { readGoal } from "../../delivery-loop/scripts/goal.ts";
 import { readState, worktreesRoot } from "../../delivery-loop/scripts/state.ts";
-import { continuityBriefing } from "../../delivery-loop/scripts/continuity.ts";
-import { deliveryBriefing } from "../../delivery-loop/scripts/next-action.ts";
+import { sessionBriefing } from "../../../src/guards/delivery-session.ts";
 import { isRecord } from "./session-state.ts";
 
 function out(value: unknown): void {
@@ -71,46 +75,15 @@ async function main(): Promise<void> {
   const flow = await readState(project).catch(() => null);
   if (goal === null && flow === null) return;
 
-  const input = {
-    goalStatus: goal?.status ?? null,
-    tasks: flow?.tasks ?? [],
+  const context = sessionBriefing({
+    goal,
+    flow,
     worktreeDirectories: await worktreeNames(project).catch(() => [] as string[]),
-  };
-  const resume = goal === null ? "" : goal.nextStep !== "" ? goal.nextStep : goal.checkpoint?.step ?? "";
-  const active = goal !== null && goal.status === "active";
-  // A stale lease or an orphan worktree is real drift even mid-run, so an
-  // active goal still gets the briefing; only the nudge to complete is left
-  // out, because the compass already states whether open work remains.
-  const brief = continuityBriefing(input, Date.now(), active ? "" : resume, {
-    exclude: active ? ["goal-active-work-done"] : [],
+    now: Date.now(),
   });
-  const delivery = active ? null : deliveryBriefing(flow?.tasks ?? []);
+  if (context === null) return;
 
-  const blocks: string[] = [];
-  if (active && goal !== null) {
-    blocks.push(
-      [
-        "<azflow-goal-run>",
-        "An AZFLOW goal run is active in this repository and persists across turns.",
-        "Continue toward it without waiting to be re-asked; the goal file is .azflow/goal.json.",
-        "",
-        goalCompass(goal, flow),
-        "",
-        "Do the next step now. Record each real step with `azflow goal note`; only run",
-        "`azflow goal complete` when every done-when criterion is verified true in the",
-        "current repository and ledger.",
-        "The run also repairs itself within bounds: a transient failure is retried, a",
-        "review just under 4.80 is re-fixed, and a spent budget is extended while work",
-        "is still moving. A machine-checkable done-when set completes the goal on its own.",
-        "</azflow-goal-run>",
-      ].join("\n"),
-    );
-  }
-  if (brief !== null) blocks.push(brief);
-  if (delivery !== null) blocks.push(delivery);
-  if (blocks.length === 0) return;
-
-  out({ continue: true, hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: blocks.join("\n\n") } });
+  out({ continue: true, hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: context } });
 }
 
 main().catch(() => undefined);

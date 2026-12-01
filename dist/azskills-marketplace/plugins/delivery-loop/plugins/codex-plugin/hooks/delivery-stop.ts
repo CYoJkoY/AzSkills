@@ -1,41 +1,30 @@
 #!/usr/bin/env node
 /*
- * Stop hook for the delivery loop: dead-loop restart plus goal and task continuation.
+ * Stop protocol shell over the host-neutral delivery-loop Stop decisions.
  *
- * The Stop event is the moment the model believes the turn is finished. That
- * makes it the right place to catch a turn that just repeated itself: the
- * looped attempt is void, the dialog state is reset in place, and the original
- * prompt is re-sent verbatim with a notice that a dead loop just happened.
+ * All the judgement lives in `src/guards/delivery-stop.ts`, shared with every
+ * host that runs the loop, so the restart and continuation rules have one
+ * implementation. This file only supplies what it can observe -- the stdin
+ * event, the transcript snapshot, the goal file, and the delivery ledger -- and
+ * writes the block decision back as Codex JSON.
  *
  * Nothing here opens a new conversation. The block decision hands the prompt
  * back to the same session so the model can continue with a different approach.
  * The guard fails open and never emits more than its per-turn budgets allow.
+ *
+ * The two decisions are separate calls because the goal run's read-modify-write
+ * records progress: it may only run once the restart decision has declined to
+ * void the turn.
  */
 
 import process from "node:process";
 import { stat } from "node:fs/promises";
 import path from "node:path";
-import {
-  detectReplyLoop,
-  detectToolLoop,
-  loopRestartReason,
-  normalizeReply,
-} from "./loop-guard.ts";
-import {
-  MAX_SAMPLE_CHARS,
-  isRecord,
-  pruneState,
-  withState,
-  type DeliveryState,
-} from "./session-state.ts";
+import { stopContinuationDecision, stopRestartDecision } from "../../../src/guards/delivery-stop.ts";
+import { isRecord, pruneState, withState } from "./session-state.ts";
 import { readTurnSnapshot } from "./transcript.ts";
 import { advanceGoal, findGoalProject } from "../../delivery-loop/scripts/goal.ts";
 import { readState } from "../../delivery-loop/scripts/state.ts";
-import {
-  deliveryContinueReason,
-  nextDeliveryAction,
-  resumableDeliveryTasks,
-} from "../../delivery-loop/scripts/next-action.ts";
 
 interface StopInput {
   readonly sessionId: string;
@@ -45,16 +34,7 @@ interface StopInput {
   readonly transcriptPath: string | null;
 }
 
-const MAX_RESTARTS_PER_TURN = 2;
-const BLANK_REPLY = "";
 const env = (name: string): boolean => process.env[name] === "1" || process.env[name] === "true";
-// Whitespace plus the zero-width marks a model leaves behind when it means to
-// send nothing; a reply built only from these is blank.
-const INVISIBLE = /[\s\u00AD\u200B-\u200D\u2060\uFEFF]/g;
-
-function isBlankReply(message: string): boolean {
-  return message.replace(INVISIBLE, "") === "";
-}
 
 function out(value: unknown): void {
   process.stdout.write(JSON.stringify(value) + "\n");
@@ -88,10 +68,8 @@ async function readStdin(): Promise<string> {
  * Finds the azflow project that owns `start`: a directory carrying either the
  * delivery ledger or a goal file, or the worktree below one.
  *
- * A dead-loop restart voids the whole turn and re-sends the prompt, which is the
- * right repair inside a delivery run and a heavy-handed surprise everywhere
- * else. Ordinary work legitimately reads the same pair of files three times, so
- * the restart is scoped to the projects this plugin is accountable for. Leaked
+ * Ordinary work legitimately reads the same pair of files three times, so the
+ * restart is scoped to the projects this plugin is accountable for. Leaked
  * reasoning is left to the model; a blank final reply is recorded everywhere but
  * only counts as a dead loop inside that same scope.
  */
@@ -108,23 +86,6 @@ async function findScopeProject(start: string): Promise<string | null> {
     if (parent === current) return null;
     current = parent;
   }
-}
-
-/** Records one reply for later repetition checks, keeping the history bounded. */
-function appendReply(state: DeliveryState, message: string | null, turnId: string, now: number): DeliveryState {
-  if (message === null) return state;
-  const isBlank = isBlankReply(message);
-  return {
-    ...state,
-    replies: [
-      ...state.replies.slice(-3),
-      {
-        sample: isBlank ? BLANK_REPLY : normalizeReply(message).slice(0, MAX_SAMPLE_CHARS),
-        at: now,
-        turnId,
-      },
-    ],
-  };
 }
 
 async function main(): Promise<void> {
@@ -144,52 +105,17 @@ async function main(): Promise<void> {
   const restartScope = scope !== null;
 
   const outcome = await withState(input.sessionId, (stored) => {
-    const pruned = pruneState(stored, now);
-
-    // A prompt is quoted only when it belongs to this turn. With a known turn
-    // id, another turn's prompt would mislead the model; with no id we cannot
-    // tell, so the newest stored prompt is the best available text.
-    let prompt: string | null = null;
-    if (pruned.prompt !== null && (input.turnId === "" || pruned.prompt.turnId === input.turnId)) {
-      prompt = pruned.prompt.text;
-    }
-    if (prompt === null) prompt = snapshot?.prompt ?? null;
-
-    // An empty record turn id must not act as a wildcard: records from another
-    // turn, or from an unknown turn, are not this turn's evidence.
-    const sameTurn = (id: string): boolean => input.turnId !== "" && id === input.turnId;
-    const stateReplies = pruned.replies.filter((reply) => sameTurn(reply.turnId)).map((reply) => reply.sample);
-    if (input.message !== null && !isBlankReply(input.message)) {
-      stateReplies.push(input.message);
-    }
-
-    const currentBlank = input.message !== null && isBlankReply(input.message);
-    const lastSameTurnReply = pruned.replies.filter((reply) => sameTurn(reply.turnId)).at(-1);
-    const blankFinding =
-      restartScope && currentBlank && lastSameTurnReply?.sample === BLANK_REPLY
-        ? { period: 1, repeats: 2, signature: "<blank reply>", total: 2 }
-        : null;
-    const replyLoop = restartScope ? detectReplyLoop(stateReplies) : null;
-    const toolLoop = restartScope ? detectToolLoop(snapshot?.toolCalls ?? []) : null;
-    const restartsThisTurn = pruned.restarts.filter((restart) => sameTurn(restart.turnId)).length;
-    const canRestart = restartsThisTurn < MAX_RESTARTS_PER_TURN;
-
-    const finding = replyLoop ?? toolLoop ?? blankFinding;
-    if (finding !== null && canRestart) {
-      const kind = replyLoop !== null ? "reply" : toolLoop !== null ? "tool" : "blank";
-      const next = appendReply(
-        { ...pruned, restarts: [...pruned.restarts, { turnId: input.turnId, at: now }] },
-        input.message,
-        input.turnId,
-        now,
-      );
-      // Without a turn id the guard cannot bound its own retries, so it records
-      // the attempt but lets the stop-hook-active flag end the loop.
-      if (input.turnId === "" && input.stopHookActive) return { next, result: null };
-      return { next, result: loopRestartReason(finding, kind, prompt) };
-    }
-
-    return { next: appendReply(pruned, input.message, input.turnId, now), result: null };
+    const decision = stopRestartDecision({
+      state: pruneState(stored, now),
+      turnId: input.turnId,
+      message: input.message,
+      snapshotPrompt: snapshot?.prompt ?? null,
+      toolCalls: snapshot?.toolCalls ?? [],
+      restartScope,
+      stopHookActive: input.stopHookActive,
+      now,
+    });
+    return { next: decision.nextState, result: decision.reason };
   });
 
   if (outcome !== null && outcome.stored && outcome.result !== null) {
@@ -200,35 +126,24 @@ async function main(): Promise<void> {
   // A goal run is what gives the loop Goal-mode stamina without Goal mode: the
   // objective, done-when criteria, next step, and budget live on disk, so the
   // turn keeps going and a compacted context is re-grounded from the goal file.
-  // A clean stop that would otherwise end the turn is held only while the goal
-  // is active and still making measurable progress; it stalls or pauses itself
-  // rather than running without bound, and a missing or erroring goal file lets
-  // the turn end as usual.
+  // The turn's final message is the only reliable description of why it
+  // stopped, so a transient failure can be retried instead of counted as a
+  // stall.
   const project = await findGoalProject(process.cwd()).catch(() => null);
+  let goalReason: string | null = null;
   if (project !== null) {
-    // The turn's final message is the only reliable description of why it
-    // stopped, so a transient failure can be retried instead of counted as a
-    // stall. A complete goal still blocks once, so the model reports it.
     const advance = await advanceGoal(project, Date.now(), { reply: input.message }).catch(() => null);
-    if (advance !== null && advance.reason !== null) {
-      block(advance.reason);
-      return;
-    }
+    goalReason = advance === null ? null : advance.reason;
   }
 
-  // A plain delivery task has no goal file. Its gates are correct, but they are
-  // only reached when the model remembers to run them, so a turn that opens the
-  // pull request and stops leaves the task half-delivered without any error.
-  // Continue once from the ledger; the stop_hook_active flag ends the retry and
-  // an explicit escape keeps a deliberate stop possible.
-  if (input.stopHookActive) return;
-  if (env("AZFLOW_ALLOW_STOP")) return;
-  if (scope === null) return;
-  const flow = await readState(scope).catch(() => null);
-  if (flow === null || flow.config.autonomy !== "full") return;
-  const action = nextDeliveryAction(resumableDeliveryTasks(flow.tasks));
-  if (action === null) return;
-  block(deliveryContinueReason(action));
+  const reason = stopContinuationDecision({
+    stopHookActive: input.stopHookActive,
+    allowStop: env("AZFLOW_ALLOW_STOP"),
+    restartScope,
+    goalReason,
+    flow: scope === null ? null : await readState(scope).catch(() => null),
+  });
+  if (reason !== null) block(reason);
 }
 
 main().catch(() => undefined);

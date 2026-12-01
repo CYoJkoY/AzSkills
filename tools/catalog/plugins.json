@@ -30,8 +30,11 @@
         "plugins/az-clean-code/scripts",
         "plugins/az-clean-code/constraints.json",
         "plugins/codex-plugin/taste/hooks/local-tools.ts",
+        "plugins/codex-plugin/taste/hooks/steer.ts",
         "plugins/codex-plugin/hooks/engineering-hooks.json",
         "plugins/codex-plugin/hooks/powershell-guard.ts",
+        "src/guards/powershell.ts",
+        "src/guards/steer.ts",
         "src/runtime.ts",
         "src/types.ts",
         "plugins/codex-plugin/assets/icons/engineering.svg"
@@ -63,6 +66,7 @@
         "plugins/godot-3-dev/scripts/types.ts",
         "plugins/godot-3-dev/codex-plugin/hooks/godot-3-dev-hooks.json",
         "plugins/godot-3-dev/codex-plugin/hooks/godot3-guard.ts",
+        "src/guards/godot3-guard.ts",
         "plugins/godot-3-dev/assets/godot-3-dev.svg"
       ],
       "hooks": "codex-plugin/hooks/godot-3-dev-hooks.json"
@@ -115,6 +119,8 @@
         "plugins/design-system/references",
         "plugins/codex-plugin/hooks/design-hooks.json",
         "plugins/codex-plugin/hooks/visual-intent.ts",
+        "src/guards/visual-intent.ts",
+        "src/runtime.ts",
         "plugins/codex-plugin/assets/icons/design.svg"
       ],
       "hooks": "plugins/codex-plugin/hooks/design-hooks.json"
@@ -142,6 +148,8 @@
         "plugins/scientific-figures/scripts",
         "plugins/codex-plugin/hooks/visual-assets-hooks.json",
         "plugins/codex-plugin/hooks/visual-intent.ts",
+        "src/guards/visual-intent.ts",
+        "src/runtime.ts",
         "plugins/codex-plugin/assets/icons/visual-assets.svg"
       ],
       "hooks": "plugins/codex-plugin/hooks/visual-assets-hooks.json"
@@ -175,6 +183,8 @@
         "plugins/remotion-production/references",
         "plugins/codex-plugin/hooks/visual-production-hooks.json",
         "plugins/codex-plugin/hooks/visual-intent.ts",
+        "src/guards/visual-intent.ts",
+        "src/runtime.ts",
         "plugins/codex-plugin/assets/icons/visual-production.svg"
       ],
       "hooks": "plugins/codex-plugin/hooks/visual-production-hooks.json"
@@ -236,6 +246,10 @@
         "plugins/codex-plugin/hooks/session-state.ts",
         "plugins/codex-plugin/hooks/transcript.ts",
         "plugins/codex-plugin/hooks/goal-allowlist.ts",
+        "src/guards/delivery-guard.ts",
+        "src/guards/delivery-prompt.ts",
+        "src/guards/delivery-session.ts",
+        "src/guards/delivery-stop.ts",
         "plugins/codex-plugin/assets/icons/delivery-loop.svg"
       ],
       "hooks": "plugins/codex-plugin/hooks/delivery-hooks.json"
@@ -260,7 +274,8 @@
         "plugins/serena/LICENSES/GPL-3.0-or-later.txt",
         "plugins/serena/LICENSES/MIT.txt",
         "plugins/serena/codex-plugin/hooks/serena-hooks.json",
-        "plugins/serena/codex-plugin/hooks/serena-intent.ts"
+        "plugins/serena/codex-plugin/hooks/serena-intent.ts",
+        "src/guards/serena-intent.ts"
       ],
       "hooks": "codex-plugin/hooks/serena-hooks.json"
     },
@@ -289,7 +304,9 @@
         "plugins/scriptcat-mod-dev/LICENSES/GPL-3.0.txt",
         "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-hooks.json",
         "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-guard.ts",
-        "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-intent.ts"
+        "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-intent.ts",
+        "src/guards/scriptcat-guard.ts",
+        "src/guards/scriptcat-intent.ts"
       ],
       "mcpServers": ".codex-plugin/mcp.json",
       "hooks": "codex-plugin/hooks/scriptcat-hooks.json"
