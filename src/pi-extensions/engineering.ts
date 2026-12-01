@@ -3,65 +3,87 @@
  *
  * Codex wires three separate hooks for this plugin — `visual-intent.ts` on
  * `UserPromptSubmit`, the taste steer on session start and every prompt, and
- * `powershell-guard.ts` on `PreToolUse`. Pi gives an extension the same events, so the
- * extension just forwards them to those scripts and hands the answer back:
+ * `powershell-guard.ts` on `PreToolUse`. Pi gives an extension the same moments, and
+ * every rule behind them lives in `src/guards/`, so this file calls those functions
+ * directly instead of running the hook scripts:
  *
- *  - `before_agent_start` (user prompt) → the visual pointer for each visual family,
- *    plus the taste steering recipe.
- *  - `tool_call` → the PowerShell 7 guard on shell tools.
+ *  - `before_agent_start` → `visualPointer` for each visual family, plus the taste
+ *    steering recipe from `evaluateHook`.
+ *  - `tool_call` → `guardShellCall` on shell tools.
+ *
+ * Because both hosts call the same function, a rule can only change in one place, and
+ * the dual-host test asserts the two agree.
  */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
-  additionalContext,
-  blockReason,
-  hookLocation,
-  runHook,
+  PI_SHELL_TOOLS,
+  PI_TOOL_NAMES,
+  codexToolInput,
+  extensionRoots,
+  mirrorPath,
+  usefulContext,
   type PiBeforeAgentStartEvent,
   type PiExtensionApi,
   type PiExtensionContext,
   type PiToolCallEvent,
 } from './hook-runner.ts';
+import {
+  isVisualPlugin,
+  visualPointer,
+  type VisualPlugin,
+} from '../../src/guards/visual-intent.ts';
+import { evaluateHook, injectedText, type SteerIo, type SteerOptions } from '../../src/guards/steer.ts';
+import { guardShellCall } from '../../src/guards/powershell.ts';
 
-/** The three visual families that ship their own `visual-intent.ts` profile. */
-const VISUAL_FAMILIES = ['design', 'visual-assets', 'visual-production'] as const;
+/** The three visual families that ship their own visual-intent profile. */
+const VISUAL_FAMILIES: readonly VisualPlugin[] = ['design', 'visual-assets', 'visual-production'].filter(isVisualPlugin);
 
-/** Pi exposes shell work as `bash` and `powershell`; the guard inspects both. */
-const SHELL_TOOLS = new Set(['bash', 'powershell']);
+/** The taste hook's own directory, which holds its prompt files. */
+const TASTE_DIR = 'plugins/codex-plugin/taste';
 
-const VISUAL_HOOK = 'plugins/codex-plugin/hooks/visual-intent.ts';
-const STEER_HOOK = 'plugins/codex-plugin/taste/hooks/steer.ts';
-const POWERSHELL_HOOK = 'plugins/codex-plugin/hooks/powershell-guard.ts';
+/**
+ * The host I/O the steer core needs: prompt text, child-turn state, and audit appends.
+ * The Codex shell supplies the same port over the same files.
+ */
+const io: SteerIo = {
+  stat(location) {
+    return { directory: fs.statSync(location).isDirectory() };
+  },
+  readText(file) {
+    return fs.readFileSync(file, 'utf8');
+  },
+  writeText(file, text) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+  },
+  removeFile(file) {
+    fs.unlinkSync(file);
+  },
+};
 
 export default function engineeringExtension(pi: PiExtensionApi): void {
-  const location = hookLocation(import.meta.url);
+  const roots = extensionRoots(import.meta.url);
+  const tasteRoot = mirrorPath(roots, TASTE_DIR);
+  // Pi has no `PLUGIN_DATA` of its own; the Codex shell falls back to the same
+  // temporary directory, so child-turn dedup behaves the same under both hosts.
+  const dataDirectory = process.env.PLUGIN_DATA ?? path.join(os.tmpdir(), 'azskills-pi-extensions');
 
   /**
    * Codex sends `UserPromptSubmit` before the prompt reaches the model, which is exactly
-   * what `before_agent_start` is. The hook answers may each carry context, so they are
-   * joined into a single invisible message.
+   * what `before_agent_start` is. Each rule may answer, so the answers are joined into a
+   * single invisible message.
    */
   pi.on<PiBeforeAgentStartEvent>('before_agent_start', (event, context: PiExtensionContext) => {
     if (event.messageType !== 'user' || typeof event.prompt !== 'string') return undefined;
     const prompt = event.prompt;
     const blocks: string[] = [];
     for (const id of VISUAL_FAMILIES) {
-      const text = additionalContext(
-        runHook(location, VISUAL_HOOK, { hook_event_name: 'UserPromptSubmit', prompt }, { args: [id], cwd: context.cwd }),
-      );
+      const text = usefulContext(visualPointer(id, prompt, roots.skillRoot));
       if (text !== null && !blocks.includes(text)) blocks.push(text);
     }
-    const steer = additionalContext(
-      runHook(
-        location,
-        STEER_HOOK,
-        {
-          hook_event_name: 'UserPromptSubmit',
-          prompt,
-          session_id: context.sessionManager.getSessionId(),
-          turn_id: `${context.sessionManager.getSessionId()}#prompt`,
-        },
-        { cwd: context.cwd },
-      ),
-    );
+    const steer = steerContext(prompt, context, tasteRoot, dataDirectory);
     if (steer !== null) blocks.push(steer);
     if (blocks.length === 0) return undefined;
     return {
@@ -75,19 +97,49 @@ export default function engineeringExtension(pi: PiExtensionApi): void {
 
   /**
    * `PreToolUse` denies the call; Pi blocks it and reports the same reason to the model.
-   * The guard reads the command from `tool_input`, so the Pi input is passed as-is.
+   * The guard reads the command from `tool_input`, so the Pi input is translated into
+   * that shape and nothing else.
    */
   pi.on<PiToolCallEvent>('tool_call', (event, context: PiExtensionContext) => {
-    if (!SHELL_TOOLS.has(event.toolName)) return undefined;
-    const reason = blockReason(
-      runHook(
-        location,
-        POWERSHELL_HOOK,
-        { hook_event_name: 'PreToolUse', tool_name: event.toolName, tool_input: event.input },
-        { cwd: context.cwd },
-      ),
-    );
-    if (reason === null) return undefined;
-    return { block: true, reason };
+    if (!PI_SHELL_TOOLS.has(event.toolName)) return undefined;
+    const decision = guardShellCall({
+      toolName: PI_TOOL_NAMES[event.toolName] ?? event.toolName,
+      input: codexToolInput(event.toolName, event.input),
+      platform: process.platform,
+    });
+    if (decision.kind !== 'deny' || decision.reason === undefined) return undefined;
+    return { block: true, reason: decision.reason };
   });
+}
+
+/**
+ * The taste steering recipe for this prompt.
+ *
+ * The core answers every prompt, sometimes with a wrapper and no prose; the caller only
+ * wants the prose, which is why the empty answer collapses to `null` here. A route
+ * failure is a missing recipe, never a blocked turn — the Codex shell reports it on
+ * stderr and lets the turn continue.
+ */
+function steerContext(
+  prompt: string,
+  context: PiExtensionContext,
+  tasteRoot: string,
+  dataDirectory: string,
+): string | null {
+  const options: SteerOptions = { prompts: path.join(tasteRoot, 'prompts'), dataDirectory, io };
+  const sessionId = context.sessionManager.getSessionId();
+  try {
+    const result = evaluateHook(
+      {
+        hook_event_name: 'UserPromptSubmit',
+        prompt,
+        session_id: sessionId,
+        turn_id: `${sessionId}#prompt`,
+      },
+      options,
+    );
+    return injectedText(result.response);
+  } catch {
+    return null;
+  }
 }

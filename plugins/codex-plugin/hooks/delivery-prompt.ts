@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * UserPromptSubmit hook for the delivery-loop guards.
+ * Codex UserPromptSubmit shell over the host-neutral prompt rule.
  *
  * Two jobs, both fail-open. First it records the prompt: the Stop hook cannot
  * always recover the original prompt from the transcript, because a compacted
@@ -8,11 +8,15 @@
  * bounded copy taken the moment the prompt arrives. Second it states the
  * reasoning-leak rule before the first assistant message, which is the only
  * point where a rule can be set without reacting to text already on screen.
+ *
+ * Which prompts are recorded, and what text is injected, lives in
+ * `src/guards/delivery-prompt.ts`, shared with the Pi extension so the two hosts
+ * cannot drift. This file only translates the Codex hook envelope (stdin JSON,
+ * stdout JSON) into a call on that core and back.
  */
 
 import process from "node:process";
-import { isGuardEcho } from "./loop-guard.ts";
-import { isHygieneEcho, OUTPUT_HYGIENE_RULE } from "./output-hygiene.ts";
+import { promptOutcome, promptRuleContext } from "../../../src/guards/delivery-prompt.ts";
 import { MAX_PROMPT_CHARS, withState } from "./session-state.ts";
 
 interface PromptInput {
@@ -41,6 +45,15 @@ async function readStdin(): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+function emitting(): void {
+  process.stdout.write(
+    JSON.stringify({
+      continue: true,
+      hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: promptRuleContext() },
+    }) + "\n",
+  );
+}
+
 async function main(): Promise<void> {
   const raw = await readStdin();
   let parsed: unknown;
@@ -51,37 +64,21 @@ async function main(): Promise<void> {
   }
   const input = readInput(parsed);
   if (input === null) return;
-  const emitting = (): void => {
-    process.stdout.write(
-      JSON.stringify({
-        continue: true,
-        hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: OUTPUT_HYGIENE_RULE },
-      }) + "\n",
-    );
-  };
-  // A restart re-sends the guard's own block text as a new prompt. Recording it
-  // would replace the real request with a copy of the correction, so skip it.
-  if (isGuardEcho(input.prompt)) return;
-  // An older installation injected its hygiene rule as context, and a replay can
-  // still surface that text as a prompt; recording it would lose the real
-  // request, and re-injecting the rule into it would stack copies of itself.
-  if (isHygieneEcho(input.prompt)) return;
-  if (input.sessionId === "") {
-    emitting();
-    return;
-  }
-  if (input.prompt.trim() === "") return;
-  await withState(input.sessionId, (state) => ({
-    next: {
-      ...state,
-      prompt: {
-        text: input.prompt.slice(0, MAX_PROMPT_CHARS),
-        turnId: input.turnId,
-        capturedAt: Date.now(),
+  const outcome = promptOutcome(input, MAX_PROMPT_CHARS);
+  if (outcome.kind === "silent") return;
+  if (outcome.kind === "capture") {
+    await withState(input.sessionId, (state) => ({
+      next: {
+        ...state,
+        prompt: {
+          text: outcome.text,
+          turnId: outcome.turnId,
+          capturedAt: Date.now(),
+        },
       },
-    },
-    result: undefined,
-  }));
+      result: undefined,
+    }));
+  }
   emitting();
 }
 

@@ -3,61 +3,55 @@
  *
  * `scriptcat-intent.ts` points the agent at the `sctl` or `scriptcat-userscript` skill;
  * `scriptcat-guard.ts` blocks destructive ScriptCat MCP calls that lack `confirm: true`,
- * page/debug/CDP calls without a pinned tab, and daemon manipulation from a turn.
- * Pi delivers both events, so the extension forwards them unchanged.
+ * page/debug/CDP calls without a pinned tab, and daemon manipulation from a turn. Both
+ * rules live in `src/guards/`, so this file calls them directly instead of running the
+ * hook scripts.
  */
-import path from 'node:path';
 import {
-  additionalContext,
-  blockReason,
-  hookLocation,
-  runHook,
+  PI_SHELL_TOOLS,
+  PI_TOOL_NAMES,
+  codexToolInput,
+  extensionRoots,
+  mirrorPath,
+  usefulContext,
   type PiBeforeAgentStartEvent,
   type PiExtensionApi,
   type PiExtensionContext,
   type PiToolCallEvent,
 } from './hook-runner.ts';
+import { scriptcatIntentContext } from '../../src/guards/scriptcat-intent.ts';
+import { guardScriptcatCall } from '../../src/guards/scriptcat-guard.ts';
 
-const INTENT_HOOK = 'plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-intent.ts';
-const GUARD_HOOK = 'plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-guard.ts';
-
-/** The intent hook names `skills/sctl/SKILL.md` below its own plugin directory. */
-const PLUGIN_DIR = 'plugins/scriptcat-mod-dev';
-
-/** Shell tools the guard inspects for daemon commands, plus ScriptCat MCP tools. */
-const SHELL_TOOLS = new Set(['bash', 'powershell']);
+/** The two skills the intent rule can point at, below the plugin's own directory. */
+const SKILL_DIR = 'plugins/scriptcat-mod-dev/skills';
 
 export default function scriptcatExtension(pi: PiExtensionApi): void {
-  const location = hookLocation(import.meta.url);
-  const pluginRoot = path.join(location.mirror, ...PLUGIN_DIR.split('/'));
+  const roots = extensionRoots(import.meta.url);
+  const skill = (name: string): string => mirrorPath(roots, `${SKILL_DIR}/${name}/SKILL.md`);
 
   pi.on<PiBeforeAgentStartEvent>('before_agent_start', (event, context: PiExtensionContext) => {
     if (event.messageType !== 'user' || typeof event.prompt !== 'string') return undefined;
-    const text = additionalContext(
-      runHook(
-        location,
-        INTENT_HOOK,
-        { hook_event_name: 'UserPromptSubmit', prompt: event.prompt },
-        { cwd: context.cwd, pluginRoot },
-      ),
+    // The Codex shell trims before the rule sees the prompt, so the two hosts judge
+    // the same text.
+    const text = usefulContext(
+      scriptcatIntentContext(event.prompt.trim(), {
+        userscript: skill('scriptcat-userscript'),
+        sctl: skill('sctl'),
+      }),
     );
     if (text === null) return undefined;
     return { message: { customType: 'azskills-scriptcat-pointer', content: text, display: false } };
   });
 
   pi.on<PiToolCallEvent>('tool_call', (event, context: PiExtensionContext) => {
-    // The guard itself decides whether the tool is a shell tool or a ScriptCat MCP tool;
+    // The rule itself decides whether the tool is a shell tool or a ScriptCat MCP tool;
     // forwarding every call keeps its `mcp__scriptcat__…` matching intact under Pi.
-    if (!SHELL_TOOLS.has(event.toolName) && !event.toolName.startsWith('mcp__')) return undefined;
-    const reason = blockReason(
-      runHook(
-        location,
-        GUARD_HOOK,
-        { hook_event_name: 'PreToolUse', tool_name: event.toolName, tool_input: event.input },
-        { cwd: context.cwd },
-      ),
-    );
-    if (reason === null) return undefined;
-    return { block: true, reason };
+    if (!PI_SHELL_TOOLS.has(event.toolName) && !event.toolName.startsWith('mcp__')) return undefined;
+    const decision = guardScriptcatCall({
+      toolName: PI_TOOL_NAMES[event.toolName] ?? event.toolName,
+      input: codexToolInput(event.toolName, event.input),
+    });
+    if (decision.kind !== 'deny' || decision.reason === undefined || decision.reason === '') return undefined;
+    return { block: true, reason: decision.reason };
   });
 }

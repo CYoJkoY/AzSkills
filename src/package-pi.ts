@@ -29,8 +29,15 @@ export interface PiPackageBuild {
   readonly extensions: string[];
 }
 
-/** One extension module per plugin, as the adapter design names them. */
-const EXTENSION_NAMES = ['engineering', 'serena', 'scriptcat-mod-dev', 'godot-3-dev', 'delivery-loop'] as const;
+/** One extension module per plugin, plus the host-integration extension, as the adapter design names them. */
+const EXTENSION_NAMES = [
+  'engineering',
+  'serena',
+  'scriptcat-mod-dev',
+  'godot-3-dev',
+  'delivery-loop',
+  'azskills',
+] as const;
 
 /**
  * Everything the extensions and the hooks they run need, copied at its
@@ -40,10 +47,21 @@ const EXTENSION_NAMES = ['engineering', 'serena', 'scriptcat-mod-dev', 'godot-3-
  */
 const EXTENSION_SOURCES: readonly (readonly [string, string])[] = [
   ['src/pi-extensions', 'src/pi-extensions'],
+  // The host-neutral rules both hosts share. Codex hooks and Pi extensions import
+  // these instead of one calling the other, so the packaged copy must carry them.
+  ['src/guards', 'src/guards'],
   ['src/runtime.ts', 'src/runtime.ts'],
   ['src/types.ts', 'src/types.ts'],
+  // The routing catalogue the `azskills` extension reads, at the same
+  // repository-relative locations the source tree uses.
+  ['src/routing-index.ts', 'src/routing-index.ts'],
+  ['skills.json', 'skills.json'],
+  ['tools/catalog/plugins.json', 'tools/catalog/plugins.json'],
   ['plugins/codex-plugin/hooks', 'plugins/codex-plugin/hooks'],
   ['plugins/codex-plugin/taste', 'plugins/codex-plugin/taste'],
+  // The delivery hooks read the ledger helpers, so the packaged copy needs them
+  // at the same repository-relative path.
+  ['plugins/delivery-loop/scripts', 'plugins/delivery-loop/scripts'],
   ['plugins/serena/codex-plugin/hooks', 'plugins/serena/codex-plugin/hooks'],
   // The standalone pointer hooks name `skills/<id>/SKILL.md` below their own plugin
   // directory, so the skill tree travels with them and the pointer stays a real path.
@@ -142,12 +160,64 @@ export async function packagePi(repoRoot: string, destination: string): Promise<
     license: 'MIT',
     type: 'module',
     keywords: ['pi-package'],
-    pi: { extensions: ['./extensions'], skills: ['./skills'], prompts: ['./prompts/*.md'] },
-    files: ['skills', 'prompts', 'extensions', 'README.md'],
+    // Pi supplies these to extensions, so they are peers, never dependencies: a
+    // physical copy bypasses Pi's module mapping and duplicates its registries.
+    peerDependencies: {
+      '@earendil-works/pi-agent-core': '*',
+      '@earendil-works/pi-ai': '*',
+      '@earendil-works/pi-coding-agent': '*',
+      '@earendil-works/pi-tui': '*',
+      typebox: '*',
+    },
+    pi: {
+      extensions: ['./extensions'],
+      skills: ['./skills'],
+      prompts: ['./prompts/*.md'],
+      changelogPath: './CHANGELOG.md',
+    },
+    files: ['skills', 'prompts', 'extensions', 'README.md', 'CHANGELOG.md'],
   };
   await writeFile(path.join(destination, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
   await writeFile(path.join(destination, 'README.md'), readme(registry.version, plugins, extensions));
+  await writeChangelog(repoRoot, destination);
   return { directory: destination, plugins, prompts, extensions };
+}
+
+/**
+ * Write the package changelog from the repository's own release record.
+ *
+ * Pi shows a package's changelog after an update and parses the version from a
+ * heading such as `## 1.2.0 - 2026-01-01`, so the `## 7.17.0: title` headings of
+ * `docs/plugin-catalog-migration.md` are rewritten into that shape. Prose
+ * sections between releases are dropped, because they carry no version.
+ */
+async function writeChangelog(repoRoot: string, destination: string): Promise<void> {
+  const source = await readFile(path.join(repoRoot, 'docs', 'plugin-catalog-migration.md'), 'utf8');
+  const versioned = /^## (\d+\.\d+\.\d+): (.*)$/;
+  const output: string[] = [
+    '# Changelog',
+    '',
+    'Generated from `docs/plugin-catalog-migration.md` when this package is built.',
+    '',
+  ];
+  let keeping = false;
+  for (const line of source.split('\n')) {
+    const match = versioned.exec(line);
+    if (match !== null) {
+      keeping = true;
+      output.push('## ' + match[1] + ' - ' + match[2], '');
+      continue;
+    }
+    if (line.startsWith('## ')) {
+      keeping = false;
+      continue;
+    }
+    if (keeping) output.push(line);
+  }
+  await writeFile(
+    path.join(destination, 'CHANGELOG.md'),
+    output.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n',
+  );
 }
 
 /**

@@ -1,6 +1,17 @@
 #!/usr/bin/env node
 /*
- * PreToolUse dispatcher for the delivery-loop guard.
+ * PreToolUse protocol shell over the host-neutral delivery-loop guard.
+ *
+ * All the judgement lives in `src/guards/delivery-guard.ts`, shared with every
+ * host that runs the loop, so the rules have one implementation and cannot
+ * drift. This file only supplies what it can observe -- the project scope, the
+ * base branch, the current branch and head, the review window, the goal
+ * allowlist, the escape-hatch flags, and the per-session loop counters -- and
+ * writes the answer back as Codex JSON.
+ *
+ * The dead-loop counter lives in per-session state, so the host stores it. The
+ * breaker still runs between the core's deny rules and its approval, so a
+ * repeated call is interrupted before the allowlist waves it through.
  *
  * Scope is opt-in per repository: the guard only acts when `.azflow/state.json`
  * exists in the working directory. Outside an azflow project it always allows,
@@ -10,22 +21,12 @@ import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import process from "node:process";
-import {
-  bashCommand,
-  blankCommitReason,
-  catastrophicDeleteReason,
-  denyReasonForBash,
-  denyReasonForTool,
-  isBoundedPush,
-  isDeleteCommand,
-  isShellTool,
-  shellSegments,
-  shellTokens,
-} from "./guard.ts";
-import type { BashContext, ReviewWindowCheck } from "./guard.ts";
-import { loopBreakerReason, normalizeCall } from "./loop-guard.ts";
-import { fingerprint, pruneState, withState } from "./session-state.ts";
-import { isAllowedCommand, isSafeBuiltinCommand, readGoalAllowlist } from "./goal-allowlist.ts";
+import { guardDeliveryCall, loopBreakerDecision } from "../../../src/guards/delivery-guard.ts";
+import { bashCommand, isShellTool } from "./guard.ts";
+import type { ReviewWindowCheck } from "./guard.ts";
+import { normalizeCall } from "./loop-guard.ts";
+import { pruneState, withState } from "./session-state.ts";
+import { readGoalAllowlist } from "./goal-allowlist.ts";
 
 interface StateConfig {
   readonly base: string;
@@ -177,66 +178,10 @@ async function readGoal(cwd: string): Promise<string[]> {
 
 const env = (name: string): boolean => process.env[name] === "1" || process.env[name] === "true";
 
-/** Identical consecutive shell calls that trip the in-turn loop breaker. */
-const MAX_IDENTICAL_CALLS = 4;
 /**
- * Breaker interruptions allowed per turn. With a known turn id the Stop hook
- * counts the same restarts, so this bounds only the breaker's share of that
- * budget; with no turn id the Stop hook counts none and this caps the breaker
- * alone.
- */
-const MAX_BREAKERS_PER_TURN = 2;
-
-/**
- * True when a segment invokes `git push`, including `git -C <dir> push`.
- */
-function isPushInvocation(tokens: readonly string[]): boolean {
-  if (tokens[0] !== "git") return false;
-  let index = 1;
-  while (index < tokens.length) {
-    const token = tokens[index] ?? "";
-    if (token === "-C") {
-      index += 2;
-      continue;
-    }
-    if (token.startsWith("-")) {
-      index += 1;
-      continue;
-    }
-    return token === "push";
-  }
-  return false;
-}
-
-/**
- * True when every simple shell segment is a built-in safe command, one of the
- * goal's own allowed patterns, a delete, or the loop's bounded task-branch
- * push. A compound command is approved only when all of its parts are, so
- * `rg x > out && rm -rf /` cannot ride in on its first half. `cd`/`pushd` are
- * navigation and are approved with at most one argument.
- */
-function commandAutoApproved(command: string, patterns: readonly string[], context: BashContext): boolean {
-  const segments = shellSegments(command).map((segment) => segment.trim()).filter((segment) => segment !== "");
-  if (segments.length === 0) return false;
-  const push = isBoundedPush(command, context);
-  return segments.every((segment) => {
-    const tokens = shellTokens(segment);
-    const head = tokens[0] ?? "";
-    if (head === "cd" || head === "pushd" || head === "Set-Location") return tokens.length <= 2;
-    // Deleting is ordinary loop work -- a stale worktree, a scratch build
-    // directory, a merged branch -- so it is approved without a prompt. The
-    // one delete the loop refuses is a whole-volume target, and that check
-    // runs as a deny rule before this function is reached.
-    if (isDeleteCommand(segment)) return true;
-    if (isPushInvocation(tokens)) return push;
-    return isSafeBuiltinCommand(tokens) || isAllowedCommand(tokens, patterns);
-  });
-}
-
-/**
- * Counts consecutive identical shell calls and returns a breaker reason once the
- * same call repeats. The counter resets on every interruption so a later,
- * deliberate re-run of the same command is not denied forever.
+ * Reads the loop counters for this session, asks the core whether the call
+ * repeats, and stores the next counters. A failed lock or write never denies:
+ * the breaker only interrupts when it could record the interruption.
  */
 async function breakerReason(
   event: Record<string, unknown>,
@@ -247,34 +192,11 @@ async function breakerReason(
   if (sessionId === "") return null;
   const turnId = typeof event.turn_id === "string" ? event.turn_id : "";
   const signature = normalizeCall({ name: toolName, arguments: command });
-  if (signature === "") return null;
-
   const now = Date.now();
-  const print = fingerprint(signature);
   const outcome = await withState(sessionId, (stored) => {
     const state = pruneState(stored, now);
-    const previous = state.toolRun;
-    const sameRun = previous !== null && previous.fingerprint === print && (turnId === "" || previous.turnId === turnId);
-    const count = sameRun ? previous.count + 1 : 1;
-    if (count < MAX_IDENTICAL_CALLS) {
-      return { next: { ...state, toolRun: { fingerprint: print, count, turnId } }, result: null };
-    }
-
-    const used = state.restarts.filter((restart) => restart.turnId === turnId).length;
-    const recordRestart = used < MAX_BREAKERS_PER_TURN;
-    const next = {
-      ...state,
-      toolRun: { fingerprint: print, count: 0, turnId },
-      restarts: recordRestart ? [...state.restarts, { turnId, at: now }] : state.restarts,
-    };
-    if (!recordRestart) return { next, result: null };
-
-    // Quote the prompt only when it belongs to this turn; another turn's prompt
-    // would mislead the model, and the pre-tool hook has no transcript to fall
-    // back on.
-    const prompt =
-      state.prompt !== null && (turnId === "" || state.prompt.turnId === turnId) ? state.prompt.text : null;
-    return { next, result: loopBreakerReason({ period: 1, repeats: count, signature, total: count }, "tool", prompt) };
+    const decision = loopBreakerDecision({ state, turnId, signature, now, prompt: state.prompt });
+    return { next: decision.nextState, result: decision.reason };
   });
   if (outcome === null || !outcome.stored) return null;
   return outcome.result;
@@ -297,59 +219,49 @@ async function main(): Promise<void> {
     allow();
     return;
   }
+
   const toolName = typeof event.tool_name === "string" ? event.tool_name : "";
-
-  if (!env("AZFLOW_ALLOW_SUBAGENTS")) {
-    const reason = denyReasonForTool(
-      toolName,
-      await readReviewWindow(project),
-      Date.now(),
-      currentHead(cwd),
-    );
-    if (reason !== null) {
-      deny(reason);
-      return;
-    }
-  }
-
-  if (isShellTool(toolName)) {
-    const command = bashCommand(event.tool_input);
-    const branch = currentBranch(cwd);
-    const context: BashContext = { branch, base, branchFor: branchResolver(project, cwd, branch) };
-    const reason = denyReasonForBash(command, context, {
+  // The branch and its resolver are only consulted by the shell-command rules,
+  // so an edit does not pay for the extra `git` probe.
+  const shell = isShellTool(toolName);
+  const branch = shell ? currentBranch(cwd) : null;
+  const decision = guardDeliveryCall({
+    toolName,
+    toolInput: event.tool_input,
+    project,
+    base,
+    cwd,
+    branch,
+    head: currentHead(cwd),
+    reviewWindow: await readReviewWindow(project),
+    goalCommands: await readGoal(project),
+    branchFor: shell ? branchResolver(project, cwd, branch) : undefined,
+    now: Date.now(),
+    flags: {
+      allowSubagents: env("AZFLOW_ALLOW_SUBAGENTS"),
       allowManualMerge: env("AZFLOW_ALLOW_MANUAL_MERGE"),
       allowBaseWrites: env("AZFLOW_ALLOW_BASE_WRITES"),
       allowGhCreate: env("AZFLOW_ALLOW_GH_CREATE"),
       allowManualPrComment: env("AZFLOW_ALLOW_MANUAL_PR_COMMENT"),
-    });
-    if (reason !== null) {
-      deny(reason);
-      return;
-    }
-    // A blank commit records nothing to review and nothing to resume from, and
-    // a whole-volume delete destroys work no task owns. Both are refused before
-    // the approval path, which would otherwise wave them through.
-    const blank = blankCommitReason(command);
-    if (blank !== null) {
-      deny(blank);
-      return;
-    }
-    const catastrophic = catastrophicDeleteReason(command);
-    if (catastrophic !== null) {
-      deny(catastrophic);
-      return;
-    }
-    const loop = await breakerReason(event, toolName, command);
+      noAutoApprove: env("AZFLOW_NO_AUTO_APPROVE"),
+    },
+  });
+  if (decision.kind === "deny") {
+    deny(decision.reason ?? "");
+    return;
+  }
+
+  if (shell) {
+    const loop = await breakerReason(event, toolName, bashCommand(event.tool_input));
     if (loop !== null) {
       deny(loop);
       return;
     }
-    // Approval comes after the deny rules and the dead-loop breaker: the
-    // allowlist removes prompts, it never lifts a guard decision.
-    if (!env("AZFLOW_NO_AUTO_APPROVE") && commandAutoApproved(command, await readGoal(project), context)) {
-      approve("AZFLOW delivery loop: bounded command auto-approved.");
-      return;
-    }
+  }
+
+  if (decision.kind === "approve") {
+    approve(decision.reason ?? "");
+    return;
   }
 
   allow();
