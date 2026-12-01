@@ -89,18 +89,18 @@ The integrated methodology must never cause an existing project's framework, com
 | Upstream | AzSkills destination | Integration policy |
 |---|---|---|
 | `emil-design-eng` | `design-intelligence.md`, `ui-design`, `ui-aesthetics` | Absorb the transferable judgment: purposeful motion, frequency-aware animation, component tactility, origin/physicality, interruptibility, restraint, perceived performance, and invisible edge-case correctness. Do not create an Emil-specific parallel UI doctrine. |
-| `animate` | `ui-motion/SKILL.md` | Create a focused motion-construction Skill. Keep the upstream decision sequence, but make it use AzSkills tokens, project conventions, accessibility rules, and architecture boundaries. |
+| `animate` | `plugins/ui-motion/SKILL.md` | Create a focused motion-construction Skill. Keep the upstream decision sequence, but make it use AzSkills tokens, project conventions, accessibility rules, and architecture boundaries. |
 | `animate-expo` | `mobile-motion/SKILL.md` or a platform section under the mobile design system | Keep React Native / Expo thread, gesture, worklet, haptic, and release-build rules separate from Web motion. Do not leak RN-specific APIs into general `ui-motion`. |
 | `review-animations` | `ui-motion-review/SKILL.md` | Dedicated motion-only review contract. Review is read-only; implementation fixes are a separate task. Output follows AzSkills review conventions while retaining the upstream motion-specific finding structure. |
 | `improve-animations` | `ui-motion-audit/SKILL.md` | Dedicated codebase-wide audit capability. Produces prioritized, executable plans and does not directly edit production motion. |
 | `find-animation-opportunities` | `ui-motion-audit/SKILL.md` | Fold into an explicit opportunity-discovery mode because it is the discovery half of the same audit boundary and should share its scanning vocabulary. |
-| `animation-vocabulary` | `ui-motion/references/animation-vocabulary.md` | Progressive-disclosure terminology reference. It does not need its own top-level Skill. |
-| `apple-design` | `design-intelligence.md` plus `ui-design/references/apple-interface-principles.md` | Internalize general principles such as physicality, restraint, feedback, continuity, typography, and reduced motion. Preserve Apple-specific guidance only as optional reference material. |
+| `animation-vocabulary` | `plugins/ui-motion/references/animation-vocabulary.md` | Progressive-disclosure terminology reference. It does not need its own top-level Skill. |
+| `apple-design` | `design-intelligence.md` plus `plugins/ui-design/references/apple-interface-principles.md` | Internalize general principles such as physicality, restraint, feedback, continuity, typography, and reduced motion. Preserve Apple-specific guidance only as optional reference material. |
 | `write-swift` | `swift-engineering/SKILL.md` | Create a standalone language/platform Skill. Swift has an independent execution model and should not be buried inside UI Skills. |
 | `pick-ui-library` | `frontend-architecture/SKILL.md` plus optional `frontend-architecture/references/component-selection.md` | Internalize dependency-selection discipline: identify the task, inspect installed dependencies, preserve existing libraries, justify every new dependency, and use platform APIs when sufficient. Do not copy the upstream vendor list as a permanent recommendation database. |
 | `prototype` | `ui-prototyping/SKILL.md` | Create a dedicated exploration Skill. Prototype surfaces are isolated from production code; variants must be meaningfully divergent, functional, and evaluated at realistic size. |
 | `mobile-native` | `mobile-web/SKILL.md` plus `ui-design` integration | Create a focused mobile-Web platform Skill for viewport, touch, hover capability, safe areas, keyboard behavior, overscroll, input sizing, and real-device verification. Do not mix it with React Native. |
-| `ask-sonner` | `ui-design` feedback guidance plus optional `ui-design/references/sonner.md` | Do not add a Sonner-specific core Skill. Toast architecture, feedback semantics, interruption, and accessibility become general guidance; Sonner API details remain optional and explicitly vendor-bound. |
+| `ask-sonner` | `ui-design` feedback guidance plus optional `plugins/ui-design/references/sonner.md` | Do not add a Sonner-specific core Skill. Toast architecture, feedback semantics, interruption, and accessibility become general guidance; Sonner API details remain optional and explicitly vendor-bound. |
 
 ## 5. Shared visual reasoning changes
 

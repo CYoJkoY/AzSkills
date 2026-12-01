@@ -168,7 +168,7 @@ correction per finding.
 
 ## References
 
-- [readme-guide.md](../../readme-craft/references/readme-guide.md) - detailed first-screen, SVG grammar, layout, composition, and QA procedure.
-- [beautify-github-readme.md](../../readme-craft/references/beautify-github-readme.md) - README information architecture and visual patterns.
-- [icon-selection.md](../../readme-craft/references/icon-selection.md) - icon selection and scoring.
-- [support-cta-auto-adapt.md](../../readme-craft/references/support-cta-auto-adapt.md) - theme-adaptive support CTA.
+- [readme-guide.md](../../plugins/readme-craft/references/readme-guide.md) - detailed first-screen, SVG grammar, layout, composition, and QA procedure.
+- [beautify-github-readme.md](../../plugins/readme-craft/references/beautify-github-readme.md) - README information architecture and visual patterns.
+- [icon-selection.md](../../plugins/readme-craft/references/icon-selection.md) - icon selection and scoring.
+- [support-cta-auto-adapt.md](../../plugins/readme-craft/references/support-cta-auto-adapt.md) - theme-adaptive support CTA.

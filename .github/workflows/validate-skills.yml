@@ -21,15 +21,15 @@ on:
       - "plugins/**"
       - "docs/**"
       - "plugins/codex-plugin/**"
-      - "style-presets/**"
+      - "plugins/style-presets/**"
       - "references/style-presets/**"
-      - "scientific-figures/**"
+      - "plugins/scientific-figures/**"
       - "references/scientific-figures/**"
       - "integrations/**"
       - "README.md"
       - "assets/**"
-      - "resume-evidence-workflow/assets/**"
-      - "resume-evidence-workflow/tests/**"
+      - "plugins/resume-evidence-workflow/assets/**"
+      - "plugins/resume-evidence-workflow/tests/**"
       - ".gitattributes"
       - ".github/workflows/validate-skills.yml"
   workflow_dispatch:
@@ -72,7 +72,7 @@ jobs:
         run: node src/check-marketplace.ts
 
       - name: Test editable resume copy behavior
-        run: node resume-evidence-workflow/tests/copy-description.test.ts
+        run: node plugins/resume-evidence-workflow/tests/copy-description.test.ts
 
       - name: Validate style presets and loader layer
         run: node src/check-style-presets.ts

@@ -348,7 +348,7 @@ async function main(): Promise<void> {
     fail("catalog/plugins.json: missing");
   }
 
-  const allowedSkillPaths = new Set(["SKILL.md", "az-clean-code/SKILL.md"]);
+  const allowedSkillPaths = new Set(["SKILL.md", "plugins/az-clean-code/SKILL.md"]);
   if (pluginRegistry !== null) {
     for (const plugin of pluginRegistry.plugins) {
       if (plugin.kind === "standalone") {
@@ -376,15 +376,15 @@ async function main(): Promise<void> {
       }
     }
   }
-  if (foundPaths.has("az-clean-code/SKILL.md")) {
-    const cleanCodePath = path.join(root, "az-clean-code/SKILL.md");
+  if (foundPaths.has("plugins/az-clean-code/SKILL.md")) {
+    const cleanCodePath = path.join(root, "plugins/az-clean-code/SKILL.md");
     const cleanCodeText = await readFile(cleanCodePath, "utf8");
-    const cleanCodeMeta = parseFrontmatter(cleanCodeText, "az-clean-code/SKILL.md").data;
-    if (cleanCodeMeta.name !== "az-clean-code") fail("az-clean-code/SKILL.md: name must be az-clean-code");
+    const cleanCodeMeta = parseFrontmatter(cleanCodeText, "plugins/az-clean-code/SKILL.md").data;
+    if (cleanCodeMeta.name !== "az-clean-code") fail("plugins/az-clean-code/SKILL.md: name must be az-clean-code");
     const cleanCodeDescription = typeof cleanCodeMeta.description === "string" ? cleanCodeMeta.description : "";
-    if (!cleanCodeDescription || cleanCodeDescription.length > 100) fail("az-clean-code/SKILL.md: description must be 100 characters or fewer");
-    if (cleanCodeDescription && !/\bwhen\b/i.test(cleanCodeDescription)) fail("az-clean-code/SKILL.md: description must state when to use it");
-    if (!asciiOnly(cleanCodeText)) fail("az-clean-code/SKILL.md: content must be ASCII");
+    if (!cleanCodeDescription || cleanCodeDescription.length > 100) fail("plugins/az-clean-code/SKILL.md: description must be 100 characters or fewer");
+    if (cleanCodeDescription && !/\bwhen\b/i.test(cleanCodeDescription)) fail("plugins/az-clean-code/SKILL.md: description must state when to use it");
+    if (!asciiOnly(cleanCodeText)) fail("plugins/az-clean-code/SKILL.md: content must be ASCII");
   }
   const publicEntry = await readFile(path.join(root, "SKILL.md"), "utf8");
   const publicMetadata = parseFrontmatter(publicEntry, "SKILL.md").data;

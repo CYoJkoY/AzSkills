@@ -18,7 +18,7 @@ reference data only and does not include the Godot engine binary or source.
 
 ## Workbench design references
 
-The repository's interface contract (`DESIGN.md` and `design-system/`) was informed by two publicly documented products:
+The repository's interface contract (`DESIGN.md` and `plugins/design-system/`) was informed by two publicly documented products:
 
 - **VSCodium / VS Code** — layout regions, navigation and search conventions, list density, and the keyboard model. AzSkills adopts the structural model only; no product icons, themes, screenshots, or source code are copied.
 - **BioRender** (https://www.biorender.com, https://app.biorender.com) — spacing discipline, semantic colour layering with explicit interaction states, icon grouping conventions, and per-scenario adaptation between a marketing surface and a dense product UI. AzSkills treats these as structural evidence, then maps them onto its own accent, type stack, radii, and workbench layout.
@@ -27,9 +27,9 @@ AzSkills is not affiliated with or endorsed by either project. Values were read 
 
 ### Cobalt Kit distillation
 
-The opt-in `cobalt-kit` preset in `style-presets/` distills the same BioRender observations into a reusable AzSkills style: bright cobalt primary, one violet secondary, a cool white canvas, a 4px rhythm, pill controls, and flat depth. Every colour, type, geometry, and component value is an AzSkills choice.
+The opt-in `cobalt-kit` preset in `plugins/style-presets/` distills the same BioRender observations into a reusable AzSkills style: bright cobalt primary, one violet secondary, a cool white canvas, a 4px rhythm, pill controls, and flat depth. Every colour, type, geometry, and component value is an AzSkills choice.
 
-No BioRender palette value, logo, icon library, illustration, template, screenshot, or stylesheet is reproduced. The aggregator readings above are recorded as `unresolved` in `style-presets/references/cobalt-kit.md` and are not used. BioRender is a trademark of its owner; the preset is not affiliated with or endorsed by that product.
+No BioRender palette value, logo, icon library, illustration, template, screenshot, or stylesheet is reproduced. The aggregator readings above are recorded as `unresolved` in `plugins/style-presets/references/cobalt-kit.md` and are not used. BioRender is a trademark of its owner; the preset is not affiliated with or endorsed by that product.
 
 ## SciPrism SVG workflow
 
@@ -93,13 +93,13 @@ The frontend motion layer also incorporates implementation guidance informed by:
 - `morphicons`: https://github.com/guillermolg00/morphicons
 - morphicons playground: https://www.morphicons.com
 
-`morphicons` is treated as an implementation reference rather than a vendored dependency. Its public project demonstrates framework-neutral, stroke-based SVG icon morphing with a DOM-free core, spring-driven motion, interruptible transitions, controlled progress, and framework bindings. AzSkills keeps icon semantics with `ui-design` and motion construction with `ui-motion`; the detailed integration guidance is in [`ui-motion/references/icon-morphing.md`](ui-motion/references/icon-morphing.md).
+`morphicons` is treated as an implementation reference rather than a vendored dependency. Its public project demonstrates framework-neutral, stroke-based SVG icon morphing with a DOM-free core, spring-driven motion, interruptible transitions, controlled progress, and framework bindings. AzSkills keeps icon semantics with `ui-design` and motion construction with `ui-motion`; the detailed integration guidance is in [`plugins/ui-motion/references/icon-morphing.md`](plugins/ui-motion/references/icon-morphing.md).
 
 The integration preserves AzSkills-specific priorities: existing icon systems take precedence, morphing is used only when semantic continuity justifies it, reduced-motion preferences remain authoritative, icon state must remain accessible without animation, and no animation library is introduced solely for visual novelty.
 
 The upstream repository declares the MIT License. AzSkills does not copy its source code, icon data, generated outputs, or repository-specific implementation into the project.
 
-AzSkills intentionally does not import or reproduce external searchable databases, generated outputs, repository-specific scripts, private/internal material, or large upstream skill packages. The implementation is maintained as original AzSkills text in [`references/modules/ui-design.md`](references/modules/ui-design.md), [`ui-design/references/aesthetics.md`](ui-design/references/aesthetics.md), and [`design-intelligence.md`](design-intelligence.md).
+AzSkills intentionally does not import or reproduce external searchable databases, generated outputs, repository-specific scripts, private/internal material, or large upstream skill packages. The implementation is maintained as original AzSkills text in [`references/modules/ui-design.md`](references/modules/ui-design.md), [`plugins/ui-design/references/aesthetics.md`](plugins/ui-design/references/aesthetics.md), and [`design-intelligence.md`](design-intelligence.md).
 
 One caution from current public discussion is preserved in AzSkills' architecture: external tooling may ship much more data than an agent actually reads, and some combined modes can silently ignore options. AzSkills therefore prioritizes a compact contract with explicit trigger conditions and verification requirements over a large passive data bundle. See the public discussion around UI/UX Pro Max issue #484 for an example of this class of integration risk: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/issues/484
 
@@ -114,7 +114,7 @@ The motion integration is informed by the public `emilkowalski/skills` repositor
 AzSkills does not vendor the upstream `skills/` tree or copy its repository-specific wrappers, examples, provider integrations, or implementation files. Transferable principles are rewritten into AzSkills-native contracts:
 
 - `ui-motion` owns construction, read-only review, audit and opportunity discovery, pattern selection, and SVG animation;
-- `ui-motion/references/` supplies progressive-disclosure values and terminology;
+- `plugins/ui-motion/references/` supplies progressive-disclosure values and terminology;
 - `design-intelligence.md` supplies no motion rules and routes motion work to `ui-motion`;
 - `ui-design` remains the executable authority for the static interface;
 - `ui-design` refine and review modes own visual judgment.
@@ -167,7 +167,7 @@ The README workflow treats support/funding as information architecture rather th
 
 The AzSkills README also contains locally authored project-specific semantic icons under `assets/readme/icons/`. These are original local assets and do not require attribution to `game-icon-pack`.
 
-The integrated README reference remains [`readme-craft/references/beautify-github-readme.md`](readme-craft/references/beautify-github-readme.md). Upstream example assets and repository-specific implementations are not mechanically vendored.
+The integrated README reference remains [`plugins/readme-craft/references/beautify-github-readme.md`](plugins/readme-craft/references/beautify-github-readme.md). Upstream example assets and repository-specific implementations are not mechanically vendored.
 
 ## `steam-mod-page`
 
@@ -212,7 +212,7 @@ The AzSkills version independently expresses the core workflow of preserving a s
 
 ## Loader technique provenance
 
-`style-presets/assets/loaders.css` supplies eight loading primitives as part of the `style-presets` module. The techniques - conic-gradient rings, stroke-dash arcs, staggered dot pulses, bar waves, sweep highlights, squish morphs, orbit dots, and conic progress meters - are common pure-CSS constructions shown across public loader galleries, including css-loaders.com by Temani Afif (https://css-loaders.com).
+`plugins/style-presets/assets/loaders.css` supplies eight loading primitives as part of the `style-presets` module. The techniques - conic-gradient rings, stroke-dash arcs, staggered dot pulses, bar waves, sweep highlights, squish morphs, orbit dots, and conic progress meters - are common pure-CSS constructions shown across public loader galleries, including css-loaders.com by Temani Afif (https://css-loaders.com).
 
 No stylesheet, example, or snippet from that site is reproduced. The gallery's licence is not documented publicly, so it was treated as technique inspiration only. Every variant here is written against AzSkills `--sp-*` tokens with its own geometry, timing, status semantics, and reduced-motion pose.
 
@@ -228,15 +228,15 @@ Source repository: https://github.com/Elowwwen/resume-evidence-workflow
 
 Reviewed source commit: `e2175dc3217c9d09e2af41a113182ef148d86a5a`
 
-The upstream workflow is MIT licensed with the notice "Copyright (c) 2026 Resume Evidence Workflow contributors". The upstream license text is included at `resume-evidence-workflow/LICENSE`.
+The upstream workflow is MIT licensed with the notice "Copyright (c) 2026 Resume Evidence Workflow contributors". The upstream license text is included at `plugins/resume-evidence-workflow/LICENSE`.
 
 AzSkills carries the upstream behavior test forward unchanged, adapts the HTML
 template, and rewrites the rest:
 
 | Upstream path | Treatment in AzSkills |
 | :--- | :--- |
-| `assets/editable-resume-base.html` | Adapted as `resume-evidence-workflow/assets/editable-resume-base.html`. The editing, copy, fitting, and print logic is preserved; the editor chrome uses AzSkills semantic token roles, grouped controls, and explicit focus, pressed, and disabled states. Resume paper styles are unchanged. |
-| `tests/copy-description.test.cjs` | Ported to `resume-evidence-workflow/tests/copy-description.test.ts`; the module syntax and type annotations changed, and the port adds assertions plus guards for the same behaviours the original exercised. |
+| `assets/editable-resume-base.html` | Adapted as `plugins/resume-evidence-workflow/assets/editable-resume-base.html`. The editing, copy, fitting, and print logic is preserved; the editor chrome uses AzSkills semantic token roles, grouped controls, and explicit focus, pressed, and disabled states. Resume paper styles are unchanged. |
+| `tests/copy-description.test.cjs` | Ported to `plugins/resume-evidence-workflow/tests/copy-description.test.ts`; the module syntax and type annotations changed, and the port adds assertions plus guards for the same behaviours the original exercised. |
 | `SKILL.md` and `references/` | Rewritten as one canonical contract with reference modules, modes, gates, and an output contract that match the AzSkills Skill system. |
 | `README.md`, `agents/openai.yaml`, and the support images | Not carried over. The upstream README is a standalone project page, the agent manifest is runtime-specific, and the donation QR images and promotional calls to action are excluded. |
 

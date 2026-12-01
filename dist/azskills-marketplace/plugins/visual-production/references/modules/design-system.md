@@ -139,7 +139,7 @@ horizontal overflow at 320 CSS px.
 
 The workbench contract includes a terminal render target defined in
 [`DESIGN.md`](../../DESIGN.md#terminal--tui-contract). The executable preview is
-[`tui/preview.ts`](../../design-system/tui/preview.ts). It uses cell and row geometry, ANSI
+[`tui/preview.ts`](../../plugins/design-system/tui/preview.ts). It uses cell and row geometry, ANSI
 semantic roles, ASCII fallbacks, and `NO_COLOR` plain mode. It is not a third
 CSS layer or a separate palette; the workbench information architecture remains
 the source of truth.
@@ -177,8 +177,8 @@ only the decisions that change the artifact.
 
 ## References
 
-- [design-system-guide.md](../../design-system/references/design-system-guide.md) - detailed extraction, section mapping, reconciliation, editorial conformance, and migration procedure.
-- [design-md-adapter.md](../../design-system/references/design-md-adapter.md) - source-to-contract adapter.
-- [design-md-schema.md](../../design-system/references/design-md-schema.md) - DESIGN.md schema reference.
-- [source-format-matrix.md](../../design-system/references/source-format-matrix.md) - source class matrix.
-- [`tui/preview.ts`](../../design-system/tui/preview.ts) - executable terminal preview and conformance gate.
+- [design-system-guide.md](../../plugins/design-system/references/design-system-guide.md) - detailed extraction, section mapping, reconciliation, editorial conformance, and migration procedure.
+- [design-md-adapter.md](../../plugins/design-system/references/design-md-adapter.md) - source-to-contract adapter.
+- [design-md-schema.md](../../plugins/design-system/references/design-md-schema.md) - DESIGN.md schema reference.
+- [source-format-matrix.md](../../plugins/design-system/references/source-format-matrix.md) - source class matrix.
+- [`tui/preview.ts`](../../plugins/design-system/tui/preview.ts) - executable terminal preview and conformance gate.

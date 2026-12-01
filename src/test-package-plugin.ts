@@ -111,8 +111,8 @@ try {
       }
       if (plugin.id === "design") assert.equal(await exists(path.join(pluginRoot, "SKILL-SYSTEM.md")), true);
       if (plugin.id === "design") {
-        assert.equal(await exists(path.join(pluginRoot, "ui-motion/references/review.md")), true);
-        assert.equal(await exists(path.join(pluginRoot, "ui-motion/references/svg-animation.md")), true);
+        assert.equal(await exists(path.join(pluginRoot, "plugins/ui-motion/references/review.md")), true);
+        assert.equal(await exists(path.join(pluginRoot, "plugins/ui-motion/references/svg-animation.md")), true);
       }
       if (plugin.id === "writing") {
         assert.equal(await exists(path.join(pluginRoot, "references/modules/readme-craft.md")), true);

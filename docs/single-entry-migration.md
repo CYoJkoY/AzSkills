@@ -19,19 +19,19 @@ Rollback of repository changes uses the task commits; no history rewriting or re
 
 Module versions:
 
-- architecture/SKILL.md: 2.0.0 -> 3.0.0
-- design-system/SKILL.md: 2.0.0 -> 3.0.0
-- frontend-slides/SKILL.md: 2.1.0 -> 3.0.0
+- plugins/architecture/SKILL.md: 2.0.0 -> 3.0.0
+- plugins/design-system/SKILL.md: 2.0.0 -> 3.0.0
+- plugins/frontend-slides/SKILL.md: 2.1.0 -> 3.0.0
 - localization/SKILL.md: 2.0.0 -> 3.0.0
-- logo-generator/SKILL.md: 2.0.0 -> 3.0.0
+- plugins/logo-generator/SKILL.md: 2.0.0 -> 3.0.0
 - photo-abstract-editorial/SKILL.md: 2.0.0 -> 3.0.0
-- readme-craft/SKILL.md: 2.0.0 -> 3.0.0
-- remotion-production/SKILL.md: 2.0.0 -> 3.0.0
-- resume-evidence-workflow/SKILL.md: 1.0.0 -> 2.0.0
-- steam-mod-page/SKILL.md: 2.0.0 -> 3.0.0
+- plugins/readme-craft/SKILL.md: 2.0.0 -> 3.0.0
+- plugins/remotion-production/SKILL.md: 2.0.0 -> 3.0.0
+- plugins/resume-evidence-workflow/SKILL.md: 1.0.0 -> 2.0.0
+- plugins/steam-mod-page/SKILL.md: 2.0.0 -> 3.0.0
 - tool-integration/SKILL.md: 1.0.1 -> 2.0.0
-- ui-design/SKILL.md: 2.0.1 -> 3.0.0
-- ui-motion/SKILL.md: 2.0.0 -> 3.0.0
+- plugins/ui-design/SKILL.md: 2.0.1 -> 3.0.0
+- plugins/ui-motion/SKILL.md: 2.0.0 -> 3.0.0
 
 The old paths above identify the previous version carriers. Their current paths are references/modules/<id>.md. The public entry and registry now declare the unified product version 2.0.0; the previous catalog had no product version field. Installer ownership schema 1/2 is migrated to schema 3, with integrity-checked snapshots and original manifest bytes retained outside the client scan root.
 

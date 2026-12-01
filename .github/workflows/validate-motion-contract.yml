@@ -7,7 +7,7 @@ on:
     paths:
       - "references/**"
       - "SKILL.md"
-      - "ui-motion/**"
+      - "plugins/ui-motion/**"
       - "design-intelligence.md"
       - "references/modules/ui-design.md"
       - ".github/workflows/validate-motion-contract.yml"
@@ -36,16 +36,16 @@ jobs:
           set -euo pipefail
 
           test -f references/modules/ui-motion.md
-          test -f ui-motion/references/animation-standards.md
-          test -f ui-motion/references/animation-vocabulary.md
-          test -f ui-motion/references/animation-recipes.md
-          test -f ui-motion/references/review.md
-          test -f ui-motion/references/audit.md
-          test -f ui-motion/references/plan-template.md
-          test -f ui-motion/references/rare-interactions.md
-          test -f ui-motion/references/rare-patterns.md
-          test -f ui-motion/references/svg-animation.md
-          test -f ui-motion/references/icon-morphing.md
+          test -f plugins/ui-motion/references/animation-standards.md
+          test -f plugins/ui-motion/references/animation-vocabulary.md
+          test -f plugins/ui-motion/references/animation-recipes.md
+          test -f plugins/ui-motion/references/review.md
+          test -f plugins/ui-motion/references/audit.md
+          test -f plugins/ui-motion/references/plan-template.md
+          test -f plugins/ui-motion/references/rare-interactions.md
+          test -f plugins/ui-motion/references/rare-patterns.md
+          test -f plugins/ui-motion/references/svg-animation.md
+          test -f plugins/ui-motion/references/icon-morphing.md
 
           grep -q '^name: ui-motion-branch$' references/modules/ui-motion.md
           grep -q '^## Contract$' references/modules/ui-motion.md
@@ -55,19 +55,19 @@ jobs:
           grep -q '^## Output contract$' references/modules/ui-motion.md
           grep -q '^## References$' references/modules/ui-motion.md
 
-          grep -q '^# Motion Review Reference$' ui-motion/references/review.md
-          grep -q '^## Review sequence$' ui-motion/references/review.md
-          grep -q '^## Findings$' ui-motion/references/review.md
-          grep -q '^# Motion Audit Reference$' ui-motion/references/audit.md
-          grep -q '^## Modes$' ui-motion/references/audit.md
-          grep -q '^## Implementation plans$' ui-motion/references/audit.md
-          grep -q '^# Rare Interaction Pattern Reference$' ui-motion/references/rare-interactions.md
-          grep -q '^## Pattern selection$' ui-motion/references/rare-interactions.md
-          grep -q '^## Selection workflow$' ui-motion/references/rare-interactions.md
-          grep -q '^# SVG Animation Reference$' ui-motion/references/svg-animation.md
-          grep -q '^## Patterns$' ui-motion/references/svg-animation.md
-          grep -q '^# Icon Morphing Reference$' ui-motion/references/icon-morphing.md
-          grep -q '^## Interruptibility$' ui-motion/references/icon-morphing.md
+          grep -q '^# Motion Review Reference$' plugins/ui-motion/references/review.md
+          grep -q '^## Review sequence$' plugins/ui-motion/references/review.md
+          grep -q '^## Findings$' plugins/ui-motion/references/review.md
+          grep -q '^# Motion Audit Reference$' plugins/ui-motion/references/audit.md
+          grep -q '^## Modes$' plugins/ui-motion/references/audit.md
+          grep -q '^## Implementation plans$' plugins/ui-motion/references/audit.md
+          grep -q '^# Rare Interaction Pattern Reference$' plugins/ui-motion/references/rare-interactions.md
+          grep -q '^## Pattern selection$' plugins/ui-motion/references/rare-interactions.md
+          grep -q '^## Selection workflow$' plugins/ui-motion/references/rare-interactions.md
+          grep -q '^# SVG Animation Reference$' plugins/ui-motion/references/svg-animation.md
+          grep -q '^## Patterns$' plugins/ui-motion/references/svg-animation.md
+          grep -q '^# Icon Morphing Reference$' plugins/ui-motion/references/icon-morphing.md
+          grep -q '^## Interruptibility$' plugins/ui-motion/references/icon-morphing.md
 
           node src/validate-skills.ts
 
@@ -90,11 +90,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -q '^# Animation Standards Reference$' ui-motion/references/animation-standards.md
-          grep -q 'cubic-bezier(0.23, 1, 0.32, 1)' ui-motion/references/animation-standards.md
-          grep -q 'cubic-bezier(0.77, 0, 0.175, 1)' ui-motion/references/animation-standards.md
-          grep -q 'prefers-reduced-motion' ui-motion/references/animation-standards.md
-          grep -q 'hover: hover' ui-motion/references/animation-standards.md
+          grep -q '^# Animation Standards Reference$' plugins/ui-motion/references/animation-standards.md
+          grep -q 'cubic-bezier(0.23, 1, 0.32, 1)' plugins/ui-motion/references/animation-standards.md
+          grep -q 'cubic-bezier(0.77, 0, 0.175, 1)' plugins/ui-motion/references/animation-standards.md
+          grep -q 'prefers-reduced-motion' plugins/ui-motion/references/animation-standards.md
+          grep -q 'hover: hover' plugins/ui-motion/references/animation-standards.md
           ! grep -Rni 'disable-model-invocation' ui-motion references/modules/ui-motion.md
 
       - name: Reject mechanical upstream copy markers

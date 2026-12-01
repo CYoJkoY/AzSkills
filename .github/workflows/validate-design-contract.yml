@@ -12,12 +12,12 @@ on:
       - "src/check-design-contract.ts"
       - ".github/badges/**"
       - "assets/**"
-      - "frontend-slides/**"
-      - "readme-craft/**"
-      - "architecture/**"
-      - "design-system/**"
+      - "plugins/frontend-slides/**"
+      - "plugins/readme-craft/**"
+      - "plugins/architecture/**"
+      - "plugins/design-system/**"
       - "design-intelligence.md"
-      - "ui-design/**"
+      - "plugins/ui-design/**"
       - "skills.json"
       - "README.md"
       - "THIRD_PARTY_NOTICES.md"
@@ -45,7 +45,7 @@ jobs:
         run: node src/check-design-contract.ts
 
       - name: Validate terminal rendering and accessible states
-        run: node design-system/tui/preview.ts --check
+        run: node plugins/design-system/tui/preview.ts --check
 
       - name: Validate contrast and report token parity
         run: node src/check-editorial.ts

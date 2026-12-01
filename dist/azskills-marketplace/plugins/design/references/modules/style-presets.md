@@ -40,7 +40,7 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../../SKILL-SYSTEM.md); visua
 
 Two maintained presets ship today. Wabi Press is the repository default; Cobalt
 Kit is an opt-in sibling. The catalog is
-[`style-presets/references/catalog.md`](../../style-presets/references/catalog.md).
+[`plugins/style-presets/references/catalog.md`](../../plugins/style-presets/references/catalog.md).
 
 | Preset id | Standing |
 | :--- | :--- |
@@ -125,8 +125,8 @@ the announced status text. Report which checks ran.
 Loader work is a mode, not a second owner: motion purpose, frequency, and
 non-loader animation stay with `ui-design`. This module supplies eight
 single-element primitives driven by `--sp-*` tokens, documented in
-[`style-presets/references/loaders.md`](../../style-presets/references/loaders.md)
-and implemented in [`style-presets/assets/loaders.css`](../../style-presets/assets/loaders.css).
+[`plugins/style-presets/references/loaders.md`](../../plugins/style-presets/references/loaders.md)
+and implemented in [`plugins/style-presets/assets/loaders.css`](../../plugins/style-presets/assets/loaders.css).
 
 | Variant | Use when |
 | :--- | :--- |
@@ -174,9 +174,9 @@ decisive reason and the alternatives that were rejected.
 
 ## References
 
-- [catalog.md](../../style-presets/references/catalog.md) - preset ids, triggers, thesis, token source, and selection rules.
-- [cobalt-kit.md](../../style-presets/references/cobalt-kit.md) - BioRender-derived preset contract, token table, and provenance.
-- [loaders.md](../../style-presets/references/loaders.md) - variant selection, markup, customization, and accessibility rules.
-- [cobalt-kit.css](../../style-presets/assets/cobalt-kit.css) - executable Cobalt Kit token and primitive layer.
-- [loaders.css](../../style-presets/assets/loaders.css) - executable loader primitives.
-- [gallery.html](../../style-presets/assets/gallery.html) - interactive preview for presets and loaders.
+- [catalog.md](../../plugins/style-presets/references/catalog.md) - preset ids, triggers, thesis, token source, and selection rules.
+- [cobalt-kit.md](../../plugins/style-presets/references/cobalt-kit.md) - BioRender-derived preset contract, token table, and provenance.
+- [loaders.md](../../plugins/style-presets/references/loaders.md) - variant selection, markup, customization, and accessibility rules.
+- [cobalt-kit.css](../../plugins/style-presets/assets/cobalt-kit.css) - executable Cobalt Kit token and primitive layer.
+- [loaders.css](../../plugins/style-presets/assets/loaders.css) - executable loader primitives.
+- [gallery.html](../../plugins/style-presets/assets/gallery.html) - interactive preview for presets and loaders.

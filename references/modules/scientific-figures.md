@@ -47,10 +47,10 @@ reasoning engine. Shared rules R01-R12 apply; read
 3. In `author`, use the supplied scientific relationships. If the request
    requires new scientific claims, verify them against primary sources before
    drawing. A diagram may describe a hypothesis when explicitly labeled.
-4. Read the [scene schema](../../scientific-figures/references/figure-scene.schema.json)
-   and the [quality policy](../../scientific-figures/references/quality-policy.json).
-   Start with the [runnable example](../../scientific-figures/references/example.scene.json)
-   for the script interface. Use [the pipeline guide](../../scientific-figures/references/pipeline.md)
+4. Read the [scene schema](../../plugins/scientific-figures/references/figure-scene.schema.json)
+   and the [quality policy](../../plugins/scientific-figures/references/quality-policy.json).
+   Start with the [runnable example](../../plugins/scientific-figures/references/example.scene.json)
+   for the script interface. Use [the pipeline guide](../../plugins/scientific-figures/references/pipeline.md)
    for supported primitives, size handling, and customization boundaries.
 5. Use `render-figure.ts` for supported geometry. Keep stable semantic ids.
    Use `check-figure.ts` after every material change. For faithful reconstruction
@@ -137,10 +137,10 @@ actual preview inspection, intended final size, and unverified items. In
 
 ## References
 
-- [Pipeline](../../scientific-figures/references/pipeline.md) - commands, primitives, customization, and verification limits.
-- [Scene schema](../../scientific-figures/references/figure-scene.schema.json) - declarative scene input.
-- [Example scene](../../scientific-figures/references/example.scene.json) - minimal runnable pathway illustration.
-- [Quality policy](../../scientific-figures/references/quality-policy.json) - shared geometry, themes, typography, and thresholds.
-- [Renderer](../../scientific-figures/scripts/render-figure.ts) - deterministic semantic SVG generation.
-- [Checker](../../scientific-figures/scripts/check-figure.ts) - structural quality gates and JSON diagnostics.
+- [Pipeline](../../plugins/scientific-figures/references/pipeline.md) - commands, primitives, customization, and verification limits.
+- [Scene schema](../../plugins/scientific-figures/references/figure-scene.schema.json) - declarative scene input.
+- [Example scene](../../plugins/scientific-figures/references/example.scene.json) - minimal runnable pathway illustration.
+- [Quality policy](../../plugins/scientific-figures/references/quality-policy.json) - shared geometry, themes, typography, and thresholds.
+- [Renderer](../../plugins/scientific-figures/scripts/render-figure.ts) - deterministic semantic SVG generation.
+- [Checker](../../plugins/scientific-figures/scripts/check-figure.ts) - structural quality gates and JSON diagnostics.
 - [Provenance](../../THIRD_PARTY_NOTICES.md) - upstream review and independent implementation.

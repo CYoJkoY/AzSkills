@@ -20,9 +20,9 @@ import {
   FIGURE_PHRASES,
   isScientificFigureRequest,
 } from "../references/scientific-figures/figure-triggers.ts";
-import { loadPolicy, parseScene } from "../scientific-figures/scripts/figure-model.ts";
-import { renderScene } from "../scientific-figures/scripts/render-figure.ts";
-import { pathwayScene } from "../scientific-figures/scripts/figure-fixtures.ts";
+import { loadPolicy, parseScene } from "../plugins/scientific-figures/scripts/figure-model.ts";
+import { renderScene } from "../plugins/scientific-figures/scripts/render-figure.ts";
+import { pathwayScene } from "../plugins/scientific-figures/scripts/figure-fixtures.ts";
 
 type SceneDocument = Record<string, unknown>;
 
@@ -80,7 +80,7 @@ const enumOf = (schema: SchemaNode, owner: SchemaNode, key: string): string[] =>
   resolveSchema(schema, owner.properties?.[key]).enum ?? [];
 
 const runScript = (name: string, args: string[]): { status: number | null; stdout: string; stderr: string } => {
-  const result = spawnSync(process.execPath, [path.join(root, "scientific-figures", "scripts", name), ...args], {
+  const result = spawnSync(process.execPath, [path.join(root, "plugins", "scientific-figures", "scripts", name), ...args], {
     encoding: "utf8",
   });
   if (result.error) throw result.error;
@@ -207,7 +207,7 @@ function checkRequiredAndClosed(schema: SchemaNode): number {
 /** The generated example is also the user-facing starting point, so it must stay valid. */
 function checkExampleAndCli(): Promise<number> {
   return (async (): Promise<number> => {
-    const example = await readJson<unknown>("scientific-figures/references/example.scene.json");
+    const example = await readJson<unknown>("plugins/scientific-figures/references/example.scene.json");
     const svg = renderScene(parseScene(example, policy), policy);
     for (const token of ["<image", "data:", "foreignObject", "<script", "xlink:href", " href="]) {
       assert.ok(!svg.includes(token), "example render emitted forbidden content: " + token);
@@ -219,7 +219,7 @@ function checkExampleAndCli(): Promise<number> {
     try {
       const svgPath = path.join(temp, "example.svg");
       const render = runScript("render-figure.ts", [
-        "--scene", path.join(root, "scientific-figures", "references", "example.scene.json"),
+        "--scene", path.join(root, "plugins", "scientific-figures", "references", "example.scene.json"),
         "--out", svgPath,
       ]);
       assert.equal(render.status, 0, "render-figure.ts failed: " + render.stderr);
@@ -257,7 +257,7 @@ function checkExampleAndCli(): Promise<number> {
       assert.equal(help.status, 0, "check-figure.ts --help failed");
       assert.match(help.stdout, /--reference/, "--help must document the reference ratio flag");
 
-      const pipeline = await read("scientific-figures/references/pipeline.md");
+      const pipeline = await read("plugins/scientific-figures/references/pipeline.md");
       for (const flag of ["--scene", "--out", "--svg", "--json", "--reference", "--self-test"]) {
         assert.ok(pipeline.includes(flag), "pipeline guide omits " + flag);
       }
@@ -390,25 +390,25 @@ async function checkTriggers(): Promise<number> {
 async function checkAscii(): Promise<number> {
   const files = [
     "references/modules/scientific-figures.md",
-    "scientific-figures/references/figure-scene.schema.json",
-    "scientific-figures/references/quality-policy.json",
-    "scientific-figures/references/example.scene.json",
-    "scientific-figures/references/pipeline.md",
-    "scientific-figures/scripts/render-figure.ts",
-    "scientific-figures/scripts/check-figure.ts",
-    "scientific-figures/scripts/figure-model.ts",
-    "scientific-figures/scripts/scene-schema.ts",
-    "scientific-figures/scripts/figure-self-test.ts",
-    "scientific-figures/scripts/figure-fixtures.ts",
-    "scientific-figures/scripts/figure-shape.ts",
-    "scientific-figures/scripts/xml-document.ts",
-    "scientific-figures/scripts/color-contrast.ts",
-    "scientific-figures/scripts/check-figure-regression.ts",
+    "plugins/scientific-figures/references/figure-scene.schema.json",
+    "plugins/scientific-figures/references/quality-policy.json",
+    "plugins/scientific-figures/references/example.scene.json",
+    "plugins/scientific-figures/references/pipeline.md",
+    "plugins/scientific-figures/scripts/render-figure.ts",
+    "plugins/scientific-figures/scripts/check-figure.ts",
+    "plugins/scientific-figures/scripts/figure-model.ts",
+    "plugins/scientific-figures/scripts/scene-schema.ts",
+    "plugins/scientific-figures/scripts/figure-self-test.ts",
+    "plugins/scientific-figures/scripts/figure-fixtures.ts",
+    "plugins/scientific-figures/scripts/figure-shape.ts",
+    "plugins/scientific-figures/scripts/xml-document.ts",
+    "plugins/scientific-figures/scripts/color-contrast.ts",
+    "plugins/scientific-figures/scripts/check-figure-regression.ts",
     "references/scientific-figures/figure-triggers.ts",
   ];
   for (const file of files) {
     const text = await read(file);
-    const exempt = file === "scientific-figures/scripts/figure-fixtures.ts" || file === "references/scientific-figures/figure-triggers.ts";
+    const exempt = file === "plugins/scientific-figures/scripts/figure-fixtures.ts" || file === "references/scientific-figures/figure-triggers.ts";
     if (exempt) continue;
     assert.ok(!/[^\x00-\x7F]/.test(text), file + " must stay ASCII");
   }
@@ -416,7 +416,7 @@ async function checkAscii(): Promise<number> {
 }
 
 checkSelfTests();
-const schema = await readJson<SchemaNode>("scientific-figures/references/figure-scene.schema.json");
+const schema = await readJson<SchemaNode>("plugins/scientific-figures/references/figure-scene.schema.json");
 const enumProbes = checkEnums(schema);
 const contractProbes = checkRequiredAndClosed(schema);
 const exampleProbes = await checkExampleAndCli();

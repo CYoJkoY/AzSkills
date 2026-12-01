@@ -25,10 +25,10 @@
         "Write"
       ],
       "extra": [
-        "architecture/references",
-        "az-clean-code/references",
-        "az-clean-code/scripts",
-        "az-clean-code/constraints.json",
+        "plugins/architecture/references",
+        "plugins/az-clean-code/references",
+        "plugins/az-clean-code/scripts",
+        "plugins/az-clean-code/constraints.json",
         "plugins/codex-plugin/taste/hooks/local-tools.ts",
         "plugins/codex-plugin/hooks/engineering-hooks.json",
         "plugins/codex-plugin/hooks/powershell-guard.ts",
@@ -108,11 +108,11 @@
         "Write"
       ],
       "extra": [
-        "ui-design/references",
-        "ui-motion/references",
-        "style-presets/references",
-        "style-presets/assets",
-        "design-system/references",
+        "plugins/ui-design/references",
+        "plugins/ui-motion/references",
+        "plugins/style-presets/references",
+        "plugins/style-presets/assets",
+        "plugins/design-system/references",
         "plugins/codex-plugin/hooks/design-hooks.json",
         "plugins/codex-plugin/hooks/visual-intent.ts",
         "plugins/codex-plugin/assets/icons/design.svg"
@@ -137,9 +137,9 @@
         "Write"
       ],
       "extra": [
-        "logo-generator/references",
-        "scientific-figures/references",
-        "scientific-figures/scripts",
+        "plugins/logo-generator/references",
+        "plugins/scientific-figures/references",
+        "plugins/scientific-figures/scripts",
         "plugins/codex-plugin/hooks/visual-assets-hooks.json",
         "plugins/codex-plugin/hooks/visual-intent.ts",
         "plugins/codex-plugin/assets/icons/visual-assets.svg"
@@ -163,16 +163,16 @@
         "Write"
       ],
       "extra": [
-        "frontend-slides/references",
-        "frontend-slides/scripts",
-        "frontend-slides/assets",
-        "frontend-slides/DESIGN_SYSTEM.md",
-        "frontend-slides/STYLE_PRESETS.md",
-        "frontend-slides/html-template.md",
-        "frontend-slides/animation-patterns.md",
-        "frontend-slides/viewport-base.css",
-        "frontend-slides/LICENSE",
-        "remotion-production/references",
+        "plugins/frontend-slides/references",
+        "plugins/frontend-slides/scripts",
+        "plugins/frontend-slides/assets",
+        "plugins/frontend-slides/DESIGN_SYSTEM.md",
+        "plugins/frontend-slides/STYLE_PRESETS.md",
+        "plugins/frontend-slides/html-template.md",
+        "plugins/frontend-slides/animation-patterns.md",
+        "plugins/frontend-slides/viewport-base.css",
+        "plugins/frontend-slides/LICENSE",
+        "plugins/remotion-production/references",
         "plugins/codex-plugin/hooks/visual-production-hooks.json",
         "plugins/codex-plugin/hooks/visual-intent.ts",
         "plugins/codex-plugin/assets/icons/visual-production.svg"
@@ -197,12 +197,12 @@
         "Write"
       ],
       "extra": [
-        "readme-craft/references",
-        "readme-craft/LICENSE",
-        "steam-mod-page/references",
-        "resume-evidence-workflow/references",
-        "resume-evidence-workflow/assets",
-        "resume-evidence-workflow/LICENSE",
+        "plugins/readme-craft/references",
+        "plugins/readme-craft/LICENSE",
+        "plugins/steam-mod-page/references",
+        "plugins/resume-evidence-workflow/references",
+        "plugins/resume-evidence-workflow/assets",
+        "plugins/resume-evidence-workflow/LICENSE",
         "plugins/codex-plugin/assets/icons/writing.svg"
       ],
       "hooks": null

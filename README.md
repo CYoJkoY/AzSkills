@@ -67,7 +67,7 @@ Ask naturally, for example:
 - "Turn these findings into an HTML report." matches the `visual-production` plugin.
 - "Write the README for this repository." matches the `writing` plugin.
 
-You may name a workflow such as `architecture/frontend` or a legacy name such as `frontend-architecture`; both resolve to the workflow plugin that owns the contract. Read [routing](references/routing.md) for outcomes and modes; the [catalog index](SKILL.md) lists every plugin.
+You may name a workflow such as `plugins/architecture/frontend` or a legacy name such as `frontend-architecture`; both resolve to the workflow plugin that owns the contract. Read [routing](references/routing.md) for outcomes and modes; the [catalog index](SKILL.md) lists every plugin.
 
 ## Upgrade and rollback
 
@@ -99,12 +99,12 @@ node src/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z> [--dry-run] [--no-
 
 These contracts are ordinary Markdown files. Each one is the workflow that its plugin ships, and it retains the domain workflow and output gates.
 
-For a visual starting point, open the [preset catalog](style-presets/references/catalog.md)
-or the [interactive style and loader gallery](style-presets/assets/gallery.html).
+For a visual starting point, open the [preset catalog](plugins/style-presets/references/catalog.md)
+or the [interactive style and loader gallery](plugins/style-presets/assets/gallery.html).
 Say "show the style catalog", "use BioRender style", or "add a CSS loader";
 the request resolves to the owning workflow. Medical or research drawing
 requests select [Scientific Figures](references/modules/scientific-figures.md),
-also available as `sciprism-svg`. Its [runnable pipeline](scientific-figures/references/pipeline.md)
+also available as `sciprism-svg`. Its [runnable pipeline](plugins/scientific-figures/references/pipeline.md)
 turns scene JSON into editable SVG and checks the result.
 
 <!-- SKILL-CATALOG:START -->
@@ -178,7 +178,7 @@ node src/test-package-plugin.ts
 node src/test-mcp-intent-hook.ts
 node src/test-install-skills.ts
 node src/test-azskills-mcp.ts
-node design-system/tui/preview.ts --check
+node plugins/design-system/tui/preview.ts --check
 ```
 
 The terminal preview is a contributor view of the contract catalog; it is not the client plugin panel.

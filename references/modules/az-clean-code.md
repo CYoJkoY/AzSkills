@@ -15,7 +15,7 @@ version: 2.5.2
 - Inputs: requested behavior, repository conventions, existing code and configuration.
 - Outputs: compliant code or review findings, plus a C1-C7 self-check.
 - Compose with: `architecture`
-- Gates: read `az-clean-code/SKILL.md` and apply its workflow before implementation.
+- Gates: read `plugins/az-clean-code/SKILL.md` and apply its workflow before implementation.
 
 ## Modes
 
@@ -26,7 +26,7 @@ version: 2.5.2
 
 ## Workflow
 
-Load the standalone `az-clean-code/SKILL.md` first. Follow its before-coding C7 gate, C1-C7 constraints, verification, and required self-check.
+Load the standalone `plugins/az-clean-code/SKILL.md` first. Follow its before-coding C7 gate, C1-C7 constraints, verification, and required self-check.
 
 For `style`, inspect formatter configuration, EditorConfig, lint rules, generated
 file boundaries, and local conventions first. Apply the narrowest formatting
@@ -48,7 +48,7 @@ Return the requested code or review, actual verification, and a C1-C7 evidence t
 
 ## References
 
-- Standalone contract: [Az Clean Code](../../az-clean-code/SKILL.md)
-- Data schema and source limits: [data-driven schema](../../az-clean-code/references/data-driven-schema.md)
-- Sources and rule thresholds: [constraint sources](../../az-clean-code/references/constraint-sources.md)
-- Refactoring examples: [anti-patterns](../../az-clean-code/references/anti-patterns.md)
+- Standalone contract: [Az Clean Code](../../plugins/az-clean-code/SKILL.md)
+- Data schema and source limits: [data-driven schema](../../plugins/az-clean-code/references/data-driven-schema.md)
+- Sources and rule thresholds: [constraint sources](../../plugins/az-clean-code/references/constraint-sources.md)
+- Refactoring examples: [anti-patterns](../../plugins/az-clean-code/references/anti-patterns.md)

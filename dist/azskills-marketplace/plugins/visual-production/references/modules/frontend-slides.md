@@ -38,8 +38,8 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../../SKILL-SYSTEM.md); visua
 ## Report contract
 
 For reading-first reports, choose `report` even when the user describes the result
-as PPT-like. Read [references/html-report.md](../../frontend-slides/references/html-report.md) and use
-[assets/report.html](../../frontend-slides/assets/report.html) with [assets/report.css](../../frontend-slides/assets/report.css).
+as PPT-like. Read [references/html-report.md](../../plugins/frontend-slides/references/html-report.md) and use
+[assets/report.html](../../plugins/frontend-slides/assets/report.html) with [assets/report.css](../../plugins/frontend-slides/assets/report.css).
 Use Wabi-Press with serif headings, CJK-capable sans body and mono technical
 text unless the user explicitly overrides them. Retain logical pages, visible
 page numbers and navigation on desktop and mobile. Use natural page height and a single column
@@ -163,10 +163,10 @@ not be preserved.
 
 ## References
 
-- [html-report.md](../../frontend-slides/references/html-report.md) - report-only design, fonts, mobile layout and verification; overrides fixed-stage reference geometry.
+- [html-report.md](../../plugins/frontend-slides/references/html-report.md) - report-only design, fonts, mobile layout and verification; overrides fixed-stage reference geometry.
 
-- [frontend-slides-guide.md](../../frontend-slides/references/frontend-slides-guide.md) - detailed mode workflows, layout rules, image pipeline, and editing guidance.
-- [DESIGN_SYSTEM.md](../../frontend-slides/DESIGN_SYSTEM.md) - deck design system and quality gate.
-- [STYLE_PRESETS.md](../../frontend-slides/STYLE_PRESETS.md) - default art direction and token reference; resolves a maintained preset through `style-presets` before a one-off direction.
-- [html-template.md](../../frontend-slides/html-template.md) - stage shell and component markup.
-- [animation-patterns.md](../../frontend-slides/animation-patterns.md) - slide and element motion patterns.
+- [frontend-slides-guide.md](../../plugins/frontend-slides/references/frontend-slides-guide.md) - detailed mode workflows, layout rules, image pipeline, and editing guidance.
+- [DESIGN_SYSTEM.md](../../plugins/frontend-slides/DESIGN_SYSTEM.md) - deck design system and quality gate.
+- [STYLE_PRESETS.md](../../plugins/frontend-slides/STYLE_PRESETS.md) - default art direction and token reference; resolves a maintained preset through `style-presets` before a one-off direction.
+- [html-template.md](../../plugins/frontend-slides/html-template.md) - stage shell and component markup.
+- [animation-patterns.md](../../plugins/frontend-slides/animation-patterns.md) - slide and element motion patterns.

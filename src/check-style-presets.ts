@@ -15,10 +15,10 @@ import { PRESET_TRIGGERS, STYLE_INTENT_PATTERN, isLoaderRequest } from "../refer
 const read = (path: string): string =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
-const css = read("style-presets/assets/cobalt-kit.css");
-const loaders = read("style-presets/assets/loaders.css");
-const gallery = read("style-presets/assets/gallery.html");
-const catalog = read("style-presets/references/catalog.md");
+const css = read("plugins/style-presets/assets/cobalt-kit.css");
+const loaders = read("plugins/style-presets/assets/loaders.css");
+const gallery = read("plugins/style-presets/assets/gallery.html");
+const catalog = read("plugins/style-presets/references/catalog.md");
 
 function block(source: string, selector: string): Record<string, string> {
   const start = source.indexOf(selector);
@@ -241,7 +241,7 @@ assert.match(css, /\.ck-selection__input:checked/, "Selection must key off a nat
 const variants = ["ring", "arc", "dots", "bars", "sweep", "squish", "orbit", "meter"];
 const catalogRows = catalog.split("\n").filter((line) => /^\| `[a-z-]+` \|/.test(line));
 assert.equal(catalogRows.length, 2, "The catalog must document exactly the shipped presets");
-const loaderReference = read("style-presets/references/loaders.md");
+const loaderReference = read("plugins/style-presets/references/loaders.md");
 for (const variant of variants) {
   assert.ok(loaders.includes(`.sp-loader--${variant}`), `Missing loader variant: ${variant}`);
   assert.ok(gallery.includes(`["${variant}"`), `Gallery is missing loader variant: ${variant}`);

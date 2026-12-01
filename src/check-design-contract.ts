@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 const read = (path: string): string => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-for (const path of ["design-system/references/design-md-adapter.md", "design-system/references/design-md-schema.md", "design-system/references/source-format-matrix.md", "design-system/wabi-press-theme.ts"]) {
+for (const path of ["plugins/design-system/references/design-md-adapter.md", "plugins/design-system/references/design-md-schema.md", "plugins/design-system/references/source-format-matrix.md", "plugins/design-system/wabi-press-theme.ts"]) {
   assert.ok(existsSync(new URL("../" + path, import.meta.url)), "Missing compatibility entry: " + path);
 }
 const design = read("DESIGN.md");
 assert.match(design, /^name: azskills-wabi-press$/m);
 for (const term of ["NO_COLOR", "grapheme", "VSCodium"]) assert.ok(design.includes(term), "Missing retained contract: " + term);
-for (const path of ["references/modules/ui-design.md", "architecture/references/runtime-selection.md"]) {
+for (const path of ["references/modules/ui-design.md", "plugins/architecture/references/runtime-selection.md"]) {
   assert.ok(read(path).includes("Terminal / TUI contract"), "Missing terminal guidance: " + path);
 }
 for (const heading of ["Contract", "Workflow", "Quality gates", "Output contract"]) {
@@ -18,7 +18,7 @@ assert.match(read("references/modules/design-system.md"), /^name: design-system$
 for (const heading of ["Workbench layout", "Interaction contract", "Accessibility and responsiveness", "Scenario adaptation", "Layer scope", "Terminal / TUI contract", "Editorial reading contract", "Visual QA"]) {
   assert.ok(design.includes("## " + heading), "Missing contract section: " + heading);
 }
-const css = read("design-system/wabi-press.css");
+const css = read("plugins/design-system/wabi-press.css");
 for (const [alias, target] of Object.entries({canvas:"bg-canvas", surface:"bg-surface", text:"text-primary", "text-muted":"text-muted", accent:"accent-cinnabar", focus:"accent-indigo", success:"accent-moss", warning:"accent-ochre", danger:"accent-cinnabar"})) {
   assert.ok(css.includes("--wb-" + alias + ": var(--" + target + ");"), "Independent tool color: " + alias);
 }
@@ -29,7 +29,7 @@ assert.match(css, /--wb-row-height: 26px/);
 assert.match(css, /prefers-reduced-motion/);
 assert.doesNotMatch(css, /#(?:0B57D0|A8C7FA|F7F8FA|18191C)/i);
 assert.doesNotMatch(css, /html\[data-surface="editorial"\]\s*\{/);
-const preview = read("design-system/preview/index.html");
+const preview = read("plugins/design-system/preview/index.html");
 const root = preview.match(/<html\b[^>]*>/)?.[0];
 assert.ok(root, "Preview must declare an <html> element.");
 assert.doesNotMatch(root, /data-surface=/, "Default preview must not require an opt-in attribute.");

@@ -193,7 +193,7 @@ Unverified items:
 
 ## References
 
-- [Implementation details](../../ui-design/references/implementation-details.md) - detailed layout, typography, color, forms, motion handoff, performance, and review procedure.
-- [Aesthetics](../../ui-design/references/aesthetics.md) - composition-first visual critique and anti-generic quality gate.
-- [UX overview](../../ui-design/references/ux/overview.md) - product-level UX analysis, platform patterns, and review workflow.
+- [Implementation details](../../plugins/ui-design/references/implementation-details.md) - detailed layout, typography, color, forms, motion handoff, performance, and review procedure.
+- [Aesthetics](../../plugins/ui-design/references/aesthetics.md) - composition-first visual critique and anti-generic quality gate.
+- [UX overview](../../plugins/ui-design/references/ux/overview.md) - product-level UX analysis, platform patterns, and review workflow.
 - [Motion workflow](./ui-motion.md) - motion construction, review, audit, pattern, and SVG procedures.

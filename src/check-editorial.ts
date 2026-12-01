@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { contrastHex, mixHex } from "../scientific-figures/scripts/color-contrast.ts";
+import { contrastHex, mixHex } from "../plugins/scientific-figures/scripts/color-contrast.ts";
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
-const css = read("../design-system/wabi-press.css");
-const report = read("../frontend-slides/assets/report.css");
+const css = read("../plugins/design-system/wabi-press.css");
+const report = read("../plugins/frontend-slides/assets/report.css");
 const tokens = (source: string, selector: string): Record<string, string> => {
   const start = source.indexOf(selector);
   assert.ok(start >= 0, "Missing theme selector: " + selector);

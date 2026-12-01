@@ -98,7 +98,7 @@ If the idea disappears at 16px, simplify the idea rather than adding detail.
 For `character` mode, reduce the figure to silhouette, head or body proportion,
 one expression, and one recognizable accessory. The mark is not a full
 illustration. Keep the character readable in one color and at avatar size. Use
-the [character reference](../../logo-generator/references/character-marks.md) for the stricter budget.
+the [character reference](../../plugins/logo-generator/references/character-marks.md) for the stricter budget.
 
 ### 6. Expand into a system
 
@@ -157,5 +157,5 @@ redraw the whole mark to fix one optical issue.
 
 ## References
 
-- [logo-guide.md](../../logo-generator/references/logo-guide.md) - detailed concept, exploration, system-board, showcase, and revision workflows.
-- [character-marks.md](../../logo-generator/references/character-marks.md) - character and IP simplification budget.
+- [logo-guide.md](../../plugins/logo-generator/references/logo-guide.md) - detailed concept, exploration, system-board, showcase, and revision workflows.
+- [character-marks.md](../../plugins/logo-generator/references/character-marks.md) - character and IP simplification budget.

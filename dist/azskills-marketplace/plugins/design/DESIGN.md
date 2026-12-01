@@ -15,7 +15,7 @@ An explicit user direction, an authoritative target-project identity or platform
 constraints take priority. Adapt composition to the task rather than copying
 application chrome into every output.
 
-The executable authority is `design-system/wabi-press.css`, its existing theme
+The executable authority is `plugins/design-system/wabi-press.css`, its existing theme
 controller, the HTML preview and the TUI preview. Material tokens apply at
 `:root` without a surface attribute. The `--wb-*` compatibility API maps into that
 same palette. See [Layer scope](#layer-scope).
@@ -36,7 +36,7 @@ historical pigments. Existing repository paper/ink tokens are retained.
 VSCodium / VS Code informs tool navigation and keyboard behavior only.
 BioRender informed token layering, spacing discipline and grouped selection;
 those observations now live in the opt-in
-[`cobalt-kit`](style-presets/references/cobalt-kit.md) preset, not in this
+[`cobalt-kit`](plugins/style-presets/references/cobalt-kit.md) preset, not in this
 palette. Its brand palette, logos and proprietary assets are not part of this
 system.
 Evidence and source reconciliation follow `references/modules/design-system.md`.
@@ -73,7 +73,7 @@ The CSS file is the executable source of truth. These semantic roles are normati
 ### Color roles
 
 Canonical paper, ink, pigment and reading tokens live at `:root` in
-`design-system/wabi-press.css`; `:root[data-theme="dark"]` remaps material values.
+`plugins/design-system/wabi-press.css`; `:root[data-theme="dark"]` remaps material values.
 The report template must match them. The pigment table below documents both
 themes; `src/check-editorial.ts` verifies text contrast and report parity.
 
@@ -238,7 +238,7 @@ A group outline with no visible children is a bug: if the parts are not independ
 
 The terminal target reuses the workbench vocabulary. It does not simulate a GUI: no pixel dimensions, rounded corners, shadows, hover, or font choice. A TUI is successful when a keyboard user can identify context, move, filter, read, and act without colour or a mouse.
 
-Executable preview: `node design-system/tui/preview.ts --width 120 --color truecolor`. The renderer accepts 24-240 columns; the `--check` matrix covers 40-160 columns, and plain narrow output covers 24-39 columns. It fails on width overflow, ANSI leakage, missing state cues, or missing required labels.
+Executable preview: `node plugins/design-system/tui/preview.ts --width 120 --color truecolor`. The renderer accepts 24-240 columns; the `--check` matrix covers 40-160 columns, and plain narrow output covers 24-39 columns. It fails on width overflow, ANSI leakage, missing state cues, or missing required labels.
 
 ### Cell grid and width classes
 
@@ -478,7 +478,7 @@ Use normal ink on tints. Decorative hairlines cannot be the only control boundar
 ### Reading rhythm
 
 Apply .editorial-prose to prose containers; reports use matching rules in
-frontend-slides/assets/report.css. Relative gaps scale with reader text size.
+plugins/frontend-slides/assets/report.css. Relative gaps scale with reader text size.
 One relationship owns its margin, avoiding accumulated browser default margins.
 
 | Relationship | Token | Default |
@@ -521,7 +521,7 @@ styles ship as opt-in presets with their own prefixed token pack, and each one
 needs an explicit request, a trigger keyword, or a project identity that already
 points at it. The entry point is
 [`style-presets`](references/modules/style-presets.md); the list is
-[`style-presets/references/catalog.md`](style-presets/references/catalog.md).
+[`plugins/style-presets/references/catalog.md`](plugins/style-presets/references/catalog.md).
 
 | Preset | Scope | Standing |
 | :--- | :--- | :--- |
@@ -536,7 +536,7 @@ preset means overriding its tokens at a container, not editing the pack.
 
 Loading indicators are a mode of the same module, not a separate owner: eight
 single-element primitives in
-[`style-presets/assets/loaders.css`](style-presets/assets/loaders.css) driven by
+[`plugins/style-presets/assets/loaders.css`](plugins/style-presets/assets/loaders.css) driven by
 `--sp-*` tokens. Each carries a status label and a reduced-motion pose. Whether
 non-loader motion earns its place stays with `ui-motion`.
 
@@ -556,7 +556,7 @@ non-loader motion earns its place stays with `ui-motion`.
 - [ ] Selection exposes a non-colour cue; grouped selection shows child markers and a count.
 - [ ] The scenario matrix was applied: no workbench chrome reached slides, identity, or editorial surfaces.
 - [ ] The default needs no attribute; explicit editorial is compatible; workbench shares its palette.
-- [ ] The TUI preview passes `node design-system/tui/preview.ts --check` across 40-160 columns.
+- [ ] The TUI preview passes `node plugins/design-system/tui/preview.ts --check` across 40-160 columns.
 - [ ] TUI plain mode contains no ANSI sequences and no non-ASCII glyphs; critical state remains readable.
 - [ ] TUI selection, focus, success, warning, and error survive `NO_COLOR` and a light or dark terminal palette.
 - [ ] CJK width, grapheme-safe truncation, and escape-sequence sanitization are covered.
