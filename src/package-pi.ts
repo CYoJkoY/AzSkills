@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildPlugin, parseFrontmatter } from './package-plugin.ts';
+import { collectReferences, filesUnder, inside, isScannable, resolveLocal, toPosix } from './link-bundle.ts';
 import { errorMessage, readJson } from './runtime.ts';
 import type { PluginCatalog, SkillCatalog } from './types.ts';
 
@@ -89,6 +90,17 @@ const readme = (version: string, skills: readonly string[], prompts: readonly st
   '',
   '## Install',
   '',
+  'The repository itself is a Pi package: its root package.json carries a pi',
+  'manifest pointing at the committed `dist/azskills-pi` build, so installing the',
+  'repository URL delivers these skills, prompt templates and extensions without',
+  'building anything first:',
+  '',
+  '    pi install https://github.com/CYoJkoY/AzSkills',
+  '',
+  'From a local checkout you can install the same committed build directly, or',
+  'rebuild it first with `npm run build:pi` (deterministic; `npm run check` asserts',
+  'the committed tree matches the sources):',
+  '',
   '    node src/package-pi.ts',
   '    pi install ./dist/azskills-pi',
   '',
@@ -116,16 +128,86 @@ const readme = (version: string, skills: readonly string[], prompts: readonly st
   'package only in a repository you trust. A guard fails open when its script',
   'cannot run, exactly as it does in Codex.',
   '',
-  '`windhawk-mod-dev` is not packaged: it carries no hooks, and its skills ship',
-  'with the marketplace. Add an MCP server by hand with `pi mcp add` when you need',
-  'one.',
+  '`windhawk-mod-dev` ships as a skill without an extension: it owns no hook.',
+  'Add an MCP server by hand with `pi mcp add` when you need one.',
   '',
   '## Update and remove',
   '',
   '    pi update --extensions',
   '    pi remove ./dist/azskills-pi',
+  '    pi remove https://github.com/CYoJkoY/AzSkills',
   '',
 ].join('\n');
+
+/**
+ * Copy one standalone skill into the skill channel so that it closes on itself.
+ *
+ * These skills reach beside their plugin: `godot-3-dev` links `../../references/…`,
+ * which resolves inside `plugins/godot-3-dev` but at nothing under the package root.
+ * A verbatim copy therefore ships dead links, and Pi follows them into empty space.
+ * Every target outside the skill directory is copied under the skill at its
+ * plugin-relative path, and the link is rewritten to where it now lands.
+ */
+async function shipStandaloneSkill(
+  repoRoot: string,
+  pluginSource: string,
+  skillName: string,
+  destination: string,
+): Promise<void> {
+  const pluginRoot = path.join(repoRoot, pluginSource);
+  const skillSource = path.join(pluginRoot, 'skills', skillName);
+  const skillTarget = path.join(destination, 'skills', skillName);
+  await cp(skillSource, skillTarget, { recursive: true, force: true });
+  // Packaged path to the file it was copied from: a reference may point at another
+  // reference, and that one has to be resolved against its own original location.
+  const origin = new Map<string, string>();
+  for (const file of await filesUnder(skillTarget)) {
+    origin.set(file, path.join(skillSource, path.relative(skillTarget, file)));
+  }
+  const pending = [...origin.keys()];
+  for (let index = 0; index < pending.length; index += 1) {
+    const file = pending[index]!;
+    const sourceFile = origin.get(file)!;
+    if (!isScannable(file)) continue;
+    const original = await readFile(sourceFile, 'utf8');
+    let text = await readFile(file, 'utf8');
+    let changed = false;
+    for (const reference of collectReferences(original, sourceFile)) {
+      const resolved = resolveLocal(sourceFile, reference, repoRoot);
+      if (resolved === null) continue;
+      // A reference inside the skill directory still needs rewriting when the file
+      // that holds it was copied in from beside the plugin: the copy changes that
+      // file's depth, so `../skills/<name>/SKILL.md` no longer lands on SKILL.md.
+      let packaged: string;
+      if (inside(skillSource, resolved)) {
+        packaged = path.join(skillTarget, path.relative(skillSource, resolved));
+      } else {
+        const relative = path.relative(pluginRoot, resolved);
+        if (relative.startsWith('..')) {
+          throw new Error(skillName + ': ' + reference + ' points outside its plugin, and a Pi skill cannot reach there');
+        }
+        packaged = path.join(skillTarget, relative);
+        if (!origin.has(packaged)) {
+          await mkdir(path.dirname(packaged), { recursive: true });
+          await cp(resolved, packaged, { force: true });
+          origin.set(packaged, resolved);
+          pending.push(packaged);
+        }
+      }
+      // Keep an anchor or query the link carried: it points inside the target file.
+      const suffixAt = reference.search(/[?#]/);
+      const suffix = suffixAt >= 0 ? reference.slice(suffixAt) : '';
+      const link = toPosix(path.relative(path.dirname(file), packaged)) + suffix;
+      for (const form of ['](', 'href="', "href='", 'src="', "src='"]) {
+        const before = form + reference;
+        if (!text.includes(before)) continue;
+        text = text.split(before).join(form + link);
+        changed = true;
+      }
+    }
+    if (changed) await writeFile(file, text, 'utf8');
+  }
+}
 
 export async function packagePi(repoRoot: string, destination: string): Promise<PiPackageBuild> {
   const catalog = await readJson<PluginCatalog>(path.join(repoRoot, 'tools/catalog/plugins.json'));
@@ -165,10 +247,9 @@ export async function packagePi(repoRoot: string, destination: string): Promise<
     for (const name of plugin.skills ?? []) {
       // Pi keeps the first skill of a duplicate name, which would silently hide one.
       if (skills.includes(name)) throw new Error('Two plugins ship a Pi skill named ' + name);
-      const source = path.join(repoRoot, plugin.source ?? path.join('plugins', plugin.id), 'skills', name);
-      const target = path.join(destination, 'skills', name);
-      await cp(source, target, { recursive: true, force: true });
-      const contract = parseFrontmatter(await readFile(path.join(target, 'SKILL.md'), 'utf8'));
+      const source = plugin.source ?? path.join('plugins', plugin.id);
+      await shipStandaloneSkill(repoRoot, source, name, destination);
+      const contract = parseFrontmatter(await readFile(path.join(destination, 'skills', name, 'SKILL.md'), 'utf8'));
       if (contract.name === undefined || contract.description === undefined) {
         throw new Error('Pi ignores a skill without a name and a description: ' + name);
       }

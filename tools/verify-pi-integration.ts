@@ -14,10 +14,11 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { packagePi } from '../src/package-pi.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,13 +37,13 @@ const log: string[] = [];
 let failures = 0;
 let modelUnavailable = false;
 
-function run(step: Step): { ok: boolean; status: number; output: string } {
+function run(step: Step, dir: string = agentDir): { ok: boolean; status: number; output: string } {
   const result = spawnSync('pi', [...step.argv], {
     cwd: root,
     encoding: 'utf8',
     timeout: 300_000,
     // The isolated directory is the only configuration this run may touch.
-    env: { ...process.env, PI_CODING_AGENT_DIR: agentDir },
+    env: { ...process.env, PI_CODING_AGENT_DIR: dir },
     shell: false,
   });
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim();
@@ -69,6 +70,86 @@ function run(step: Step): { ok: boolean; status: number; output: string } {
     }
   }
   return { ok, status, output };
+}
+
+/**
+ * Locate the installed Pi package so the probe can reuse Pi's own loader. A model
+ * turn tells us nothing here: the loader is what decides which resources exist.
+ */
+function resolvePiPackageRoot(): string | null {
+  const isPiRoot = (candidate: string): boolean =>
+    existsSync(path.join(candidate, 'dist', 'core', 'resource-loader.js'));
+  const explicit = process.env.PI_PACKAGE_ROOT?.trim();
+  if (explicit !== undefined && explicit !== '' && isPiRoot(explicit)) return explicit;
+  const found =
+    process.platform === 'win32'
+      ? spawnSync('where', ['pi'], { encoding: 'utf8' })
+      : spawnSync('which', ['pi'], { encoding: 'utf8' });
+  const executable = (found.stdout ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)[0];
+  if (executable !== undefined) {
+    const binDir = path.dirname(executable);
+    const shim = path.join(binDir, 'pi.bunx');
+    if (existsSync(shim)) {
+      const match = /(install[\\/]global[\\/]node_modules[\\/]@earendil-works[\\/]pi-coding-agent)/i.exec(
+        readFileSync(shim, 'utf16le'),
+      );
+      const candidate = match?.[1] === undefined ? undefined : path.resolve(binDir, '..', match[1]);
+      if (candidate !== undefined && isPiRoot(candidate)) return candidate;
+    }
+  }
+  if (process.env.BUN_INSTALL !== undefined) {
+    const candidate = path.join(
+      process.env.BUN_INSTALL,
+      'install',
+      'global',
+      'node_modules',
+      '@earendil-works',
+      'pi-coding-agent',
+    );
+    if (isPiRoot(candidate)) return candidate;
+  }
+  const npmRoot = spawnSync('npm', ['root', '-g'], { encoding: 'utf8' });
+  if (npmRoot.status === 0) {
+    const candidate = path.join((npmRoot.stdout ?? '').trim(), '@earendil-works', 'pi-coding-agent');
+    if (isPiRoot(candidate)) return candidate;
+  }
+  return null;
+}
+
+interface Discovery {
+  readonly skills: readonly unknown[];
+  readonly prompts: readonly unknown[];
+  readonly extensions: readonly unknown[];
+  readonly errors: readonly unknown[];
+}
+
+/**
+ * Ask Pi's own DefaultResourceLoader what an installed agent directory exposes.
+ * This is the discovery Pi runs at startup, so the counts are observed, not guessed.
+ */
+async function probeDiscovery(piRoot: string, cwd: string, dir: string): Promise<Discovery | null> {
+  try {
+    const loaderModule = await import(pathToFileURL(path.join(piRoot, 'dist', 'core', 'resource-loader.js')).href);
+    const settingsModule = await import(
+      pathToFileURL(path.join(piRoot, 'dist', 'core', 'settings-manager.js')).href
+    );
+    const settingsManager = settingsModule.SettingsManager.create(cwd, dir);
+    const loader = new loaderModule.DefaultResourceLoader({ cwd, agentDir: dir, settingsManager });
+    await loader.reload({ resolveProjectTrust: async () => true });
+    const extension = loader.getExtensions();
+    return {
+      skills: loader.getSkills().skills,
+      prompts: loader.getPrompts().prompts,
+      extensions: extension.extensions,
+      errors: extension.errors,
+    };
+  } catch (error) {
+    console.log('NOTE discovery probe could not run: ' + String(error));
+    return null;
+  }
 }
 
 try {
@@ -140,6 +221,49 @@ try {
   } else {
     console.log('ok   pi remove left no package in the settings or the list');
   }
+
+  // A user adds the repository URL to Pi, so the REPOSITORY ROOT is the package Pi
+  // reads. Exercise exactly that: install the root into its own agent directory and
+  // ask Pi's loader what it found. Without the root pi manifest this reports the one
+  // catalog skill and nothing else.
+  const rootAgent = path.join(scratch, 'agent-root');
+  await mkdir(rootAgent, { recursive: true });
+  await writeFile(path.join(rootAgent, 'settings.json'), '{}\n');
+  run({ what: 'pi install <repo root>', argv: ['install', root, '--agent-dir', rootAgent], expect: 'success' }, rootAgent);
+  const rootListed = run(
+    { what: 'pi list (repo root)', argv: ['list', '--agent-dir', rootAgent], expect: 'success' },
+    rootAgent,
+  );
+  if (!/azskills/i.test(rootListed.output)) {
+    failures += 1;
+    console.log('FAIL pi list did not report the repository-root package');
+  }
+  const piRoot = resolvePiPackageRoot();
+  const discovered = piRoot === null ? null : await probeDiscovery(piRoot, scratch, rootAgent);
+  if (discovered === null) {
+    console.log(
+      'NOTE repo-root discovery count could not be measured; set PI_PACKAGE_ROOT to the installed pi package to enable it',
+    );
+  } else {
+    const want = { skills: built.skills.length, prompts: built.prompts.length, extensions: built.extensions.length };
+    const got = {
+      skills: discovered.skills.length,
+      prompts: discovered.prompts.length,
+      extensions: discovered.extensions.length,
+    };
+    if (JSON.stringify(got) === JSON.stringify(want) && discovered.errors.length === 0) {
+      console.log(
+        `ok   repo-root discovery: ${got.skills} skills, ${got.prompts} prompts, ${got.extensions} extensions, 0 errors`,
+      );
+    } else {
+      failures += 1;
+      console.log(
+        `FAIL repo-root discovery expected ${JSON.stringify(want)} but got ${JSON.stringify(got)} with ${discovered.errors.length} error(s)`,
+      );
+      for (const error of discovered.errors) console.log('  - ' + JSON.stringify(error).slice(0, 300));
+    }
+  }
+  run({ what: 'pi remove <repo root>', argv: ['remove', root, '--agent-dir', rootAgent], expect: 'success' }, rootAgent);
 
   console.log('\n--- transcript ---\n' + log.join('\n\n'));
 

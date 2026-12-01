@@ -1,7 +1,7 @@
 {
   "name": "scriptcat-mod-dev",
-  "version": "0.2.1",
-  "description": "Drive the user's real browser through the sctl CLI or its MCP server and build ScriptCat userscripts with two integrated skills and safety hooks.",
+  "version": "0.3.0",
+  "description": "Author, review, test, and debug ScriptCat userscripts - page scripts, background scripts, and scheduled scripts - with one integrated skill and a routing hook.",
   "author": {
     "name": "ScriptCat",
     "url": "https://github.com/scriptscat"
@@ -9,22 +9,18 @@
   "homepage": "https://github.com/scriptscat",
   "license": "GPL-3.0",
   "keywords": [
-    "browser-automation",
-    "cli",
-    "cdp",
-    "mcp",
-    "mcp-server",
     "scriptcat",
     "userscripts",
+    "tampermonkey",
+    "greasemonkey",
     "browser"
   ],
   "skills": "./skills",
-  "mcpServers": "./.codex-plugin/mcp.json",
   "hooks": "./codex-plugin/hooks/scriptcat-hooks.json",
   "interface": {
     "displayName": "ScriptCat",
-    "shortDescription": "Drive the real browser and build ScriptCat userscripts",
-    "longDescription": "Use the sctl skill to inspect and drive the user's own browser: tabs, page automation, console and network debugging, raw CDP, and ScriptCat script management. Use the scriptcat-userscript skill to author, review, test, and debug userscripts and background scripts. The plugin ships a `scriptcat` MCP server that runs `sctl mcp` over stdio, so the same daemon is reachable as MCP tools or through the CLI. Hooks route both kinds of work and block unsafe daemon, destructive, and un-targeted calls.",
+    "shortDescription": "Build ScriptCat userscripts",
+    "longDescription": "Use the scriptcat-userscript skill to author, review, test, and debug ScriptCat userscripts: page scripts that run on matching sites, background scripts, and scheduled scripts. It covers the metadata block, @grant and the GM_* / GM.* / CAT_* APIs, user configuration, logging, and retries, plus a bundled static checker. A UserPromptSubmit hook routes userscript work to that skill before the model acts.",
     "developerName": "ScriptCat",
     "category": "Developer Tools",
     "capabilities": [

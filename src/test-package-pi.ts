@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packagePi } from './package-pi.ts';
+import { collectReferences, filesUnder, isScannable, resolveLocal, toPosix } from './link-bundle.ts';
 import { errorCode, readJson } from './runtime.ts';
 import type { IntegrationRegistry, IntegrationTool, PluginCatalog, SkillCatalog, SkillManifest } from './types.ts';
 
@@ -67,6 +68,78 @@ assert.ok(indexReadme.includes('| [Pi](guides/pi.md) | Pi native skills and Pi p
 
 console.log('Pi registry and guide checks passed: native targets, official source, trust-gated verification stages, and a Pi-specific guide.');
 
+// --- Root Pi package: the git-install entry point ---------------------------
+// A user adds this repository's URL to Pi, so the REPOSITORY ROOT is the package
+// Pi reads. Without a pi manifest there, Pi falls back to directory auto-discovery
+// and finds only the single catalog skills/SKILL.md. The manifest must point at the
+// committed build, and that build must really hold every skill, prompt and
+// extension, or a clean clone silently exposes almost nothing.
+const rootManifest = await readJson<{
+  keywords?: string[];
+  pi?: { extensions?: string[]; skills?: string[]; prompts?: string[]; changelogPath?: string };
+}>(path.join(root, 'package.json'));
+assert.ok((rootManifest.keywords ?? []).includes('pi-package'), 'Root package.json carries the pi-package keyword so the repository root is a Pi package');
+assert.deepEqual(rootManifest.pi?.skills, ['./dist/azskills-pi/skills'], 'The root pi key points at the committed skills build');
+assert.deepEqual(rootManifest.pi?.extensions, ['./dist/azskills-pi/extensions'], 'The root pi key points at the committed extensions build');
+assert.deepEqual(rootManifest.pi?.prompts, ['./dist/azskills-pi/prompts/*.md'], 'The root pi key points at the committed prompt templates');
+
+const packagedRoot = path.join(root, 'dist/azskills-pi');
+assert.equal(await exists(path.join(packagedRoot, 'package.json')), true, 'The committed Pi build is present so a git clone can expose it');
+const expectedSkills = [
+  ...moduleIds,
+  ...catalog.plugins.flatMap((plugin) => (plugin.kind === 'module' ? [] : (plugin.skills ?? []))),
+];
+for (const name of expectedSkills) {
+  assert.equal(await exists(path.join(packagedRoot, 'skills', name, 'SKILL.md')), true, 'The committed build ships skill: ' + name);
+}
+const committedPrompts = (await readdir(path.join(packagedRoot, 'prompts'))).filter((file) => file.endsWith('.md'));
+assert.equal(committedPrompts.length, moduleIds.length, 'The committed build ships one prompt template per module plugin');
+const committedExtensions = (await readdir(path.join(packagedRoot, 'extensions'), { withFileTypes: true }))
+  .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
+  .map((entry) => entry.name.replace(/\.ts$/, ''));
+assert.deepEqual(
+  [...committedExtensions].sort(),
+  ['azskills', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev', 'serena'],
+  'The committed build ships the six extensions Pi loads',
+);
+assert.equal(await exists(path.join(packagedRoot, 'CHANGELOG.md')), true, 'The committed build ships the changelog the root pi key points at');
+
+// A shipped skill whose reference link dangles loads in Pi but sends the model to
+// an empty file. Standalone skills are copied with their references, so every link
+// in them must resolve inside the package. Module skills document their shared
+// system in the repository, so their closure is checked on SKILL.md, the file a
+// model reads first, not on the nested docs that deliberately route readers back
+// to the repository sources.
+const standaloneSkillNames = catalog.plugins.flatMap((plugin) =>
+  plugin.kind === 'module' ? [] : (plugin.skills ?? []),
+);
+let closureLinks = 0;
+for (const name of expectedSkills) {
+  const directory = path.join(packagedRoot, 'skills', name);
+  const files = standaloneSkillNames.includes(name)
+    ? await filesUnder(directory)
+    : [path.join(directory, 'SKILL.md')];
+  for (const file of files) {
+    if (!isScannable(file)) continue;
+    const content = await readFile(file, 'utf8');
+    for (const reference of collectReferences(content, file)) {
+      const resolved = resolveLocal(file, reference, packagedRoot);
+      if (resolved === null) continue; // an external URL or an in-file anchor
+      assert.equal(
+        await exists(resolved),
+        true,
+        'A packaged skill link resolves: ' + toPosix(path.relative(root, file)) + ' -> ' + reference,
+      );
+      closureLinks += 1;
+    }
+  }
+}
+assert.ok(closureLinks > 0, 'The reference-closure check inspected real links');
+console.log(
+  `Root Pi package checks passed: the committed build backs the root pi key with ${expectedSkills.length} skills, ` +
+    `${committedPrompts.length} prompt templates and ${committedExtensions.length} extensions, and ${closureLinks} skill links resolve.`,
+);
+
 if (!staticOnly) {
   // --- Package builder assertions -----------------------------------------
 
@@ -74,7 +147,7 @@ if (!staticOnly) {
   try {
     const built = await packagePi(root, path.join(temp, 'azskills-pi'));
     assert.deepEqual([...built.plugins].sort(), [...moduleIds].sort(), 'One prompt template per module plugin');
-    const standaloneSkills = ['godot-3-dev', 'windhawk-mod-dev', 'serena', 'sctl', 'scriptcat-userscript'];
+    const standaloneSkills = ['godot-3-dev', 'windhawk-mod-dev', 'serena', 'scriptcat-userscript'];
     assert.deepEqual(
       [...built.skills].sort(),
       [...moduleIds, ...standaloneSkills].sort(),

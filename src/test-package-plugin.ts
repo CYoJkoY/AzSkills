@@ -221,11 +221,12 @@ try {
 
   const scriptCat = built.plugins.find((plugin) => plugin.id === "scriptcat-mod-dev");
   assert.ok(scriptCat);
-  for (const skill of ["sctl", "scriptcat-userscript"]) {
+  for (const skill of ["scriptcat-userscript"]) {
     assert.equal(await exists(path.join(scriptCat.directory, "skills", skill, "SKILL.md")), true, "scriptcat-mod-dev must ship skill " + skill);
   }
   assert.equal(await exists(path.join(scriptCat.directory, "codex-plugin/hooks/scriptcat-intent.ts")), true);
-  assert.equal(await exists(path.join(scriptCat.directory, "codex-plugin/hooks/scriptcat-guard.ts")), true);
+  assert.equal(await exists(path.join(scriptCat.directory, "codex-plugin/hooks/scriptcat-guard.ts")), false, "the retired ScriptCat guard must not ship");
+  assert.equal(await exists(path.join(scriptCat.directory, ".codex-plugin/mcp.json")), false, "the retired sctl MCP manifest must not ship");
   assert.equal(await exists(path.join(built.marketplace, "plugins/sctl")), false, "the retired sctl plugin must not ship");
 
   const zipRoot = path.join(temp, "zips");

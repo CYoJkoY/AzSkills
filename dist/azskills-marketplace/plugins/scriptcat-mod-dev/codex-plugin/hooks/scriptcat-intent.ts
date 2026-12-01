@@ -46,7 +46,6 @@ const skill = (name: string): string => pluginRoot
 
 const context = scriptcatIntentContext(prompt, {
   userscript: skill("scriptcat-userscript"),
-  sctl: skill("sctl"),
 });
 if (context === null) process.exit(0);
 

@@ -1,6 +1,6 @@
 ---
 name: scriptcat-userscript
-description: "Write, fix and debug userscripts for ScriptCat (Tampermonkey-compatible): page scripts that run on matching sites (@match), background scripts that keep running without a page (@background) and scheduled scripts (@crontab); metadata, @grant and the GM_* / GM.* / CAT_* APIs, user config, retries. When the sctl CLI is connected, install the script into the user's ScriptCat and verify it in their real browser. Use whenever the user wants a userscript, 油猴脚本, 后台脚本, 定时脚本, a .user.js file or a ScriptCat script written, changed or debugged. Not for developing the ScriptCat extension itself, and not for managing installed scripts without changing their code (that is the sctl skill)."
+description: "Write, fix and debug userscripts for ScriptCat (Tampermonkey-compatible): page scripts that run on matching sites (@match), background scripts that keep running without a page (@background) and scheduled scripts (@crontab); metadata, @grant and the GM_* / GM.* / CAT_* APIs, user config, retries. Use whenever the user wants a userscript, 油猴脚本, 后台脚本, 定时脚本, a .user.js file or a ScriptCat script written, changed or debugged. Not for developing the ScriptCat extension itself."
 ---
 
 # Writing ScriptCat userscripts
@@ -146,8 +146,8 @@ is legal there.
   `* once(9-17) * * *` = once in each hour from 9 to 17. Full cron and `once` rules:
   [references/background.md](references/background.md).
 - Log with `GM_log(message, "debug" | "info" | "warn" | "error")`: it lands in ScriptCat's log, the only place
-  a background script's output shows up — ScriptCat's Logs page (filter by the script's `name` or `uuid`), or
-  `sctl logs`. The script list shows only the run status (running / error / stopped) and a scheduled script's
+  a background script's output shows up — ScriptCat's Logs page (filter by the script's `name` or `uuid`). The script
+  list shows only the run status (running / error / stopped) and a scheduled script's
   next run time. Release builds do not store `debug`, so log anything someone must read at `info` or above.
 
 **User configuration**
@@ -181,15 +181,10 @@ It reports `error|warn <rule> <file>:<line> <message>`: APIs used without their 
 missing from `@connect`, and similar. Fix every error; read each warning and fix it or say why it does not apply.
 It is a static check — it cannot tell whether the script does what the user asked.
 
-- **sctl is available** (`sctl status` shows ScriptCat connected): install it into the user's ScriptCat and
-  verify it in their browser, following [references/dev-loop.md](references/dev-loop.md). It also covers
-  scouting the target page before you write code, iterating on a local file without an approval per change, and
-  running background and scheduled scripts and reading their logs (`sctl run` / `sctl logs`). That loop runs inside the user's real browser, so the sctl skill's rules apply
-  too — read it first if it is installed.
-- **No sctl:** save the code as `<name>.user.js` and tell the user to install it — drag the file onto the
-  ScriptCat dashboard, or create a new script in ScriptCat and paste the code. Say which page to open (page
-  script) or where to look (background: the run status in the script list, and the script's output on
-  ScriptCat's Logs page).
+- **Hand it to the user to install:** save the code as `<name>.user.js` and tell them to install it — drag the file
+  onto the ScriptCat dashboard, or create a new script in ScriptCat and paste the code. Say which page to open (page
+  script) or where to look (background: the run status in the script list, and the script's output on ScriptCat's
+  Logs page).
 
 Whichever path you take, report what you actually observed: "installed and the button appears on
 example.com" is a result; "should work" is not.

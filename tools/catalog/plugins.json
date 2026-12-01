@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.17.0",
+      "version": "7.18.0",
       "modules": [
         "architecture",
         "az-clean-code",
@@ -282,15 +282,14 @@
     {
       "id": "scriptcat-mod-dev",
       "kind": "standalone",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "source": "plugins/scriptcat-mod-dev",
       "skills": [
-        "sctl",
         "scriptcat-userscript"
       ],
       "parent": "engineering",
       "license": "GPL-3.0",
-      "description": "Drive the user's real browser through the sctl CLI or its MCP server and author, review, test, and debug ScriptCat userscripts with two integrated skills and safety hooks.",
+      "description": "Author, review, test, and debug ScriptCat userscripts: page scripts, background scripts, and scheduled scripts, with one integrated skill and a routing hook.",
       "icon": "plugins/scriptcat-mod-dev/assets/scriptcat-icon.svg",
       "brandColor": "#0F766E",
       "category": "Developer Tools",
@@ -303,12 +302,9 @@
         "plugins/scriptcat-mod-dev/assets/scriptcat-icon.svg",
         "plugins/scriptcat-mod-dev/LICENSES/GPL-3.0.txt",
         "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-hooks.json",
-        "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-guard.ts",
         "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-intent.ts",
-        "src/guards/scriptcat-guard.ts",
         "src/guards/scriptcat-intent.ts"
       ],
-      "mcpServers": ".codex-plugin/mcp.json",
       "hooks": "codex-plugin/hooks/scriptcat-hooks.json"
     }
   ]

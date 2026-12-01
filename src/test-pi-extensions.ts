@@ -149,7 +149,6 @@ try {
     'src/guards/steer.ts',
     'src/guards/serena-intent.ts',
     'src/guards/scriptcat-intent.ts',
-    'src/guards/scriptcat-guard.ts',
     'src/guards/godot3-guard.ts',
     'src/guards/delivery-guard.ts',
     'src/guards/delivery-prompt.ts',
@@ -168,7 +167,7 @@ try {
     'plugins/godot-3-dev/scripts/check-godot-3x.ts',
     'plugins/godot-3-dev/scripts/godot3-lexical.ts',
     'plugins/serena/skills/serena/SKILL.md',
-    'plugins/scriptcat-mod-dev/skills/sctl/SKILL.md',
+    'plugins/scriptcat-mod-dev/skills/scriptcat-userscript/SKILL.md',
   ]) {
     await stat(path.join(directory, 'extensions', ...file.split('/')));
   }
@@ -199,7 +198,7 @@ try {
   const expected: Record<string, string[]> = {
     engineering: ['before_agent_start', 'tool_call'],
     serena: ['before_agent_start'],
-    'scriptcat-mod-dev': ['before_agent_start', 'tool_call'],
+    'scriptcat-mod-dev': ['before_agent_start'],
     'godot-3-dev': ['tool_call', 'tool_result'],
     'delivery-loop': ['session_start', 'before_agent_start', 'tool_call', 'agent_before_settle'],
     azskills: [],
@@ -270,22 +269,16 @@ try {
   const scriptcat = loaded.get('scriptcat-mod-dev') as ReturnType<typeof fakeApi>;
   const scriptcatPointer = find(scriptcat.handlers, 'before_agent_start').handler as (event: unknown, ctx: PiExtensionContext) => unknown;
   const scriptcatText = String(
-    ((await settle(scriptcatPointer({ messageType: 'user', prompt: 'Use sctl to click the login button in the browser tab' }, context))) as
+    ((await settle(scriptcatPointer({ messageType: 'user', prompt: 'Write a userscript that hides the cookie banner on this site' }, context))) as
       | { message?: { content?: string } }
       | undefined)?.message?.content ?? '',
   );
-  assert.match(scriptcatText, /plugin="scriptcat-mod-dev"/, 'A browser prompt gets the ScriptCat pointer');
+  assert.match(scriptcatText, /plugin="scriptcat-mod-dev"/, 'A userscript prompt gets the ScriptCat pointer');
   assert.equal(await isFile(namedSkill(scriptcatText)), true, 'The ScriptCat pointer names the skill file shipped beside its hook');
-  const scriptcatCall = find(scriptcat.handlers, 'tool_call').handler as (event: unknown, ctx: PiExtensionContext) => unknown;
-  const destructive = block(
-    await settle(scriptcatCall({ toolName: 'mcp__scriptcat__cookies', input: { action: 'rm', confirm: false } }, context)),
-  );
-  assert.equal(destructive?.block, true, 'A destructive ScriptCat call without confirm is blocked');
-  assert.match(String(destructive?.reason), /confirm/, 'The block names the confirm requirement');
   assert.equal(
-    block(await settle(scriptcatCall({ toolName: 'mcp__scriptcat__cookies', input: { action: 'get' } }, context))),
-    null,
-    'A read-only ScriptCat call is allowed',
+    scriptcat.handlers.some((entry) => entry.name === 'tool_call'),
+    false,
+    'The retired sctl MCP guard no longer installs a tool_call handler',
   );
 
   const godot = loaded.get('godot-3-dev') as ReturnType<typeof fakeApi>;
@@ -357,7 +350,7 @@ try {
   assert.equal(listedSkills?.details?.indexed, true, 'The skill list reads the packaged catalogue');
   const listText = (listedSkills.content ?? []).map((part) => String(part.text ?? '')).join('\n');
   assert.match(listText, /AzSkills skills \(\d+ of \d+\)/, 'The skill list names how many skills it returned');
-  for (const name of ['serena', 'sctl', 'godot-3-dev']) {
+  for (const name of ['serena', 'scriptcat-userscript', 'godot-3-dev']) {
     assert.match(listText, new RegExp('^- ' + name + ' ', 'm'), 'The skill list carries the standalone skill: ' + name);
     assert.equal(
       await isFile(path.join(directory, 'skills', name, 'SKILL.md')),

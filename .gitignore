@@ -1,6 +1,7 @@
 node_modules/
 dist/*
 !dist/azskills-marketplace/
+!dist/azskills-pi/
 build/
 __pycache__/
 *.py[cod]
