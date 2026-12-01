@@ -5,7 +5,7 @@
  * The catalog stores an independent semantic version per plugin, so a change to
  * `design` never republishes `engineering`. `package-plugin.ts --refresh`
  * rebuilds the whole catalog; this script rebuilds exactly one plugin and
- * rewrites the two marketplace manifests, which carry no per-plugin version and
+ * rewrites the marketplace manifest, which carry no per-plugin version and
  * are therefore idempotent here.
  */
 
@@ -17,7 +17,6 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import {
   buildPlugin,
-  publishClaudeMarketplace,
   publishRepositoryMarketplace,
 } from "./package-plugin.ts";
 import { writeZip } from "./zip-bundle.ts";
@@ -170,7 +169,6 @@ async function main(): Promise<void> {
 
     const marketplace = path.join(repositoryRoot, "dist/azskills-marketplace");
     await publishRepositoryMarketplace(repositoryRoot, marketplace);
-    await publishClaudeMarketplace(repositoryRoot, marketplace);
     committed = true;
   } finally {
     if (!committed) await writeFile(catalogFile, raw, "utf8").catch(() => {});

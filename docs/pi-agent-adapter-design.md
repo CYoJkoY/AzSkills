@@ -19,7 +19,7 @@ The document separates three registers:
 | :-- | :--- | :--- | :--- |
 | 1 | Canonical source layer is `skills.json` plus `catalog/plugins.json` (10 plugins, schemaVersion 1) and `references/modules/*.md`. | `skills.json:1`, `catalog/plugins.json:2`, `catalog/plugins.json:11` | Repo |
 | 2 | Codex projection is `.agents/plugins/marketplace.json` plus one `.codex-plugin/plugin.json` per plugin plus `codex-plugin/hooks/*.json`. | `.agents/plugins/marketplace.json:1`, `scripts/package-plugin.ts:237` | Repo |
-| 3 | Claude projection reuses the same plugin directory through `scripts/claude-plugin.ts`, retargeting `${PLUGIN_ROOT}` to `${CLAUDE_PLUGIN_ROOT}`. | `scripts/claude-plugin.ts:22`, `:33`, `:69`, `:179` | Repo |
+| 3 | Host projections are Codex, the Pi skill folder, the Pi package, and the MCP server. The former second-host projection was removed with the Claude compatibility work. | `scripts/package-plugin.ts`, `scripts/package-pi.ts`, `scripts/install-skills.ts` | Repo |
 | 4 | Skill-folder projection calls `buildPlugin(root, id, dest, 'skill')` and writes schema 4 manifests with `lastRun` snapshots and sibling backups. | `scripts/install-skills.ts:217`, `:43`, `:292` | Repo |
 | 5 | MCP projection is `scripts/azskills-mcp.ts` (stdio, server `azskills`, actions catalog/entry/route/plugin/module/file). | `scripts/azskills-mcp.ts:112` | Repo |
 | 6 | `integrations/tools.json` has 29 tools; `pi` uses `mechanism=shared-skills`, `target=.agents/skills`, `userTarget=~/.agents/skills`, third-party source, 3 verification stages. | `integrations/tools.json:175`-`:190` | Repo |
@@ -50,41 +50,40 @@ Projection interfaces (the only translation points):
 | Projection | Interface | Config key / file | Output contract | Lifecycle |
 | :--- | :--- | :--- | :--- | :--- |
 | Codex | `package-plugin.ts` + `codex-plugin/hooks/*.json` | `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` | Marketplace tree under `dist/azskills-marketplace` | add / upgrade / remove through `codex plugin marketplace` |
-| Claude Code | `claude-plugin.ts` | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | Same directory, second manifest | `/plugin install`, `claude plugin marketplace remove` |
 | Skill folder | `install-skills.ts` + `buildPlugin(..., 'skill')` | `.azskills-manifest.json` (schema 4) | `<root>/<id>/SKILL.md` + closure | install / verify / uninstall / rollback |
 | MCP | `azskills-mcp.ts` | client MCP settings (manual) | stdio server `azskills` | client-driven |
 | Pi skills | `install-skills.ts` with the Pi target | `.azskills-manifest.json` (schema 4) | `<skills-root>/<id>/SKILL.md` + closure | same as skill folder |
-| Pi package | `package-pi.ts` (new) | `package.json` `pi` key | `dist/azskills-pi` package | `pi install` / `pi list` / `pi remove` / `pi update --extensions` |
+| Pi package | `package-pi.ts` | `package.json` `pi` key | `dist/azskills-pi` package with `extensions/`, `skills/`, `prompts/` | `pi install` / `pi list` / `pi remove` / `pi update --extensions` |
 
 Pi keeps the same neutrality contract: the installer writes files and a
 schema 4 manifest, never `settings.json`, `trust.json`, or `auth.json`.
 
 ## 3. Capability matrix
 
-| Dimension | Codex | Claude Code | Pi (current) | Pi (target) |
-| :--- | :--- | :--- | :--- | :--- |
-| Install 6 workflow plugins | native (marketplace) | native (marketplace) | partial (copied into a shared Agent Skills folder) | native (`.pi/skills` or package) |
-| Install 4 standalone plugins | native (marketplace, hooks + MCP) | native | unsupported (a skills root cannot carry hooks or MCP) | unsupported; documented, MCP entry is manual via `pi mcp add` |
-| Skill directory and scope | native | native | partial (`.agents/skills`, compat only) | native (`.pi/skills`, `~/.pi/agent/skills`) |
-| Reference closure | native | native | native | native (same builder) |
-| Router frontmatter (name/description, ASCII, 320 chars) | native | native | native | native |
-| Automatic description matching | native | native | native (Pi advertises name + description) | native |
-| Legacy aliases | prompt and issue vocabulary | same | same | same (no extra install entry) |
-| Prompt templates | partial (skills only) | partial (slash commands are skill-based) | unsupported | partial (generated `prompts/<id>.md`, flat, `$@`) |
-| Extension | native | native (hooks) | unsupported | unsupported by default; opt-in extension is future work, never auto-registered |
-| Hooks: UserPromptSubmit pointers (visual/serena intents) | native | native | unsupported | unsupported (visible impact: no automatic pointer; user names the skill or uses `/skill:<id>`) |
-| Hooks: PreToolUse guards (PowerShell 7, scriptcat, Godot write) | native | native | unsupported | unsupported (impact: guards are not enforced; they remain Codex/Claude-only) |
-| Hooks: delivery-loop state guard, dead-loop restart, goal continuation | native | native | unsupported | unsupported (impact: loop safety is lost in Pi) |
-| MCP servers (serena, scriptcat-mod-dev) | native (bundled) | native (bundled) | unsupported | partial (manual `pi mcp add`, no bundling) |
-| Project trust | n/a | n/a | not modelled | native: `.pi/skills` loads only after trust; installer prints the step and never grants it |
-| Permissions and approval | host-native | host-native | host-native | host-native (Pi runs tools without per-call approval) |
-| Package distribution | marketplace + zips | marketplace + zips | unsupported | native (`dist/azskills-pi` Pi package) |
-| Plugin marketplace equivalent | native | native | unsupported | unsupported; replaced by Pi Package + `pi install/list/remove/update --extensions` |
-| Install / discover / update / uninstall | native | native | partial (install + uninstall only) | native for skills and packages |
-| Idempotent schema 4 manifest and rollback | n/a | n/a | native | native (unchanged semantics) |
-| Verification and observability | `codex` hooks and marketplace checks | `/plugin` state | `--verify` compares installed tree to build | `--verify` plus `pi list` and `pi --print` smoke |
-| Node version | 22.18+ | 22.18+ | untouched | untouched (`engines` unchanged) |
-| Platform differences | Windows/macOS/Linux | same | `~` expansion and path separators handled by the installer | same, and `.pi/skills` is path-separator safe |
+| Dimension | Codex | Pi (skills) | Pi (extensions) |
+| :--- | :--- | :--- | :--- |
+| Install 6 workflow plugins | native (marketplace) | native (`.pi/skills` or package) | native |
+| Install 4 standalone plugins | native (marketplace, hooks + MCP) | unsupported (a skills root cannot carry hooks or MCP) | supported: hook parity via extensions, MCP entry stays manual via `pi mcp add` |
+| Skill directory and scope | native | native (`.pi/skills`, `~/.pi/agent/skills`) | native |
+| Reference closure | native | native (same builder) | native |
+| Router frontmatter (name/description, ASCII, 320 chars) | native | native | native |
+| Automatic description matching | native | native (Pi advertises name + description) | native |
+| Legacy aliases | prompt and issue vocabulary | same (no extra install entry) | same |
+| Prompt templates | partial (skills only) | partial (generated `prompts/<id>.md`, flat, `$@`) | partial |
+| Extension | native | none by default | native (one `extensions/<plugin>.ts` per plugin) |
+| Hooks: UserPromptSubmit pointers (visual/serena intents) | native | unsupported (no automatic pointer; name the skill) | native (extension registers the pointer) |
+| Hooks: PreToolUse guards (PowerShell 7, scriptcat, Godot write) | native | unsupported (guards are not enforced) | native (extension registers the guard) |
+| Hooks: delivery-loop state guard, dead-loop restart, goal continuation | native | unsupported (loop safety is lost) | native (extension registers the guard) |
+| MCP servers (serena, scriptcat-mod-dev) | native (bundled) | partial (manual `pi mcp add`, no bundling) | partial (unchanged; extensions do not bundle servers) |
+| Project trust | n/a | native: `.pi/skills` loads only after trust; installer prints the step and never grants it | same |
+| Permissions and approval | host-native | host-native | host-native (extensions run with the Pi process permissions; documented before install) |
+| Package distribution | marketplace + zips | native (`dist/azskills-pi` Pi package) | same package, now carrying `extensions/` |
+| Plugin marketplace equivalent | native | unsupported; replaced by Pi Package + `pi install/list/remove/update --extensions` | same |
+| Install / discover / update / uninstall | native | native for skills and packages | same |
+| Idempotent schema 4 manifest and rollback | n/a | native (unchanged semantics) | same |
+| Verification and observability | `codex` hooks and marketplace checks | `--verify` compares installed tree to build | `--verify` plus `pi list`, extension load test, and `pi --print` smoke |
+| Node version | 22.18+ | untouched (`engines` unchanged) | untouched |
+| Platform differences | Windows/macOS/Linux | `~` expansion and path separators handled by the installer | same, and `.pi/skills` is path-separator safe |
 
 ## 4. Options considered
 
@@ -102,21 +101,26 @@ schema 4 manifest, never `settings.json`, `trust.json`, or `auth.json`.
 
 ### L3 hook equivalence per hook
 
+Every Codex hook has a Pi extension counterpart. The extension registers the
+same behavior through the Pi extension API, so a user who installs the Pi
+package gets hook parity instead of losing guards.
+
 | Hook | Pi equivalent | Verdict |
 | :--- | :--- | :--- |
-| `UserPromptSubmit` visual-intent | none without an extension | unsupported |
-| `UserPromptSubmit` serena-intent | none without an extension | unsupported |
-| `PreToolUse` scriptcat guard | none without an extension | unsupported |
-| `PreToolUse` PowerShell 7 guard | none without an extension | unsupported |
-| Godot 3.x write guard | none without an extension | unsupported |
-| delivery-loop state guard / dead-loop restart / goal continuation | none without an extension | unsupported |
-| Taste steering on session start | partially expressible as context files | partial (SKILL.md only) |
+| `UserPromptSubmit` visual-intent | `src/pi-extensions/engineering.ts` registers a prompt-submit handler | supported |
+| `UserPromptSubmit` serena-intent | `src/pi-extensions/serena.ts` registers a prompt-submit handler | supported |
+| `PreToolUse` scriptcat guard | `src/pi-extensions/scriptcat-mod-dev.ts` registers a tool-call guard | supported |
+| `PreToolUse` PowerShell 7 guard | `src/pi-extensions/engineering.ts` registers a tool-call guard | supported |
+| Godot 3.x write guard | `src/pi-extensions/godot-3-dev.ts` registers a tool-call guard | supported |
+| delivery-loop state guard / dead-loop restart / goal continuation | `src/pi-extensions/delivery-loop.ts` registers the guard and continuation | supported |
+| Taste steering on session start | `src/pi-extensions/engineering.ts` plus the skill context | supported |
 
-Reasoning: Pi extensions run with the full permissions of the Pi process
-and may override built-in tools. Shipping them by default would be a
-security regression, so the package contains no `extensions/` directory.
-Each unsupported row lists a user-visible impact in the matrix; the guide
-tells users what they lose and how to trigger the workflow manually.
+Reasoning: Pi extensions run with the full permissions of the Pi process and
+may override built-in tools. The package therefore ships one reviewed
+extension per plugin, each written in TypeScript and covered by a test, and the
+guide states that installing the package grants those permissions. Users who do
+not want the hook layer install the skills-only channel instead
+(`install-skills.ts --tool pi`), which carries no extension.
 
 ## 5. Official contract checklist
 

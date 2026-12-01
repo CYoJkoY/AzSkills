@@ -7,8 +7,7 @@ to the daemon (`sctl serve`), which relays to the ScriptCat and sctl Browser ext
 AI client -- stdio MCP --> sctl mcp -- local control API --> sctl serve -- WebSocket --> ScriptCat / sctl Browser
 ```
 
-This plugin ships that server: `.codex-plugin/mcp.json` for Codex and the generated `.mcp.json` for Claude Code, both
-declaring one server, `scriptcat`, whose command is `sctl mcp --name scriptcat-mod-dev`. Tools therefore appear to the
+This plugin ships that server as `.codex-plugin/mcp.json`, declaring one server, `scriptcat`, whose command is `sctl mcp --name scriptcat-mod-dev`. Tools therefore appear to the
 agent as `mcp__scriptcat__<tool>`.
 
 ## The MCP process never starts the daemon

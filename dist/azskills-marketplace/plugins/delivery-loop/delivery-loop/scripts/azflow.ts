@@ -1184,8 +1184,7 @@ async function readReviewWindow(project: string): Promise<ReviewWindow | null> {
  */
 function egmPluginPresent(): boolean {
   const codexHome = process.env.CODEX_HOME ?? path.join(homedir(), ".codex");
-  const claudeHome = process.env.CLAUDE_CONFIG_DIR ?? path.join(homedir(), ".claude");
-  return [codexHome, claudeHome].some((home) => existsSync(path.join(home, "plugins", "cache", "egm")));
+  return [codexHome].some((home) => existsSync(path.join(home, "plugins", "cache", "egm")));
 }
 
 /**

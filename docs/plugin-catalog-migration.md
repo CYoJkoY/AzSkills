@@ -3,6 +3,25 @@
 Issue: #85. This document supersedes the single-entry packaging described in
 [single entry migration](single-entry-migration.md).
 
+## 7.17.0: Claude support removed, repository restructured, Pi extensions added
+
+Every Claude artifact is gone: the `.claude-plugin/` marketplace, the
+`.claude/` settings directory, `scripts/claude-plugin.ts`, the Claude guides,
+and the `claude-plugin` integration mechanism. Hooks now read only
+`PLUGIN_ROOT` and `PLUGIN_DATA`; the `CLAUDE_*` fallbacks were dead once the
+second host left.
+
+Entries below that describe releases before 7.17.0 are the historical record of
+what those releases did and are left as written.
+
+Repository layout is now `scripts/` for build, validation, and test code,
+`plugins/` for every plugin and its domain directory, `references/` for canonical
+module contracts, and `docs/` for design records.
+
+Pi gains `src/pi-extensions/`: one TypeScript extension per plugin that
+registers the same guards and pointers the Codex hooks register, shipped inside
+`dist/azskills-pi` as `extensions/`.
+
 ## Why the packaging changed
 
 AzSkills 2.x shipped one `azskills` entry that described eighteen capabilities in

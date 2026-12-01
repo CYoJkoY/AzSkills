@@ -1,18 +1,14 @@
 /*
- * Host-variable parity for the hooks.
+ * Hook environment behavior.
  *
- * The same handler file ships to both installable hosts, and each host exports
- * its own variable for "where the plugin is" and "where the plugin may write
- * state": PLUGIN_ROOT and PLUGIN_DATA in Codex, CLAUDE_PLUGIN_ROOT and
- * CLAUDE_PLUGIN_DATA in the other. A hook that reads only the first pair either
- * throws or quietly falls back to the system temp directory there.
- *
- * Each case below unsets the Codex pair and runs the handler with only the
- * CLAUDE_* pair set, which is the state a hook actually sees under that host.
+ * Every handler resolves the plugin root through PLUGIN_ROOT and its writable
+ * state directory through PLUGIN_DATA. These cases cover the fallbacks a hook
+ * actually sees: no root (relative skill path), and no data variable (the
+ * system temp directory).
  */
 
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -27,14 +23,12 @@ interface Run {
   readonly stderr: string;
 }
 
-/** The environment a handler sees when only the second host's variables exist. */
-function hostOnly(vars: Record<string, string>): NodeJS.ProcessEnv {
+/** The environment a handler sees with the plugin variables unset. */
+function withoutPluginVars(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env };
   delete env.PLUGIN_ROOT;
   delete env.PLUGIN_DATA;
-  delete env.CLAUDE_PLUGIN_ROOT;
-  delete env.CLAUDE_PLUGIN_DATA;
-  return { ...env, ...vars };
+  return env;
 }
 
 function run(script: string, args: readonly string[], payload: unknown, env: NodeJS.ProcessEnv): Run {
@@ -71,39 +65,25 @@ async function directory(prefix: string): Promise<string> {
   return dir;
 }
 
-// The shared state helper reads the data variable at call time.
+// The shared state helper reads PLUGIN_DATA at call time.
 {
-  const first = await directory("azskills-host-env-codex-");
-  const second = await directory("azskills-host-env-other-");
-  const save = {
-    root: process.env.PLUGIN_ROOT,
-    data: process.env.PLUGIN_DATA,
-    otherRoot: process.env.CLAUDE_PLUGIN_ROOT,
-    otherData: process.env.CLAUDE_PLUGIN_DATA,
-  };
-  const restore = (key: string, value: string | undefined): void => {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
-  };
+  const save = process.env.PLUGIN_DATA;
   try {
+    const first = await directory("azskills-hook-env-data-");
     process.env.PLUGIN_DATA = first;
-    process.env.CLAUDE_PLUGIN_DATA = second;
-    assert.equal(stateDirectory(), first, "PLUGIN_DATA stays authoritative when both are set");
+    assert.equal(stateDirectory(), first, "PLUGIN_DATA is the state directory");
     delete process.env.PLUGIN_DATA;
-    assert.equal(stateDirectory(), second, "the other host's data variable is the fallback");
-    delete process.env.CLAUDE_PLUGIN_DATA;
     assert.equal(stateDirectory(), tmpdir(), "no variable still degrades to the temp directory");
   } finally {
-    restore("PLUGIN_DATA", save.data);
-    restore("CLAUDE_PLUGIN_DATA", save.otherData);
-    restore("PLUGIN_ROOT", save.root);
-    restore("CLAUDE_PLUGIN_ROOT", save.otherRoot);
+    if (save === undefined) delete process.env.PLUGIN_DATA;
+    else process.env.PLUGIN_DATA = save;
   }
 }
 
 try {
-  // Intent pointers must name the skill inside the installed plugin directory.
-  const pluginRoot = await directory("azskills-host-env-plugin-");
+  // Intent pointers resolve the skill through PLUGIN_ROOT and fall back to a
+  // repository-relative path when it is absent.
+  const pluginRoot = await directory("azskills-hook-env-plugin-");
   const visual: Array<[string, string, string]> = [
     ["design", "skills/design/SKILL.md", "Refine this UI and add its motion states."],
     ["visual-assets", "skills/visual-assets/SKILL.md", "Create a logo and favicon for my app."],
@@ -112,8 +92,8 @@ try {
     const text = context(run("codex-plugin/hooks/visual-intent.ts", [plugin], {
       hook_event_name: "UserPromptSubmit",
       prompt,
-    }, hostOnly({ CLAUDE_PLUGIN_ROOT: pluginRoot })));
-    assert.ok(text.includes(path.join(pluginRoot, skill)), plugin + " must resolve its skill through the host root");
+    }, withoutPluginVars()));
+    assert.ok(text.includes(path.join("skills", plugin, "SKILL.md")), plugin + " must fall back to the relative skill path");
   }
 
   const members: Array<[string, string, string, string]> = [
@@ -125,38 +105,11 @@ try {
     const text = context(run(script, [], {
       hook_event_name: "UserPromptSubmit",
       prompt,
-    }, hostOnly({ CLAUDE_PLUGIN_ROOT: pluginRoot })));
-    assert.ok(text.includes(path.join(pluginRoot, "skills", skill, "SKILL.md")), plugin + "/" + skill + " must resolve its skill through the host root");
+    }, withoutPluginVars()));
+    assert.ok(text.includes(path.join("skills", skill, "SKILL.md")), plugin + "/" + skill + " must fall back to the relative skill path");
   }
 
-  // The Godot guard used to throw when only the second host's root existed.
-  const guard = run("plugins/godot-3-dev/codex-plugin/hooks/godot3-guard.ts", [], {
-    hook_event_name: "PreToolUse",
-    tool_name: "Write",
-    tool_input: { file_path: "notes.txt", content: "plain text" },
-  }, hostOnly({ CLAUDE_PLUGIN_ROOT: root }));
-  assert.equal(guard.status, 0, guard.stderr);
-  assert.equal(guard.stderr.includes("is required"), false, "the guard must not refuse to start without the Codex root");
-  assert.equal((JSON.parse(guard.stdout === "" ? "{}" : guard.stdout) as { continue?: boolean }).continue, true, "an unrelated write is allowed");
-
-  // Child-turn dedup needs a data directory; the Codex variable alone is not it.
-  const steerRoot = await directory("azskills-host-env-steer-");
-  await mkdir(steerRoot, { recursive: true });
-  const steer = run("codex-plugin/taste/hooks/steer.ts", [], {
-    hook_event_name: "SubagentStart",
-    session_id: "session-a",
-    turn_id: "turn-a",
-    agent_id: "agent-a",
-  }, hostOnly({ CLAUDE_PLUGIN_DATA: steerRoot }));
-  assert.equal(steer.status, 0, steer.stderr);
-  const steered = JSON.parse(steer.stdout === "" ? "{}" : steer.stdout) as {
-    continue?: boolean;
-    hookSpecificOutput?: { additionalContext?: string };
-  };
-  assert.equal(steered.continue, true, "a subagent start is steered, not rejected for missing metadata");
-  assert.ok((steered.hookSpecificOutput?.additionalContext ?? "").length > 0);
-
-  console.log("Host environment tests passed: hooks resolve the second host's root and data variables.");
+  console.log("Hook environment tests passed: hooks resolve PLUGIN_ROOT/PLUGIN_DATA and fall back safely.");
 } finally {
   await Promise.all(scratch.map((dir) => rm(dir, { recursive: true, force: true })));
 }

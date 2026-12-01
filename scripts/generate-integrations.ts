@@ -17,7 +17,6 @@ const labels: Record<IntegrationMechanism, string> = {
   'native-skills': 'Native skill folders',
   'shared-skills': 'Shared skill folders',
   'codex-plugin': 'Codex plugin marketplace',
-  'claude-plugin': 'Claude plugin marketplace',
   manual: 'Manual import',
   mcp: 'MCP server',
 };
@@ -74,24 +73,6 @@ const guide = (tool: IntegrationTool): string => {
   lines.push('Install the plugins the project needs. Each plugin is matched on its own description, so a capability no longer depends on one shared dispatcher entry. Hooks ship with `engineering` (GPT with Taste steering on session start, request, and subagents), `godot-3-dev` (the standalone Godot 3.x write guard and verifier), `delivery-loop` (delivery-state guard that admits reviewer sub-agents only inside an open review window, dead-loop restart, and goal continuation), `scriptcat-mod-dev` (two `UserPromptSubmit` pointers, one to its `sctl` skill and one to its `scriptcat-userscript` skill, plus a `PreToolUse` guard that blocks unsafe daemon, destructive, and un-targeted commands), `serena` (a `UserPromptSubmit` pointer to its own skill when a code-intelligence prompt matches, including short Chinese prompts), and `design`/`visual-assets`/`visual-production` (a `UserPromptSubmit` pointer to their router skill when an English or Chinese prompt looks visual); review and trust them when prompted. Hooks require Node.js 22.18 or newer on PATH (23.6+ on Node 23) and support installation paths containing spaces.');
     lines.push('');
   lines.push('When upgrading from an earlier release, refresh the Git snapshot with `codex plugin marketplace upgrade azskills`, then confirm each installed plugin reports its own catalog version from `catalog/plugins.json` (' + catalog.plugins.map((entry) => entry.id + '@' + entry.version).join(', ') + '). If a cached installation keeps an older version of one plugin while others move, bump that plugin with `node scripts/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z>` to rebuild it alone, or reinstall the selected plugins after a cross-cutting refresh; changing the checkout alone does not replace a cached installation. Hook trust is keyed to the handler hash, so an upgrade that changes a hook manifest or a bundled script marks those hooks for review again. Open the hook list (or `/hooks` in the CLI) to review and trust the handlers, then start a new session.');
-  } else if (tool.mechanism === 'claude-plugin') {
-    lines.push('The repository root publishes a Claude Code plugin marketplace, so the Git source installs without a local build:');
-    lines.push('');
-    lines.push('    claude plugin marketplace add https://github.com/CYoJkoY/AzSkills.git');
-    lines.push('');
-    lines.push('Install the plugins the project needs from the `azskills` marketplace:');
-    lines.push('');
-    lines.push('    /plugin install engineering@azskills');
-    lines.push('');
-    lines.push('AzSkills is a catalog, not one plugin. The marketplace lists ' + pluginCount + ' independent plugins, and each packaged plugin carries both a Codex manifest (`.codex-plugin/plugin.json`) and a Claude Code manifest (`.claude-plugin/plugin.json`) over the same `skills/`, `hooks/hooks.json`, and `.mcp.json` components:');
-    lines.push('');
-    lines.push('- Workflow plugins: ' + workflowIds.join(', ') + '.');
-    if (standaloneIds.length > 0) {
-    lines.push('- Standalone plugins: ' + standaloneIds.join(', ') + '. These bundle an upstream MCP server or CLI, so they install only through the marketplace.');
-    }
-    lines.push('');
-    lines.push('To build the marketplace locally instead, run `node scripts/package-plugin.ts --refresh` and add `dist/azskills-marketplace` as a directory source. Validate a checkout with `claude plugin validate`. Hooks need Node.js 22.18 or newer on PATH (23.6+ on Node 23), and every handler reads the host variables it is given (`CLAUDE_PLUGIN_ROOT` and `CLAUDE_PLUGIN_DATA` on this host), so the same files run unchanged.');
-    lines.push('');
   } else if (tool.id === 'pi') {
     lines.push('Install the workflow plugins as Pi-native skills. The project target is `.pi/skills` and the user target is `~/.pi/agent/skills`, the project and personal skill directories Pi documents:');
     lines.push('');
@@ -113,7 +94,7 @@ const guide = (tool: IntegrationTool): string => {
     lines.push('Pi has no plugin marketplace and no per-field equivalent of the Codex hooks, so this channel delivers skills and prompt templates only:');
     lines.push('');
     lines.push('- Extension: Pi loads `.ts` extensions with the full permissions of the Pi process and they can override built-in tools, so this repository ships none and registers nothing automatically. Review any extension source before installing it.');
-    lines.push('- Hooks: the PowerShell 7 guard, the ScriptCat guard, the Godot write guard, the visual and Serena intent pointers, and the delivery-loop state guard, dead-loop restart, and goal continuation have no Pi equivalent. In Pi, name the skill or use `/skill:<id>` instead of relying on a prompt pointer, and keep loop-guarded work in Codex or Claude Code.');
+    lines.push('- Hooks: the PowerShell 7 guard, the ScriptCat guard, the Godot write guard, the visual and Serena intent pointers, and the delivery-loop state guard, dead-loop restart, and goal continuation have no Pi equivalent. In Pi, name the skill or use `/skill:<id>` instead of relying on a prompt pointer, and keep loop-guarded work in Codex.');
     lines.push('- MCP: `serena` and `scriptcat-mod-dev` bundle MCP servers. Add them by hand with `pi mcp add`; the package does not configure MCP or write any MCP file.');
     lines.push('');
     lines.push('That leaves the four standalone plugins unsupported on Pi: they ship hooks or MCP servers that a skills root or skills-only package cannot carry.');
@@ -151,7 +132,7 @@ const guide = (tool: IntegrationTool): string => {
     lines.push('      }');
     lines.push('    }');
     lines.push('');
-    lines.push(tool.id === 'claude-desktop' ? 'Open the Claude Desktop configuration for MCP servers, paste the entry, and restart the app.' : 'Use the client MCP settings to add the entry, then refresh its tool list.');
+    lines.push('Use the client MCP settings to add the entry, then refresh its tool list.');
   } else {
     lines.push(...wizard('user scope'));
     lines.push('');
@@ -168,8 +149,6 @@ const guide = (tool: IntegrationTool): string => {
   lines.push('');
   if (tool.mechanism === 'codex-plugin') {
     lines.push('Start a new Codex session and make a request covered by an installed plugin without naming it. The matching plugin is selected by its own description; no shared routing hook is involved.');
-  } else if (tool.mechanism === 'claude-plugin') {
-    lines.push('Start a new session and make a request covered by an installed plugin without naming it, for example: review this architecture. Each installed plugin is its own entry, and its skills, hooks, and bundled MCP servers load from the plugin directory.');
   } else if (tool.id === 'pi') {
     lines.push('Start Pi in the project, grant project trust once, and make a request covered by an installed skill without naming it: Pi matches on each skill description. Force a skill with `/skill:<id>` when the model does not pick it up, and run a bundled prompt with `/<id>` after the Pi package install. Alias ids such as frontend-architecture stay prompt and issue vocabulary and never install a second entry; when two skills share a name Pi keeps the first one discovered, so install each plugin once per skills root.');
   } else if (tool.mechanism === 'mcp') {
@@ -190,8 +169,6 @@ const guide = (tool: IntegrationTool): string => {
   lines.push('');
   if (tool.mechanism === 'codex-plugin') {
     lines.push('Uninstall the plugins you no longer need in Codex, then remove the marketplace with `codex plugin marketplace remove azskills` when it is no longer used.');
-  } else if (tool.mechanism === 'claude-plugin') {
-    lines.push('Uninstall the plugins you no longer need with `/plugin uninstall <id>@azskills`, then remove the marketplace with `claude plugin marketplace remove azskills` when it is no longer used.');
   } else if (tool.id === 'pi') {
     lines.push('Remove the skill copy with the manifest-based uninstaller so files AzSkills does not own are preserved, and drop any package declaration with `pi remove`:');
     lines.push('');
@@ -215,8 +192,8 @@ const index = () => {
   return [
     '# Tool integrations',
     '',
-    'AzSkills connects to AI tools through native skills, Codex and Claude plugins, MCP servers, and manual import.',
-    'AzSkills is a catalog of ' + pluginCount + ' independent plugins. Skill folders install the workflow plugins individually, the Codex and Claude marketplaces install every plugin with its hooks and bundled MCP servers, and the MCP server exposes the catalog to clients without a skill folder.',
+    'AzSkills connects to AI tools through native skills, Codex plugins, MCP servers, and manual import.',
+    'AzSkills is a catalog of ' + pluginCount + ' independent plugins. Skill folders install the workflow plugins individually, the Codex marketplace installs every plugin with its hooks and bundled MCP servers, and the MCP server exposes the catalog to clients without a skill folder.',
     'Manual import is used only where the vendor workflow is UI-based or not publicly documented for local files.',
     '',
     '| Tool | Mechanism | Default target |',

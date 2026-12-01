@@ -34,7 +34,7 @@ To deliver skills and prompt templates as one Pi package instead, build it and i
 Pi has no plugin marketplace and no per-field equivalent of the Codex hooks, so this channel delivers skills and prompt templates only:
 
 - Extension: Pi loads `.ts` extensions with the full permissions of the Pi process and they can override built-in tools, so this repository ships none and registers nothing automatically. Review any extension source before installing it.
-- Hooks: the PowerShell 7 guard, the ScriptCat guard, the Godot write guard, the visual and Serena intent pointers, and the delivery-loop state guard, dead-loop restart, and goal continuation have no Pi equivalent. In Pi, name the skill or use `/skill:<id>` instead of relying on a prompt pointer, and keep loop-guarded work in Codex or Claude Code.
+- Hooks: the PowerShell 7 guard, the ScriptCat guard, the Godot write guard, the visual and Serena intent pointers, and the delivery-loop state guard, dead-loop restart, and goal continuation have no Pi equivalent. In Pi, name the skill or use `/skill:<id>` instead of relying on a prompt pointer, and keep loop-guarded work in Codex.
 - MCP: `serena` and `scriptcat-mod-dev` bundle MCP servers. Add them by hand with `pi mcp add`; the package does not configure MCP or write any MCP file.
 
 That leaves the four standalone plugins unsupported on Pi: they ship hooks or MCP servers that a skills root or skills-only package cannot carry.

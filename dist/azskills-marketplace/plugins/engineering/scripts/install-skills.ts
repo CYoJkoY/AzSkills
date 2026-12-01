@@ -318,7 +318,7 @@ async function main(): Promise<void> {
       'Bare install (or --all-plugins) installs every module plugin; --plugin selects a subset.',
       'Legacy --skills/--all-skills stay accepted; alias ids resolve to their canonical module.',
       'Maintenance: --verify | --uninstall | --rollback with --target.',
-      '--list lists clients; --all selects all clients. Standalone hook plugins install only through the Codex or Claude plugin marketplace, or the skills-only Pi package.',
+      '--list lists clients; --all selects all clients. Standalone hook plugins install only through the Codex plugin marketplace, or the skills-only Pi package.',
     ].join('\n'));
     return;
   }
@@ -341,7 +341,7 @@ async function main(): Promise<void> {
   const piSelected = chosen.some((tool) => tool.id === 'pi');
   const standaloneHint = (id: string): string => piSelected
     ? id + ': standalone hook plugin; Pi receives skills only, so its hooks and MCP server stay unsupported there. Use the skills-only Pi package instead of adding it to a skills root.'
-    : id + ': standalone hook plugin; install it through the Codex or Claude plugin marketplace, not a skills root.';
+    : id + ': standalone hook plugin; install it through the Codex plugin marketplace, not a skills root.';
   const selected = action === 'install' ? selection(standaloneHint) : [];
   if (action === 'install' && selected.length === 0) {
     console.log('No module plugins selected; nothing to install in a skills root.');
