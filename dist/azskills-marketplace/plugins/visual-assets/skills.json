@@ -220,7 +220,7 @@
         "migrate",
         "audit"
       ],
-      "role": "DESIGN.md ingestion, normalization, provenance, and verification.",
+      "role": "docs/DESIGN.md ingestion, normalization, provenance, and verification.",
       "composes": [
         "architecture",
         "frontend-slides",

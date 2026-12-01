@@ -15,7 +15,7 @@ const exists = (file: string): Promise<boolean> =>
   });
 
 const committed = path.join(root, "dist/azskills-marketplace");
-const catalog = await readJson<PluginCatalog>(path.join(root, "catalog/plugins.json"));
+const catalog = await readJson<PluginCatalog>(path.join(root, "tools/catalog/plugins.json"));
 const manifest: unknown = JSON.parse(await readFile(path.join(root, ".agents/plugins/marketplace.json"), "utf8"));
 const expected = marketplaceManifest(catalog, "dist/azskills-marketplace");
 if (JSON.stringify(manifest) !== JSON.stringify(expected)) {

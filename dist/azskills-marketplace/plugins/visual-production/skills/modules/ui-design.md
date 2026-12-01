@@ -15,7 +15,7 @@ components, states, responsive behavior, accessibility, and visual verification.
 It does not choose the runtime, create identity marks, or publish repository and
 storefront documents.
 
-Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../design-intelligence.md).
+Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../docs/design-intelligence.md).
 
 ## Contract
 
@@ -94,7 +94,7 @@ are components, not a page architecture.
 
 ### 4. Make the shell fit the work
 
-Follow the shared fallback in [Design Intelligence](../../design-intelligence.md#default-visual-direction).
+Follow the shared fallback in [Design Intelligence](../../docs/design-intelligence.md#default-visual-direction).
 For technical tools and dense workflows, adapt the same Wabi Press palette to a workbench shell: compact
 navigation, contextual sidebar, content-first main region, optional secondary
 panel, and status feedback. Use a region only when it supports a real task.
@@ -102,7 +102,7 @@ panel, and status feedback. Use a region only when it supports a real task.
 - Offer compact and comfortable density when repetition or long lists justify it.
 - Prioritize search or command entry, persistent selection, contextual actions, and keyboard navigation.
 - Use system sans-serif for interface text and monospace for code, shortcuts, and technical values.
-- For CLI or TUI surfaces, follow the [Terminal / TUI contract](../../DESIGN.md#terminal--tui-contract): integer cell geometry, ANSI semantic roles, one-cell glyphs with ASCII fallbacks, and `NO_COLOR` parity. Do not translate pixel spacing, radius, shadows, or hover into terminal output.
+- For CLI or TUI surfaces, follow the [Terminal / TUI contract](../../docs/DESIGN.md#terminal--tui-contract): integer cell geometry, ANSI semantic roles, one-cell glyphs with ASCII fallbacks, and `NO_COLOR` parity. Do not translate pixel spacing, radius, shadows, or hover into terminal output.
 
 ### 5. Design the state matrix
 

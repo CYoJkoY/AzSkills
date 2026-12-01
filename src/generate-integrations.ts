@@ -5,9 +5,9 @@ import { errorCode, readJson } from './runtime.ts';
 import type { IntegrationMechanism, IntegrationRegistry, IntegrationTool, PluginCatalog } from './types.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const registryPath = path.join(root, 'integrations/tools.json');
+const registryPath = path.join(root, 'tools/integrations/tools.json');
 const registry = await readJson<IntegrationRegistry>(registryPath);
-const catalog = await readJson<PluginCatalog>(path.join(root, 'catalog/plugins.json'));
+const catalog = await readJson<PluginCatalog>(path.join(root, 'tools/catalog/plugins.json'));
 const check = process.argv.includes('--check');
 const workflowIds = catalog.plugins.filter((entry) => entry.kind === 'module').map((entry) => entry.id);
 const standaloneIds = catalog.plugins.filter((entry) => entry.kind === 'standalone').map((entry) => entry.id);
@@ -72,7 +72,7 @@ const guide = (tool: IntegrationTool): string => {
     lines.push('');
   lines.push('Install the plugins the project needs. Each plugin is matched on its own description, so a capability no longer depends on one shared dispatcher entry. Hooks ship with `engineering` (GPT with Taste steering on session start, request, and subagents), `godot-3-dev` (the standalone Godot 3.x write guard and verifier), `delivery-loop` (delivery-state guard that admits reviewer sub-agents only inside an open review window, dead-loop restart, and goal continuation), `scriptcat-mod-dev` (two `UserPromptSubmit` pointers, one to its `sctl` skill and one to its `scriptcat-userscript` skill, plus a `PreToolUse` guard that blocks unsafe daemon, destructive, and un-targeted commands), `serena` (a `UserPromptSubmit` pointer to its own skill when a code-intelligence prompt matches, including short Chinese prompts), and `design`/`visual-assets`/`visual-production` (a `UserPromptSubmit` pointer to their router skill when an English or Chinese prompt looks visual); review and trust them when prompted. Hooks require Node.js 22.18 or newer on PATH (23.6+ on Node 23) and support installation paths containing spaces.');
     lines.push('');
-  lines.push('When upgrading from an earlier release, refresh the Git snapshot with `codex plugin marketplace upgrade azskills`, then confirm each installed plugin reports its own catalog version from `catalog/plugins.json` (' + catalog.plugins.map((entry) => entry.id + '@' + entry.version).join(', ') + '). If a cached installation keeps an older version of one plugin while others move, bump that plugin with `node src/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z>` to rebuild it alone, or reinstall the selected plugins after a cross-cutting refresh; changing the checkout alone does not replace a cached installation. Hook trust is keyed to the handler hash, so an upgrade that changes a hook manifest or a bundled script marks those hooks for review again. Open the hook list (or `/hooks` in the CLI) to review and trust the handlers, then start a new session.');
+  lines.push('When upgrading from an earlier release, refresh the Git snapshot with `codex plugin marketplace upgrade azskills`, then confirm each installed plugin reports its own catalog version from `tools/catalog/plugins.json` (' + catalog.plugins.map((entry) => entry.id + '@' + entry.version).join(', ') + '). If a cached installation keeps an older version of one plugin while others move, bump that plugin with `node src/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z>` to rebuild it alone, or reinstall the selected plugins after a cross-cutting refresh; changing the checkout alone does not replace a cached installation. Hook trust is keyed to the handler hash, so an upgrade that changes a hook manifest or a bundled script marks those hooks for review again. Open the hook list (or `/hooks` in the CLI) to review and trust the handlers, then start a new session.');
   } else if (tool.id === 'pi') {
     lines.push('Install the workflow plugins as Pi-native skills. The project target is `.pi/skills` and the user target is `~/.pi/agent/skills`, the project and personal skill directories Pi documents:');
     lines.push('');
@@ -162,7 +162,7 @@ const guide = (tool: IntegrationTool): string => {
   lines.push(tool.verify);
   lines.push('');
   if (tool.mechanism === 'manual' || tool.mechanism === 'mcp') {
-    lines.push('Confirm each imported entry reads its own contract and that catalog/plugins.json lists every plugin you installed.');
+    lines.push('Confirm each imported entry reads its own contract and that tools/catalog/plugins.json lists every plugin you installed.');
   }
   lines.push('');
   lines.push('## Remove');
@@ -216,16 +216,16 @@ const index = () => {
     '    node src/install-skills.ts --rollback --target /path/to/project/.agents/skills --yes',
     '    node src/install-skills.ts --uninstall --target /path/to/project/.agents/skills --yes',
     '',
-    'See [tool installers](../src/install-skills.ts), the [plugin packager](../src/package-plugin.ts), and the [MCP server](../src/azskills-mcp.ts).',
+    'See [tool installers](../../src/install-skills.ts), the [plugin packager](../../src/package-plugin.ts), and the [MCP server](../../src/azskills-mcp.ts).',
     '',
   ].join('\n');
 };
 
 const files = new Map<string, string>();
-files.set(path.join(root, 'integrations/README.md'), index());
-for (const tool of registry.tools) files.set(path.join(root, 'integrations/guides', tool.id + '.md'), guide(tool));
+files.set(path.join(root, 'tools/integrations/README.md'), index());
+for (const tool of registry.tools) files.set(path.join(root, 'tools/integrations/guides', tool.id + '.md'), guide(tool));
 
-await mkdir(path.join(root, 'integrations/guides'), { recursive: true });
+await mkdir(path.join(root, 'tools/integrations/guides'), { recursive: true });
 let stale = false;
 for (const [file, content] of files) {
   let current = null;

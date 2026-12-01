@@ -82,14 +82,14 @@ const resourceText = (id: number): string => {
   return item.text;
 };
 const registry = JSON.parse(await readFile(path.join(root, "skills.json"), "utf8")) as SkillCatalog;
-const pluginRegistry = JSON.parse(await readFile(path.join(root, "catalog/plugins.json"), "utf8")) as PluginCatalog;
+const pluginRegistry = JSON.parse(await readFile(path.join(root, "tools/catalog/plugins.json"), "utf8")) as PluginCatalog;
 assert.equal(response(1).result?.serverInfo?.version, registry.version);
 assert.deepEqual(response(2).result?.tools?.map((t) => t.name), ["azskills"]);
 const resourceUris = response(3).result?.resources?.map((r) => r.uri) ?? [];
 assert.equal(resourceUris.length, pluginRegistry.plugins.length + 1);
 assert.equal(resourceUris[0], "azskills://catalog");
 assert.ok(resourceUris.includes("azskills://plugins/design"));
-assert.equal(text(4), await readFile(path.join(root, "catalog/plugins.json"), "utf8"));
+assert.equal(text(4), await readFile(path.join(root, "tools/catalog/plugins.json"), "utf8"));
 assert.match(text(5), /name: azskills/);
 assert.equal(text(5), await readFile(path.join(root, "skills", "SKILL.md"), "utf8"));
 assert.match(text(6), /resume-evidence-workflow/);

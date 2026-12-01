@@ -58,13 +58,13 @@ async function main(): Promise<void> {
   let parsed: unknown;
   try {
     registry = JSON.parse(await readFile(path.join(root, "skills.json"), "utf8")) as SkillCatalog;
-    parsed = JSON.parse(await readFile(path.join(root, "catalog/plugins.json"), "utf8"));
+    parsed = JSON.parse(await readFile(path.join(root, "tools/catalog/plugins.json"), "utf8"));
   } catch (error) {
     console.error("Cannot read catalog inputs: " + errorMessage(error));
     process.exit(1);
   }
   if (!isRecord(parsed) || parsed.schemaVersion !== 1 || !Array.isArray(parsed.plugins) || !isRecord(parsed.marketplace)) {
-    console.error("catalog/plugins.json: expected schemaVersion 1 with marketplace and plugins");
+    console.error("tools/catalog/plugins.json: expected schemaVersion 1 with marketplace and plugins");
     process.exit(1);
   }
   const catalog = parsed as unknown as PluginCatalog;

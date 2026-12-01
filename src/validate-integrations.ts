@@ -7,7 +7,7 @@ import { readJson } from './runtime.ts';
 import type { IntegrationRegistry, IntegrationTool } from './types.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const registry = await readJson<IntegrationRegistry>(path.join(root, 'integrations/tools.json'));
+const registry = await readJson<IntegrationRegistry>(path.join(root, 'tools/integrations/tools.json'));
 const expectedNames = [
   'Codex', 'Grok Build', 'Cursor', 'Qoder', 'Qoder CN',
   'WorkBuddy (CN)', 'WorkBuddy AI', 'OpenCode', 'Pi', 'OMP', 'Hermes', 'OpenClaw',
@@ -39,7 +39,7 @@ for (const tool of registry.tools) {
   if (tool.mechanism === 'mcp' && tool.automation !== 'guided-mcp') errors.push(tool.name + ': MCP setup must be explicitly guided');
   if (tool.mechanism === 'manual' && tool.automation !== 'manual-import') errors.push(tool.name + ': manual setup must be explicit');
   if (!tool.source.startsWith('https://')) errors.push(tool.name + ': source must be an https URL');
-  if (!existsSync(path.join(root, 'integrations/guides', tool.id + '.md'))) errors.push(tool.name + ': guide is missing');
+  if (!existsSync(path.join(root, 'tools/integrations/guides', tool.id + '.md'))) errors.push(tool.name + ': guide is missing');
 }
 
 const check = spawnSync(process.execPath, [path.join(root, 'src/generate-integrations.ts'), '--check'], { encoding: 'utf8' });

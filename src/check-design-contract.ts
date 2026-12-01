@@ -5,7 +5,7 @@ const read = (path: string): string => readFileSync(new URL("../" + path, import
 for (const path of ["plugins/design-system/references/design-md-adapter.md", "plugins/design-system/references/design-md-schema.md", "plugins/design-system/references/source-format-matrix.md", "plugins/design-system/wabi-press-theme.ts"]) {
   assert.ok(existsSync(new URL("../" + path, import.meta.url)), "Missing compatibility entry: " + path);
 }
-const design = read("DESIGN.md");
+const design = read("docs/DESIGN.md");
 assert.match(design, /^name: azskills-wabi-press$/m);
 for (const term of ["NO_COLOR", "grapheme", "VSCodium"]) assert.ok(design.includes(term), "Missing retained contract: " + term);
 for (const path of ["skills/modules/ui-design.md", "plugins/architecture/references/runtime-selection.md"]) {
@@ -42,13 +42,13 @@ for (const id of ["skill-search", "theme-toggle", "density", "surface-workbench"
 }
 assert.match(preview, /delete root.dataset.surface/);
 for (const path of ["skills/modules/design-system.md", "skills/modules/ui-design.md", "skills/modules/frontend-slides.md", "skills/modules/readme-craft.md"]) {
-  assert.ok(read(path).includes("design-intelligence.md#default-visual-direction"), "Missing shared fallback: " + path);
+  assert.ok(read(path).includes("docs/design-intelligence.md#default-visual-direction"), "Missing shared fallback: " + path);
 }
-const intelligence = read("design-intelligence.md");
+const intelligence = read("docs/design-intelligence.md");
 assert.match(intelligence, /## Default visual direction/);
 assert.match(intelligence, /platform constraints take priority/);
 assert.doesNotMatch(read("README.md") + design, /workbench layer is the default|editorial layer is opt-in/i);
-for (const path of ["assets/azskills-hero.svg", "assets/azskills-hero-dark.svg", "assets/readme/support-cta.svg", "assets/readme/support-cta-dark.svg"]) {
+for (const path of ["docs/assets/azskills-hero.svg", "docs/assets/azskills-hero-dark.svg", "docs/assets/readme/support-cta.svg", "docs/assets/readme/support-cta-dark.svg"]) {
   const svg = read(path);
   assert.match(svg, /aria-labelledby="title desc"/);
   assert.match(svg, /<title id="title">.+<\/title>/);
@@ -56,10 +56,10 @@ for (const path of ["assets/azskills-hero.svg", "assets/azskills-hero-dark.svg",
   assert.doesNotMatch(svg, /radialGradient|opacity="0\.0[45]"|rx="12"|#0B57D0|#A8C7FA/);
   assert.ok(svg.includes(path.includes("dark") ? "#E18C7C" : "#A6382A"), "Missing material accent: " + path);
 }
-const icons = readdirSync(new URL("../assets/readme/icons/", import.meta.url)).filter((name) => name.endsWith(".svg"));
+const icons = readdirSync(new URL("../docs/assets/readme/icons/", import.meta.url)).filter((name) => name.endsWith(".svg"));
 assert.ok(icons.length > 0);
 for (const name of icons) {
-  const icon = read("assets/readme/icons/" + name);
+  const icon = read("docs/assets/readme/icons/" + name);
   assert.match(icon, /svg\{color:#A6382A\}/);
   assert.match(icon, /@media\(prefers-color-scheme:dark\)\{svg\{color:#E18C7C\}\}/);
 }

@@ -4,11 +4,11 @@ This is the fixed-stage presentation system. Reading-first HTML reports use
 [references/html-report.md](references/html-report.md), with Wabi-Press,
 role-based reading typography, and responsive page geometry.
 
-This document turns the skill from a collection of implementation rules into a repeatable visual-design system. Use it before writing the full deck and again during refinement. Repository-owned AzSkills presentation defaults inherit the root [`DESIGN.md`](../../DESIGN.md) contract.
+This document turns the skill from a collection of implementation rules into a repeatable visual-design system. Use it before writing the full deck and again during refinement. Repository-owned AzSkills presentation defaults inherit the root [`DESIGN.md`](../../docs/DESIGN.md) contract.
 
 ### AzSkills default visual contract
 
-AzSkills-owned presentation tooling inherits the root [`DESIGN.md`](../../DESIGN.md) Workbench contract for UI chrome, navigation, density, semantic state, and accessibility. Presentation slides remain audience- and story-led rather than forcing a literal application workbench onto every deck. Use a system sans-serif hierarchy, clear contrast, restrained borders, and functional controls in interactive demos. Do not reintroduce Wabi-Press as a mandatory repository-wide art direction; explicit presentation requirements and subject-specific visual direction remain valid.
+AzSkills-owned presentation tooling inherits the root [`DESIGN.md`](../../docs/DESIGN.md) Workbench contract for UI chrome, navigation, density, semantic state, and accessibility. Presentation slides remain audience- and story-led rather than forcing a literal application workbench onto every deck. Use a system sans-serif hierarchy, clear contrast, restrained borders, and functional controls in interactive demos. Do not reintroduce Wabi-Press as a mandatory repository-wide art direction; explicit presentation requirements and subject-specific visual direction remain valid.
 
 ## 1. Visual Thesis
 

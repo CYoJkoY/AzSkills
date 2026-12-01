@@ -18,9 +18,9 @@ import type {
 } from './types.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const tools = (await readJson<IntegrationRegistry>(path.join(root, 'integrations/tools.json'))).tools;
+const tools = (await readJson<IntegrationRegistry>(path.join(root, 'tools/integrations/tools.json'))).tools;
 const catalog = await readJson<SkillCatalog>(path.join(root, 'skills.json'));
-const pluginCatalog = await readJson<PluginCatalog>(path.join(root, 'catalog/plugins.json'));
+const pluginCatalog = await readJson<PluginCatalog>(path.join(root, 'tools/catalog/plugins.json'));
 const moduleIds = pluginCatalog.plugins.filter((plugin) => plugin.kind === 'module').map((plugin) => plugin.id);
 const standaloneIds = new Set(pluginCatalog.plugins.filter((plugin) => plugin.kind === 'standalone').map((plugin) => plugin.id));
 const knownIds = new Set(pluginCatalog.plugins.map((plugin) => plugin.id));
@@ -349,7 +349,7 @@ async function main(): Promise<void> {
   }
   const managed = (tool: IntegrationTool): boolean => tool.mechanism === 'native-skills' || tool.mechanism === 'shared-skills';
   const targets = has('--target') ? [path.resolve(value('--target'))] : chosen.filter(managed).map((tool) => mode === 'project' ? path.resolve(value('--project', process.cwd()), tool.target) : tool.userTarget.startsWith('~/') ? path.join(homedir(), tool.userTarget.slice(2)) : path.resolve(tool.userTarget));
-  for (const tool of chosen.filter((candidate) => !managed(candidate))) console.log(tool.name + ': follow integrations/guides/' + tool.id + '.md');
+  for (const tool of chosen.filter((candidate) => !managed(candidate))) console.log(tool.name + ': follow tools/integrations/guides/' + tool.id + '.md');
   if (!targets.length) return;
   const staging = await mkdtemp(path.join(tmpdir(), 'azskills-install-'));
   try {

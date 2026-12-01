@@ -14,7 +14,7 @@ designed argument. This module owns deck narrative, stage geometry, typography,
 layout, authored visual assets, and rendered slide QA. It does not own video
 production or general application UI.
 
-Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../design-intelligence.md).
+Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../docs/design-intelligence.md).
 
 ## Contract
 
@@ -82,7 +82,7 @@ page breaks.
 
 State purpose, tone, constraint, and one or two signature ideas. Choose an art
 direction from the subject and audience. AzSkills-owned narrative decks use
-the [shared Wabi Press fallback](../../design-intelligence.md#default-visual-direction) when no stronger brief exists; it
+the [shared Wabi Press fallback](../../docs/design-intelligence.md#default-visual-direction) when no stronger brief exists; it
 is a default, not a mandatory skin. Interactive chrome uses the same paper/ink palette through --wb-* compatibility tokens
 from `DESIGN.md`.
 

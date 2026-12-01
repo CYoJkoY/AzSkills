@@ -52,7 +52,7 @@ were never exercised; an agent that tried to run them lost a turn to
   file instead of claiming a failing test.
 - `npm test` runs both files, so the skill's `check.mjs` and `stub.mjs` are
   gated by CI like the rest of the repository.
-- `THIRD_PARTY_NOTICES.md` records the port so the GPL attribution stays
+- `docs/THIRD_PARTY_NOTICES.md` records the port so the GPL attribution stays
   accurate.
 ## 7.15.0: the sctl MCP server ships with `scriptcat-mod-dev`
 
@@ -130,7 +130,7 @@ verifier plus its `scripts/` checkers; `windhawk-mod-dev` declares no hooks.
 
 ### Catalog shape after 7.14.0
 
-`catalog/plugins.json` now lists six workflow modules and four standalone
+`tools/catalog/plugins.json` now lists six workflow modules and four standalone
 plugins (`serena`, `scriptcat-mod-dev`, `godot-3-dev`, `windhawk-mod-dev`). Each
 standalone plugin records `parent: "engineering"` so it stays grouped with the
 engineering family without being a member module. `skills.json` drops the
@@ -147,7 +147,7 @@ Four changes ship together and each keeps the per-plugin boundaries intact.
 
 ### Per-plugin independent versions
 
-Every entry in `catalog/plugins.json` carries its own semantic `version`.
+Every entry in `tools/catalog/plugins.json` carries its own semantic `version`.
 `package-plugin.ts` reads `entry.version` when it writes each plugin's Codex and
 Claude manifests, and `validate-catalog.ts` rejects a malformed version, so one
 plugin can move without republishing the catalog.
@@ -182,7 +182,7 @@ reviewing Windhawk C++ mods: the `// ==WindhawkMod==` and
 surface, function hooks, and process lifetime. It ships three references under
 `windhawk-mod-dev/references/` and its own icon, and declares no hooks. The
 contract is original AzSkills text informed by Windhawk's public wiki; no
-upstream code is vendored. See `THIRD_PARTY_NOTICES.md`.
+upstream code is vendored. See `docs/THIRD_PARTY_NOTICES.md`.
 
 ### `sctl` standalone plugin
 
@@ -701,11 +701,11 @@ recreate removed installable plugin IDs.
 
 | File | Role |
 | :--- | :--- |
-| `catalog/plugins.json` | Distribution registry: plugin ids, kinds, sources, categories, capabilities, and hook manifests |
+| `tools/catalog/plugins.json` | Distribution registry: plugin ids, kinds, sources, categories, capabilities, and hook manifests |
 | `skills.json` | Canonical module and alias source; unchanged schema 2 |
 | `SKILL.md` | Catalog index that lists every plugin and the install entry points |
 
-Every plugin in `catalog/plugins.json` is one installable marketplace entry.
+Every plugin in `tools/catalog/plugins.json` is one installable marketplace entry.
 Workflow plugins list their member modules and share one reference closure; the
 hook code ships inside the workflow plugin that owns it, so `delivery-loop`
 carries its Stop hook as ordinary plugin files rather than as a second entry.
@@ -731,7 +731,7 @@ The repository also publishes this built marketplace at
 the root with plugin paths that point into that directory. This makes the Git
 URL directly consumable by Codex without first cloning and building locally.
 `scripts/check-marketplace.ts` verifies the published catalog against
-`catalog/plugins.json`.
+`tools/catalog/plugins.json`.
 
 ## Installer
 

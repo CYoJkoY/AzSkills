@@ -2,7 +2,7 @@
 
 Version: 4.0.0
 
-AzSkills is a catalog of independent plugins. Each module contract under references/modules/ is shipped as its own plugin by catalog/plugins.json, and the root SKILL.md is the catalog index. Modes and references load on demand inside the owning plugin. Legacy aliases exist only in skills.json and never create additional installable entries.
+AzSkills is a catalog of independent plugins. Each module contract under skills/modules/ is shipped as its own plugin by tools/catalog/plugins.json, and the root SKILL.md is the catalog index. Modes and references load on demand inside the owning plugin. Legacy aliases exist only in skills.json and never create additional installable entries.
 
 ## Shared rules
 
@@ -34,7 +34,7 @@ tradeoff, and never weaken a safety or accessibility gate silently.
 
 ## Canonical contract
 
-Every internal `references/modules/<id>.md` uses this order. The required sections stay in
+Every internal `skills/modules/<id>.md` uses this order. The required sections stay in
 sequence. Extra domain sections may appear between `## Modes` and
 `## Quality gates`; they cannot replace a required section.
 

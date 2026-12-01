@@ -491,7 +491,7 @@ Each may be correct in context, but none should be selected without evidence.
 ## Terminal interface boundary
 
 For an AzSkills-owned terminal interface, use the
-[Terminal / TUI contract](../../../DESIGN.md#terminal--tui-contract). It defines
+[Terminal / TUI contract](../../../docs/DESIGN.md#terminal--tui-contract). It defines
 the cell grid, width classes, ANSI role mapping, keyboard model, and plain-mode
 fallback. Terminal rendering is a target of the workbench contract; it does not
 justify a second runtime or a pixel-level translation of the GUI.

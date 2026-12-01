@@ -205,7 +205,7 @@ export async function buildPlugin(
   destination: string,
   view: "plugin" | "skill" = "plugin",
 ): Promise<PluginBuild> {
-  const catalog = await readJson<PluginCatalog>(path.join(repoRoot, "catalog/plugins.json"));
+  const catalog = await readJson<PluginCatalog>(path.join(repoRoot, "tools/catalog/plugins.json"));
   const registry = await readJson<SkillCatalog>(path.join(repoRoot, "skills.json"));
   const entry = catalog.plugins.find((plugin) => plugin.id === id);
   if (entry === undefined) throw new Error("Unknown plugin: " + id);
@@ -245,7 +245,7 @@ export async function publishRepositoryMarketplace(
   if (marketplaceReal !== baseReal && !marketplaceReal.startsWith(baseReal + path.sep)) {
     throw new Error("Repository marketplace must be written inside the repository: " + marketplace);
   }
-  const catalog = await readJson<PluginCatalog>(path.join(base, "catalog/plugins.json"));
+  const catalog = await readJson<PluginCatalog>(path.join(base, "tools/catalog/plugins.json"));
   const relative = path.relative(base, marketplace).replace(/\\/g, "/");
   if (relative === "" || relative.startsWith("..")) {
     throw new Error("Repository marketplace must be a directory below the repository root: " + marketplace);
@@ -259,7 +259,7 @@ export async function publishRepositoryMarketplace(
 export async function packageMarketplace(repoRoot: string, outputDirectory: string): Promise<MarketplaceBuild> {
   const base = path.resolve(repoRoot);
   const output = path.resolve(outputDirectory);
-  const catalog = await readJson<PluginCatalog>(path.join(base, "catalog/plugins.json"));
+  const catalog = await readJson<PluginCatalog>(path.join(base, "tools/catalog/plugins.json"));
   const pluginsRoot = path.join(output, "plugins");
   await mkdir(pluginsRoot, { recursive: true });
   const plugins: PluginBuild[] = [];

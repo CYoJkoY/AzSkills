@@ -8,7 +8,7 @@ on:
       - "references/**"
       - "SKILL.md"
       - "plugins/ui-motion/**"
-      - "design-intelligence.md"
+      - "docs/design-intelligence.md"
       - "skills/modules/ui-design.md"
       - ".github/workflows/validate-motion-contract.yml"
   workflow_dispatch:
@@ -75,8 +75,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -q 'ui-design' design-intelligence.md
-          grep -q 'Rare UI-inspired interaction craft' THIRD_PARTY_NOTICES.md
+          grep -q 'ui-design' docs/design-intelligence.md
+          grep -q 'Rare UI-inspired interaction craft' docs/THIRD_PARTY_NOTICES.md
           grep -q 'ui-motion.md' skills/modules/ui-design.md
           grep -q 'references/review.md' skills/modules/ui-motion.md
           grep -q 'references/audit.md' skills/modules/ui-motion.md
@@ -84,7 +84,7 @@ jobs:
           grep -q 'references/svg-animation.md' skills/modules/ui-motion.md
           grep -q 'references/icon-morphing.md' skills/modules/ui-motion.md
           ! grep -q 'icon-morphing' skills/modules/ui-design.md
-          ! grep -nE 'ui-motion-review|ui-motion-audit|rare-ui-motion|svg-animation' design-intelligence.md skills/modules/ui-design.md
+          ! grep -nE 'ui-motion-review|ui-motion-audit|rare-ui-motion|svg-animation' docs/design-intelligence.md skills/modules/ui-design.md
 
       - name: Validate shared motion reference
         shell: bash

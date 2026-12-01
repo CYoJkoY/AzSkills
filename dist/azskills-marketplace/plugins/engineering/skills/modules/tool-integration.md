@@ -33,9 +33,9 @@ Turn a user's target AI client and desired scope into the shortest verified AzSk
 ## Workflow
 
 1. When the AzSkills checkout is available, use the CLI wizard as the executable source of truth: run node src/install-skills.ts for interactive client selection (user scope by default; pass --mode project for project scope), or pass explicit options in automation. Use node src/install-skills.ts --list to inspect registered clients and candidate directories. A matching directory is only a detection hint, not proof the client is installed.
-2. Resolve the client name against integrations/tools.json. Match aliases case-insensitively only when unambiguous. If the client is not registered, say so and offer the closest documented mechanism without claiming compatibility.
+2. Resolve the client name against tools/integrations/tools.json. Match aliases case-insensitively only when unambiguous. If the client is not registered, say so and offer the closest documented mechanism without claiming compatibility.
 3. Ask only for a missing value that changes the destination: project path versus user-wide install. Default to project scope when the current project is evident; otherwise show both choices briefly.
-4. Read the selected guide from the [client guide directory](../../integrations/guides) and check the current repository root. Do not assume the user already has an AzSkills checkout; if absent, give the repository clone command and continue from that path.
+4. Read the selected guide from the [client guide directory](../../tools/integrations/guides) and check the current repository root. Do not assume the user already has an AzSkills checkout; if absent, give the repository clone command and continue from that path.
 5. For native-skills or shared-skills, preview with --dry-run before installation. The installer copies each selected plugin into its own directory (its complete link closure), replaces only manifest-owned entries, refuses unmanaged conflicts, and stores rollback snapshots beside the client skills root. A bare run installs every module plugin; --plugin <id,...> installs a subset. Hooks are Codex-plugin only and are not copied into a skills root.
 6. For archive imports, run node src/package-plugin.ts --output <directory> to build the marketplace bundle (dist/azskills-marketplace) and one self-contained zip per plugin under dist/zips/<id>.zip. Keep each plugin archive self-contained. Treat client import as a separate action.
 7. For mcp, use the registered server command and documented client configuration location. The server exposes a catalog tool and catalog resources (azskills://catalog and azskills://plugins/<id>[/<path>]). Tool actions catalog, entry, route, plugin, and file load content on demand. Edit client settings only when setup is explicitly requested.
@@ -59,9 +59,9 @@ For guidance, return the selected client and mechanism, a short ordered setup se
 
 ## References
 
-- [Integration overview](../../integrations/README.md) - overview and installer entry point.
-- [Integration registry](../../integrations/tools.json) - source of truth for client IDs, mechanisms, and targets.
-- [Client guides](../../integrations/guides) - per-client setup details; load only the selected client guide.
+- [Integration overview](../../tools/integrations/README.md) - overview and installer entry point.
+- [Integration registry](../../tools/integrations/tools.json) - source of truth for client IDs, mechanisms, and targets.
+- [Client guides](../../tools/integrations/guides) - per-client setup details; load only the selected client guide.
 - [Installer CLI](../../src/install-skills.ts) - guided native/shared per-plugin installer, updater, verifier, and rollback manager.
 - [Packaging CLI](../../src/package-plugin.ts) - deterministic per-plugin marketplace and zip export.
 - [MCP server](../../src/azskills-mcp.ts) - local MCP server interface over the plugin catalog.

@@ -1,7 +1,7 @@
 name: "Documentation"
 description: >
   Report issues or suggest improvements for README.md,
-  THIRD_PARTY_NOTICES.md, design-intelligence.md, or any other
+  docs/THIRD_PARTY_NOTICES.md, docs/design-intelligence.md, or any other
   repository-level documentation.
 title: "[Docs] <file or area>: <one-line summary>"
 labels:
@@ -14,8 +14,8 @@ body:
       label: Documentation Area
       options:
         - README.md
-        - THIRD_PARTY_NOTICES.md
-        - design-intelligence.md
+        - docs/THIRD_PARTY_NOTICES.md
+        - docs/design-intelligence.md
         - assets / images
         - .github (templates, workflows)
         - Other

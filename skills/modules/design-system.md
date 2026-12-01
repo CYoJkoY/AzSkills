@@ -14,7 +14,7 @@ This module owns source classification, token and semantic mapping, component an
 state normalization, provenance, reconciliation, and design-contract QA. It does
 not choose the frontend framework or produce the final interface.
 
-Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../design-intelligence.md).
+Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../docs/design-intelligence.md).
 
 ## Contract
 
@@ -118,7 +118,7 @@ CJK and RTL, and narrow widths. Fix the mapping before polishing one component.
 ## AzSkills surfaces
 
 Use the shared fallback and precedence in
-[Design Intelligence](../../design-intelligence.md#default-visual-direction).
+[Design Intelligence](../../docs/design-intelligence.md#default-visual-direction).
 Wabi Press is one palette with format-specific geometry:
 
 | Surface | Adaptation | Root attribute |
@@ -138,7 +138,7 @@ horizontal overflow at 320 CSS px.
 ## Terminal target
 
 The workbench contract includes a terminal render target defined in
-[`DESIGN.md`](../../DESIGN.md#terminal--tui-contract). The executable preview is
+[`DESIGN.md`](../../docs/DESIGN.md#terminal--tui-contract). The executable preview is
 [`tui/preview.ts`](../../plugins/design-system/tui/preview.ts). It uses cell and row geometry, ANSI
 semantic roles, ASCII fallbacks, and `NO_COLOR` plain mode. It is not a third
 CSS layer or a separate palette; the workbench information architecture remains

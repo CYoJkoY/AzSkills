@@ -5,7 +5,7 @@ import type { PluginCatalog, SkillCatalog } from './types.ts';
 
 const root = new URL('../', import.meta.url);
 const registry = await readJson<SkillCatalog>(fileURLToPath(new URL('skills.json', root)));
-const catalog = await readJson<PluginCatalog>(fileURLToPath(new URL('catalog/plugins.json', root)));
+const catalog = await readJson<PluginCatalog>(fileURLToPath(new URL('tools/catalog/plugins.json', root)));
 const moduleOwners = new Map(catalog.plugins.flatMap(plugin => (plugin.modules ?? []).map(module => [module, plugin.id] as const)));
 // Plugins are build output, so the source tree links nothing here; the id is
 // enough to install and locate the matching marketplace entry.

@@ -14,7 +14,7 @@ coherent. This module owns identity concepts, vector construction, small-size
 legibility, colorways, and identity-system handoff. It does not own character
 illustration beyond the simplified mark boundary, page layout, or brand copy.
 
-Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../design-intelligence.md).
+Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../docs/design-intelligence.md).
 
 ## Contract
 

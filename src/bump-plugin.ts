@@ -117,7 +117,7 @@ async function main(): Promise<void> {
 
   const raw = (await readFile(catalogFile, "utf8")).replace(/\r\n/g, "\n");
   const parsed: unknown = JSON.parse(raw);
-  if (!isRecord(parsed) || !Array.isArray(parsed.plugins)) throw new Error("catalog/plugins.json is malformed");
+  if (!isRecord(parsed) || !Array.isArray(parsed.plugins)) throw new Error("tools/catalog/plugins.json is malformed");
   const catalog = parsed as unknown as PluginCatalog;
   const entry = catalog.plugins.find((plugin) => plugin.id === id);
   if (entry === undefined) throw new Error("unknown plugin: " + id);
@@ -152,7 +152,7 @@ async function main(): Promise<void> {
   const staging = await mkdtemp(path.join(tmpdir(), "azskills-bump-"));
   let committed = false;
   try {
-    // Write the new version first: buildPlugin re-reads catalog/plugins.json to
+    // Write the new version first: buildPlugin re-reads tools/catalog/plugins.json to
     // stamp the version into each built manifest, so the catalog must already
     // carry the target version or the rebuilt plugin keeps the old one and
     // check-marketplace reports it as stale.

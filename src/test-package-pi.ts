@@ -33,8 +33,8 @@ const exists = async (file: string): Promise<boolean> => {
 
 // --- Registry and guide assertions (also run under --static) ----------------
 
-const registry = await readJson<IntegrationRegistry>(path.join(root, 'integrations/tools.json'));
-const catalog = await readJson<PluginCatalog>(path.join(root, 'catalog/plugins.json'));
+const registry = await readJson<IntegrationRegistry>(path.join(root, 'tools/integrations/tools.json'));
+const catalog = await readJson<PluginCatalog>(path.join(root, 'tools/catalog/plugins.json'));
 const skills = await readJson<SkillCatalog>(path.join(root, 'skills.json'));
 const moduleIds = catalog.plugins.filter((plugin) => plugin.kind === 'module').map((plugin) => plugin.id);
 const standaloneIds = catalog.plugins.filter((plugin) => plugin.kind === 'standalone').map((plugin) => plugin.id);
@@ -51,7 +51,7 @@ assert.equal(pi.automation, 'managed-copy', 'Pi installs by copying files');
 assert.equal(pi.detection, 'target-directory', 'Pi is detected by its target directory');
 assert.deepEqual(pi.verification, ['filesystem', 'trust-gated-discovery', 'invocation'], 'Verification names the trust-gated discovery stage');
 
-const piGuide = await readFile(path.join(root, 'integrations/guides/pi.md'), 'utf8');
+const piGuide = await readFile(path.join(root, 'tools/integrations/guides/pi.md'), 'utf8');
 assert.ok(piGuide.includes('.pi/skills'), 'Guide names the project skill directory');
 assert.ok(piGuide.includes('~/.pi/agent/skills'), 'Guide names the user skill directory');
 assert.ok(piGuide.includes('project trust'), 'Guide explains trust-gated project loading');
@@ -62,7 +62,7 @@ assert.equal(piGuide.includes('Restart Pi and ask it to enumerate available skil
 assert.equal(piGuide.includes('install `delivery-loop` through the Codex plugin marketplace'), false, 'Pi guide must not misdirect users to the Codex marketplace');
 assert.equal(piGuide.includes('install it through the Codex plugin marketplace'), false, 'Pi guide must not carry the Codex-only standalone hint');
 
-const indexReadme = await readFile(path.join(root, 'integrations/README.md'), 'utf8');
+const indexReadme = await readFile(path.join(root, 'tools/integrations/README.md'), 'utf8');
 assert.ok(indexReadme.includes('| [Pi](guides/pi.md) | Pi native skills and Pi packages |'), 'Integration index labels Pi as a native host');
 
 console.log('Pi registry and guide checks passed: native targets, official source, trust-gated verification stages, and a Pi-specific guide.');

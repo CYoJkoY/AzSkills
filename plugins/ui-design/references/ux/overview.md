@@ -22,7 +22,7 @@ sidebar density, search or command entry, primary-content priority, optional
 panel behavior, status feedback, keyboard access, empty/loading/error states, and
 narrow-screen navigation. Add a region only when it supports a real task.
 
-Workbench structure is defined by the root [DESIGN.md](../../../../DESIGN.md); this
+Workbench structure is defined by the root [DESIGN.md](../../../../docs/DESIGN.md); this
 reference reviews whether it fits the product.
 
 ## Decision frame

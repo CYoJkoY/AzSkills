@@ -13,7 +13,7 @@ Create one finished vertical composition from one photograph. The photograph is
 the factual source; the abstract panel is a memory of its relationships, not a
 second artwork. This module does not redraw, illustrate, or stylize the source.
 
-Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../design-intelligence.md).
+Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../docs/design-intelligence.md).
 
 ## Contract
 

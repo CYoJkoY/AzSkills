@@ -64,7 +64,7 @@ hook that matches a visual request, in English or Chinese, against their own
 keywords and injects a pointer to the plugin's router skill. The hook guarantees the pointer is
 visible; it does not guarantee the model follows it.
 
-`catalog/plugins.json` is the distribution registry; `skills.json` stays the
+`tools/catalog/plugins.json` is the distribution registry; `skills.json` stays the
 canonical module and alias source. A module plugin ships the workflow of the
 linked contract; the contract is not an alternative entry point.
 
@@ -81,7 +81,7 @@ linked contract; the contract is not an alternative entry point.
 
 Installing a plugin never grants permission to publish, deploy, merge, send
 messages, or change client settings. See the [README](../README.md) and
-[client guides](../integrations/README.md).
+[client guides](../tools/integrations/README.md).
 
 ## Examples
 

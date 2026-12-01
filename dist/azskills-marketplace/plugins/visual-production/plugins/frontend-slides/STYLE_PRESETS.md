@@ -11,7 +11,7 @@ Curated art directions for Frontend Slides. A preset is a starting point, not a 
 
 ## Default Art Direction
 
-AzSkills-owned decks are subject-led. Use **Wabi-Press** as the default editorial direction for narrative, research, and documentation decks when the brief does not establish a stronger visual thesis. It is not a mandatory skin for every presentation. Interactive chrome follows the Workbench contract in the root [DESIGN.md](../../DESIGN.md); external brand decks follow their own identity. Do not mix unrelated palettes inside one deck.
+AzSkills-owned decks are subject-led. Use **Wabi-Press** as the default editorial direction for narrative, research, and documentation decks when the brief does not establish a stronger visual thesis. It is not a mandatory skin for every presentation. Interactive chrome follows the Workbench contract in the root [DESIGN.md](../../docs/DESIGN.md); external brand decks follow their own identity. Do not mix unrelated palettes inside one deck.
 
 ### Wabi-Press
 
@@ -28,7 +28,7 @@ AzSkills-owned decks are subject-led. Use **Wabi-Press** as the default editoria
 
 **Best for:** every AzSkills-owned presentation by default; research, documentation, and narrative talks are especially well served.
 
-**Token source:** interactive chrome follows [../../DESIGN.md](../../DESIGN.md). Slide tokens live in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) §2 and [viewport-base.css](viewport-base.css), executing the palette in [../design-system/wabi-press.css](../design-system/wabi-press.css).
+**Token source:** interactive chrome follows [../../docs/DESIGN.md](../../docs/DESIGN.md). Slide tokens live in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) §2 and [viewport-base.css](viewport-base.css), executing the palette in [../design-system/wabi-press.css](../design-system/wabi-press.css).
 
 ### When a subject genuinely requires another direction
 
@@ -37,7 +37,7 @@ When the user requests another direction, or the subject's evidence makes Wabi-P
 Only when no maintained preset fits, design a custom direction. In that case it is a one-off art direction for that deck: document the thesis, keep the fixed-stage and accessibility contracts, and never let it leak into owned repository surfaces. Do not mint a new preset id during a single deck; propose it through the module's catalog workflow instead.
 
 For Wabi-Press decks, use indigo for references, ochre for caution and clay for context, following the
-[editorial pigment roles](../../DESIGN.md#pigments-and-roles). Keep paper and ink
+[editorial pigment roles](../../docs/DESIGN.md#pigments-and-roles). Keep paper and ink
 dominant; extra colors need a content role and a matching text label.
 
 ## Font Pairing (Wabi-Press)

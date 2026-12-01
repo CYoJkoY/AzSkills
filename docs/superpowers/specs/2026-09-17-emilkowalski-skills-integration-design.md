@@ -20,7 +20,7 @@ The resulting system must feel as though the motion, mobile, prototyping, compon
 
 ## 2. Current-state findings
 
-AzSkills already contains a shared visual-reasoning layer in `design-intelligence.md`, production UI execution in `ui-design`, visual judgment in `ui-aesthetics`, frontend architecture in `frontend-architecture`, and documentation/provenance mechanisms. The repository therefore has the right substrate for deep integration.
+AzSkills already contains a shared visual-reasoning layer in `docs/design-intelligence.md`, production UI execution in `ui-design`, visual judgment in `ui-aesthetics`, frontend architecture in `frontend-architecture`, and documentation/provenance mechanisms. The repository therefore has the right substrate for deep integration.
 
 The upstream repository currently exposes these skill areas:
 
@@ -58,7 +58,7 @@ Every integrated capability must follow AzSkills conventions for:
 
 ### 3.2 Shared rules become shared rules
 
-A rule that applies across visual Skills belongs in `design-intelligence.md` or a focused shared reference, not duplicated in `ui-design`, `ui-aesthetics`, `ui-motion`, and other Skills.
+A rule that applies across visual Skills belongs in `docs/design-intelligence.md` or a focused shared reference, not duplicated in `ui-design`, `ui-aesthetics`, `ui-motion`, and other Skills.
 
 ### 3.3 Preserve distinct workflows
 
@@ -88,14 +88,14 @@ The integrated methodology must never cause an existing project's framework, com
 
 | Upstream | AzSkills destination | Integration policy |
 |---|---|---|
-| `emil-design-eng` | `design-intelligence.md`, `ui-design`, `ui-aesthetics` | Absorb the transferable judgment: purposeful motion, frequency-aware animation, component tactility, origin/physicality, interruptibility, restraint, perceived performance, and invisible edge-case correctness. Do not create an Emil-specific parallel UI doctrine. |
+| `emil-design-eng` | `docs/design-intelligence.md`, `ui-design`, `ui-aesthetics` | Absorb the transferable judgment: purposeful motion, frequency-aware animation, component tactility, origin/physicality, interruptibility, restraint, perceived performance, and invisible edge-case correctness. Do not create an Emil-specific parallel UI doctrine. |
 | `animate` | `plugins/ui-motion/SKILL.md` | Create a focused motion-construction Skill. Keep the upstream decision sequence, but make it use AzSkills tokens, project conventions, accessibility rules, and architecture boundaries. |
 | `animate-expo` | `mobile-motion/SKILL.md` or a platform section under the mobile design system | Keep React Native / Expo thread, gesture, worklet, haptic, and release-build rules separate from Web motion. Do not leak RN-specific APIs into general `ui-motion`. |
 | `review-animations` | `ui-motion-review/SKILL.md` | Dedicated motion-only review contract. Review is read-only; implementation fixes are a separate task. Output follows AzSkills review conventions while retaining the upstream motion-specific finding structure. |
 | `improve-animations` | `ui-motion-audit/SKILL.md` | Dedicated codebase-wide audit capability. Produces prioritized, executable plans and does not directly edit production motion. |
 | `find-animation-opportunities` | `ui-motion-audit/SKILL.md` | Fold into an explicit opportunity-discovery mode because it is the discovery half of the same audit boundary and should share its scanning vocabulary. |
 | `animation-vocabulary` | `plugins/ui-motion/references/animation-vocabulary.md` | Progressive-disclosure terminology reference. It does not need its own top-level Skill. |
-| `apple-design` | `design-intelligence.md` plus `plugins/ui-design/references/apple-interface-principles.md` | Internalize general principles such as physicality, restraint, feedback, continuity, typography, and reduced motion. Preserve Apple-specific guidance only as optional reference material. |
+| `apple-design` | `docs/design-intelligence.md` plus `plugins/ui-design/references/apple-interface-principles.md` | Internalize general principles such as physicality, restraint, feedback, continuity, typography, and reduced motion. Preserve Apple-specific guidance only as optional reference material. |
 | `write-swift` | `swift-engineering/SKILL.md` | Create a standalone language/platform Skill. Swift has an independent execution model and should not be buried inside UI Skills. |
 | `pick-ui-library` | `frontend-architecture/SKILL.md` plus optional `frontend-architecture/references/component-selection.md` | Internalize dependency-selection discipline: identify the task, inspect installed dependencies, preserve existing libraries, justify every new dependency, and use platform APIs when sufficient. Do not copy the upstream vendor list as a permanent recommendation database. |
 | `prototype` | `ui-prototyping/SKILL.md` | Create a dedicated exploration Skill. Prototype surfaces are isolated from production code; variants must be meaningfully divergent, functional, and evaluated at realistic size. |
@@ -104,7 +104,7 @@ The integrated methodology must never cause an existing project's framework, com
 
 ## 5. Shared visual reasoning changes
 
-`design-intelligence.md` becomes the integration point for the cross-artifact principles that currently exist partly inside individual upstream Skills.
+`docs/design-intelligence.md` becomes the integration point for the cross-artifact principles that currently exist partly inside individual upstream Skills.
 
 Add or strengthen these concepts:
 
@@ -414,7 +414,7 @@ Likewise, Expo, Reanimated, Gesture Handler, and Apple-specific APIs remain insi
 
 ## 16. Provenance and licensing
 
-`THIRD_PARTY_NOTICES.md` must gain a dedicated section for `emilkowalski/skills`.
+`docs/THIRD_PARTY_NOTICES.md` must gain a dedicated section for `emilkowalski/skills`.
 
 The notice must state:
 
@@ -483,14 +483,14 @@ The final integration must add or strengthen repository validation for:
 
 ### Provenance validation
 
-- every integrated third-party methodology is represented in `THIRD_PARTY_NOTICES.md`;
+- every integrated third-party methodology is represented in `docs/THIRD_PARTY_NOTICES.md`;
 - no vendor-specific reference is presented as a universal AzSkills requirement.
 
 ### Content validation
 
 - existing AzSkills behavior contracts remain intact unless deliberately superseded;
 - upstream-specific names do not leak into generic AzSkills rules without a reason;
-- motion rules are consistent across `design-intelligence.md`, `ui-design`, `ui-aesthetics`, and motion Skills.
+- motion rules are consistent across `docs/design-intelligence.md`, `ui-design`, `ui-aesthetics`, and motion Skills.
 
 ## 19. Non-goals
 
@@ -516,7 +516,7 @@ Create this specification, define the new Skill boundaries, routing model, integ
 
 ### Stage 2 — Shared visual and motion foundation
 
-Update `design-intelligence.md`, `ui-design`, `ui-aesthetics`, and `frontend-architecture` to absorb the cross-cutting methodology. Add `ui-motion` and the shared motion references.
+Update `docs/design-intelligence.md`, `ui-design`, `ui-aesthetics`, and `frontend-architecture` to absorb the cross-cutting methodology. Add `ui-motion` and the shared motion references.
 
 ### Stage 3 — Focused capabilities
 
@@ -531,7 +531,7 @@ Add:
 
 ### Stage 4 — Documentation and provenance
 
-Update README catalog/routing, `THIRD_PARTY_NOTICES.md`, and any repository support documentation.
+Update README catalog/routing, `docs/THIRD_PARTY_NOTICES.md`, and any repository support documentation.
 
 ### Stage 5 — Validation and final review
 

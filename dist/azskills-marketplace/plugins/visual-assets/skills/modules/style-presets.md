@@ -15,7 +15,7 @@ accessible fallback. This module owns preset identity, trigger keywords, token
 packs, loader variants, and preset-level customization. It does not normalize a
 project `DESIGN.md`, choose a product's layout, or decide general motion.
 
-Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../design-intelligence.md).
+Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../docs/design-intelligence.md).
 
 ## Contract
 
@@ -53,7 +53,7 @@ which the hook and the preset check both read, so a documented trigger and a
 routed trigger cannot disagree.
 
 Wabi Press is not restated here. Its tokens, geometry, and gates stay in the root
-[`DESIGN.md`](../../DESIGN.md) and its stylesheet. This module owns only the
+[`DESIGN.md`](../../docs/DESIGN.md) and its stylesheet. This module owns only the
 decision of which preset an artifact uses, and the pack for presets that are not
 the repository default.
 

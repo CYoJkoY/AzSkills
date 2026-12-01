@@ -30,7 +30,7 @@ interface JsonRpcRequest {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const catalog = await readJson<SkillCatalog>(path.join(root, "skills.json"));
-const plugins = await readJson<PluginCatalog>(path.join(root, "catalog/plugins.json"));
+const plugins = await readJson<PluginCatalog>(path.join(root, "tools/catalog/plugins.json"));
 const pluginIndex = new Map(plugins.plugins.map((entry) => [entry.id, entry]));
 const moduleIndex = new Map(catalog.modules.map((module) => [module.id, module]));
 const aliasIndex = new Map(catalog.aliases.map((alias) => [alias.id, alias]));
@@ -156,7 +156,7 @@ function resolveMode(alias: { mode: string; legacyModes?: Record<string, string>
 async function call(input: Record<string, unknown>): Promise<unknown> {
   if (Object.keys(input).some((key) => !["action", "id", "mode", "path"].includes(key))) throw new Error("Unknown argument");
   const action = input.action ?? "entry";
-  if (action === "catalog") return textResult(await readFile(path.join(root, "catalog/plugins.json"), "utf8"));
+  if (action === "catalog") return textResult(await readFile(path.join(root, "tools/catalog/plugins.json"), "utf8"));
   if (action === "entry") return textResult(await readFile(path.join(root, "skills", "SKILL.md"), "utf8"));
   if (action === "route") return textResult(await readFile(path.join(root, "skills/routing.md"), "utf8"));
   if (action === "plugin" || action === "module") {
@@ -193,7 +193,7 @@ async function call(input: Record<string, unknown>): Promise<unknown> {
 }
 
 async function readUri(uri: string): Promise<ResourceData> {
-  if (uri === catalogUri) return fileData(uri, path.join(root, "catalog/plugins.json"));
+  if (uri === catalogUri) return fileData(uri, path.join(root, "tools/catalog/plugins.json"));
   if (!uri.startsWith("azskills://plugins/")) throw new Error("Unknown resource: " + uri);
   const rest = uri.slice("azskills://plugins/".length);
   const slash = rest.indexOf("/");

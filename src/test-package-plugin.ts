@@ -48,7 +48,7 @@ const listFiles = async (directory: string): Promise<string[]> => {
 };
 
 try {
-  const catalog = await readJson<PluginCatalog>(path.join(root, "catalog/plugins.json"));
+  const catalog = await readJson<PluginCatalog>(path.join(root, "tools/catalog/plugins.json"));
   const registry = await readJson<SkillCatalog>(path.join(root, "skills.json"));
   const built = await packageMarketplace(root, path.join(temp, "marketplace"));
 
@@ -253,9 +253,9 @@ try {
   const fixtureRoot = path.join(temp, "fixture-repo");
   const fixturePlugin = path.join(fixtureRoot, "plugins/hook-fixture");
   await mkdir(path.join(fixturePlugin, ".codex-plugin"), { recursive: true });
-  await mkdir(path.join(fixtureRoot, "catalog"), { recursive: true });
+  await mkdir(path.join(fixtureRoot, "tools/catalog"), { recursive: true });
   await writeFile(
-    path.join(fixtureRoot, "catalog/plugins.json"),
+    path.join(fixtureRoot, "tools/catalog/plugins.json"),
     JSON.stringify({
       schemaVersion: catalog.schemaVersion,
       marketplace: catalog.marketplace,

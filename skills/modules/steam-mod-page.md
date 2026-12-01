@@ -14,7 +14,7 @@ plugin. It does not declare a second plugin owner. Use it for `steam-player`,
 `steam-developer`, and `steam-audit` after loading the canonical document
 contract.
 
-Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../design-intelligence.md).
+Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../docs/design-intelligence.md).
 
 ## Contract
 

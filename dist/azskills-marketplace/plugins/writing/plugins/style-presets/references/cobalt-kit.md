@@ -105,7 +105,7 @@ the smaller radius tiers; a pill panel is a different preset.
 
 BioRender is a trademark of its owner. This preset is not affiliated with,
 endorsed by, or derived from copied assets of that product. See
-[`THIRD_PARTY_NOTICES.md`](../../../THIRD_PARTY_NOTICES.md).
+[`THIRD_PARTY_NOTICES.md`](../../../docs/THIRD_PARTY_NOTICES.md).
 
 ## Related
 

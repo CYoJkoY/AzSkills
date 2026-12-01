@@ -9,7 +9,7 @@ It unifies conceptual logo design, minimalist exploration, geometric SVG constru
 mascot/IP routes, colorway exploration, brand-system boards, and presentation-ready
 showcase output.
 
-Before applying a visual direction, automatically inherit [`../../../../design-intelligence.md`](../../../design-intelligence.md).
+Before applying a visual direction, automatically inherit [`../../../../docs/design-intelligence.md`](../../../docs/design-intelligence.md).
 The design-intelligence layer is not optional for substantial visual work; it supplies
 shared rules for hierarchy, style selection, typography, color semantics, spacing,
 anti-pattern avoidance, and quality control. User requirements and this skill's

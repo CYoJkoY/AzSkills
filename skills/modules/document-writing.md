@@ -19,7 +19,7 @@ formatting, bilingual delivery, and rendered QA. It has two branches:
    developer-facing page models and independent bilingual deliverables.
 
 Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md);
-visual extensions are in [design-intelligence.md](../../design-intelligence.md).
+visual extensions are in [design-intelligence.md](../../docs/design-intelligence.md).
 
 ## Contract
 

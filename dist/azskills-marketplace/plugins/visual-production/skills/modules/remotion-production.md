@@ -14,7 +14,7 @@ composition graph, frame state, scene orchestration, media synchronization, and
 render boundary. Specialized engines solve one visual problem each; none becomes
 a second time authority.
 
-Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../design-intelligence.md).
+Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../docs/design-intelligence.md).
 
 ## Contract
 

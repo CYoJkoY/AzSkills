@@ -148,4 +148,4 @@ public loader galleries, including css-loaders.com by Temani Afif. This file
 does not reproduce that site's stylesheets or examples: every variant here is
 written against AzSkills tokens with its own geometry, timing, and fallback.
 The gallery's licence is not documented publicly, so no code was copied. See
-[`THIRD_PARTY_NOTICES.md`](../../../THIRD_PARTY_NOTICES.md).
+[`THIRD_PARTY_NOTICES.md`](../../../docs/THIRD_PARTY_NOTICES.md).

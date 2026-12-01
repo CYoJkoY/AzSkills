@@ -14,7 +14,7 @@ It does not declare a second plugin owner. Use it for `readme`,
 `readme-rewrite`, and `readme-audit` after loading the canonical document
 contract.
 
-Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../design-intelligence.md).
+Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../docs/design-intelligence.md).
 
 ## Contract
 
@@ -36,7 +36,7 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual e
 
 ## Workflow
 
-Use the [shared visual fallback](../../design-intelligence.md#default-visual-direction)
+Use the [shared visual fallback](../../docs/design-intelligence.md#default-visual-direction)
 for art direction when no stronger brief exists; preserve GitHub Markdown constraints.
 
 ### 1. Build the evidence inventory

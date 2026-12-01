@@ -60,7 +60,7 @@ interface TemplateSpec {
 
 const root = process.cwd();
 const registryPath = path.join(root, "skills.json");
-const pluginsPath = path.join(root, "catalog", "plugins.json");
+const pluginsPath = path.join(root, "tools", "catalog", "plugins.json");
 const readmePath = path.join(root, "README.md");
 const errors: string[] = [];
 const checkedFiles = new Set<string>();
@@ -227,14 +227,14 @@ interface PluginOptionSpec {
 async function loadPluginOptions(): Promise<PluginOptionSpec> {
   const parsed: unknown = JSON.parse(await readFile(pluginsPath, "utf8"));
   if (!isRecord(parsed) || !Array.isArray(parsed.plugins)) {
-    fail("catalog/plugins.json: plugins must be an array");
+    fail("tools/catalog/plugins.json: plugins must be an array");
     return { all: [], modules: [] };
   }
   const all: string[] = [];
   const modules: string[] = [];
   for (const plugin of parsed.plugins) {
     if (!isRecord(plugin) || typeof plugin.id !== "string") {
-      fail("catalog/plugins.json: plugin without a string id");
+      fail("tools/catalog/plugins.json: plugin without a string id");
       continue;
     }
     all.push(plugin.id);
@@ -337,15 +337,15 @@ async function main(): Promise<void> {
   interface PluginShape { id: string; kind: string; modules?: string[]; skills?: string[] }
   let pluginRegistry: { plugins: PluginShape[] } | null = null;
   try {
-    const parsedPlugins: unknown = JSON.parse(await readFile(path.join(root, "catalog/plugins.json"), "utf8"));
+    const parsedPlugins: unknown = JSON.parse(await readFile(path.join(root, "tools/catalog/plugins.json"), "utf8"));
     if (isRecord(parsedPlugins) && Array.isArray(parsedPlugins.plugins)
       && parsedPlugins.plugins.every((entry): entry is PluginShape => isRecord(entry) && typeof entry.id === "string" && typeof entry.kind === "string")) {
       pluginRegistry = { plugins: parsedPlugins.plugins };
     } else {
-      fail("catalog/plugins.json: invalid plugin catalog");
+      fail("tools/catalog/plugins.json: invalid plugin catalog");
     }
   } catch {
-    fail("catalog/plugins.json: missing");
+    fail("tools/catalog/plugins.json: missing");
   }
 
   const allowedSkillPaths = new Set(["skills/SKILL.md", "plugins/az-clean-code/SKILL.md"]);
@@ -365,7 +365,7 @@ async function main(): Promise<void> {
   if (pluginRegistry !== null) {
     const modulePlugins = new Set(pluginRegistry.plugins.filter((plugin) => plugin.kind === "module").flatMap((plugin) => plugin.modules ?? []));
     for (const module of catalog.modules) {
-      if (!modulePlugins.has(module.id)) fail("catalog/plugins.json: missing module plugin for " + module.id);
+      if (!modulePlugins.has(module.id)) fail("tools/catalog/plugins.json: missing module plugin for " + module.id);
     }
     for (const plugin of pluginRegistry.plugins) {
       if (plugin.kind !== "standalone") continue;
@@ -617,7 +617,7 @@ async function main(): Promise<void> {
     }
   }
 
-  for (const name of ["skills/SKILL-SYSTEM.md", "design-intelligence.md", "THIRD_PARTY_NOTICES.md", "DESIGN.md"]) {
+  for (const name of ["skills/SKILL-SYSTEM.md", "docs/design-intelligence.md", "docs/THIRD_PARTY_NOTICES.md", "docs/DESIGN.md"]) {
     const file = path.join(root, name);
     try {
       await scanLinks(file, await readFile(file, "utf8"));

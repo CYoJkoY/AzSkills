@@ -63,7 +63,7 @@ const readme = (version: string, plugins: readonly string[]): string => [
 ].join('\n');
 
 export async function packagePi(repoRoot: string, destination: string): Promise<PiPackageBuild> {
-  const catalog = await readJson<PluginCatalog>(path.join(repoRoot, 'catalog/plugins.json'));
+  const catalog = await readJson<PluginCatalog>(path.join(repoRoot, 'tools/catalog/plugins.json'));
   const registry = await readJson<SkillCatalog>(path.join(repoRoot, 'skills.json'));
   const modules = catalog.plugins.filter((plugin) => plugin.kind === 'module');
   await rm(destination, { recursive: true, force: true });

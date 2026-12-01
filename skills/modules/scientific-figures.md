@@ -143,4 +143,4 @@ actual preview inspection, intended final size, and unverified items. In
 - [Quality policy](../../plugins/scientific-figures/references/quality-policy.json) - shared geometry, themes, typography, and thresholds.
 - [Renderer](../../plugins/scientific-figures/scripts/render-figure.ts) - deterministic semantic SVG generation.
 - [Checker](../../plugins/scientific-figures/scripts/check-figure.ts) - structural quality gates and JSON diagnostics.
-- [Provenance](../../THIRD_PARTY_NOTICES.md) - upstream review and independent implementation.
+- [Provenance](../../docs/THIRD_PARTY_NOTICES.md) - upstream review and independent implementation.

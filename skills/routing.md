@@ -5,7 +5,7 @@ Choose the plugin by the requested job, then select the matching workflow contra
 | Plugin | Workflow | Outcome / trigger | Modes |
 | :--- | :--- | :--- | :--- |
 | `engineering` | [architecture](modules/architecture.md) | Runtime, frontend stack, persistence, and process boundaries. | runtime, frontend, migration, review |
-| `design` | [design-system](modules/design-system.md) | DESIGN.md ingestion, normalization, provenance, and verification. | ingest, author, migrate, audit |
+| `design` | [design-system](modules/design-system.md) | docs/DESIGN.md ingestion, normalization, provenance, and verification. | ingest, author, migrate, audit |
 | `design` | [ui-design](modules/ui-design.md) | Interface hierarchy, components, states, responsive behavior, visual QA, motion construction, review, audit, patterns, and SVG animation. | build, refine, review, system, motion, motion-review, motion-audit, motion-pattern, svg |
 | `visual-assets` | [logo-generator](modules/logo-generator.md) | Logos, product marks, character marks, and identity systems. | mark, character, system |
 | `visual-assets` | [photo-abstract-editorial](modules/photo-abstract-editorial.md) | Photograph-preserving abstract editorial diptychs. | treatment, audit |

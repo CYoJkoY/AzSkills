@@ -7,7 +7,7 @@ on:
     paths:
       - "**/SKILL.md"
       - "skills.json"
-      - "catalog/plugins.json"
+      - "tools/catalog/plugins.json"
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          count="$(node -e "const r=require('./catalog/plugins.json'); process.stdout.write(String(r.plugins.length))")"
+          count="$(node -e "const r=require('./tools/catalog/plugins.json'); process.stdout.write(String(r.plugins.length))")"
           echo "count=${count}" >> "$GITHUB_OUTPUT"
           echo "Detected ${count} catalog plugins."
 

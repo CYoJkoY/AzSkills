@@ -9,7 +9,7 @@ import type { PluginCatalog, RollbackState, SkillManifest } from './types.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const temp = await mkdtemp(path.join(tmpdir(), 'azskills-lifecycle-'));
-const catalog = await readJson<PluginCatalog>(path.join(root, 'catalog/plugins.json'));
+const catalog = await readJson<PluginCatalog>(path.join(root, 'tools/catalog/plugins.json'));
 const moduleIds = catalog.plugins.filter((plugin) => plugin.kind === 'module').map((plugin) => plugin.id);
 const exists = async (file: string): Promise<boolean> => {
   try {

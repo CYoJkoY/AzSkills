@@ -20,7 +20,7 @@ Use role-based typography: editorial serif headings, CJK-capable system sans
 body/navigation/captions, and mono only for code and identifiers. Maple Mono
 NF CN is optional for technical text or an explicit user font preference.
 Keep CJK tracking normal. Follow the root
-[editorial reading contract](../../../DESIGN.md#editorial-reading-contract) for
+[editorial reading contract](../../../docs/DESIGN.md#editorial-reading-contract) for
 pigment roles, density and paragraph/list/figure/caption spacing. The report
 stylesheet is a standalone mapping of those tokens; keep both copies aligned.
 

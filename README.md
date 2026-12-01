@@ -1,14 +1,14 @@
 # AzSkills
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/azskills-hero-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/azskills-hero.svg">
-  <img src="assets/azskills-hero.svg" alt="AzSkills Wabi Press overview: a catalog of independent Codex plugins" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/azskills-hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/azskills-hero.svg">
+  <img src="docs/assets/azskills-hero.svg" alt="AzSkills Wabi Press overview: a catalog of independent Codex plugins" width="100%">
 </picture>
 
 Version **7.16.0**. A catalog of independent Codex plugins, not one plugin with hidden modules.
 
-Every plugin ships with its own manifest, skill entry, trigger description, reference closure, and icon. A single dispatcher entry only fires when a prompt names it or matches one broad description; independent plugins are matched directly, so capabilities stop being invisible to automatic routing. Plugins are grouped by the job a request asks for, and each group stays small enough to answer one kind of request, so grouping never hides a capability behind an unrelated name. `catalog/plugins.json` is the distribution registry and `skills.json` stays the canonical module and alias source.
+Every plugin ships with its own manifest, skill entry, trigger description, reference closure, and icon. A single dispatcher entry only fires when a prompt names it or matches one broad description; independent plugins are matched directly, so capabilities stop being invisible to automatic routing. Plugins are grouped by the job a request asks for, and each group stays small enough to answer one kind of request, so grouping never hides a capability behind an unrelated name. `tools/catalog/plugins.json` is the distribution registry and `skills.json` stays the canonical module and alias source.
 
 | Kind | Plugins | Count |
 | :--- | :--- | :--- |
@@ -52,11 +52,11 @@ codex plugin marketplace add /path/to/fresh/exports/azskills-marketplace
 codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
 ```
 
-The Git repository is a ready-to-use marketplace: it publishes the built catalog at `dist/azskills-marketplace/`, with a root manifest that points to it. The build writes `azskills-marketplace/.agents/plugins/marketplace.json` plus one self-contained directory per plugin under `plugins/<id>/`, and deterministic archives under `zips/<id>.zip`. Install the plugins you need from the marketplace; each plugin carries a narrow description and is matched on its own. These plugins ship hooks: `engineering` (GPT with Taste steering on session start, request, subagents, and agent results, plus a `PreToolUse` guard that keeps Windows terminal work on PowerShell 7 by blocking `cmd`, `bash`, `sh`, `wsl`, Git Bash, and Windows PowerShell 5.1), `godot-3-dev` (the standalone Godot 3.x write guard and verifier), `delivery-loop` (delivery-state guard that permits reviewer sub-agents only inside a review window, auto-approves repeated reads, tests, and a goal's own `--allow` patterns, restarts a dead loop, and continues an active goal), `scriptcat-mod-dev` (two `UserPromptSubmit` pointers, one to its `sctl` skill and one to its `scriptcat-userscript` skill, plus a `PreToolUse` guard that blocks unsafe daemon, destructive, and un-targeted commands and MCP calls through its `scriptcat` server), `serena` (a `UserPromptSubmit` pointer to its own skill when a code-intelligence prompt matches), and `design`, `visual-assets`, and `visual-production` (a `UserPromptSubmit` pointer to their router skill when an English or Chinese prompt looks visual). Review and trust the hooks when prompted. Hooks require Node.js 22.18 or newer on PATH (23.6+ on Node 23) and support installation paths containing spaces. The `delivery-loop` hooks replay the original prompt when a tool call or final reply repeats, and keep an active goal in `.azflow/goal.json` running through transient retries, budget extensions, and bounded review repairs until it finishes or stalls. See the [Codex upgrade and verification guide](integrations/guides/codex.md).
+The Git repository is a ready-to-use marketplace: it publishes the built catalog at `dist/azskills-marketplace/`, with a root manifest that points to it. The build writes `azskills-marketplace/.agents/plugins/marketplace.json` plus one self-contained directory per plugin under `plugins/<id>/`, and deterministic archives under `zips/<id>.zip`. Install the plugins you need from the marketplace; each plugin carries a narrow description and is matched on its own. These plugins ship hooks: `engineering` (GPT with Taste steering on session start, request, subagents, and agent results, plus a `PreToolUse` guard that keeps Windows terminal work on PowerShell 7 by blocking `cmd`, `bash`, `sh`, `wsl`, Git Bash, and Windows PowerShell 5.1), `godot-3-dev` (the standalone Godot 3.x write guard and verifier), `delivery-loop` (delivery-state guard that permits reviewer sub-agents only inside a review window, auto-approves repeated reads, tests, and a goal's own `--allow` patterns, restarts a dead loop, and continues an active goal), `scriptcat-mod-dev` (two `UserPromptSubmit` pointers, one to its `sctl` skill and one to its `scriptcat-userscript` skill, plus a `PreToolUse` guard that blocks unsafe daemon, destructive, and un-targeted commands and MCP calls through its `scriptcat` server), `serena` (a `UserPromptSubmit` pointer to its own skill when a code-intelligence prompt matches), and `design`, `visual-assets`, and `visual-production` (a `UserPromptSubmit` pointer to their router skill when an English or Chinese prompt looks visual). Review and trust the hooks when prompted. Hooks require Node.js 22.18 or newer on PATH (23.6+ on Node 23) and support installation paths containing spaces. The `delivery-loop` hooks replay the original prompt when a tool call or final reply repeats, and keep an active goal in `.azflow/goal.json` running through transient retries, budget extensions, and bounded review repairs until it finishes or stalls. See the [Codex upgrade and verification guide](tools/integrations/guides/codex.md).
 
-See [client integration guides](integrations/README.md) for Codex plugin setup, skill folders, manual import, and MCP configuration. Client discovery depends on the client scan scope and may require a restart. The installer verifies local contents separately from actual client discovery and invocation.
+See [client integration guides](tools/integrations/README.md) for Codex plugin setup, skill folders, manual import, and MCP configuration. Client discovery depends on the client scan scope and may require a restart. The installer verifies local contents separately from actual client discovery and invocation.
 
-Pi installs as a first-class host: `node src/install-skills.ts --tool pi --mode project --project <path>` writes the native `.pi/skills` directory (user scope targets `~/.pi/agent/skills`), and `node src/package-pi.ts` builds a `dist/azskills-pi` Pi package of skills and prompt templates for `pi install`. Pi loads project resources only after project trust, so approve it once in Pi; the installer never writes `trust.json`, `settings.json`, or `auth.json`. See the [Pi guide](integrations/guides/pi.md).
+Pi installs as a first-class host: `node src/install-skills.ts --tool pi --mode project --project <path>` writes the native `.pi/skills` directory (user scope targets `~/.pi/agent/skills`), and `node src/package-pi.ts` builds a `dist/azskills-pi` Pi package of skills and prompt templates for `pi install`. Pi loads project resources only after project trust, so approve it once in Pi; the installer never writes `trust.json`, `settings.json`, or `auth.json`. See the [Pi guide](tools/integrations/guides/pi.md).
 
 ## Use
 
@@ -85,7 +85,7 @@ Uninstall backs up and removes managed plugin directories. Rollback restores the
 
 ### Independent plugin versions
 
-Each catalog entry in `catalog/plugins.json` carries its own semantic `version`, so a change to one plugin never republishes the others. Bumping `design` does not touch `engineering`, and an upgrade only refreshes the plugins that actually moved. When a stored installation still reports an older version, it is usually one plugin that was never rebuilt rather than the whole catalog.
+Each catalog entry in `tools/catalog/plugins.json` carries its own semantic `version`, so a change to one plugin never republishes the others. Bumping `design` does not touch `engineering`, and an upgrade only refreshes the plugins that actually moved. When a stored installation still reports an older version, it is usually one plugin that was never rebuilt rather than the whole catalog.
 
 Bump one plugin, rebuild only that plugin under `dist/azskills-marketplace/plugins/<id>` and `dist/zips/<id>.zip`, then rewrite both marketplace manifests; every other plugin keeps its version, directory, and archive byte for byte:
 
@@ -111,7 +111,7 @@ turns scene JSON into editable SVG and checks the result.
 | Family | Module | Modes | Focus |
 | :--- | :--- | :--- | :--- |
 | Architecture | [`architecture`](skills/modules/architecture.md) | runtime, frontend, migration, review | Runtime, frontend stack, persistence, and process boundaries. |
-| Interface | [`design-system`](skills/modules/design-system.md) | ingest, author, migrate, audit | DESIGN.md ingestion, normalization, provenance, and verification. |
+| Interface | [`design-system`](skills/modules/design-system.md) | ingest, author, migrate, audit | docs/DESIGN.md ingestion, normalization, provenance, and verification. |
 | Interface | [`ui-design`](skills/modules/ui-design.md) | build, refine, review, system, motion, motion-review, motion-audit, motion-pattern, svg | Interface hierarchy, components, states, responsive behavior, visual QA, motion construction, review, audit, patterns, and SVG animation. |
 | Visual | [`logo-generator`](skills/modules/logo-generator.md) | mark, character, system | Logos, product marks, character marks, and identity systems. |
 | Visual | [`photo-abstract-editorial`](skills/modules/photo-abstract-editorial.md) | treatment, audit | Photograph-preserving abstract editorial diptychs. |
@@ -163,7 +163,7 @@ Register `node src/azskills-mcp.ts` as a stdio server named `azskills`. Call `az
 
 ## Contributing and verification
 
-See [module system](skills/SKILL-SYSTEM.md), [design contract](DESIGN.md), [design intelligence](design-intelligence.md), [catalog migration](docs/plugin-catalog-migration.md), and [third-party notices](THIRD_PARTY_NOTICES.md). License: [MIT](LICENSE).
+See [module system](skills/SKILL-SYSTEM.md), [design contract](docs/DESIGN.md), [design intelligence](docs/design-intelligence.md), [catalog migration](docs/plugin-catalog-migration.md), and [third-party notices](docs/THIRD_PARTY_NOTICES.md). License: [MIT](LICENSE).
 
 After `npm ci`, `npm run check` runs the type check, validators, and tests. The individual commands are:
 
@@ -193,8 +193,8 @@ Support maintenance of the plugins, references, and tooling.
 
 <a href="https://cyojkoy.github.io/Payment/">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/support-cta-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/readme/support-cta.svg">
-    <img src="assets/readme/support-cta.svg" alt="Support AzSkills" width="640">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/support-cta-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/support-cta.svg">
+    <img src="docs/assets/readme/support-cta.svg" alt="Support AzSkills" width="640">
   </picture>
 </a>

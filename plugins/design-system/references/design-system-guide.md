@@ -8,8 +8,8 @@ This Skill is the boundary between external DESIGN.md systems and AzSkills. It d
 
 ## Repository-owned language
 
-AzSkills uses the shared [default visual direction](../../../design-intelligence.md#default-visual-direction)
-and the root [DESIGN.md](../../../DESIGN.md). Wabi Press material applies without
+AzSkills uses the shared [default visual direction](../../../docs/design-intelligence.md#default-visual-direction)
+and the root [DESIGN.md](../../../docs/DESIGN.md). Wabi Press material applies without
 a root attribute; `data-surface="editorial"` remains compatible.
 
 - wabi-press.css owns paper/ink and reading tokens at :root, reusable .wabi-*
@@ -24,7 +24,7 @@ also support local articles in a tool document. Keep one canonical palette;
 reports are checked against it rather than maintaining independent values.
 User direction, target identity and platform rules override the fallback.
 
-New or changed AzSkills UI must pass the conformance gate in [`DESIGN.md`](../../../DESIGN.md#visual-qa): token-only spacing, the 24px icon grid, explicit state layering, a non-colour selection cue, and no horizontal overflow at 320 CSS px. A surface that fails an item is not ready for review.
+New or changed AzSkills UI must pass the conformance gate in [`DESIGN.md`](../../../docs/DESIGN.md#visual-qa): token-only spacing, the 24px icon grid, explicit state layering, a non-colour selection cue, and no horizontal overflow at 320 CSS px. A surface that fails an item is not ready for review.
 
 ## Core pipeline
 
@@ -237,7 +237,7 @@ Do not rewrite an external DESIGN.md merely to make it easier to consume.
 - [ ] display type uses `--font-editorial` at weight 500; body and captions use CJK sans; technical text uses mono with normal tracking;
 - [ ] hierarchy uses 1px hairlines and lightness steps; the only shadow is `--shadow-press`;
 - [ ] active states use ink absorption (darken + ink line), never transform/scale/bounce;
-- [ ] prose follows the [editorial reading contract](../../../DESIGN.md#editorial-reading-contract), including CJK measure, readable captions, semantic pigments and figure spacing;
+- [ ] prose follows the [editorial reading contract](../../../docs/DESIGN.md#editorial-reading-contract), including CJK measure, readable captions, semantic pigments and figure spacing;
 - [ ] both `[data-theme]` spectra verified in `preview/index.html`;
 - [ ] reduced-motion behavior preserves state feedback.
 
