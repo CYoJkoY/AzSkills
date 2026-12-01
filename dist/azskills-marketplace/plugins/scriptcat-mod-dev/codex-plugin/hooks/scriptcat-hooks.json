@@ -6,29 +6,7 @@
           {
             "type": "command",
             "command": "node \"${PLUGIN_ROOT}/codex-plugin/hooks/scriptcat-intent.ts\"",
-            "statusMessage": "Routing ScriptCat browser and userscript work"
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "^(?:Bash|Shell|LocalShell|exec_command|run_command|run_shell|Terminal|PowerShell|pwsh)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/codex-plugin/hooks/scriptcat-guard.ts\"",
-            "statusMessage": "Checking ScriptCat command safety"
-          }
-        ]
-      },
-      {
-        "matcher": "^mcp__(?:[A-Za-z0-9_.-]*scriptcat[A-Za-z0-9_.-]*)__(?:scripts|tabs|windows|browsers|page|debug|cdp|reading_list|bookmarks|tabs_manage|tab_groups|history|browsing_data|recently_closed|downloads|cookies|extensions)",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/codex-plugin/hooks/scriptcat-guard.ts\"",
-            "statusMessage": "Checking ScriptCat MCP tool safety"
+            "statusMessage": "Routing ScriptCat userscript work"
           }
         ]
       }

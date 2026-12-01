@@ -75,10 +75,9 @@ To test an expression in an external cron tool, replace `once` with `*` and `onc
 ## Debugging and logs
 
 - `GM_log(msg, level)` writes to ScriptCat's log: open ScriptCat's Logs page and filter by the script's `name` or
-  `uuid`, or run `sctl logs <uuid>`. This is where background output goes; plain `console.log` is not shown there.
+  `uuid`. This is where background output goes; plain `console.log` is not shown there.
   Release builds do not store `debug`-level entries.
-- The script editor's Run button runs a background or scheduled script once, through the same path as
-  `sctl run` (see [dev-loop.md](dev-loop.md#verifying-background-and-scheduled-scripts)). A manual run does not
+- The script editor's Run button runs a background or scheduled script once. A manual run does not
   schedule `CATRetryError` retries.
 - The script list shows only the run status (running / error / stopped) and, for a scheduled script, the next
   run time — not the result or the log.

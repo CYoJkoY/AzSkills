@@ -98,7 +98,6 @@ try {
 
   const members: Array<[string, string, string, string]> = [
     ["serena", "plugins/serena/codex-plugin/hooks/serena-intent.ts", "serena", "Find all references to this symbol and rename it safely."],
-    ["scriptcat-mod-dev", "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-intent.ts", "sctl", "Open this page in my browser and click the submit button."],
     ["scriptcat-mod-dev", "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-intent.ts", "scriptcat-userscript", "Write a Tampermonkey userscript for this site."],
   ];
   for (const [plugin, script, skill, prompt] of members) {

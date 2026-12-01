@@ -270,27 +270,22 @@ the `serena-agent` package.
 
 ## scriptcat-mod-dev
 
-The `scriptcat-mod-dev` plugin at `plugins/scriptcat-mod-dev/` packages two Skills that belong
-to the same ScriptCat project, both licensed GPL-3.0 with the license text at
+The `scriptcat-mod-dev` plugin at `plugins/scriptcat-mod-dev/` packages one Skill from
+the ScriptCat project, licensed GPL-3.0 with the license text at
 `plugins/scriptcat-mod-dev/LICENSES/GPL-3.0.txt`:
 
-- The `sctl` Skill documentation and command reference for the `sctl` browser
-  and ScriptCat userscript CLI from https://github.com/scriptscat/sctl,
-  inspected at commit `832530a`.
-- The `scriptcat-userscript` Skill, references, and development-loop test
-  helpers from
+- The `scriptcat-userscript` Skill and development-loop test helpers from
   https://github.com/scriptscat/scriptcat/tree/main/skills/scriptcat-userscript,
   inspected at commit `28d6b0d2e537a092698982b0a4e5529d2e6f0df5`.
 
 AzSkills carries the Skill prose, reference guides, and test helpers only. It
-does not bundle the `sctl` binary, the ScriptCat browser extension, daemon,
-installer, or any upstream source code. The hooks in
-`plugins/scriptcat-mod-dev/codex-plugin/hooks/` (`scriptcat-guard.ts` and
-`scriptcat-intent.ts`) are original AzSkills code that enforces the upstream
-safety guidance through a `PreToolUse` guard and a `UserPromptSubmit` pointer;
-they do not modify the upstream tools. `sctl` and ScriptCat are projects of
-ScriptCat (https://github.com/scriptscat); this plugin is not affiliated with or
-endorsed by either upstream project.
+does not bundle the ScriptCat browser extension, daemon, installer, or any
+upstream source code. The hook in
+`plugins/scriptcat-mod-dev/codex-plugin/hooks/` (`scriptcat-intent.ts`) is
+original AzSkills code: a `UserPromptSubmit` pointer that routes userscript
+requests to that skill; it does not modify the upstream tool. ScriptCat is a
+project of ScriptCat (https://github.com/scriptscat); this plugin is not
+affiliated with or endorsed by the upstream project.
 
 ## Windhawk mod development
 

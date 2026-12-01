@@ -3,6 +3,30 @@
 Issue: #85. This document supersedes the single-entry packaging described in
 [single entry migration](single-entry-migration.md).
 
+## 7.18.0: the sctl MCP surface is removed, ScriptCat userscript guidance stays
+
+`scriptcat-mod-dev` (`0.3.0`) drops everything that existed to reach `sctl`
+through MCP. The declaration was never used, and it carried a server process, a
+reference guide, a guard, and a second vocabulary of command rules that had to
+stay in step with the CLI's.
+
+- `.codex-plugin/mcp.json`, the manifest's `mcpServers` key, and the `mcp` and
+  `mcp-server` keywords are gone.
+- The `sctl` skill and its four reference guides are deleted, so the plugin no
+  longer documents the CLI and no longer depends on `sctl` being installed.
+- The `PreToolUse` guard (`codex-plugin/hooks/scriptcat-guard.ts` and the shared
+  `src/guards/scriptcat-guard.ts`) is deleted with it: every rule in it policed
+  either an `sctl` shell command or an `mcp__scriptcat__*` call.
+- `scriptcat-userscript` keeps its Skill, references, and checker, and the
+  `UserPromptSubmit` pointer still routes userscript work to it. Its edit,
+  background, and scheduled-script sections now end by handing the file to the
+  user to install and to ScriptCat's own Logs page to verify, because the
+  development loop that drove the browser through `sctl` left with the skill.
+
+The plugin now ships one skill, one hook, and no MCP server; the `scriptcat`
+server name disappears from the catalog, the guides, and the tests that asserted
+the old rules.
+
 ## 7.17.0: Claude support removed, repository restructured, Pi extensions added
 
 Every Claude artifact is gone: the `.claude-plugin/` marketplace, the

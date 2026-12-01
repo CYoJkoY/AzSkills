@@ -76,9 +76,9 @@ schema 4 manifest, never `settings.json`, `trust.json`, or `auth.json`.
 | Prompt templates | partial (skills only) | partial (generated `prompts/<id>.md`, flat, `$@`) | partial |
 | Extension | native | none by default | native (one `extensions/<plugin>.ts` per plugin) |
 | Hooks: UserPromptSubmit pointers (visual/serena intents) | native | unsupported (no automatic pointer; name the skill) | native (extension registers the pointer) |
-| Hooks: PreToolUse guards (PowerShell 7, scriptcat, Godot write) | native | unsupported (guards are not enforced) | native (extension registers the guard) |
+| Hooks: PreToolUse guards (PowerShell 7, Godot write) | native | unsupported (guards are not enforced) | native (extension registers the guard) |
 | Hooks: delivery-loop state guard, dead-loop restart, goal continuation | native | unsupported (loop safety is lost) | native (extension registers the guard) |
-| MCP servers (serena, scriptcat-mod-dev) | native (bundled) | partial (manual `pi mcp add`, no bundling) | partial (unchanged; extensions do not bundle servers) |
+| MCP server (serena) | native (bundled) | partial (manual `pi mcp add`, no bundling) | partial (unchanged; extensions do not bundle servers) |
 | Project trust | n/a | native: `.pi/skills` loads only after trust; installer prints the step and never grants it | same |
 | Permissions and approval | host-native | host-native | host-native (extensions run with the Pi process permissions; documented before install) |
 | Package distribution | marketplace + zips | native (`dist/azskills-pi` Pi package) | same package, now carrying `extensions/` |
@@ -115,7 +115,7 @@ package gets hook parity instead of losing guards.
 | :--- | :--- | :--- |
 | `UserPromptSubmit` visual-intent | `src/pi-extensions/engineering.ts` registers a prompt-submit handler | supported |
 | `UserPromptSubmit` serena-intent | `src/pi-extensions/serena.ts` registers a prompt-submit handler | supported |
-| `PreToolUse` scriptcat guard | `src/pi-extensions/scriptcat-mod-dev.ts` registers a tool-call guard | supported |
+| `UserPromptSubmit` scriptcat-intent | `src/pi-extensions/scriptcat-mod-dev.ts` registers a prompt-submit handler | supported |
 | `PreToolUse` PowerShell 7 guard | `src/pi-extensions/engineering.ts` registers a tool-call guard | supported |
 | Godot 3.x write guard | `src/pi-extensions/godot-3-dev.ts` registers a tool-call guard | supported |
 | delivery-loop state guard / dead-loop restart / goal continuation | `src/pi-extensions/delivery-loop.ts` registers the guard and continuation | supported |
@@ -133,9 +133,8 @@ not want the hook layer install the skills-only channel instead
 Each extension is a thin adapter, not a second implementation of the guards.
 It converts the Pi event into the event the equivalent Codex hook already reads,
 runs that script from the copy shipped under `extensions/`, and converts the JSON
-answer back into a Pi result, so the PowerShell 7 rule, the ScriptCat rules, the
-Godot checker, the intent pointers and the delivery-loop guard have exactly one
-source. `src/pi-extensions/hook-runner.ts` holds that translation.
+answer back into a Pi result, so the PowerShell 7 rule, the Godot checker, the
+intent pointers and the delivery-loop guard have exactly one source. `src/pi-extensions/hook-runner.ts` holds that translation.
 
 | Piece | Path in the repository | Path in the Pi package |
 | :--- | :--- | :--- |
@@ -149,12 +148,12 @@ relative imports and `hookLocation()` resolve without rewriting paths. The entry
 points live at the top level because Pi discovers `extensions/*.ts` one level
 deep only.
 
-Evidence: `node src/package-pi.ts` reports five extensions, and
+Evidence: `node src/package-pi.ts` reports six extensions, and
 `src/test-pi-extensions.ts` loads each one from a freshly built package, asserts
 the events it registers, and asserts the guards' answers (a Windows PowerShell
-command is blocked, `pwsh` is allowed, an unconfirmed destructive ScriptCat call
-is blocked, the visual and Serena pointers fire on a matching prompt, and the
-delivery prompt carries the output-hygiene rule). The same test checks that the
+command is blocked, `pwsh` is allowed, a Godot 4.x write is blocked where a
+clean 3.x write is allowed, the visual, Serena and ScriptCat pointers fire on a
+matching prompt, and the delivery prompt carries the output-hygiene rule). The same test checks that the
 packaged hook closure is complete.
 
 ## 5. Official contract checklist

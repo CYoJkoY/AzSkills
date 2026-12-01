@@ -240,10 +240,12 @@ try {
     same('the Serena pointer for ' + label, codex, pi);
   }
 
-  // --- ScriptCat intent and MCP guard ------------------------------------
+  // --- ScriptCat intent ---------------------------------------------------
+  // The extension ships one pointer, to the userscript skill. A browser-automation
+  // prompt is now a negative case: both hosts must stay silent on it.
   const scriptcat = await loadExtension('scriptcat-mod-dev');
   const scriptcatPrompts: [string, string][] = [
-    ['an sctl request', 'Use sctl to click the login button in the browser tab'],
+    ['a browser-automation request', 'Use sctl to click the login button in the browser tab'],
     ['a userscript request', 'Write a userscript that hides the cookie banner on this site'],
     ['an unrelated request', 'Summarize the open pull requests'],
   ];
@@ -256,25 +258,6 @@ try {
     const pi = await call(scriptcat, 'before_agent_start', { messageType: 'user', prompt }, root);
     same('the ScriptCat pointer for ' + label, codex, pi);
   }
-  const scriptcatCalls: [string, string, Record<string, unknown>][] = [
-    ['a destructive cookie call without confirm', 'mcp__scriptcat__cookies', { action: 'rm', confirm: false }],
-    ['a read-only cookie call', 'mcp__scriptcat__cookies', { action: 'get' }],
-    ['a confirmed removal', 'mcp__scriptcat__cookies', { action: 'rm', confirm: true }],
-    ['a shell daemon stop', 'Bash', { command: 'sctl daemon stop' }],
-    ['an unrelated shell command', 'Bash', { command: 'pwsh -NoLogo -Command "Get-ChildItem"' }],
-    ['an unrelated MCP tool', 'mcp__other__thing', { action: 'get' }],
-  ];
-  for (const [label, toolName, toolInput] of scriptcatCalls) {
-    const codex = runHook('plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-guard.ts', {
-      hook_event_name: 'PreToolUse',
-      tool_name: toolName,
-      tool_input: toolInput,
-    }).decision;
-    const piTool = toolName === 'Bash' ? 'bash' : toolName;
-    const pi = await call(scriptcat, 'tool_call', { toolName: piTool, input: toolInput }, root);
-    same('the ScriptCat guard for ' + label, codex, pi);
-  }
-
   // --- Godot 3.x guard ----------------------------------------------------
   const godot = await loadExtension('godot-3-dev');
   const godotEnv = { PLUGIN_ROOT: path.join(root, 'plugins', 'godot-3-dev') };
@@ -297,7 +280,7 @@ try {
   }
 
   console.log(
-    'Guard parity passed: ' + rows + ' rows judged identically by the Codex hook and the Pi extension (PowerShell 7, visual pointer, taste steer, Serena, ScriptCat intent and guard, Godot 3.x).',
+    'Guard parity passed: ' + rows + ' rows judged identically by the Codex hook and the Pi extension (PowerShell 7, visual pointer, taste steer, Serena, ScriptCat intent, Godot 3.x).',
   );
 } finally {
   await rm(scratch, { recursive: true, force: true });

@@ -93,7 +93,6 @@ jobs:
         run: |
           node src/test-link-bundle.ts
           node src/test-package-plugin.ts
-          node src/test-scriptcat-guard.ts
           node src/test-powershell-guard.ts
 
       - name: Test the delivery-loop dead-loop guard

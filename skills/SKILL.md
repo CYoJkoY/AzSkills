@@ -1,7 +1,7 @@
 ---
 name: azskills
 description: AzSkills is a catalog of independent Codex plugins for engineering architecture and code style, Godot 3.x, Windhawk mods, design systems and UI motion, visual assets, slides and video, documents, resumes, client setup, browser automation, and ScriptCat userscripts. Install only the plugins a task needs; each one routes on its own.
-version: 7.17.0
+version: 7.18.0
 ---
 
 # AzSkills
@@ -26,7 +26,7 @@ so grouping never hides a capability behind an unrelated name.
 | `writing` | document-writing, localization, resume-evidence-workflow | GitHub READMEs, Steam Workshop pages, game CSV localization, and evidence-backed resumes. |
 | `delivery-loop` | delivery-loop | Unattended issue-to-merge delivery with touch-scope leases, worktree isolation, enforced commit and PR standards, independent Elephant-Goldfish review, and gated auto-merge. |
 | `serena` | upstream MCP | Serena's semantic code intelligence for symbol-aware retrieval, editing, refactoring, and project navigation. |
-| `scriptcat-mod-dev` | sctl, scriptcat-userscript | Drive the real browser through `sctl` and author, review, test, and debug ScriptCat userscripts. |
+| `scriptcat-mod-dev` | scriptcat-userscript | Author, review, test, and debug ScriptCat userscripts for page, background, and scheduled scripts. |
 | `godot-3-dev` | godot-3-dev | Godot 3.x GDScript, four-section script layout, virtual-call safety, the 3.6 API surface, and down-porting, with a write guard. |
 | `windhawk-mod-dev` | windhawk-mod-dev | Windhawk C++ mods: metadata and settings blocks, `Wh_` APIs, function hooks, process lifetime, and porting. |
 
@@ -37,16 +37,16 @@ selecting the plugin exposes each contract inside it.
 plugins affiliated with `engineering`. Each bundles its own icon, skill entries,
 and references and installs from the Codex plugin marketplace; a skills root
 cannot carry their MCP, CLI, or hook configuration. `serena`'s MCP server needs
-`uv tool install -p 3.13 serena-agent`; `scriptcat-mod-dev` ships `sctl` for the user's
-browser and `scriptcat-userscript` for ScriptCat userscripts.
+`uv tool install -p 3.13 serena-agent`; `scriptcat-mod-dev` ships
+`scriptcat-userscript` for ScriptCat userscripts.
 
 `engineering` also ships the GPT with Taste hooks: `SessionStart`,
 `UserPromptSubmit`, and `SubagentStart` steer each turn, and a `PreToolUse`
 guard keeps Windows terminal work on PowerShell 7 by denying other shells.
 
 `godot-3-dev` ships its own `PreToolUse`/`PostToolUse` write guard and verifier,
-and `scriptcat-mod-dev` ships two `UserPromptSubmit` pointers plus a `PreToolUse` guard
-that blocks unsafe daemon, destructive, and un-targeted commands.
+and `scriptcat-mod-dev` ships one `UserPromptSubmit` pointer to its userscript
+skill.
 
 `delivery-loop` also carries the delivery guard: a PreToolUse hook that permits
 reviewer sub-agents only inside an `azflow review-open` window and auto-approves
