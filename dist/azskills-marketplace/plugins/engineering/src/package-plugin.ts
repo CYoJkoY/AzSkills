@@ -122,8 +122,8 @@ export function pluginManifest(
       category: entry.category,
       capabilities: entry.capabilities,
       brandColor: entry.brandColor ?? "#A6382A",
-      composerIcon: "./" + (entry.icon ?? "codex-plugin/assets/icon.svg"),
-      logo: "./" + (entry.icon ?? "codex-plugin/assets/icon.svg"),
+      composerIcon: "./" + (entry.icon ?? "plugins/codex-plugin/assets/icon.svg"),
+      logo: "./" + (entry.icon ?? "plugins/codex-plugin/assets/icon.svg"),
     },
   };
 }

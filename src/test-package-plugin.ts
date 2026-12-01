@@ -173,11 +173,11 @@ try {
         assert.equal(await exists(path.join(pluginRoot, targetPath)), true, "Hook target must ship with its plugin: " + targetPath);
       }
     }
-    assert.equal(await exists(path.join(pluginRoot, "codex-plugin/hooks/session-start.ts")), false, "Routing hook must not ship");
-    assert.equal(await exists(path.join(pluginRoot, "codex-plugin/hooks/hooks.json")), false, "Monolithic hook manifest must not ship");
+    assert.equal(await exists(path.join(pluginRoot, "plugins/codex-plugin/hooks/session-start.ts")), false, "Routing hook must not ship");
+    assert.equal(await exists(path.join(pluginRoot, "plugins/codex-plugin/hooks/hooks.json")), false, "Monolithic hook manifest must not ship");
     assert.equal(await exists(path.join(pluginRoot, "skills/azskills")), false, "Single azskills entry must not ship");
     const icon = entry.kind === "module"
-      ? (entry.icon ?? "codex-plugin/assets/icon.svg")
+      ? (entry.icon ?? "plugins/codex-plugin/assets/icon.svg")
       : (pluginManifest.interface?.composerIcon ?? "assets/icon.svg");
     assert.equal(await exists(path.join(pluginRoot, icon)), true);
   }
@@ -186,19 +186,19 @@ try {
 
   const engineering = built.plugins.find((plugin) => plugin.id === "engineering");
   assert.ok(engineering);
-  assert.equal(await exists(path.join(engineering.directory, "codex-plugin/hooks/engineering-hooks.json")), true);
-  assert.equal(await exists(path.join(engineering.directory, "codex-plugin/taste/hooks/steer.ts")), true);
-  assert.equal(await exists(path.join(engineering.directory, "codex-plugin/taste/hooks/local-tools.ts")), true);
-  assert.equal(await exists(path.join(engineering.directory, "codex-plugin/taste/prompts/user-steer.md")), true);
-  assert.equal(await exists(path.join(engineering.directory, "codex-plugin/taste/recipe/main.md")), true);
+  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/hooks/engineering-hooks.json")), true);
+  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/steer.ts")), true);
+  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/local-tools.ts")), true);
+  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/prompts/user-steer.md")), true);
+  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/recipe/main.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "src/runtime.ts")), true);
   // Godot 3.x is now its own plugin, so engineering must stop shipping it.
-  assert.equal(await exists(path.join(engineering.directory, "codex-plugin/hooks/godot3-guard.ts")), false, "Godot guard must move to godot-3-dev");
+  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/hooks/godot3-guard.ts")), false, "Godot guard must move to godot-3-dev");
   assert.equal(await exists(path.join(engineering.directory, "godot-3-dev/scripts/check-godot-3x.ts")), false, "Godot checker must move to godot-3-dev");
   assert.equal(await exists(path.join(engineering.directory, "godot-3-dev/references/api-3.6.json")), false, "Godot API snapshot must move to godot-3-dev");
 
   const engineeringHooks = JSON.parse(
-    await readFile(path.join(engineering.directory, "codex-plugin/hooks/engineering-hooks.json"), "utf8"),
+    await readFile(path.join(engineering.directory, "plugins/codex-plugin/hooks/engineering-hooks.json"), "utf8"),
   ) as { hooks: Record<string, Array<{ matcher?: string; hooks: Array<{ command: string }> }>> };
   for (const event of ["SessionStart", "UserPromptSubmit", "SubagentStart"]) {
     assert.ok(engineeringHooks.hooks[event]?.some((group) => group.hooks.some((hook) => hook.command.includes("taste/hooks/steer.ts"))), "engineering must keep the taste " + event + " steer");

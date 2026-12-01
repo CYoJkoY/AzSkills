@@ -9,7 +9,7 @@
     "workflow"
   ],
   "skills": "./skills/",
-  "hooks": "./codex-plugin/hooks/design-hooks.json",
+  "hooks": "./plugins/codex-plugin/hooks/design-hooks.json",
   "interface": {
     "displayName": "Design",
     "shortDescription": "Design and refine interfaces, establish design systems, apply visual presets, and build accessible, responsive UI motion.",
@@ -21,7 +21,7 @@
       "Write"
     ],
     "brandColor": "#A6382A",
-    "composerIcon": "./codex-plugin/assets/icons/design.svg",
-    "logo": "./codex-plugin/assets/icons/design.svg"
+    "composerIcon": "./plugins/codex-plugin/assets/icons/design.svg",
+    "logo": "./plugins/codex-plugin/assets/icons/design.svg"
   }
 }

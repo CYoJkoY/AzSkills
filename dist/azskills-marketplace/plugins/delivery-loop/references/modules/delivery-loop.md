@@ -52,7 +52,7 @@ rather than trusted to memory; a `SessionStart` hook injects it when a session
 opens. Progress is read from the repository, never the model's word, so an idle
 pass first gets one diagnostic pass and then stalls. A long run retries a transient
 failure, extends a healthy budget, and completes only when every done-when
-criterion verifies. See [goal-run.md](../../delivery-loop/references/goal-run.md)
+criterion verifies. See [goal-run.md](../../plugins/delivery-loop/references/goal-run.md)
 for the state file and the full command set.
 
 Delivery tasks do not need a goal file to survive a stop. `azflow next` derives
@@ -71,7 +71,7 @@ once and reports an interrupted task, an expired lease, or an orphan worktree; a
 completed goal with open work reopens once, and a blank commit or whole-volume delete is refused.
 Performance is a stated priority: an equally correct cheaper design wins, and a
 check that costs more than the failure it prevents is dropped and named. See
-[continuity.md](../../delivery-loop/references/continuity.md) and [performance.md](../../delivery-loop/references/performance.md).
+[continuity.md](../../plugins/delivery-loop/references/continuity.md) and [performance.md](../../plugins/delivery-loop/references/performance.md).
 
 ## Workflow
 
@@ -264,17 +264,17 @@ SHA is a failed delivery, not a shortcut.
 
 ## References
 
-- [Concurrency model](../../delivery-loop/references/concurrency.md) - task DAG, leases, worktree isolation, and serialized merge.
-- [Review scoring](../../delivery-loop/references/review.md) - review input shape, formula, caps, and anti-lenience rules.
-- [EGM review](../../delivery-loop/references/egm-review.md) - the review window, fresh-context Goldfish reviewers, and the attestation format.
-- [Review comment](../../delivery-loop/references/review-comment.md) - the fixed-template pull request comment, its publishing commands, and the merge gate.
-- [Automation surface](../../delivery-loop/references/automation.md) - command surface, issue and pull request automation, and the guard.
-- [Goal run](../../delivery-loop/references/goal-run.md) - durable objective, stop-hook continuation, progress from real state, and stall and budget safety.
-- [Continuity](../../delivery-loop/references/continuity.md) - drift kinds, interrupted tasks, blank commits, and where each one surfaces.
-- [Continuation](../../delivery-loop/references/continuation.md) - every gate that ends a turn, which ones may fire, and the host limits that stay.
-- [Performance](../../delivery-loop/references/performance.md) - the performance-first rule and the checks the loop trades away for speed.
-- [Configuration](../../delivery-loop/references/automation.md) - the `azflow config` keys, their validation, and where the values live.
-- [Loop guard](../../delivery-loop/references/loop-guard.md) - dead-loop detection, the in-turn breaker, the restart budget, and prompt replay.
-- [Output hygiene](../../delivery-loop/references/output-hygiene.md) - the standing rule that keeps raw reasoning out of visible replies.
-- [Local ledger](../../delivery-loop/references/ledger.md) - ledger layout, state schema, and atomic locked writes.
-- [Migration guide](../../delivery-loop/references/migration.md) - moving rules out of AGENTS.md into this plugin.
+- [Concurrency model](../../plugins/delivery-loop/references/concurrency.md) - task DAG, leases, worktree isolation, and serialized merge.
+- [Review scoring](../../plugins/delivery-loop/references/review.md) - review input shape, formula, caps, and anti-lenience rules.
+- [EGM review](../../plugins/delivery-loop/references/egm-review.md) - the review window, fresh-context Goldfish reviewers, and the attestation format.
+- [Review comment](../../plugins/delivery-loop/references/review-comment.md) - the fixed-template pull request comment, its publishing commands, and the merge gate.
+- [Automation surface](../../plugins/delivery-loop/references/automation.md) - command surface, issue and pull request automation, and the guard.
+- [Goal run](../../plugins/delivery-loop/references/goal-run.md) - durable objective, stop-hook continuation, progress from real state, and stall and budget safety.
+- [Continuity](../../plugins/delivery-loop/references/continuity.md) - drift kinds, interrupted tasks, blank commits, and where each one surfaces.
+- [Continuation](../../plugins/delivery-loop/references/continuation.md) - every gate that ends a turn, which ones may fire, and the host limits that stay.
+- [Performance](../../plugins/delivery-loop/references/performance.md) - the performance-first rule and the checks the loop trades away for speed.
+- [Configuration](../../plugins/delivery-loop/references/automation.md) - the `azflow config` keys, their validation, and where the values live.
+- [Loop guard](../../plugins/delivery-loop/references/loop-guard.md) - dead-loop detection, the in-turn breaker, the restart budget, and prompt replay.
+- [Output hygiene](../../plugins/delivery-loop/references/output-hygiene.md) - the standing rule that keeps raw reasoning out of visible replies.
+- [Local ledger](../../plugins/delivery-loop/references/ledger.md) - ledger layout, state schema, and atomic locked writes.
+- [Migration guide](../../plugins/delivery-loop/references/migration.md) - moving rules out of AGENTS.md into this plugin.

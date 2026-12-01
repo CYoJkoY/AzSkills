@@ -10,7 +10,7 @@
     "workflow"
   ],
   "skills": "./skills/",
-  "hooks": "./codex-plugin/hooks/delivery-hooks.json",
+  "hooks": "./plugins/codex-plugin/hooks/delivery-hooks.json",
   "interface": {
     "displayName": "Delivery Loop",
     "shortDescription": "Run unattended issue-to-merge delivery or continue a long-horizon repository objective without Codex Goal mode. Uses isolated worktrees, touch-scope leases, independent Elephant-Goldfish review, computed scoring, gated auto-merge, durable checkpoints, and bounded dead-loop recovery.",
@@ -22,7 +22,7 @@
       "Write"
     ],
     "brandColor": "#3D4E8A",
-    "composerIcon": "./codex-plugin/assets/icons/delivery-loop.svg",
-    "logo": "./codex-plugin/assets/icons/delivery-loop.svg"
+    "composerIcon": "./plugins/codex-plugin/assets/icons/delivery-loop.svg",
+    "logo": "./plugins/codex-plugin/assets/icons/delivery-loop.svg"
   }
 }

@@ -10,7 +10,7 @@
     "workflow"
   ],
   "skills": "./skills/",
-  "hooks": "./codex-plugin/hooks/visual-production-hooks.json",
+  "hooks": "./plugins/codex-plugin/hooks/visual-production-hooks.json",
   "interface": {
     "displayName": "Visual Production",
     "shortDescription": "Produce responsive HTML reports and presentations, data-driven video, and deterministic Remotion renders.",
@@ -22,7 +22,7 @@
       "Write"
     ],
     "brandColor": "#C2410C",
-    "composerIcon": "./codex-plugin/assets/icons/visual-production.svg",
-    "logo": "./codex-plugin/assets/icons/visual-production.svg"
+    "composerIcon": "./plugins/codex-plugin/assets/icons/visual-production.svg",
+    "logo": "./plugins/codex-plugin/assets/icons/visual-production.svg"
   }
 }

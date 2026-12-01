@@ -20,7 +20,7 @@ on:
       - "dist/azskills-marketplace/**"
       - "plugins/**"
       - "docs/**"
-      - "codex-plugin/**"
+      - "plugins/codex-plugin/**"
       - "style-presets/**"
       - "references/style-presets/**"
       - "scientific-figures/**"
@@ -98,9 +98,9 @@ jobs:
 
       - name: Test the delivery-loop dead-loop guard
         run: |
-          node delivery-loop/tests/loop-guard.test.ts
-          node delivery-loop/tests/loop-breaker.test.ts
-          node delivery-loop/tests/delivery-hook.test.ts
+          node plugins/delivery-loop/tests/loop-guard.test.ts
+          node plugins/delivery-loop/tests/loop-breaker.test.ts
+          node plugins/delivery-loop/tests/delivery-hook.test.ts
 
       - name: Export all plugin archives
         run: |
@@ -113,8 +113,8 @@ jobs:
           test "$actual" -eq "$expected"
           test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/.agents/plugins/marketplace.json"
           test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/plugins/design/.codex-plugin/plugin.json"
-          test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/plugins/delivery-loop/codex-plugin/hooks/delivery-stop.ts"
-          test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/plugins/delivery-loop/codex-plugin/hooks/loop-guard.ts"
+          test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/plugins/delivery-loop/plugins/codex-plugin/hooks/delivery-stop.ts"
+          test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/plugins/delivery-loop/plugins/codex-plugin/hooks/loop-guard.ts"
           mkdir -p "$RUNNER_TEMP/azskills-extracted"
           unzip -q "$RUNNER_TEMP/azskills-export/zips/design.zip" -d "$RUNNER_TEMP/azskills-extracted"
           test -f "$RUNNER_TEMP/azskills-extracted/skills/design/SKILL.md"

@@ -125,7 +125,7 @@ browser prompts to the `sctl` skill and userscript prompts to the
 Both were module plugins bundled with `engineering`. They now ship as standalone
 plugins at `plugins/godot-3-dev/` (`1.0.0`) and `plugins/windhawk-mod-dev/`
 (`0.1.0`), each with its own `.codex-plugin/plugin.json`, icon, and references.
-`godot-3-dev` keeps its `codex-plugin/hooks/godot-3-dev-hooks.json` guard and
+`godot-3-dev` keeps its `plugins/codex-plugin/hooks/godot-3-dev-hooks.json` guard and
 verifier plus its `scripts/` checkers; `windhawk-mod-dev` declares no hooks.
 
 ### Catalog shape after 7.14.0
@@ -166,7 +166,7 @@ whole catalog for cross-cutting edits that no single plugin owns.
 `godot-3-dev` was a member module of `engineering`, so a Godot-only edit
 republished the runtime, code-style, client-setup, and taste surfaces too.
 It is now its own module plugin (`1.0.0`) with a dedicated
-`codex-plugin/hooks/godot-3-dev-hooks.json` carrying the PreToolUse guard and
+`plugins/codex-plugin/hooks/godot-3-dev-hooks.json` carrying the PreToolUse guard and
 PostToolUse verifier, the `godot3-guard.ts` handler, the `godot-3-dev/scripts/`
 checker and lexical helpers, and its own icon. `engineering` keeps
 `architecture`, `az-clean-code`, `tool-integration`, and `taste`, and no longer
@@ -220,7 +220,7 @@ Two related proposals were reviewed and decided in the same pass:
 - `design`, `visual-assets`, and `visual-production` previously declared no
   hooks, so their skills only fired when a prompt matched the plugin
   description. Each now ships a `UserPromptSubmit` hook
-  (`codex-plugin/hooks/visual-intent.ts` plus a per-plugin manifest) that matches
+  (`plugins/codex-plugin/hooks/visual-intent.ts` plus a per-plugin manifest) that matches
   the prompt against that plugin's keywords and injects `additionalContext`
   pointing at its router skill. Keywords stay specific (interface, design
   system, motion; logo, icon, scientific figure; slide, deck, video, HTML
@@ -247,7 +247,7 @@ and one install; every `command` target resolves through `PLUGIN_ROOT` and is
 packaged with the plugin, which the packaging test now asserts.
 
 This is a breaking change to installable IDs: `operations` is no longer a
-marketplace entry, and `codex-plugin/hooks/taste-hooks.json` plus the
+marketplace entry, and `plugins/codex-plugin/hooks/taste-hooks.json` plus the
 `operations` icon are removed. Install `engineering` in place of `operations`.
 The `tool-integration` and `taste` module ids and their modes still resolve to
 the owning plugin through the installer and MCP. The `operations` family label
@@ -290,7 +290,7 @@ never asked for permission in the first place; it denies bypasses (a direct
 now says so explicitly instead of framing those denials as a request for consent.
 
 The two message standards were prose in `AGENTS.md` and are now enforced code.
-`delivery-loop/scripts/message.ts` validates and builds commit messages and pull
+`plugins/delivery-loop/scripts/message.ts` validates and builds commit messages and pull
 request titles and bodies; `azflow commit` is a new command that refuses an empty
 index, refuses a ledger that records no static check, runs the ledger's static
 checks before writing anything, constructs the message from the staged diff,
@@ -612,7 +612,7 @@ ledger, the wave plan, the blocked list, and the drift findings into one
 snapshot, validates configuration patches strictly, and renders a self-contained
 HTML page. `scripts/azflow-panel.ts` serves it over MCP as `azflow_panel` and
 `azflow_config` with `ui://azflow/panel.html` and `azflow://snapshot` resources,
-started from the bundled `delivery-loop/mcp.json` at `${PLUGIN_ROOT}`. The same
+started from the bundled `plugins/delivery-loop/mcp.json` at `${PLUGIN_ROOT}`. The same
 data is reachable without a host: `azflow panel` writes `.azflow/panel.html` or
 prints JSON, and `azflow config show|keys|set` edits the configuration through the
 ledger lock. Live sidebar rendering needs an installed client; the snapshot,

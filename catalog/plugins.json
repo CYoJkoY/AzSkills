@@ -17,7 +17,7 @@
         "taste"
       ],
       "description": "Choose runtime, frontend stack, persistence, and process boundaries; write explicit, flat, reusable code with consistent style; connect AI clients with verified setup; and steer judgment, collaboration, and execution behavior.",
-      "icon": "codex-plugin/assets/icons/engineering.svg",
+      "icon": "plugins/codex-plugin/assets/icons/engineering.svg",
       "brandColor": "#1F4E79",
       "category": "Productivity",
       "capabilities": [
@@ -29,14 +29,14 @@
         "az-clean-code/references",
         "az-clean-code/scripts",
         "az-clean-code/constraints.json",
-        "codex-plugin/taste/hooks/local-tools.ts",
-        "codex-plugin/hooks/engineering-hooks.json",
-        "codex-plugin/hooks/powershell-guard.ts",
+        "plugins/codex-plugin/taste/hooks/local-tools.ts",
+        "plugins/codex-plugin/hooks/engineering-hooks.json",
+        "plugins/codex-plugin/hooks/powershell-guard.ts",
         "src/runtime.ts",
         "src/types.ts",
-        "codex-plugin/assets/icons/engineering.svg"
+        "plugins/codex-plugin/assets/icons/engineering.svg"
       ],
-      "hooks": "codex-plugin/hooks/engineering-hooks.json"
+      "hooks": "plugins/codex-plugin/hooks/engineering-hooks.json"
     },
     {
       "id": "godot-3-dev",
@@ -100,7 +100,7 @@
         "style-presets"
       ],
       "description": "Design and refine interfaces, establish design systems, apply visual presets, and build accessible, responsive UI motion.",
-      "icon": "codex-plugin/assets/icons/design.svg",
+      "icon": "plugins/codex-plugin/assets/icons/design.svg",
       "brandColor": "#A6382A",
       "category": "Productivity",
       "capabilities": [
@@ -113,11 +113,11 @@
         "style-presets/references",
         "style-presets/assets",
         "design-system/references",
-        "codex-plugin/hooks/design-hooks.json",
-        "codex-plugin/hooks/visual-intent.ts",
-        "codex-plugin/assets/icons/design.svg"
+        "plugins/codex-plugin/hooks/design-hooks.json",
+        "plugins/codex-plugin/hooks/visual-intent.ts",
+        "plugins/codex-plugin/assets/icons/design.svg"
       ],
-      "hooks": "codex-plugin/hooks/design-hooks.json"
+      "hooks": "plugins/codex-plugin/hooks/design-hooks.json"
     },
     {
       "id": "visual-assets",
@@ -129,7 +129,7 @@
         "scientific-figures"
       ],
       "description": "Create logos, editorial image treatments, and accurate scientific or medical figures with editable deliverables.",
-      "icon": "codex-plugin/assets/icons/visual-assets.svg",
+      "icon": "plugins/codex-plugin/assets/icons/visual-assets.svg",
       "brandColor": "#7A3E9D",
       "category": "Productivity",
       "capabilities": [
@@ -140,11 +140,11 @@
         "logo-generator/references",
         "scientific-figures/references",
         "scientific-figures/scripts",
-        "codex-plugin/hooks/visual-assets-hooks.json",
-        "codex-plugin/hooks/visual-intent.ts",
-        "codex-plugin/assets/icons/visual-assets.svg"
+        "plugins/codex-plugin/hooks/visual-assets-hooks.json",
+        "plugins/codex-plugin/hooks/visual-intent.ts",
+        "plugins/codex-plugin/assets/icons/visual-assets.svg"
       ],
-      "hooks": "codex-plugin/hooks/visual-assets-hooks.json"
+      "hooks": "plugins/codex-plugin/hooks/visual-assets-hooks.json"
     },
     {
       "id": "visual-production",
@@ -155,7 +155,7 @@
         "remotion-production"
       ],
       "description": "Produce responsive HTML reports and presentations, data-driven video, and deterministic Remotion renders.",
-      "icon": "codex-plugin/assets/icons/visual-production.svg",
+      "icon": "plugins/codex-plugin/assets/icons/visual-production.svg",
       "brandColor": "#C2410C",
       "category": "Productivity",
       "capabilities": [
@@ -173,11 +173,11 @@
         "frontend-slides/viewport-base.css",
         "frontend-slides/LICENSE",
         "remotion-production/references",
-        "codex-plugin/hooks/visual-production-hooks.json",
-        "codex-plugin/hooks/visual-intent.ts",
-        "codex-plugin/assets/icons/visual-production.svg"
+        "plugins/codex-plugin/hooks/visual-production-hooks.json",
+        "plugins/codex-plugin/hooks/visual-intent.ts",
+        "plugins/codex-plugin/assets/icons/visual-production.svg"
       ],
-      "hooks": "codex-plugin/hooks/visual-production-hooks.json"
+      "hooks": "plugins/codex-plugin/hooks/visual-production-hooks.json"
     },
     {
       "id": "writing",
@@ -189,7 +189,7 @@
         "resume-evidence-workflow"
       ],
       "description": "Write and audit GitHub documentation, Steam Workshop pages, game localization tables, and evidence-backed resumes.",
-      "icon": "codex-plugin/assets/icons/writing.svg",
+      "icon": "plugins/codex-plugin/assets/icons/writing.svg",
       "brandColor": "#6B4F2A",
       "category": "Productivity",
       "capabilities": [
@@ -203,7 +203,7 @@
         "resume-evidence-workflow/references",
         "resume-evidence-workflow/assets",
         "resume-evidence-workflow/LICENSE",
-        "codex-plugin/assets/icons/writing.svg"
+        "plugins/codex-plugin/assets/icons/writing.svg"
       ],
       "hooks": null
     },
@@ -215,7 +215,7 @@
         "delivery-loop"
       ],
       "description": "Run unattended issue-to-merge delivery or continue a long-horizon repository objective without Codex Goal mode. Uses isolated worktrees, touch-scope leases, independent Elephant-Goldfish review, computed scoring, gated auto-merge, durable checkpoints, and bounded dead-loop recovery.",
-      "icon": "codex-plugin/assets/icons/delivery-loop.svg",
+      "icon": "plugins/codex-plugin/assets/icons/delivery-loop.svg",
       "brandColor": "#3D4E8A",
       "category": "Productivity",
       "capabilities": [
@@ -223,22 +223,22 @@
         "Write"
       ],
       "extra": [
-        "delivery-loop/references",
-        "delivery-loop/scripts",
-        "codex-plugin/hooks/delivery-hooks.json",
-        "codex-plugin/hooks/delivery-prompt.ts",
-        "codex-plugin/hooks/delivery-stop.ts",
-        "codex-plugin/hooks/delivery-session.ts",
-        "codex-plugin/hooks/guard.ts",
-        "codex-plugin/hooks/delivery-guard.ts",
-        "codex-plugin/hooks/loop-guard.ts",
-        "codex-plugin/hooks/output-hygiene.ts",
-        "codex-plugin/hooks/session-state.ts",
-        "codex-plugin/hooks/transcript.ts",
-        "codex-plugin/hooks/goal-allowlist.ts",
-        "codex-plugin/assets/icons/delivery-loop.svg"
+        "plugins/delivery-loop/references",
+        "plugins/delivery-loop/scripts",
+        "plugins/codex-plugin/hooks/delivery-hooks.json",
+        "plugins/codex-plugin/hooks/delivery-prompt.ts",
+        "plugins/codex-plugin/hooks/delivery-stop.ts",
+        "plugins/codex-plugin/hooks/delivery-session.ts",
+        "plugins/codex-plugin/hooks/guard.ts",
+        "plugins/codex-plugin/hooks/delivery-guard.ts",
+        "plugins/codex-plugin/hooks/loop-guard.ts",
+        "plugins/codex-plugin/hooks/output-hygiene.ts",
+        "plugins/codex-plugin/hooks/session-state.ts",
+        "plugins/codex-plugin/hooks/transcript.ts",
+        "plugins/codex-plugin/hooks/goal-allowlist.ts",
+        "plugins/codex-plugin/assets/icons/delivery-loop.svg"
       ],
-      "hooks": "codex-plugin/hooks/delivery-hooks.json"
+      "hooks": "plugins/codex-plugin/hooks/delivery-hooks.json"
     },
     {
       "id": "serena",

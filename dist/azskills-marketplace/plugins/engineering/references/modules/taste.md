@@ -35,22 +35,22 @@ This module preserves GPT with Taste as an AzSkills capability. Codex plugin hoo
 2. UserPromptSubmit injects the user steer alongside AzSkills task routing.
 3. SubagentStart and child prompts receive the Sub steer.
 4. A completed supported local-agent wait injects the agent steer into Main; timeouts, partial results, and child results are ignored.
-5. A `PreToolUse` guard in `codex-plugin/hooks/powershell-guard.ts` blocks shell tools that would run `cmd`, `bash`, `sh`, `wsl`, Git Bash, or Windows PowerShell 5.1 on Windows, so the PowerShell 7 rule holds even when a prompt or script assumes another interpreter.
+5. A `PreToolUse` guard in `plugins/codex-plugin/hooks/powershell-guard.ts` blocks shell tools that would run `cmd`, `bash`, `sh`, `wsl`, Git Bash, or Windows PowerShell 5.1 on Windows, so the PowerShell 7 rule holds even when a prompt or script assumes another interpreter.
 6. Load a complete Sub or Independent recipe when a separate agent needs the full role contract.
 
 ## Role prompts
 
-- [Main behavior](../../codex-plugin/taste/recipe/main.md) defines the primary assistant role.
-- [Subagent behavior](../../codex-plugin/taste/recipe/sub.md) defines delegated work.
-- [Independent agent behavior](../../codex-plugin/taste/recipe/independent.md) defines standalone agent work.
+- [Main behavior](../../plugins/codex-plugin/taste/recipe/main.md) defines the primary assistant role.
+- [Subagent behavior](../../plugins/codex-plugin/taste/recipe/sub.md) defines delegated work.
+- [Independent agent behavior](../../plugins/codex-plugin/taste/recipe/independent.md) defines standalone agent work.
 
 ## Automatic steering
 
-- [User request steer](../../codex-plugin/taste/prompts/user-steer.md) reinforces proactive behavior on each user turn.
-- [Subagent steer](../../codex-plugin/taste/prompts/sub-steer.md) preserves delegated role boundaries.
-- [Agent result steer](../../codex-plugin/taste/prompts/agent-steer.md) helps Main reconcile completed work.
+- [User request steer](../../plugins/codex-plugin/taste/prompts/user-steer.md) reinforces proactive behavior on each user turn.
+- [Subagent steer](../../plugins/codex-plugin/taste/prompts/sub-steer.md) preserves delegated role boundaries.
+- [Agent result steer](../../plugins/codex-plugin/taste/prompts/agent-steer.md) helps Main reconcile completed work.
 
-The Codex hook implementation is in `codex-plugin/taste/hooks`. It matches only local `wait_agent` tool variants and injects agent guidance only for completed results or the supported mailbox wake response.
+The Codex hook implementation is in `plugins/codex-plugin/taste/hooks`. It matches only local `wait_agent` tool variants and injects agent guidance only for completed results or the supported mailbox wake response.
 
 ## Quality gates
 
@@ -67,8 +67,8 @@ Hooks emit Codex `hookSpecificOutput` with the originating `hookEventName` and `
 
 ## References
 
-- [Main behavior](../../codex-plugin/taste/recipe/main.md)
-- [Subagent behavior](../../codex-plugin/taste/recipe/sub.md)
-- [Independent behavior](../../codex-plugin/taste/recipe/independent.md)
-- [Hook implementation](../../codex-plugin/taste/hooks/steer.ts)
-- [PowerShell 7 guard](../../codex-plugin/hooks/powershell-guard.ts)
+- [Main behavior](../../plugins/codex-plugin/taste/recipe/main.md)
+- [Subagent behavior](../../plugins/codex-plugin/taste/recipe/sub.md)
+- [Independent behavior](../../plugins/codex-plugin/taste/recipe/independent.md)
+- [Hook implementation](../../plugins/codex-plugin/taste/hooks/steer.ts)
+- [PowerShell 7 guard](../../plugins/codex-plugin/hooks/powershell-guard.ts)

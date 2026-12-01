@@ -9,7 +9,7 @@ The `sctl` Skill documentation and command reference text come from
 https://github.com/scriptscat/sctl, inspected at commit `832530a`. AzSkills
 ships the Skill prose and reference guides only. It does not bundle the `sctl`
 binary, the sctl Browser or ScriptCat extensions, or any upstream source code.
-The hooks in `codex-plugin/hooks/` are original AzSkills code that enforces the
+The hooks in `plugins/codex-plugin/hooks/` are original AzSkills code that enforces the
 upstream safety guidance; they do not modify the upstream tool.
 
 The MCP manifest at `.codex-plugin/mcp.json` and the tool reference at

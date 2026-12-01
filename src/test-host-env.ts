@@ -13,7 +13,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { stateDirectory } from "../codex-plugin/hooks/session-state.ts";
+import { stateDirectory } from "../plugins/codex-plugin/hooks/session-state.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -89,7 +89,7 @@ try {
     ["visual-assets", "skills/visual-assets/SKILL.md", "Create a logo and favicon for my app."],
   ];
   for (const [plugin, skill, prompt] of visual) {
-    const text = context(run("codex-plugin/hooks/visual-intent.ts", [plugin], {
+    const text = context(run("plugins/codex-plugin/hooks/visual-intent.ts", [plugin], {
       hook_event_name: "UserPromptSubmit",
       prompt,
     }, withoutPluginVars()));

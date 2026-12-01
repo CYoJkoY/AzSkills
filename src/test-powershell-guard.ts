@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const guard = path.join(root, "codex-plugin/hooks/powershell-guard.ts");
+const guard = path.join(root, "plugins/codex-plugin/hooks/powershell-guard.ts");
 
 interface HookOutput {
   continue?: boolean;

@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const hook = path.join(root, "codex-plugin/hooks/visual-intent.ts");
+const hook = path.join(root, "plugins/codex-plugin/hooks/visual-intent.ts");
 const pluginRoot = await mkdtemp(path.join(tmpdir(), "azskills-visual-intent-"));
 
 interface Payload {

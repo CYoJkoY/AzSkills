@@ -18,7 +18,7 @@ The document separates three registers:
 | # | Fact | Evidence | Verdict |
 | :-- | :--- | :--- | :--- |
 | 1 | Canonical source layer is `skills.json` plus `catalog/plugins.json` (10 plugins, schemaVersion 1) and `references/modules/*.md`. | `skills.json:1`, `catalog/plugins.json:2`, `catalog/plugins.json:11` | Repo |
-| 2 | Codex projection is `.agents/plugins/marketplace.json` plus one `.codex-plugin/plugin.json` per plugin plus `codex-plugin/hooks/*.json`. | `.agents/plugins/marketplace.json:1`, `scripts/package-plugin.ts:237` | Repo |
+| 2 | Codex projection is `.agents/plugins/marketplace.json` plus one `.codex-plugin/plugin.json` per plugin plus `plugins/codex-plugin/hooks/*.json`. | `.agents/plugins/marketplace.json:1`, `scripts/package-plugin.ts:237` | Repo |
 | 3 | Host projections are Codex, the Pi skill folder, the Pi package, and the MCP server. The former second-host projection was removed with the Claude compatibility work. | `scripts/package-plugin.ts`, `scripts/package-pi.ts`, `scripts/install-skills.ts` | Repo |
 | 4 | Skill-folder projection calls `buildPlugin(root, id, dest, 'skill')` and writes schema 4 manifests with `lastRun` snapshots and sibling backups. | `scripts/install-skills.ts:217`, `:43`, `:292` | Repo |
 | 5 | MCP projection is `scripts/azskills-mcp.ts` (stdio, server `azskills`, actions catalog/entry/route/plugin/module/file). | `scripts/azskills-mcp.ts:112` | Repo |
@@ -49,7 +49,7 @@ Projection interfaces (the only translation points):
 
 | Projection | Interface | Config key / file | Output contract | Lifecycle |
 | :--- | :--- | :--- | :--- | :--- |
-| Codex | `package-plugin.ts` + `codex-plugin/hooks/*.json` | `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` | Marketplace tree under `dist/azskills-marketplace` | add / upgrade / remove through `codex plugin marketplace` |
+| Codex | `package-plugin.ts` + `plugins/codex-plugin/hooks/*.json` | `.codex-plugin/plugin.json`, `.agents/plugins/marketplace.json` | Marketplace tree under `dist/azskills-marketplace` | add / upgrade / remove through `codex plugin marketplace` |
 | Skill folder | `install-skills.ts` + `buildPlugin(..., 'skill')` | `.azskills-manifest.json` (schema 4) | `<root>/<id>/SKILL.md` + closure | install / verify / uninstall / rollback |
 | MCP | `azskills-mcp.ts` | client MCP settings (manual) | stdio server `azskills` | client-driven |
 | Pi skills | `install-skills.ts` with the Pi target | `.azskills-manifest.json` (schema 4) | `<skills-root>/<id>/SKILL.md` + closure | same as skill folder |

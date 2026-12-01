@@ -20,7 +20,7 @@
       "Write"
     ],
     "brandColor": "#6B4F2A",
-    "composerIcon": "./codex-plugin/assets/icons/writing.svg",
-    "logo": "./codex-plugin/assets/icons/writing.svg"
+    "composerIcon": "./plugins/codex-plugin/assets/icons/writing.svg",
+    "logo": "./plugins/codex-plugin/assets/icons/writing.svg"
   }
 }
