@@ -627,7 +627,7 @@ async function main(): Promise<void> {
   }
 
   for (const skill of catalog.modules) {
-    const refDir = path.join(root, skill.id, "references");
+    const refDir = path.join(root, "plugins", skill.id, "references");
     const hasRefs = await stat(refDir).then(() => true).catch(() => false);
     if (!hasRefs) continue;
     const text = texts.get(skill.path) ?? "";

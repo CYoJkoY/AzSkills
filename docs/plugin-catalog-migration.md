@@ -24,8 +24,14 @@ Pi gains `src/pi-extensions/`: one TypeScript extension per plugin that
 registers the same guards and pointers the Codex hooks register. Each extension
 is a thin adapter: it converts the Pi event into the event the existing hook
 reads, runs that hook, and converts the answer back. The guards therefore have a
-single implementation shared by both hosts, and `dist/azskills-pi` ships them
+a single implementation shared by both hosts, and `dist/azskills-pi` ships them
 under `extensions/` next to the skills and the prompt templates.
+
+The restructure landed as separate steps that each ran `npm run check`. One step,
+the move of `scripts/` to `src/`, left the committed marketplace copy of
+`plugins/godot-3-dev/references/mechanical-check.md` naming the old script path
+until the following commit rebuilt it, so that single intermediate commit does
+not pass the check on its own. Only the final tree is authoritative.
 
 ## Why the packaging changed
 
