@@ -41,6 +41,8 @@ back into a Pi result:
 - `godot-3-dev` — the Godot 3.x write guard and its post-write static check.
 - `delivery-loop` — the ledger guard, the dead-loop restart, and goal
   continuation.
+- `azskills` — `azskills_route` and `azskills_skills` for workflow routing, the
+  `/azskills` command, and the session-start bucket audit below.
 
 Extensions run with the full permissions of the Pi process, so install this
 package only in a repository you trust. A guard fails open when its script
@@ -48,6 +50,18 @@ cannot run, exactly as it does in Codex.
 
 `windhawk-mod-dev` ships as a skill without an extension: it owns no hook.
 Add an MCP server by hand with `pi mcp add` when you need one.
+
+## Third-party packages
+
+AzSkills pins nine third-party Pi packages in its bucket. A package cannot
+install another one while it loads, so the `azskills` extension reports the gap
+instead: at session start it compares the pins it ships against the declarations
+in `~/.pi/agent/settings.json` (and a project `.pi/settings.json`) and the
+packages installed under `~/.pi/agent`. A pin that is not installed appears once,
+with the exact `pi install` command; when all nine are present the audit stays
+silent and adds nothing to the session.
+
+    pi install npm:context-mode@2.2.4
 
 ## Update and remove
 

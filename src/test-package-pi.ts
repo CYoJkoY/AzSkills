@@ -103,6 +103,21 @@ assert.deepEqual(
   'The committed build ships the five extensions Pi loads',
 );
 assert.equal(await exists(path.join(packagedRoot, 'CHANGELOG.md')), true, 'The committed build ships the changelog the root pi key points at');
+// The session-start bucket audit reads the pins from inside the installed package,
+// so the committed build has to carry them: a package cannot read the repository it
+// came from.
+const repositoryManifests = (await readdir(path.join(root, 'bucket'))).filter((name) => name.endsWith('.json')).sort();
+const packagedManifests = (await readdir(path.join(packagedRoot, 'extensions', 'bucket'))).filter((name) =>
+  name.endsWith('.json'),
+).sort();
+assert.deepEqual(packagedManifests, repositoryManifests, 'The committed build ships every bucket manifest');
+for (const name of packagedManifests) {
+  assert.equal(
+    (await readFile(path.join(packagedRoot, 'extensions', 'bucket', name))).equals(await readFile(path.join(root, 'bucket', name))),
+    true,
+    'The packaged manifest is byte-identical to the pin it came from: ' + name,
+  );
+}
 
 // A shipped skill whose reference link dangles loads in Pi but sends the model to
 // an empty file. Standalone skills are copied with their references, so every link
