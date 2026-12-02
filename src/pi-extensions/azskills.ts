@@ -22,6 +22,7 @@ import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { buildRouteIndex, formatRoute, routeQuery, WORKFLOW_CONFIDENCE } from "../routing-index.ts";
+import { workflowFamilyList } from "../workflow-families.ts";
 import type { PluginCatalogInput, RouteEntry, RouteIndex, SkillCatalogInput } from "../routing-index.ts";
 import { bucketAuditNotice, personalSettings, projectSettings } from "../bucket-audit.ts";
 import { extensionRoots, mirrorPath } from "./hook-runner.ts";
@@ -293,9 +294,11 @@ export default function azskills(pi: PiNativeApi, overrides: BucketAuditOverride
       "Load the AzSkills workflow that fits a task and return its instructions. One call routes the task and answers with the workflow file's own text, so the next step is the work itself.",
     promptSnippet: "Load the AzSkills workflow that fits a task, with its instructions",
     promptGuidelines: [
-      "Use azskills_apply at the start of a task an AzSkills workflow covers, before writing code or prose: Godot 3 scenes and GDScript, Windhawk mods, ScriptCat userscripts, interface and design work, visual assets, HTML reports and deterministic video, README and documentation writing, game localization, scientific figures, runtime and stack choices, and issue-to-merge delivery.",
+      "Use azskills_apply at the start of a task an AzSkills workflow covers, before writing code or prose: " +
+        workflowFamilyList() +
+        ".",
       "Use azskills_apply when the user names an AzSkills workflow or plugin, instead of reading a skill file from memory.",
-      "Use azskills_apply with workflow set to one of the names it listed, when it answers with candidates instead of a contract; that call loads a workflow without guessing.",
+      "Use azskills_route first for design, localization, visual asset and stack work, then azskills_apply with workflow set to the name it ranked: those requests match loosely, so the map decides before a contract loads.",
     ],
     parameters: {
       type: "object",

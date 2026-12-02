@@ -18,6 +18,7 @@ import { readFileSync } from "node:fs";
 
 import type { PluginCatalogInput, SkillCatalogInput } from "./routing-index.ts";
 import { buildRouteIndex, routeQuery, WORKFLOW_CONFIDENCE } from "./routing-index.ts";
+import { WORKFLOW_FAMILIES } from "./workflow-families.ts";
 
 const read = <T>(relative: string): T =>
   JSON.parse(readFileSync(new URL(relative, import.meta.url), "utf8")) as T;
@@ -27,17 +28,14 @@ const index = buildRouteIndex(
   read<PluginCatalogInput>("../tools/catalog/plugins.json"),
 );
 
-/** Requests AzSkills genuinely answers, with the workflow that should answer them. */
-const covered: readonly { request: string; expected: string }[] = [
-  { request: "write a README for this repository", expected: "document-writing" },
-  { request: "write the steam workshop page", expected: "document-writing" },
-  { request: "godot 3", expected: "godot-3-dev" },
-  { request: "windhawk mod settings page", expected: "windhawk-mod-dev" },
-  { request: "scriptcat background script that keeps running", expected: "scriptcat-userscript" },
-  { request: "run the delivery loop for issue 12", expected: "delivery-loop" },
-  { request: "render a deterministic remotion video", expected: "remotion-production" },
-  { request: "add a scientific figure to the paper", expected: "scientific-figures" },
-];
+/**
+ * Requests AzSkills genuinely answers. The rows come from the table the tool's own
+ * prompt guideline is built from, so a family cannot be promised without loading.
+ */
+const covered: readonly { request: string; expected: string }[] = WORKFLOW_FAMILIES.map((family) => ({
+  request: family.request,
+  expected: family.module,
+}));
 
 /** Requests no AzSkills workflow claims. None may reach the floor. */
 const unrelated: readonly string[] = [
@@ -45,6 +43,9 @@ const unrelated: readonly string[] = [
   "refactor the database layer",
   "fix a bug in a Python script",
   "deploy the app to production",
+  "write unit tests for this module",
+  "add a React component to the page",
+  "summarize these meeting notes",
   "upgrade node to the latest version",
   "why is my git rebase failing",
   "parse a CSV file",

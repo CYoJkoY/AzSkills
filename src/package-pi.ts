@@ -59,6 +59,9 @@ const EXTENSION_SOURCES: readonly (readonly [string, string])[] = [
   // The routing catalogue the `azskills` extension reads, at the same
   // repository-relative locations the source tree uses.
   ['src/routing-index.ts', 'src/routing-index.ts'],
+  // The families the apply tool's prompt guideline is built from, so the packaged
+  // copy promises exactly what `src/routing-confidence.ts` verified.
+  ['src/workflow-families.ts', 'src/workflow-families.ts'],
   // The bucket audit and the manifest parser it shares with the `bucket` command:
   // one schema decides what a pin is, in both hosts and in the CLI.
   ['src/bucket-audit.ts', 'src/bucket-audit.ts'],

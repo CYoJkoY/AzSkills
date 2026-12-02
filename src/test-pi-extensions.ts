@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { packagePi } from './package-pi.ts';
+import { WORKFLOW_FAMILIES } from './workflow-families.ts';
 import { readManifests } from './bucket-audit.ts';
 import { piInstaller } from './pi-extensions/azskills-bucket.ts';
 import type { PiExtensionApi, PiExtensionContext } from './pi-extensions/hook-runner.ts';
@@ -889,6 +890,23 @@ try {
     false,
     'The guidelines name no task family the catalogue does not ship',
   );
+  // The sentence is built from the family table, so a promised family is a loaded
+  // family: drive every row through the tool itself.
+  for (const family of WORKFLOW_FAMILIES) {
+    const loaded = (await settle(applyTool?.execute('family-' + family.module, { request: family.request }))) as {
+      details?: { loaded?: string | null };
+    };
+    assert.equal(
+      loaded.details?.loaded,
+      family.module,
+      'The guideline promises ' + family.label + ', so its own request must load that workflow',
+    );
+    assert.equal(
+      applyGuidelines.includes(family.label),
+      true,
+      'The guidelines name ' + family.label + ' because the table proves it loads',
+    );
+  }
 
   console.log(
     'Pi extension tests passed: 6 extensions ship in the package, every shared core is in the closure, no extension spawns a process except the bucket panel that must call pi install, each registers its events, the PowerShell, ScriptCat, visual and delivery behaviour matches the Codex hooks, the azskills_route and azskills_skills tools plus the /azskills command answer from the packaged catalogue, azskills_apply loads the workflow contract itself in one call, names the tasks that should trigger it, refuses to hand over a contract below the measured confidence floor, and loads a named workflow on request, ' +
