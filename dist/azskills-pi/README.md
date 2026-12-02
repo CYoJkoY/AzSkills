@@ -1,11 +1,11 @@
 # AzSkills for Pi
 
-Version 7.18.0. This package ships the AzSkills workflow plugins as
+Version 7.19.0. This package ships the AzSkills workflow plugins as
 Pi skills, one prompt template per workflow plugin, and the matching Pi extensions.
 
-- Skills: engineering, design, visual-assets, visual-production, writing, delivery-loop, godot-3-dev, windhawk-mod-dev, serena, scriptcat-userscript.
+- Skills: engineering, design, visual-assets, visual-production, writing, delivery-loop, godot-3-dev, windhawk-mod-dev, scriptcat-userscript.
 - Prompt templates: /engineering, /design, /visual-assets, /visual-production, /writing, /delivery-loop.
-- Extensions: engineering, serena, scriptcat-mod-dev, godot-3-dev, delivery-loop, azskills.
+- Extensions: engineering, scriptcat-mod-dev, godot-3-dev, delivery-loop, azskills.
 
 ## Install
 
@@ -36,7 +36,6 @@ back into a Pi result:
 
 - `engineering` — PowerShell 7 guard on shell calls, visual intent pointers, and
   the taste steering recipe.
-- `serena` — semantic code-intelligence pointer.
 - `scriptcat-mod-dev` — intent pointer plus the ScriptCat guard on browser and
   MCP calls.
 - `godot-3-dev` — the Godot 3.x write guard and its post-write static check.

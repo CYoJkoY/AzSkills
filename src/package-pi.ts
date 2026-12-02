@@ -36,7 +36,6 @@ export interface PiPackageBuild {
 /** One extension module per plugin, plus the host-integration extension, as the adapter design names them. */
 const EXTENSION_NAMES = [
   'engineering',
-  'serena',
   'scriptcat-mod-dev',
   'godot-3-dev',
   'delivery-loop',
@@ -66,10 +65,8 @@ const EXTENSION_SOURCES: readonly (readonly [string, string])[] = [
   // The delivery hooks read the ledger helpers, so the packaged copy needs them
   // at the same repository-relative path.
   ['plugins/delivery-loop/scripts', 'plugins/delivery-loop/scripts'],
-  ['plugins/serena/codex-plugin/hooks', 'plugins/serena/codex-plugin/hooks'],
   // The standalone pointer hooks name `skills/<id>/SKILL.md` below their own plugin
   // directory, so the skill tree travels with them and the pointer stays a real path.
-  ['plugins/serena/skills', 'plugins/serena/skills'],
   ['plugins/scriptcat-mod-dev/codex-plugin/hooks', 'plugins/scriptcat-mod-dev/codex-plugin/hooks'],
   ['plugins/scriptcat-mod-dev/skills', 'plugins/scriptcat-mod-dev/skills'],
   ['plugins/godot-3-dev/codex-plugin/hooks', 'plugins/godot-3-dev/codex-plugin/hooks'],
@@ -117,7 +114,6 @@ const readme = (version: string, skills: readonly string[], prompts: readonly st
   '',
   '- `engineering` — PowerShell 7 guard on shell calls, visual intent pointers, and',
   '  the taste steering recipe.',
-  '- `serena` — semantic code-intelligence pointer.',
   '- `scriptcat-mod-dev` — intent pointer plus the ScriptCat guard on browser and',
   '  MCP calls.',
   '- `godot-3-dev` — the Godot 3.x write guard and its post-write static check.',

@@ -223,23 +223,6 @@ try {
     same('the visual pointer and taste steer for ' + label, codex, pi);
   }
 
-  // --- Serena intent ------------------------------------------------------
-  const serena = await loadExtension('serena');
-  const serenaPrompts: [string, string][] = [
-    ['a symbol request', 'Find all references to the parseConfig symbol and show the call chain'],
-    ['an impact request', 'What breaks if I rename this function across the codebase?'],
-    ['an unrelated request', 'Write the release notes for this version'],
-  ];
-  for (const [label, prompt] of serenaPrompts) {
-    const codex = runHook(
-      'plugins/serena/codex-plugin/hooks/serena-intent.ts',
-      { hook_event_name: 'UserPromptSubmit', prompt },
-      { PLUGIN_ROOT: path.join(root, 'plugins', 'serena') },
-    ).decision;
-    const pi = await call(serena, 'before_agent_start', { messageType: 'user', prompt }, root);
-    same('the Serena pointer for ' + label, codex, pi);
-  }
-
   // --- ScriptCat intent ---------------------------------------------------
   // The extension ships one pointer, to the userscript skill. A browser-automation
   // prompt is now a negative case: both hosts must stay silent on it.
@@ -280,7 +263,7 @@ try {
   }
 
   console.log(
-    'Guard parity passed: ' + rows + ' rows judged identically by the Codex hook and the Pi extension (PowerShell 7, visual pointer, taste steer, Serena, ScriptCat intent, Godot 3.x).',
+    'Guard parity passed: ' + rows + ' rows judged identically by the Codex hook and the Pi extension (PowerShell 7, visual pointer, taste steer, ScriptCat intent, Godot 3.x).',
   );
 } finally {
   await rm(scratch, { recursive: true, force: true });

@@ -75,10 +75,9 @@ schema 4 manifest, never `settings.json`, `trust.json`, or `auth.json`.
 | Legacy aliases | prompt and issue vocabulary | same (no extra install entry) | same |
 | Prompt templates | partial (skills only) | partial (generated `prompts/<id>.md`, flat, `$@`) | partial |
 | Extension | native | none by default | native (one `extensions/<plugin>.ts` per plugin) |
-| Hooks: UserPromptSubmit pointers (visual/serena intents) | native | unsupported (no automatic pointer; name the skill) | native (extension registers the pointer) |
+| Hooks: UserPromptSubmit pointers (visual and ScriptCat intents) | native | unsupported (no automatic pointer; name the skill) | native (extension registers the pointer) |
 | Hooks: PreToolUse guards (PowerShell 7, Godot write) | native | unsupported (guards are not enforced) | native (extension registers the guard) |
 | Hooks: delivery-loop state guard, dead-loop restart, goal continuation | native | unsupported (loop safety is lost) | native (extension registers the guard) |
-| MCP server (serena) | native (bundled) | partial (manual `pi mcp add`, no bundling) | partial (unchanged; extensions do not bundle servers) |
 | Project trust | n/a | native: `.pi/skills` loads only after trust; installer prints the step and never grants it | same |
 | Permissions and approval | host-native | host-native | host-native (extensions run with the Pi process permissions; documented before install) |
 | Package distribution | marketplace + zips | native (`dist/azskills-pi` Pi package) | same package, now carrying `extensions/` |
@@ -114,7 +113,6 @@ package gets hook parity instead of losing guards.
 | Hook | Pi equivalent | Verdict |
 | :--- | :--- | :--- |
 | `UserPromptSubmit` visual-intent | `src/pi-extensions/engineering.ts` registers a prompt-submit handler | supported |
-| `UserPromptSubmit` serena-intent | `src/pi-extensions/serena.ts` registers a prompt-submit handler | supported |
 | `UserPromptSubmit` scriptcat-intent | `src/pi-extensions/scriptcat-mod-dev.ts` registers a prompt-submit handler | supported |
 | `PreToolUse` PowerShell 7 guard | `src/pi-extensions/engineering.ts` registers a tool-call guard | supported |
 | Godot 3.x write guard | `src/pi-extensions/godot-3-dev.ts` registers a tool-call guard | supported |
@@ -152,7 +150,7 @@ Evidence: `node src/package-pi.ts` reports six extensions, and
 `src/test-pi-extensions.ts` loads each one from a freshly built package, asserts
 the events it registers, and asserts the guards' answers (a Windows PowerShell
 command is blocked, `pwsh` is allowed, a Godot 4.x write is blocked where a
-clean 3.x write is allowed, the visual, Serena and ScriptCat pointers fire on a
+clean 3.x write is allowed, the visual and ScriptCat pointers fire on a
 matching prompt, and the delivery prompt carries the output-hygiene rule). The same test checks that the
 packaged hook closure is complete.
 

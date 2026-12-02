@@ -25,7 +25,7 @@ const index = buildRouteIndex(skills, catalog);
 
 // Every module in the catalogue is indexed once, with its family resolved, and every
 // skill a standalone plugin ships is indexed too: those own no module, and a route
-// that skipped them would answer a Serena request with nothing.
+// that skipped them would answer a ScriptCat request with nothing.
 const standaloneSkills = (catalog.plugins ?? []).flatMap((plugin) =>
   plugin.kind === 'module' ? [] : [...(plugin.skills ?? [])],
 );

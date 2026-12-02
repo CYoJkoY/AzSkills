@@ -1,7 +1,7 @@
 ---
 name: azskills
 description: AzSkills is a catalog of independent Codex plugins for engineering architecture and code style, Godot 3.x, Windhawk mods, design systems and UI motion, visual assets, slides and video, documents, resumes, client setup, browser automation, and ScriptCat userscripts. Install only the plugins a task needs; each one routes on its own.
-version: 7.18.0
+version: 7.19.0
 ---
 
 # AzSkills
@@ -25,7 +25,6 @@ so grouping never hides a capability behind an unrelated name.
 | `visual-production` | frontend-slides, remotion-production | Responsive HTML reports, fixed-stage presentations, and deterministic video. |
 | `writing` | document-writing, localization, resume-evidence-workflow | GitHub READMEs, Steam Workshop pages, game CSV localization, and evidence-backed resumes. |
 | `delivery-loop` | delivery-loop | Unattended issue-to-merge delivery with touch-scope leases, worktree isolation, enforced commit and PR standards, independent Elephant-Goldfish review, and gated auto-merge. |
-| `serena` | upstream MCP | Serena's semantic code intelligence for symbol-aware retrieval, editing, refactoring, and project navigation. |
 | `scriptcat-mod-dev` | scriptcat-userscript | Author, review, test, and debug ScriptCat userscripts for page, background, and scheduled scripts. |
 | `godot-3-dev` | godot-3-dev | Godot 3.x GDScript, four-section script layout, virtual-call safety, the 3.6 API surface, and down-porting, with a write guard. |
 | `windhawk-mod-dev` | windhawk-mod-dev | Windhawk C++ mods: metadata and settings blocks, `Wh_` APIs, function hooks, process lifetime, and porting. |
@@ -33,11 +32,10 @@ so grouping never hides a capability behind an unrelated name.
 Every workflow plugin ships one router skill that lists its member contracts, so
 selecting the plugin exposes each contract inside it.
 
-`serena`, `scriptcat-mod-dev`, `godot-3-dev`, and `windhawk-mod-dev` are standalone
+`scriptcat-mod-dev`, `godot-3-dev`, and `windhawk-mod-dev` are standalone
 plugins affiliated with `engineering`. Each bundles its own icon, skill entries,
 and references and installs from the Codex plugin marketplace; a skills root
-cannot carry their MCP, CLI, or hook configuration. `serena`'s MCP server needs
-`uv tool install -p 3.13 serena-agent`; `scriptcat-mod-dev` ships
+cannot carry their CLI or hook configuration. `scriptcat-mod-dev` ships
 `scriptcat-userscript` for ScriptCat userscripts.
 
 `engineering` also ships the GPT with Taste hooks: `SessionStart`,
@@ -54,10 +52,6 @@ repeated reads, tests, and a goal's own `--allow` patterns, and a Stop hook that
 restarts a turn stuck in a dead loop, continues an active goal, and repairs a
 stalled run within bounds, so independent review and loop control install with
 the workflow that runs the longest turns.
-
-`serena` ships a `UserPromptSubmit` hook that matches a code-intelligence
-request, in English or Chinese, and injects a pointer to the bundled skill, so
-the MCP-backed plugin is reached without relying on description matching alone.
 
 `design`, `visual-assets`, and `visual-production` ship a `UserPromptSubmit`
 hook that matches a visual request, in English or Chinese, against their own
