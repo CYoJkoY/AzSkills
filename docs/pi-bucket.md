@@ -39,6 +39,7 @@ the upstream artifact, verified by its own integrity data.
     "spec": "npm:context-mode@2.2.4"
   },
   "provides": ["extensions", "skills"],
+  "category": "context",
   "license": "Elastic-2.0",
   "upstream": "https://github.com/mksglu/context-mode",
   "verifiedAt": "2026-12-02",
@@ -60,6 +61,7 @@ the upstream artifact, verified by its own integrity data.
 | `source.tarball`, `source.integrity` | npm-only: the artifact the version points at, and its `sha512` SRI digest. |
 | `install.spec` | The exact string handed to `pi install`, derived from `source`. |
 | `provides` | Any of `extensions`, `skills`, `prompts`, `themes`, `mcp`. |
+| `category` | One of `code`, `context`, `guard`, `reference`, `web`, `workflow`. The panel renders one tab per value, so the list is closed: a typo would open an empty tab. |
 | `license` | SPDX identifier from the package manifest. |
 | `upstream` | Human-facing project URL. |
 | `verifiedAt` | Date the pinned version was last confirmed upstream. |
@@ -127,21 +129,64 @@ Three inputs, one state per pin:
 | State | Meaning | What the session says |
 | --- | --- | --- |
 | `installed` | The package is on disk | Nothing |
-| `declared-missing` | Declared, but no package on disk — usually a failed install at startup | One line naming the pin and `pi install <spec>` |
-| `undeclared` | Neither declared nor installed | One line naming the pin and `pi install <spec>` |
+| `declared-missing` | Declared, but no package on disk — usually a failed install at startup | Counted in one line pointing at `/azskills-bucket` |
+| `undeclared` | Neither declared nor installed | Counted in the same line |
 
-When all nine are installed the audit prints nothing and adds nothing to the
-session. When one is missing, the session opens with a single message that lists
-the missing pins, the exact `pi install` command for each, and the repository
-equivalent `node src/bucket.ts install <id>`. The audit never installs, never runs
-`pi`, and never writes a settings file: the command is a suggestion, and the
-decision stays with the user.
+The audit says one line, and only when something is missing:
 
-A packaged bucket that cannot be read in full degrades to one line naming the
-unreadable manifest rather than failing the session. `src/test-bucket-audit.ts`
+```text
+AzSkills bucket: 9 of 9 pinned third-party Pi packages are not installed. Run /azskills-bucket.
+```
+
+A complete install prints nothing and adds nothing to the session. The audit never
+installs, never runs `pi`, and never writes a settings file: it counts, and it names
+the command that acts. The detail — which pin, why, and one command per package —
+lives in `/azskills-bucket`, which is one keystroke away and does not spend a turn.
+
+A packaged bucket that cannot be read in full degrades to one line naming how many
+manifests were unreadable rather than failing the session. `src/test-bucket-audit.ts`
 covers the four outcomes — installed, declared-missing, undeclared, and a partly
 unreadable bucket — and `src/test-pi-extensions.ts` proves the packaged extension
 stays silent on a complete install.
+
+## The `/azskills-bucket` panel
+
+`/azskills-bucket` opens a terminal panel over the same pins. It is a TUI component,
+not a prompt: it sends no message to the model, writes nothing to the session, and
+costs no tokens. In a non-interactive run (`pi -p`, JSON or RPC mode) the command
+replies with one line explaining that it needs a terminal and returns.
+
+One screen lists every pin with its description, its category, its source type
+(`npm` or `git`), and its state. A pin whose package is already on disk is greyed
+out and its checkbox refuses: the panel can only install what is missing.
+
+| Key | Effect |
+| --- | --- |
+| `Up` / `Down` | Move between pins |
+| `Space` | Check or uncheck the pin under the cursor |
+| `a` | Check every pin the current filter shows |
+| `Ctrl+A` | Check every pin, even with a search typed |
+| `Tab` / `Shift+Tab` | Next or previous category tab |
+| `1`–`9` | Jump to a tab by position |
+| Any character | Filter on `id`, display name, and description as you type |
+| `Backspace` | Delete one character of the search |
+| `Enter` | Install every checked pin |
+| `Esc` | Clear the search first, then close the panel |
+
+`a` selects all only while the search line is empty, so a search can contain the
+letter; `Ctrl+A` always means select all.
+
+`Enter` runs `pi install` once per checked pin, in bucket order, with the `install.spec`
+that manifest pins — the panel composes no command of its own. Each result stays on
+screen: `ok` with the pin's name, or `fail` with the pin's name and the last line the
+installer printed. A failure moves on to the next pin, so one unreachable registry
+does not withhold the rest. Afterwards the panel re-reads the installed tree, so each
+package that landed is now greyed out, and the checks it acted on are cleared.
+
+What the panel does not do: it never removes a package, never writes
+`~/.pi/agent/settings.json` or `trust.json` by hand (`pi install` declares what it
+installs), and offers nothing outside the bucket. Removing a pin stays
+`pi remove <source>` and `node src/bucket.ts remove <id>`.
 
 ## Daily updates
 
