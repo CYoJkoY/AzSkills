@@ -27,6 +27,7 @@ import {
   panelRows,
   panelSummary,
   panelTabs,
+  rowLabel,
   setCategory,
   setQuery,
   toggleCheck,
@@ -82,6 +83,16 @@ assert.equal(firstRow.source, 'npm');
 assert.equal(firstRow.spec, 'npm:alpha-context@1.0.0');
 assert.equal(firstRow.installed, false);
 assert.equal(firstRow.checked, false);
+
+// The row label always leads with the id, because that is the name the manifest, the
+// settings file and `pi remove` use. The display name follows only when it adds
+// something: five of the nine real pins would otherwise never show their id.
+assert.equal(rowLabel(firstRow), 'alpha-context', 'A pin whose display name is its id is named once');
+assert.equal(
+  rowLabel({ ...firstRow, displayName: 'Alpha Context' }),
+  'alpha-context (Alpha Context)',
+  'A pin whose display name differs keeps both',
+);
 
 // 2. Search filters on id, display name and description, and empty stays everything.
 assert.deepEqual(

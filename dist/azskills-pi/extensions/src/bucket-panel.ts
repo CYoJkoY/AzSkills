@@ -72,6 +72,14 @@ export const createPanelState = (): PanelState => ({
 
 export const categoryLabel = (id: string): string => LABELS[id] ?? id;
 
+/**
+ * What a row is called. The id always shows, because it is the name the manifest,
+ * the settings file and `pi remove` all use; the display name follows in
+ * parentheses only when it says something different.
+ */
+export const rowLabel = (row: PanelRow): string =>
+  row.displayName === row.id ? row.id : row.id + " (" + row.displayName + ")";
+
 /** The tabs to render: everything first, then the categories the bucket uses. */
 export function panelTabs(manifests: readonly BucketManifest[], installed: ReadonlySet<string>): PanelTab[] {
   const present = new Set(manifests.map((manifest) => manifest.category));
