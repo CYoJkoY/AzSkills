@@ -76,6 +76,65 @@ export function removeSpec(source: BucketSource): string {
   return "git:github.com/" + source.repository;
 }
 
+/**
+ * Package identity of a manifest source, with the pinned ref stripped.
+ *
+ * Pi identifies an npm package by name and a git package by repository URL, so
+ * two declarations that differ only by version or ref name one installed package.
+ * The audit and the `bucket` command both compare against this key.
+ */
+export function sourceIdentity(source: BucketSource): string {
+  return source.type === "npm" ? "npm:" + source.package : "github.com/" + source.repository.toLowerCase();
+}
+
+/**
+ * Package identity of a settings declaration. Pi accepts npm specs, `git:`
+ * specs, and plain repository URLs, and identifies a git package by its
+ * repository rather than the ref, so all three collapse to the same key here.
+ */
+export function declaredIdentity(declaration: string): string | null {
+  const value = declaration.trim();
+  if (value === "") {
+    return null;
+  }
+  if (value.startsWith("npm:")) {
+    const rest = value.slice(4);
+    const at = rest.indexOf("@", rest.startsWith("@") ? 1 : 0);
+    return "npm:" + (at === -1 ? rest : rest.slice(0, at));
+  }
+  let repository = value.replace(/^git:/, "").replace(/^git@/, "");
+  // git@github.com:owner/repo and the https:// forms name the same repository.
+  repository = repository.replace(/^([\w.-]+):(?!\/\/)/, "$1/").replace(/^https?:\/\//, "");
+  const at = repository.indexOf("@", 1);
+  if (at !== -1) {
+    repository = repository.slice(0, at);
+  }
+  const match = /^([\w.-]+)\/([\w.-]+)\/([\w.-]+)$/.exec(repository.replace(/\.git$/, "").replace(/\/+$/, ""));
+  return match === null ? null : (match[1] + "/" + match[2] + "/" + match[3]).toLowerCase();
+}
+
+/**
+ * The package declarations a settings file carries.
+ *
+ * Pi accepts a plain source string or an object that also narrows which
+ * resources load; only the source string names the package, so both shapes
+ * collapse to it here.
+ */
+export function declarationSources(settings: unknown): string[] {
+  if (!isRecord(settings) || !Array.isArray(settings.packages)) {
+    return [];
+  }
+  return settings.packages.flatMap((item) => {
+    if (typeof item === "string") {
+      return [item];
+    }
+    if (isRecord(item) && typeof item.source === "string") {
+      return [item.source];
+    }
+    return [];
+  });
+}
+
 function checkSource(value: unknown, fail: (message: string) => void): BucketSource | null {
   if (!isRecord(value)) {
     fail("source: expected an object");

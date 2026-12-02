@@ -13,16 +13,21 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
-  declaredIdentity,
   isDeclared,
   loadBucket,
   piManagedDir,
   piSettingsPath,
   readDeclarations,
-  sourceIdentity,
   updateBucket,
 } from "./bucket.ts";
-import { BUCKET_DIR, assertBucketManifest, sourceSpec, validateBucketManifest } from "./bucket-manifest.ts";
+import {
+  BUCKET_DIR,
+  assertBucketManifest,
+  declaredIdentity,
+  sourceIdentity,
+  sourceSpec,
+  validateBucketManifest,
+} from "./bucket-manifest.ts";
 import type { BucketManifest } from "./bucket-manifest.ts";
 import { applyRelease, compareVersions, isNewer, parseReleaseTag, resolveGitRelease, resolveNpmRelease } from "./bucket-upstream.ts";
 import type { UpstreamRelease } from "./bucket-upstream.ts";

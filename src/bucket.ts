@@ -13,11 +13,11 @@ import { homedir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { BUCKET_DIR, sourceSpec, removeSpec } from "./bucket-manifest.ts";
+import { BUCKET_DIR, declarationSources, declaredIdentity, removeSpec, sourceIdentity, sourceSpec } from "./bucket-manifest.ts";
 import type { BucketManifest, BucketSource } from "./bucket-manifest.ts";
 import { applyRelease, isNewer, resolveRelease, today } from "./bucket-upstream.ts";
 import type { UpstreamRelease } from "./bucket-upstream.ts";
-import { errorMessage, isRecord, readJson } from "./runtime.ts";
+import { errorMessage, readJson } from "./runtime.ts";
 
 const root = process.cwd();
 
@@ -56,55 +56,13 @@ export async function readDeclarations(settingsFile: string = piSettingsPath()):
   } catch {
     return [];
   }
-  if (!isRecord(parsed) || !Array.isArray(parsed.packages)) {
-    return [];
-  }
-  return parsed.packages.flatMap((item) => {
-    if (typeof item === "string") {
-      return [item];
-    }
-    if (isRecord(item) && typeof item.source === "string") {
-      return [item.source];
-    }
-    return [];
-  });
+  return declarationSources(parsed);
 }
 
 /** A declaration declares this package when its identity matches, ref aside. */
 export function isDeclared(manifest: BucketManifest, declarations: string[]): boolean {
   const identity = sourceIdentity(manifest.source);
   return declarations.some((declaration) => declaredIdentity(declaration) === identity);
-}
-
-/** Package identity of a manifest source, with the pinned ref stripped. */
-export function sourceIdentity(source: BucketManifest["source"]): string {
-  return source.type === "npm" ? "npm:" + source.package : "github.com/" + source.repository.toLowerCase();
-}
-
-/**
- * Package identity of a settings declaration. Pi accepts npm specs, `git:`
- * specs, and plain repository URLs, and identifies a git package by its
- * repository rather than the ref, so all three collapse to the same key here.
- */
-export function declaredIdentity(declaration: string): string | null {
-  const value = declaration.trim();
-  if (value === "") {
-    return null;
-  }
-  if (value.startsWith("npm:")) {
-    const rest = value.slice(4);
-    const at = rest.indexOf("@", rest.startsWith("@") ? 1 : 0);
-    return "npm:" + (at === -1 ? rest : rest.slice(0, at));
-  }
-  let repository = value.replace(/^git:/, "").replace(/^git@/, "");
-  // git@github.com:owner/repo and the https:// forms name the same repository.
-  repository = repository.replace(/^([\w.-]+):(?!\/\/)/, "$1/").replace(/^https?:\/\//, "");
-  const at = repository.indexOf("@", 1);
-  if (at !== -1) {
-    repository = repository.slice(0, at);
-  }
-  const match = /^([\w.-]+)\/([\w.-]+)\/([\w.-]+)$/.exec(repository.replace(/\.git$/, "").replace(/\/+$/, ""));
-  return match === null ? null : (match[1] + "/" + match[2] + "/" + match[3]).toLowerCase();
 }
 
 function requireEntry(entries: BucketEntry[], id: string | undefined): BucketEntry {
