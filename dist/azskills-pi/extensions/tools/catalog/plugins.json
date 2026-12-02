@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.20.2",
+      "version": "7.20.3",
       "modules": [
         "architecture",
         "az-clean-code",

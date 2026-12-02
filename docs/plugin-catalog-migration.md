@@ -3,6 +3,15 @@
 Issue: #85. This document supersedes the single-entry packaging described in
 [single entry migration](single-entry-migration.md).
 
+## 7.20.3: the bucket job commits to the branch it checked out
+
+The second real run failed at `git commit`: the update leaves its result in the
+working tree, and `git switch` refuses to move to the update branch because that
+branch already holds a different version of the same manifest. The job now copies
+the updated manifests aside, checks out the branch, and restores them before
+staging, so reusing the open pull request works whether or not it already carries
+the change.
+
 ## 7.20.2: the bucket validation gate watches the run it dispatched
 
 The first real run of the daily job opened pull request #159 and then failed at
