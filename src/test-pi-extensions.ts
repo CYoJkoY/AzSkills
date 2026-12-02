@@ -14,11 +14,12 @@
  */
 
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { packagePi } from './package-pi.ts';
+import { readManifests } from './bucket-audit.ts';
 import type { PiExtensionApi, PiExtensionContext } from './pi-extensions/hook-runner.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -198,7 +199,7 @@ try {
     'scriptcat-mod-dev': ['before_agent_start'],
     'godot-3-dev': ['tool_call', 'tool_result'],
     'delivery-loop': ['session_start', 'before_agent_start', 'tool_call', 'agent_before_settle'],
-    azskills: [],
+    azskills: ['session_start'],
   };
   const loaded = new Map<string, ReturnType<typeof fakeApi>>();
   for (const [name, events] of Object.entries(expected)) {
@@ -208,6 +209,77 @@ try {
     assert.deepEqual([...fake.handlers.map((entry) => entry.name)].sort(), [...events].sort(), 'Registered events for ' + name);
     loaded.set(name, fake);
   }
+
+  // --- Behaviour: the session-start bucket audit ---------------------------
+
+  /*
+   * The audit is the only thing this package says about the third-party pins, so it
+   * has to say nothing when they are in place. Both answers are read from the
+   * packaged manifests, which is also how the test proves the pins travelled with
+   * the build.
+   */
+  const packagedBucket = path.join(directory, 'extensions', 'bucket');
+  const pinned = readManifests(packagedBucket).manifests;
+  assert.ok(pinned.length > 0, 'The package ships the bucket pins the session-start audit reads');
+
+  const auditHome = async (label: string, declare: boolean, install: boolean): Promise<string> => {
+    const home = path.join(temp, label);
+    if (declare) {
+      await mkdir(path.join(home, '.pi', 'agent'), { recursive: true });
+      await writeFile(
+        path.join(home, '.pi', 'agent', 'settings.json'),
+        JSON.stringify({ packages: pinned.map((manifest) => manifest.install.spec) }),
+        'utf8',
+      );
+    }
+    if (install) {
+      for (const manifest of pinned) {
+        const base =
+          manifest.source.type === 'npm'
+            ? path.join(home, '.pi', 'agent', 'npm', 'node_modules', ...manifest.source.package.split('/'))
+            : path.join(home, '.pi', 'agent', 'git', 'github.com', ...manifest.source.repository.split('/'));
+        await mkdir(base, { recursive: true });
+      }
+    }
+    return home;
+  };
+
+  const auditExtension = await load(directory, 'azskills');
+  /** Run one session start against a Pi home and return the messages it sent. */
+  const runAudit = async (home: string): Promise<unknown[]> => {
+    const fake = fakeApi();
+    (auditExtension.default as (api: unknown, overrides: unknown) => void)(fake.api, {
+      bucketDir: packagedBucket,
+      home,
+      projectDir: path.join(temp, 'no-project'),
+    });
+    await settle(find(fake.handlers, 'session_start').handler({ reason: 'startup' }, context));
+    return fake.messages;
+  };
+
+  assert.deepEqual(
+    await runAudit(await auditHome('audit-complete', true, true)),
+    [],
+    'A session with every pin installed is told nothing, so a complete install stays quiet',
+  );
+  assert.deepEqual(
+    await runAudit(await auditHome('audit-undeclared', false, true)),
+    [],
+    'A pin that is installed needs no notice even when no settings file declares it',
+  );
+
+  const missingMessages = (await runAudit(await auditHome('audit-missing', true, false))) as {
+    customType?: string;
+    content?: string;
+    display?: boolean;
+  }[];
+  assert.equal(missingMessages.length, 1, 'A session missing pins gets exactly one notice');
+  assert.equal(missingMessages[0]?.customType, 'azskills-bucket-audit', 'The notice is a message the session can render');
+  assert.equal(missingMessages[0]?.display, true, 'The notice is shown to the user instead of hidden model context');
+  const notice = String(missingMessages[0]?.content ?? '');
+  assert.match(notice, /AzSkills bucket check: \d+ of \d+ pinned third-party Pi packages/, 'The notice counts the gap');
+  assert.match(notice, /pi install npm:|pi install git:/, 'The notice carries the command that closes the gap');
+  assert.match(notice, /declared in a settings file but not installed/, 'The notice names the state it found');
 
   // --- Behaviour: the guards answer exactly as they do under Codex ---------
 
@@ -283,7 +355,11 @@ try {
   // --- Pi-native capabilities: the AzSkills catalogue extension -----------
 
   const azskills = loaded.get('azskills') as ReturnType<typeof fakeApi>;
-  assert.deepEqual(azskills.handlers, [], 'The catalogue extension registers no lifecycle events');
+  assert.deepEqual(
+    azskills.handlers.map((entry) => entry.name),
+    ['session_start'],
+    'The catalogue extension owns the bucket audit and nothing else at session start',
+  );
   const tool = azskills.tools[0];
   assert.equal(azskills.tools.length, 2, 'The catalogue extension registers the routing tool and the skill list');
   assert.equal(tool?.name, 'azskills_route', 'The first tool is the documented routing entry point');
@@ -363,7 +439,8 @@ try {
   );
 
   console.log(
-    'Pi extension tests passed: 5 extensions ship in the package, every shared core is in the closure, no extension spawns a process or speaks the Codex JSON envelope, each registers its events, the PowerShell, ScriptCat, visual and delivery behaviour matches the Codex hooks, and the azskills_route and azskills_skills tools plus the /azskills command answer from the packaged catalogue.',
+    'Pi extension tests passed: 5 extensions ship in the package, every shared core is in the closure, no extension spawns a process or speaks the Codex JSON envelope, each registers its events, the PowerShell, ScriptCat, visual and delivery behaviour matches the Codex hooks, and the azskills_route and azskills_skills tools plus the /azskills command answer from the packaged catalogue, ' +
+      'and the session-start bucket audit reports a gap once and stays silent when every pin is installed.',
   );
 } finally {
   await rm(temp, { recursive: true, force: true });

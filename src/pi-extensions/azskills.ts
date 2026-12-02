@@ -1,6 +1,6 @@
 /*
- * Native Pi capabilities for AzSkills: a `azskills_route` tool and an
- * `/azskills` command.
+ * Native Pi capabilities for AzSkills: a `azskills_route` tool, an `/azskills`
+ * command, and the session-start bucket audit.
  *
  * The skill folders and prompt templates reach Pi as resources, but nothing
  * answered the question AzSkills actually exists to answer — which workflow does
@@ -19,8 +19,12 @@
  */
 
 import { readFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { buildRouteIndex, formatRoute } from "../routing-index.ts";
 import type { PluginCatalogInput, RouteIndex, SkillCatalogInput } from "../routing-index.ts";
+import { bucketAuditNotice, personalSettings, projectSettings } from "../bucket-audit.ts";
+import { extensionRoots, mirrorPath } from "./hook-runner.ts";
 
 interface ToolResult {
   readonly content: readonly { readonly type: "text"; readonly text: string }[];
@@ -52,7 +56,24 @@ interface PiCommandDefinition {
 interface PiNativeApi {
   registerTool?(definition: PiToolDefinition): void;
   registerCommand?(name: string, definition: PiCommandDefinition): void;
-  sendMessage?(message: { customType: string; content: string; display?: boolean }): void;
+  sendMessage?(message: { customType: string; content: string; display?: boolean }, options?: { deliverAs?: "steer" | "followUp" | "nextTurn" }): void;
+  on?<E>(name: string, handler: (event: E, context: { cwd?: string }) => unknown): void;
+}
+
+/**
+ * Where the session-start audit looks. Pi calls the factory with the API alone, so
+ * every field defaults from the package's own location; a test supplies its own and
+ * needs neither a real Pi home nor a real settings file.
+ */
+export interface BucketAuditOverrides {
+  /** Directory holding the packaged `<id>.json` manifests. */
+  bucketDir?: string;
+  /** Pi home, defaulting to `~/.pi/agent`. */
+  piHome?: string;
+  /** The user's home directory, which holds the personal settings file. */
+  home?: string;
+  /** The project directory whose `.pi/settings.json` may declare pins too. */
+  projectDir?: string;
 }
 
 const readCatalog = <T>(relative: string): T | null => {
@@ -73,8 +94,29 @@ function loadIndex(): RouteIndex | null {
   return buildRouteIndex(skills, catalog);
 }
 
-export default function azskills(pi: PiNativeApi): void {
+export default function azskills(pi: PiNativeApi, overrides: BucketAuditOverrides = {}): void {
   const index = loadIndex();
+
+  /**
+   * The bucket pins travel inside this package, so the audit can name a missing
+   * third-party Pi package at the moment it would matter instead of leaving the
+   * gap to surface as a capability that is silently absent. Nothing is installed
+   * and no settings file is written: the notice carries the command and the
+   * decision stays with the user.
+   */
+  pi.on?.("session_start", (_event: unknown, context: { cwd?: string }) => {
+    const bucketDir = overrides.bucketDir ?? mirrorPath(extensionRoots(import.meta.url), "bucket");
+    const home = overrides.home ?? os.homedir();
+    const projectDir = overrides.projectDir ?? context?.cwd ?? process.cwd();
+    const notice = bucketAuditNotice({
+      bucketDir,
+      settingsFiles: [personalSettings(home), projectSettings(projectDir)],
+      piHome: overrides.piHome ?? path.join(home, ".pi", "agent"),
+    });
+    if (notice === null) return undefined;
+    pi.sendMessage?.({ customType: "azskills-bucket-audit", content: notice, display: true }, { deliverAs: "nextTurn" });
+    return undefined;
+  });
 
   const answer = (request: string, limit: number): string =>
     index === null

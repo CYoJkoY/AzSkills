@@ -58,8 +58,16 @@ const EXTENSION_SOURCES: readonly (readonly [string, string])[] = [
   // The routing catalogue the `azskills` extension reads, at the same
   // repository-relative locations the source tree uses.
   ['src/routing-index.ts', 'src/routing-index.ts'],
+  // The bucket audit and the manifest parser it shares with the `bucket` command:
+  // one schema decides what a pin is, in both hosts and in the CLI.
+  ['src/bucket-audit.ts', 'src/bucket-audit.ts'],
+  ['src/bucket-manifest.ts', 'src/bucket-manifest.ts'],
   ['skills.json', 'skills.json'],
   ['tools/catalog/plugins.json', 'tools/catalog/plugins.json'],
+  // The bucket manifests the session-start audit reads. The installed package is
+  // the only copy a Pi session has, so the pins travel with it and the audit can
+  // name a missing third-party package without asking the network.
+  ['bucket', 'bucket'],
   ['plugins/codex-plugin/hooks', 'plugins/codex-plugin/hooks'],
   ['plugins/codex-plugin/taste', 'plugins/codex-plugin/taste'],
   // The delivery hooks read the ledger helpers, so the packaged copy needs them
@@ -119,6 +127,8 @@ const readme = (version: string, skills: readonly string[], prompts: readonly st
   '- `godot-3-dev` — the Godot 3.x write guard and its post-write static check.',
   '- `delivery-loop` — the ledger guard, the dead-loop restart, and goal',
   '  continuation.',
+  '- `azskills` — `azskills_route` and `azskills_skills` for workflow routing, the',
+  '  `/azskills` command, and the session-start bucket audit below.',
   '',
   'Extensions run with the full permissions of the Pi process, so install this',
   'package only in a repository you trust. A guard fails open when its script',
@@ -126,6 +136,18 @@ const readme = (version: string, skills: readonly string[], prompts: readonly st
   '',
   '`windhawk-mod-dev` ships as a skill without an extension: it owns no hook.',
   'Add an MCP server by hand with `pi mcp add` when you need one.',
+  '',
+  '## Third-party packages',
+  '',
+  'AzSkills pins nine third-party Pi packages in its bucket. A package cannot',
+  'install another one while it loads, so the `azskills` extension reports the gap',
+  'instead: at session start it compares the pins it ships against the declarations',
+  'in `~/.pi/agent/settings.json` (and a project `.pi/settings.json`) and the',
+  'packages installed under `~/.pi/agent`. A pin that is not installed appears once,',
+  'with the exact `pi install` command; when all nine are present the audit stays',
+  'silent and adds nothing to the session.',
+  '',
+  '    pi install npm:context-mode@2.2.4',
   '',
   '## Update and remove',
   '',

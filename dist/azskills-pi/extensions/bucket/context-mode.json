@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "context-mode",
+  "displayName": "context-mode",
+  "description": "Keeps large tool output out of the conversation and indexes it for later search.",
+  "source": {
+    "type": "npm",
+    "package": "context-mode",
+    "version": "2.2.4",
+    "tarball": "https://registry.npmjs.org/context-mode/-/context-mode-2.2.4.tgz",
+    "integrity": "sha512-/1qxpxGH412BjqXIQAFxq6tUs7d2r6l114t88ByezIlB6GhvCncnrdCrtpXO+WSz4ZNuoySUgzZV/genvAJS9g=="
+  },
+  "install": {
+    "command": "pi",
+    "spec": "npm:context-mode@2.2.4"
+  },
+  "provides": ["extensions", "skills"],
+  "license": "Elastic-2.0",
+  "upstream": "https://github.com/mksglu/context-mode",
+  "verifiedAt": "2026-12-02",
+  "notes": "Loads a Pi extension plus the ctx-doctor, ctx-stats, and ctx-upgrade skills."
+}
