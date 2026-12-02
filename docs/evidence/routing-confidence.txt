@@ -2,26 +2,28 @@ Routing confidence calibration (catalogue 7.20.4, 19 entries)
 Floor: 6 — azskills_apply hands over a contract at or above this score only.
 
 Covered requests                                  best match              score  loads  verdict
-  write a README for this repository              document-writing        6      yes    loaded
-  write the steam workshop page                   document-writing        10     yes    loaded
-  godot 3                                         godot-3-dev             8      yes    loaded
-  windhawk mod settings page                      windhawk-mod-dev        9      yes    loaded
-  scriptcat background script that keeps running  scriptcat-userscript    9      yes    loaded
-  run the delivery loop for issue 12              delivery-loop           9      yes    loaded
+  add a double jump to the player scene in godot..godot-3-dev             6      yes    loaded
+  write a windhawk mod that hides the search box  windhawk-mod-dev        8      yes    loaded
+  write a scriptcat userscript that skips the in..scriptcat-userscript    8      yes    loaded
   render a deterministic remotion video           remotion-production     7      yes    loaded
+  write a README for this repository              document-writing        6      yes    loaded
   add a scientific figure to the paper            scientific-figures      8      yes    loaded
+  run the delivery loop for issue 12              delivery-loop           9      yes    loaded
 
 Unrelated requests                                 best match              score  loads  verdict
   chrome extension with manifest v3               godot-3-dev             2      no     refused
   refactor the database layer                     ui-design               3      no     refused
   fix a bug in a Python script                    scriptcat-userscript    5      no     refused
   deploy the app to production                    remotion-production     4      no     refused
+  write unit tests for this module                document-writing        3      no     refused
+  add a React component to the page               ui-design               4      no     refused
+  summarize these meeting notes                   -                       0      no     refused
   upgrade node to the latest version              ui-design               3      no     refused
   why is my git rebase failing                    document-writing        1      no     refused
   parse a CSV file                                localization            1      no     refused
   rename this variable                            -                       0      no     refused
 
-Covered requests that load their own workflow: 8 of 8.
-Unrelated requests that reach the floor: 0 of 8.
+Covered requests that load their own workflow: 7 of 7.
+Unrelated requests that reach the floor: 0 of 11.
 
 Separated: no unrelated request loads a workflow, and every load is the expected workflow.

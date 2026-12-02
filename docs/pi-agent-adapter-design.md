@@ -108,18 +108,23 @@ never mentions AzSkills:
 
 Wording is the whole mechanism. A guideline that describes the tool ("use
 `azskills_route` when the user asks which AzSkills skill fits") fires only on
-AzSkills questions. Naming the tasks the workflows cover — Godot 3 scenes,
-Windhawk mods, ScriptCat userscripts, design work, visual assets, HTML reports and
-deterministic video, README and documentation writing, game localization,
-scientific figures, runtime and stack choices, issue-to-merge delivery — fires on
-the work itself.
+AzSkills questions. Naming the tasks the workflows cover fires on the work itself.
 
-A family is named only when the catalogue ships a workflow for it, and only while
-`src/routing-confidence.ts` carries a row for it. An earlier revision listed Chrome
-extensions; no such workflow exists in this package (the pinned third-party
-`modern-web-guidance` extension owns that work), so the guideline sent the model to
-a tool that could not help. The test suite now fails if a guideline names a family
-the catalogue does not ship.
+The sentence is not written beside the evidence, it is built from it. The list of
+covered families lives in `src/workflow-families.ts`, one row per family with a
+request in that family's own words and the workflow that must answer it; the
+guideline is `workflowFamilyList()` interpolated into one bullet. Each row must
+clear `WORKFLOW_CONFIDENCE` through the real tool, which `src/routing-confidence.ts`
+enforces in `npm run check`, and the extension tests drive every row through
+`azskills_apply`. A family cannot be promised without loading.
+
+Two things stay out of that table, and the guideline says so. Chrome extensions are
+not a workflow this package ships — the pinned third-party `modern-web-guidance`
+extension owns that work — and an earlier revision named it anyway, sending the
+model to a tool that could not help. Design, localization, visual asset and stack
+work do exist but their requests match loosely (3 to 5), so they are routed first
+and loaded by name: `azskills_route` is a map, and a map that shows a weak guess
+costs one glance, while a contract that arrives wrong is followed.
 
 The second half of the problem is cost. Routing alone leaves a two-step path
 (route, then open the file), and a two-step path is what a model skips mid-task.
