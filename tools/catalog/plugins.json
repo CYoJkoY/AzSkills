@@ -255,31 +255,6 @@
       "hooks": "plugins/codex-plugin/hooks/delivery-hooks.json"
     },
     {
-      "id": "serena",
-      "kind": "standalone",
-      "version": "7.14.0",
-      "source": "plugins/serena",
-      "skills": [
-        "serena"
-      ],
-      "description": "Use Serena's semantic code intelligence and MCP tools for symbol-aware retrieval, editing, refactoring, and project navigation.",
-      "category": "Developer Tools",
-      "capabilities": [
-        "Interactive",
-        "Read",
-        "Write"
-      ],
-      "extra": [
-        "plugins/serena/assets/serena-icon.png",
-        "plugins/serena/LICENSES/GPL-3.0-or-later.txt",
-        "plugins/serena/LICENSES/MIT.txt",
-        "plugins/serena/codex-plugin/hooks/serena-hooks.json",
-        "plugins/serena/codex-plugin/hooks/serena-intent.ts",
-        "src/guards/serena-intent.ts"
-      ],
-      "hooks": "codex-plugin/hooks/serena-hooks.json"
-    },
-    {
       "id": "scriptcat-mod-dev",
       "kind": "standalone",
       "version": "0.3.0",

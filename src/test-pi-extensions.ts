@@ -115,7 +115,7 @@ try {
 
   assert.deepEqual(
     [...built.extensions].sort(),
-    ['azskills', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev', 'serena'],
+    ['azskills', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev'],
     'The package ships one extension per plugin that owns hooks, plus the AzSkills catalogue extension',
   );
   const manifest = JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8')) as {
@@ -147,7 +147,6 @@ try {
     'src/guards/powershell.ts',
     'src/guards/visual-intent.ts',
     'src/guards/steer.ts',
-    'src/guards/serena-intent.ts',
     'src/guards/scriptcat-intent.ts',
     'src/guards/godot3-guard.ts',
     'src/guards/delivery-guard.ts',
@@ -166,7 +165,6 @@ try {
     'plugins/delivery-loop/scripts/state.ts',
     'plugins/godot-3-dev/scripts/check-godot-3x.ts',
     'plugins/godot-3-dev/scripts/godot3-lexical.ts',
-    'plugins/serena/skills/serena/SKILL.md',
     'plugins/scriptcat-mod-dev/skills/scriptcat-userscript/SKILL.md',
   ]) {
     await stat(path.join(directory, 'extensions', ...file.split('/')));
@@ -197,7 +195,6 @@ try {
 
   const expected: Record<string, string[]> = {
     engineering: ['before_agent_start', 'tool_call'],
-    serena: ['before_agent_start'],
     'scriptcat-mod-dev': ['before_agent_start'],
     'godot-3-dev': ['tool_call', 'tool_result'],
     'delivery-loop': ['session_start', 'before_agent_start', 'tool_call', 'agent_before_settle'],
@@ -253,18 +250,6 @@ try {
   assert.equal(unrelatedText.includes('azskills-visual-pointer'), false, 'An unrelated prompt gets no visual pointer');
   assert.match(unrelatedText, /gpt-with-taste-user-steer/, 'The taste steering recipe rides on every prompt, as it does in Codex');
   assert.match(unrelatedText, /Reconnect this input/, 'The steering recipe arrives with its body, not an empty wrapper');
-
-  const serena = loaded.get('serena') as ReturnType<typeof fakeApi>;
-  const serenaPrompt = find(serena.handlers, 'before_agent_start').handler as (event: unknown, ctx: PiExtensionContext) => unknown;
-  const serenaPointer = (await settle(
-    serenaPrompt({ messageType: 'user', prompt: 'Find all references to the parseConfig symbol and show the call chain' }, context),
-  )) as { message?: { content?: string } } | undefined;
-  assert.match(String(serenaPointer?.message?.content ?? ''), /plugin="serena"/, 'A code-intelligence prompt gets the Serena pointer');
-  assert.equal(
-    await isFile(namedSkill(String(serenaPointer?.message?.content ?? ''))),
-    true,
-    'The Serena pointer names the skill file shipped beside its hook',
-  );
 
   const scriptcat = loaded.get('scriptcat-mod-dev') as ReturnType<typeof fakeApi>;
   const scriptcatPointer = find(scriptcat.handlers, 'before_agent_start').handler as (event: unknown, ctx: PiExtensionContext) => unknown;
@@ -339,7 +324,7 @@ try {
   assert.match(String(routed?.content ?? ''), /design-system/, 'The /azskills command routes a request');
 
   // The second tool answers from the same index, and it must see the standalone
-  // plugins that own no skill module — otherwise a Serena request has no target.
+  // plugins that own no skill module — otherwise a ScriptCat request has no target.
   const listTool = azskills.tools[1];
   assert.equal(listTool?.name, 'azskills_skills', 'The second tool lists the shipped skills');
   assert.equal((listTool?.description ?? '').length > 20, true, 'The skill list carries a description the model can act on');
@@ -350,7 +335,7 @@ try {
   assert.equal(listedSkills?.details?.indexed, true, 'The skill list reads the packaged catalogue');
   const listText = (listedSkills.content ?? []).map((part) => String(part.text ?? '')).join('\n');
   assert.match(listText, /AzSkills skills \(\d+ of \d+\)/, 'The skill list names how many skills it returned');
-  for (const name of ['serena', 'scriptcat-userscript', 'godot-3-dev']) {
+  for (const name of ['scriptcat-userscript', 'godot-3-dev']) {
     assert.match(listText, new RegExp('^- ' + name + ' ', 'm'), 'The skill list carries the standalone skill: ' + name);
     assert.equal(
       await isFile(path.join(directory, 'skills', name, 'SKILL.md')),
@@ -358,14 +343,14 @@ try {
       'The listed standalone skill is really in the package: ' + name,
     );
   }
-  const filtered = (await settle(listTool?.execute('call-4', { filter: 'serena' }))) as {
+  const filtered = (await settle(listTool?.execute('call-4', { filter: 'scriptcat' }))) as {
     content?: readonly { text?: string }[];
     details?: { matched?: number };
   };
   assert.equal((filtered.details?.matched ?? 0) >= 1, true, 'A filter narrows the skill list');
   assert.match(
     (filtered.content ?? []).map((part) => String(part.text ?? '')).join('\n'),
-    /serena/,
+    /scriptcat-userscript/,
     'The filtered list keeps the requested skill',
   );
   const emptyFilter = (await settle(listTool?.execute('call-5', { filter: 'zzzz no such skill' }))) as {
@@ -378,7 +363,7 @@ try {
   );
 
   console.log(
-    'Pi extension tests passed: 6 extensions ship in the package, every shared core is in the closure, no extension spawns a process or speaks the Codex JSON envelope, each registers its events, the PowerShell, ScriptCat, visual, Serena and delivery behaviour matches the Codex hooks, and the azskills_route and azskills_skills tools plus the /azskills command answer from the packaged catalogue.',
+    'Pi extension tests passed: 5 extensions ship in the package, every shared core is in the closure, no extension spawns a process or speaks the Codex JSON envelope, each registers its events, the PowerShell, ScriptCat, visual and delivery behaviour matches the Codex hooks, and the azskills_route and azskills_skills tools plus the /azskills command answer from the packaged catalogue.',
   );
 } finally {
   await rm(temp, { recursive: true, force: true });

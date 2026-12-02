@@ -99,8 +99,8 @@ const committedExtensions = (await readdir(path.join(packagedRoot, 'extensions')
   .map((entry) => entry.name.replace(/\.ts$/, ''));
 assert.deepEqual(
   [...committedExtensions].sort(),
-  ['azskills', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev', 'serena'],
-  'The committed build ships the six extensions Pi loads',
+  ['azskills', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev'],
+  'The committed build ships the five extensions Pi loads',
 );
 assert.equal(await exists(path.join(packagedRoot, 'CHANGELOG.md')), true, 'The committed build ships the changelog the root pi key points at');
 
@@ -147,7 +147,7 @@ if (!staticOnly) {
   try {
     const built = await packagePi(root, path.join(temp, 'azskills-pi'));
     assert.deepEqual([...built.plugins].sort(), [...moduleIds].sort(), 'One prompt template per module plugin');
-    const standaloneSkills = ['godot-3-dev', 'windhawk-mod-dev', 'serena', 'scriptcat-userscript'];
+    const standaloneSkills = ['godot-3-dev', 'windhawk-mod-dev', 'scriptcat-userscript'];
     assert.deepEqual(
       [...built.skills].sort(),
       [...moduleIds, ...standaloneSkills].sort(),
@@ -233,7 +233,7 @@ if (!staticOnly) {
     );
     assert.deepEqual(
       [...built.extensions].sort(),
-      ['azskills', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev', 'serena'],
+      ['azskills', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev'],
       'The package ships one extension per plugin plus the azskills host-integration extension',
     );
     assert.equal(await exists(path.join(temp, 'azskills-pi/extensions')), true, 'The package ships an extensions directory');
