@@ -183,55 +183,40 @@ export function auditBucket(
 }
 
 /**
- * The one notice a session needs, or `null` when every pin is installed.
+ * The one line a session needs, or `null` when every pin is installed.
  *
- * The caller decides how to show it; keeping the wording here means the Pi
- * extension, the tests and any future host print the same sentences.
+ * The detail belongs to `/azskills-bucket`, which can act on it. A startup notice
+ * that listed nine packages and their commands spent the first turn of every session
+ * on a wall of text that the panel now shows on demand, so this stays one sentence
+ * and names the command. The caller decides how to show it, and the wording lives
+ * here so every host says the same thing.
  */
 export function auditNotice(rows: readonly BucketAuditRow[], unreadable: readonly string[] = []): string | null {
   const missing = rows.filter((row) => row.state !== "installed");
   if (missing.length === 0 && unreadable.length === 0) {
     return null;
   }
-  const lines: string[] = [];
-  if (missing.length > 0) {
-    lines.push(
-      "AzSkills bucket check: " +
-        missing.length +
-        " of " +
-        rows.length +
-        " pinned third-party Pi packages are not installed in this session.",
-      "",
-    );
-    for (const row of missing) {
-      lines.push(
-        "- " +
-          row.id +
-          " (" +
-          row.spec +
-          ") — " +
-          (row.state === "declared-missing"
-            ? "declared in a settings file but not installed"
-            : "not declared in a settings file") +
-          ". Install: pi install " +
-          row.spec,
-      );
-    }
-    lines.push(
-      "",
-      "Add `-l` to declare it in `.pi/settings.json` instead of the user settings.",
-      "The repository equivalent is `node src/bucket.ts install <id>`; `node src/bucket.ts list` shows every pin and whether Pi already declares it.",
+  const broken = unreadable.length === 0 ? "" : " (" + unreadable.length + " manifest could not be read)";
+  if (missing.length === 0) {
+    return (
+      "AzSkills bucket: " +
+      unreadable.length +
+      " packaged pin manifest" +
+      (unreadable.length === 1 ? " could" : "s could") +
+      " not be read. Run /azskills-bucket for the list."
     );
   }
-  if (unreadable.length > 0) {
-    lines.push(
-      "",
-      "The packaged bucket could not be read in full: " +
-        unreadable.join("; ") +
-        ". Reinstall the AzSkills Pi package to restore it.",
-    );
-  }
-  return lines.join("\n");
+  return (
+    "AzSkills bucket: " +
+    missing.length +
+    " of " +
+    rows.length +
+    " pinned third-party Pi package" +
+    (missing.length === 1 ? " is" : "s are") +
+    " not installed" +
+    broken +
+    ". Run /azskills-bucket."
+  );
 }
 
 /** Audit the bucket as it lies on disk, and return the notice to show. */

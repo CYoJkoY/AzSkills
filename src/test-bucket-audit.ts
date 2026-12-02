@@ -74,17 +74,22 @@ assert.deepEqual(
 );
 const missingNotice = auditNotice(declaredMissing);
 assert.ok(missingNotice !== null, 'A missing package produces a notice');
+assert.equal(
+  missingNotice.includes('\n'),
+  false,
+  'The notice is one line: the panel carries the per-package detail now',
+);
 assert.ok(
-  missingNotice.includes('declared in a settings file but not installed'),
-  'The notice separates an install that did not land from a package nobody declared',
+  missingNotice.includes('9 of 9') || missingNotice.includes('of 9 pinned'),
+  'The notice counts the gap against the bucket',
+);
+assert.ok(
+  missingNotice.includes('/azskills-bucket'),
+  'The notice names the command that resolves it instead of pasting nine commands',
 );
 for (const spec of everySpec) {
-  assert.ok(missingNotice.includes('pi install ' + spec), 'The notice carries the exact install command for ' + spec);
+  assert.equal(missingNotice.includes(spec), false, 'The startup notice no longer pastes the command for ' + spec);
 }
-assert.ok(
-  missingNotice.includes('node src/bucket.ts install <id>'),
-  'The notice names the repository equivalent of the install',
-);
 
 // 3. Neither declared nor installed: the package was never asked for.
 const undeclared = auditBucket(manifests, [], new Set());
@@ -94,8 +99,8 @@ assert.deepEqual(
   'A pin with no declaration and no package is undeclared',
 );
 assert.ok(
-  (auditNotice(undeclared) ?? '').includes('not declared in a settings file'),
-  'The notice names an undeclared pin as such',
+  (auditNotice(undeclared) ?? '').includes('/azskills-bucket'),
+  'An undeclared pin points at the same command',
 );
 
 // A single pin in a healthy set is the ordinary case: one gap, not nine.
@@ -106,7 +111,12 @@ const oneMissing = auditBucket(
   new Set(everyIdentity.filter((identity) => identity !== sourceIdentity(one.source))),
 );
 assert.equal(oneMissing.filter((row) => row.state !== 'installed').length, 1, 'Only the absent pin is reported');
-assert.equal(auditNotice(oneMissing)?.split('\n')[0], 'AzSkills bucket check: 1 of ' + manifests.length + ' pinned third-party Pi packages are not installed in this session.');
+assert.equal(
+  auditNotice(oneMissing),
+  'AzSkills bucket: 1 of ' +
+    manifests.length +
+    ' pinned third-party Pi package is not installed. Run /azskills-bucket.',
+);
 
 // 4. A packaged bucket that is partly unreadable degrades to a line, never a throw.
 const brokenBucket = bucketCopy('broken');
@@ -122,13 +132,18 @@ const brokenNotice = bucketAuditNotice({
 });
 assert.ok(brokenNotice !== null, 'A partly unreadable bucket still reports');
 assert.ok(
-  brokenNotice.includes('could not be read in full'),
+  brokenNotice.includes('could not be read'),
   'The notice explains the unreadable manifest instead of failing the session',
 );
+assert.equal(brokenNotice.includes('\n'), false, 'A broken manifest also stays on one line');
 
 // An unreadable bucket with no readable manifest still answers with one sentence.
 const unreadableNotice = auditNotice([], ['bucket: not readable']);
-assert.ok(unreadableNotice !== null && unreadableNotice.includes('bucket: not readable'), 'A missing bucket directory is reported');
+assert.ok(
+  unreadableNotice !== null && unreadableNotice.includes('1 packaged pin manifest could not be read'),
+  'A missing bucket directory is reported once, with the command that shows the detail',
+);
+assert.ok((unreadableNotice ?? '').includes('/azskills-bucket'), 'The degraded notice still names the panel');
 
 // The installed tree is read from Pi's own layout: npm packages by name, git
 // packages by host, owner and repository.

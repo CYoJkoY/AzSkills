@@ -15,6 +15,7 @@
     "spec": "npm:@bacnh85/pi-serena@0.10.1"
   },
   "provides": ["extensions"],
+  "category": "code",
   "license": "MIT",
   "upstream": "https://github.com/bacnh85/pi-extensions",
   "verifiedAt": "2026-12-02",

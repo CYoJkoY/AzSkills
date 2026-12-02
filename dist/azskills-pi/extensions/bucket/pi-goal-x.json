@@ -17,6 +17,7 @@
   "provides": [
     "extensions"
   ],
+  "category": "workflow",
   "license": "MIT",
   "upstream": "https://github.com/tmonk/pi-goal-x",
   "verifiedAt": "2026-12-02",

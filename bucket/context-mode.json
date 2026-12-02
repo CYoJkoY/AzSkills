@@ -15,6 +15,7 @@
     "spec": "npm:context-mode@2.2.4"
   },
   "provides": ["extensions", "skills"],
+  "category": "context",
   "license": "Elastic-2.0",
   "upstream": "https://github.com/mksglu/context-mode",
   "verifiedAt": "2026-12-02",

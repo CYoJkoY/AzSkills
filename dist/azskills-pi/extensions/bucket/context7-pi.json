@@ -15,6 +15,7 @@
     "spec": "npm:@upstash/context7-pi@0.2.0"
   },
   "provides": ["extensions", "skills", "prompts"],
+  "category": "reference",
   "license": "MIT",
   "upstream": "https://github.com/upstash/context7",
   "verifiedAt": "2026-12-02",

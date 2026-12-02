@@ -15,6 +15,7 @@
     "spec": "git:github.com/lennney/stop-that-shit@8d50e944fde93b7f59e2620a36ccdcaaddb964cd"
   },
   "provides": ["extensions", "skills"],
+  "category": "guard",
   "license": "MIT",
   "upstream": "https://github.com/lennney/stop-that-shit",
   "verifiedAt": "2026-12-02",
