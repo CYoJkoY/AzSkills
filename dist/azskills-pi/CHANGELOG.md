@@ -2,6 +2,32 @@
 
 Generated from `docs/plugin-catalog-migration.md` when this package is built.
 
+## 7.20.0 - third-party Pi packages move into a bucket
+
+Nine Pi packages this repository depends on are now recorded as a bucket instead
+of being installed ad hoc. `bucket/` holds one manifest per package: the exact
+upstream release, its integrity data, the `pi install` source derived from it,
+what it provides, and its license. No upstream source is copied into the tree.
+
+- `src/bucket.ts` adds `list`, `info`, `install`, `update`, `remove`, and
+  `check`. Installing delegates to `pi install <pinned source>`, so the package
+  on disk stays the upstream artifact and Pi's own package directory remains the
+  only store.
+- `src/validate-bucket.ts` rejects a floating version, a missing integrity
+  digest, an install spec that disagrees with its source, a manifest whose file
+  name differs from its id, any non-manifest file in `bucket/`, and an id that
+  the plugin catalog or the module registry already owns.
+- `.github/workflows/update-bucket.yml` resolves every upstream daily, opens a
+  pull request for the manifests that moved, and squash merges it once the
+  pull request's checks pass. Nothing is pushed to `main`.
+- `docs/pi-bucket.md` documents the model, the schema, the commands, and the
+  daily job.
+
+Two entries carry a note. `pi-egm` is published as `@tklu/pi-egm`; the scope in
+the original request, `@tktlu/pi-egm`, is not registered on npm. `pi-serena` is a
+third-party npm package wrapping the Serena MCP server and is unrelated to the
+built-in `serena` plugin removed in 7.19.0.
+
 ## 7.19.0 - the Serena plugin is removed
 
 `serena` is gone from the catalog. It wrapped an upstream MCP server this

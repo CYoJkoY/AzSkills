@@ -1,6 +1,6 @@
 {
   "name": "engineering",
-  "version": "7.19.0",
+  "version": "7.20.0",
   "description": "Choose runtime, frontend stack, persistence, and process boundaries; write explicit, flat, reusable code with consistent style; connect AI clients with verified setup; and steer judgment, collaboration, and execution behavior.",
   "license": "MIT",
   "keywords": [

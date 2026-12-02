@@ -1,6 +1,6 @@
 {
   "name": "azskills-pi",
-  "version": "7.19.0",
+  "version": "7.20.0",
   "description": "AzSkills workflow skills, prompt templates and extensions as a Pi package.",
   "license": "MIT",
   "type": "module",

@@ -1,0 +1,153 @@
+# The Pi package bucket
+
+AzSkills ships its own plugins. This bucket does not: it records which third-party
+Pi Coding Agent packages this machine trusts, at which exact version, and what
+`pi` does when it installs one. The shape follows a Scoop bucket — a directory of
+manifests that point at upstream releases, with no upstream source copied into
+this repository.
+
+- Manifests live in `bucket/<id>.json`.
+- `node src/bucket.ts` reads them: `list`, `info`, `install`, `update`, `remove`.
+- `node src/validate-bucket.ts` checks every manifest against the schema below.
+- `.github/workflows/update-bucket.yml` re-resolves upstream versions daily and
+  opens a pull request when one moved.
+
+## What a manifest is not
+
+A manifest is not a vendored copy and not a fork. `bucket/` holds nine JSON files
+and nothing else. Installing runs the upstream installer (`pi install`) with the
+source string the manifest already pinned, so the package that lands on disk is
+the upstream artifact, verified by its own integrity data.
+
+## Manifest schema
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "context-mode",
+  "displayName": "context-mode",
+  "description": "Keeps large tool output out of the conversation.",
+  "source": {
+    "type": "npm",
+    "package": "context-mode",
+    "version": "2.2.4",
+    "tarball": "https://registry.npmjs.org/context-mode/-/context-mode-2.2.4.tgz",
+    "integrity": "sha512-/1qxpxGH412BjqXIQAFxq6tUs7d2r6l114t88ByezIlB6GhvCncnrdCrtpXO+WSz4ZNuoySUgzZV/genvAJS9g=="
+  },
+  "install": {
+    "command": "pi",
+    "spec": "npm:context-mode@2.2.4"
+  },
+  "provides": ["extensions", "skills"],
+  "license": "Elastic-2.0",
+  "upstream": "https://github.com/mksglu/context-mode",
+  "verifiedAt": "2026-12-02",
+  "notes": ""
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `schemaVersion` | Always `1`. A future shape change bumps it. |
+| `id` | Stable bucket name, `[a-z0-9][a-z0-9-]*`. Unique across the bucket and disjoint from the plugin catalog and the module registry. |
+| `displayName`, `description` | One line each, shown by `list` and `info`. |
+| `source.type` | `npm` or `git`. Decides how the updater resolves a new version. |
+| `source.package` | npm package name. npm manifests only. |
+| `source.repository` | `owner/repo` on GitHub. git manifests only. |
+| `source.version` | Exact version. Never `latest`, never a range. |
+| `source.ref` | Git-only: the tag the version came from, for readability. |
+| `source.commit` | Git-only: the commit the tag resolved to. This is the pinned ref. |
+| `source.tarball`, `source.integrity` | npm-only: the artifact the version points at, and its `sha512` SRI digest. |
+| `install.spec` | The exact string handed to `pi install`, derived from `source`. |
+| `provides` | Any of `extensions`, `skills`, `prompts`, `themes`, `mcp`. |
+| `license` | SPDX identifier from the package manifest. |
+| `upstream` | Human-facing project URL. |
+| `verifiedAt` | Date the pinned version was last confirmed upstream. |
+| `notes` | Free text, including known upstream quirks. |
+
+## How `pi` consumes a package
+
+Pi reads package declarations from `~/.pi/agent/settings.json` (personal) or
+`.pi/settings.json` (project, after trust). A declaration is a source string:
+`npm:<name>@<version>`, `git:<host>/<owner>/<repo>@<ref>`, or a local path. Pi
+installs npm packages under its own npm directory, clones git packages and
+reconciles them to the declared ref, then loads the resources named under the
+`pi` key of the package's `package.json` — or, without that key, the conventional
+`extensions/`, `skills/`, `prompts/`, and `themes/` directories.
+
+That makes the bucket a pair of verbs over an existing surface, not a second
+installer: `install` calls `pi install <spec>`, `remove` calls
+`pi remove <source>`, and `list` reports the manifest alongside whether the same
+package is currently declared. An exact npm version is never re-checked at
+startup, and a git commit ref is only fetched when it is not already checked out,
+so a pinned manifest stays pinned.
+
+## Commands
+
+```sh
+node src/bucket.ts list                 # pinned version, source type, and whether pi already declares it
+node src/bucket.ts info pi-egm          # manifest details, install spec, managed directory
+node src/bucket.ts install pi-egm       # pi install npm:@tklu/pi-egm@0.6.2
+node src/bucket.ts update               # resolve upstream, rewrite the manifests that moved
+node src/bucket.ts update --dry-run     # resolve and report, write nothing
+node src/bucket.ts remove pi-egm        # pi remove npm:@tklu/pi-egm
+node src/bucket.ts check                # exit 1 when an upstream moved (verify:bucket)
+node src/validate-bucket.ts             # schema and id checks, runs in npm run validate
+```
+
+`install`, `remove`, and `update` accept `--dry-run` and print the exact `pi`
+command instead of running it. A package that cannot be resolved is reported by
+name with the cause, and the remaining packages still resolve, so one unreachable
+registry does not hide the other eight.
+
+## Daily updates
+
+`.github/workflows/update-bucket.yml` runs at 06:00 UTC:
+
+1. validates the committed manifests;
+2. runs `node src/bucket.ts update` to resolve every upstream and rewrite the
+   manifests that moved;
+3. stops when nothing changed, and otherwise commits the manifests to a
+   `bucket/updates` branch and opens a pull request;
+4. waits for that pull request's checks, then squash merges it.
+
+Nothing is pushed to `main`. A failing check leaves the pull request open, and a
+manifest that no longer matches the schema fails the run before anything is
+committed. A manual `workflow_dispatch` run with `dry_run` prints the diff and
+stops there. Because the same update pull request is reused while it is open, a
+change that lands on four consecutive days arrives as one reviewable branch
+rather than four.
+
+A release pin only moves when the upstream publishes a stable `x.y.z`. Prerelease
+tags such as `0.2.7-dsh.1` are ignored, and a tag that is not a version at all is
+skipped instead of being treated as newer.
+
+## Upstream inventory
+
+Versions verified on 2026-12-02 against the npm registry and the GitHub API.
+
+| id | Source | Version | Integrity | Provides | License |
+| --- | --- | --- | --- | --- | --- |
+| `context-mode` | npm `context-mode` | 2.2.4 | `sha512` from `dist.integrity` | extensions, skills | Elastic-2.0 |
+| `context7-pi` | npm `@upstash/context7-pi` | 0.2.0 | `sha512` from `dist.integrity` | extensions, skills, prompts | MIT |
+| `rpiv-web-tools` | npm `@juicesharp/rpiv-web-tools` | 2.16.0 | `sha512` from `dist.integrity` | extensions | MIT |
+| `modern-web-guidance` | npm `modern-web-guidance` | 1.0.3 | `sha512` from `dist.integrity` | skills | Apache-2.0 |
+| `pi-goal-x` | npm `pi-goal-x` | 0.35.5 | `sha512` from `dist.integrity` | extensions | MIT |
+| `token-economizer` | git `microsoft/TokenEconomizer` | 0.1.0 (`v0.1.0`) | commit `ec8ff5e` | extensions | Apache-2.0 |
+| `stop-that-shit` | git `lennney/stop-that-shit` | 0.2.6 | commit `8d50e94` | extensions, skills | MIT |
+| `pi-egm` | npm `@tklu/pi-egm` | 0.6.2 | `sha512` from `dist.integrity` | extensions, skills | Apache-2.0 |
+| `pi-serena` | npm `@bacnh85/pi-serena` | 0.10.1 | `sha512` from `dist.integrity` | extensions | MIT |
+
+Two entries need a note.
+
+`pi-egm` is published as `@tklu/pi-egm`. The scope in the original request,
+`@tktlu/pi-egm`, is not registered on npm; the installed copy on this machine
+declares `@tklu/pi-egm`, so the manifest pins that name.
+
+`pi-serena` is a third-party npm package that wraps the Serena MCP server. It is
+unrelated to the built-in `serena` plugin removed in 7.19.0: the plugin carried
+its own MCP manifest and hook, while this package is installed by `pi` from npm
+like any other bucket entry.
+
+`token-economizer` declares `Apache-2.0` in `package.json` while the repository
+license field reports MIT; the manifest records the package-level value.

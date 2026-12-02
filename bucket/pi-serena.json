@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "pi-serena",
+  "displayName": "pi-serena",
+  "description": "Connects Pi to a Serena code-intelligence MCP server for symbol-aware navigation and edits.",
+  "source": {
+    "type": "npm",
+    "package": "@bacnh85/pi-serena",
+    "version": "0.10.1",
+    "tarball": "https://registry.npmjs.org/@bacnh85/pi-serena/-/pi-serena-0.10.1.tgz",
+    "integrity": "sha512-ono0yZisXyuGuchpqNjAVErStUAwhP6vdcYALQwIeb9ONI7JclZq5WGnC/nxI5W2MSaxVwkSnwx/hFsJQlbhNA=="
+  },
+  "install": {
+    "command": "pi",
+    "spec": "npm:@bacnh85/pi-serena@0.10.1"
+  },
+  "provides": ["extensions"],
+  "license": "MIT",
+  "upstream": "https://github.com/bacnh85/pi-extensions",
+  "verifiedAt": "2026-12-02",
+  "notes": "Third-party npm wrapper around the Serena MCP server. Unrelated to the built-in serena plugin removed in 7.19.0, which carried its own MCP manifest and hook."
+}
