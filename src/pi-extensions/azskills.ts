@@ -21,8 +21,8 @@
 import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildRouteIndex, formatRoute, routeQuery } from "../routing-index.ts";
-import type { PluginCatalogInput, RouteIndex, SkillCatalogInput } from "../routing-index.ts";
+import { buildRouteIndex, formatRoute, routeQuery, WORKFLOW_CONFIDENCE } from "../routing-index.ts";
+import type { PluginCatalogInput, RouteEntry, RouteIndex, SkillCatalogInput } from "../routing-index.ts";
 import { bucketAuditNotice, personalSettings, projectSettings } from "../bucket-audit.ts";
 import { extensionRoots, mirrorPath } from "./hook-runner.ts";
 
@@ -97,6 +97,17 @@ function loadIndex(): RouteIndex | null {
 /** How much of a workflow arrives in one tool result before it is truncated. */
 const WORKFLOW_LIMIT = 40000;
 
+/** The workflow a name refers to, by module id or by either spelling of an alias. */
+const findWorkflow = (index: RouteIndex, name: string): RouteEntry | null => {
+  const wanted = name.trim().toLowerCase();
+  if (wanted === "") return null;
+  return (
+    index.entries.find((entry) => entry.module.toLowerCase() === wanted) ??
+    index.entries.find((entry) => entry.aliases.some((alias) => alias.toLowerCase() === wanted)) ??
+    null
+  );
+};
+
 /**
  * A long workflow still has to arrive whole enough to follow, but a tool result that
  * swallows the context is worse than a pointer. The cut is announced, never silent.
@@ -133,6 +144,42 @@ export default function azskills(pi: PiNativeApi, overrides: BucketAuditOverride
       }
     }
     return null;
+  };
+
+  /**
+   * The answer for one workflow: the contract itself, plus the runners-up that fit
+   * less well.
+   */
+  const loadWorkflow = (entry: RouteEntry, alternatives: readonly RouteEntry[]): ToolResult => {
+    // The contract first, the plugin index only if the contract did not travel with
+    // the package: an index page is still a usable answer, a missing answer is not.
+    const candidates = [entry.workflow, entry.skill].filter(
+      (file, at, all) => file !== "" && all.indexOf(file) === at,
+    );
+    const resolved = candidates
+      .map((file) => ({ file, body: readWorkflow(file) }))
+      .find((candidate) => candidate.body !== null);
+    const file = resolved?.file ?? candidates[0] ?? "";
+    const body = resolved?.body ?? null;
+    const header =
+      "AzSkills workflow: " +
+      entry.module +
+      (entry.familyLabel === null ? "" : " (family: " + entry.familyLabel + ")") +
+      "\nWorkflow file: " +
+      file +
+      "\n";
+    const others = alternatives.map((other) => "- " + other.module + " — " + other.skill).join("\n");
+    const text =
+      body === null
+        ? header + "\nThis workflow file could not be read from the package. Open " + entry.skill + " directly."
+        : header +
+          "\n" +
+          clampWorkflow(body) +
+          (others === "" ? "" : "\n\nOther workflows that matched:\n" + others);
+    return {
+      content: [{ type: "text", text }],
+      details: { loaded: entry.module, file, chars: body === null ? 0 : body.length },
+    };
   };
 
   /**
@@ -246,34 +293,32 @@ export default function azskills(pi: PiNativeApi, overrides: BucketAuditOverride
       "Load the AzSkills workflow that fits a task and return its instructions. One call routes the task and answers with the workflow file's own text, so the next step is the work itself.",
     promptSnippet: "Load the AzSkills workflow that fits a task, with its instructions",
     promptGuidelines: [
-      "Use azskills_apply at the start of any task an AzSkills workflow covers, before writing code or prose: Chrome extensions, Godot 3 scenes and GDScript, Windhawk mods, ScriptCat userscripts, interface and design work, visual assets and HTML reports, README or documentation writing, and issue-to-merge delivery.",
-      "Use azskills_apply whenever the user names an AzSkills workflow, a plugin, or a task whose vocabulary matches one, instead of reading a skill file from memory.",
-      "Use azskills_apply once per task: it returns the whole workflow, so a second call for the same task only repeats it.",
+      "Use azskills_apply at the start of a task an AzSkills workflow covers, before writing code or prose: Godot 3 scenes and GDScript, Windhawk mods, ScriptCat userscripts, interface and design work, visual assets, HTML reports and deterministic video, README and documentation writing, game localization, scientific figures, runtime and stack choices, and issue-to-merge delivery.",
+      "Use azskills_apply when the user names an AzSkills workflow or plugin, instead of reading a skill file from memory.",
+      "Use azskills_apply with workflow set to one of the names it listed, when it answers with candidates instead of a contract; that call loads a workflow without guessing.",
     ],
     parameters: {
       type: "object",
       properties: {
         request: {
           type: "string",
+          description: "The task in the user's own words, for example \"write a README for this repository\".",
+        },
+        workflow: {
+          type: "string",
           description:
-            "The task in the user's own words, or the workflow name to open directly (for example \"godot 3\" or \"writing\").",
+            "A workflow name to load directly, exactly as azskills_skills or a previous answer listed it (for example \"godot-3-dev\"). Use this when you already know the workflow.",
         },
         limit: {
           type: "number",
           description: "How many alternative workflows to list after the loaded one, 1 to 5. Defaults to 2.",
         },
       },
-      required: ["request"],
       additionalProperties: false,
     },
     execute(_toolCallId, params) {
       const request = (typeof params.request === "string" ? params.request : "").trim();
-      if (request === "") {
-        return {
-          content: [{ type: "text", text: "Pass the task in your own words, for example \"write a README for this repository\"." }],
-          details: { request, loaded: null },
-        };
-      }
+      const named = (typeof params.workflow === "string" ? params.workflow : "").trim();
       if (index === null) {
         return {
           content: [
@@ -282,7 +327,39 @@ export default function azskills(pi: PiNativeApi, overrides: BucketAuditOverride
               text: "The AzSkills catalogue is not readable from this package, so no workflow could be loaded. Open skills/SKILL.md directly to choose one.",
             },
           ],
-          details: { request, loaded: null, indexed: false },
+          details: { request, workflow: named, loaded: null, indexed: false },
+        };
+      }
+      if (named !== "") {
+        const chosen = findWorkflow(index, named);
+        if (chosen === null) {
+          return {
+            content: [
+              {
+                type: "text",
+                text:
+                  "No AzSkills workflow is named " +
+                  JSON.stringify(named) +
+                  ".\n" +
+                  formatRoute(index, named, 3) +
+                  "\n\nCall azskills_skills for the exact names; pass one of them as workflow.",
+              },
+            ],
+            details: { request, workflow: named, loaded: null, matched: 0 },
+          };
+        }
+        return loadWorkflow(chosen, []);
+      }
+      if (request === "") {
+        return {
+          content: [
+            {
+              type: "text",
+              text:
+                "Pass the task in your own words, for example \"write a README for this repository\", or pass workflow with a name from azskills_skills.",
+            },
+          ],
+          details: { request, workflow: named, loaded: null },
         };
       }
       const requested = typeof params.limit === "number" ? params.limit : 2;
@@ -299,42 +376,33 @@ export default function azskills(pi: PiNativeApi, overrides: BucketAuditOverride
                 "\n\nNo workflow was loaded. Call azskills_skills to see every workflow this package ships, or retry with the task's own words.",
             },
           ],
-          details: { request, loaded: null, matched: 0 },
+          details: { request, workflow: named, loaded: null, matched: 0 },
         };
       }
-      const entry = top.entry;
-      // The contract first, the plugin index only if the contract did not travel with
-      // the package: an index page is still a usable answer, a missing answer is not.
-      const candidates = [entry.workflow, entry.skill].filter(
-        (file, at, all) => file !== "" && all.indexOf(file) === at,
-      );
-      const resolved = candidates
-        .map((file) => ({ file, body: readWorkflow(file) }))
-        .find((candidate) => candidate.body !== null);
-      const file = resolved?.file ?? candidates[0] ?? "";
-      const body = resolved?.body ?? null;
-      const header =
-        "AzSkills workflow: " +
-        entry.module +
-        (entry.familyLabel === null ? "" : " (family: " + entry.familyLabel + ")") +
-        "\nWorkflow file: " +
-        file +
-        "\n";
-      const others = matches
-        .slice(1)
-        .map((match) => "- " + match.entry.module + " — " + match.entry.skill)
-        .join("\n");
-      const text =
-        body === null
-          ? header + "\nThis workflow file could not be read from the package. Open " + entry.skill + " directly."
-          : header +
-            "\n" +
-            clampWorkflow(body) +
-            (others === "" ? "" : "\n\nOther workflows that matched:\n" + others);
-      return {
-        content: [{ type: "text", text }],
-        details: { request, loaded: entry.module, file, chars: body === null ? 0 : body.length },
-      };
+      // A weak match is reported, never obeyed: handing a model the wrong contract is
+      // worse than handing it a list it can pick from.
+      if (top.score < WORKFLOW_CONFIDENCE) {
+        const ranked = matches.map((match) => "- " + match.entry.module + " — " + match.entry.skill).join("\n");
+        return {
+          content: [
+            {
+              type: "text",
+              text:
+                "No workflow was loaded for " +
+                JSON.stringify(request) +
+                ": the best match scored " +
+                top.score +
+                " and this tool needs " +
+                WORKFLOW_CONFIDENCE +
+                " before it treats a match as the task's workflow.\n\nCandidates:\n" +
+                ranked +
+                "\n\nCall azskills_apply again with workflow set to the one that fits, or call azskills_skills for the full list.",
+            },
+          ],
+          details: { request, workflow: named, loaded: null, matched: matches.length, score: top.score },
+        };
+      }
+      return loadWorkflow(top.entry, matches.slice(1).map((match) => match.entry));
     },
   });
 

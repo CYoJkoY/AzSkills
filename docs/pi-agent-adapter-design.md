@@ -81,7 +81,7 @@ schema 4 manifest, never `settings.json`, `trust.json`, or `auth.json`.
 | Project trust | n/a | native: `.pi/skills` loads only after trust; installer prints the step and never grants it | same |
 | Permissions and approval | host-native | host-native | host-native (extensions run with the Pi process permissions; documented before install) |
 | Package distribution | marketplace + zips | native (`dist/azskills-pi` Pi package) | same package, now carrying `extensions/` |
-| Host-only tools and commands | none (hooks answer) | none | `azskills_route` maps a request to its workflow, `azskills_skills` lists what the package shipped, `azskills_apply` loads the matching workflow's own text in one call, and `/azskills` answers the first two from the prompt line |
+| Host-only tools and commands | none (hooks answer) | none | `azskills_route` maps a request to its workflow, `azskills_skills` lists what the package shipped, `azskills_apply` loads the matching workflow's own text in one call and refuses to guess below its confidence floor, and `/azskills` answers the first two from the prompt line |
 | Reproducible build | `package-plugin.ts --refresh` | `npm run build:pi`; two builds of the same sources are byte-identical, asserted in `npm run check` | same build, and `npm run verify:pi` builds before it installs |
 | Plugin marketplace equivalent | native | unsupported; replaced by Pi Package + `pi install/list/remove/update --extensions` | same |
 | Install / discover / update / uninstall | native | native for skills and packages | same |
@@ -108,9 +108,18 @@ never mentions AzSkills:
 
 Wording is the whole mechanism. A guideline that describes the tool ("use
 `azskills_route` when the user asks which AzSkills skill fits") fires only on
-AzSkills questions. Naming the tasks the workflows cover — Chrome extensions,
-Godot 3 scenes, Windhawk mods, ScriptCat userscripts, design work, README and
-documentation writing, issue-to-merge delivery — fires on the work itself.
+AzSkills questions. Naming the tasks the workflows cover — Godot 3 scenes,
+Windhawk mods, ScriptCat userscripts, design work, visual assets, HTML reports and
+deterministic video, README and documentation writing, game localization,
+scientific figures, runtime and stack choices, issue-to-merge delivery — fires on
+the work itself.
+
+A family is named only when the catalogue ships a workflow for it, and only while
+`src/routing-confidence.ts` carries a row for it. An earlier revision listed Chrome
+extensions; no such workflow exists in this package (the pinned third-party
+`modern-web-guidance` extension owns that work), so the guideline sent the model to
+a tool that could not help. The test suite now fails if a guideline names a family
+the catalogue does not ship.
 
 The second half of the problem is cost. Routing alone leaves a two-step path
 (route, then open the file), and a two-step path is what a model skips mid-task.
@@ -118,6 +127,19 @@ The second half of the problem is cost. Routing alone leaves a two-step path
 module file instead of the plugin index, because that index says, in its own
 words, not to act from it alone; `skills/modules/*.md` ships in the package for
 exactly this reason. A long contract is cut at a named boundary, never silently.
+
+The third half is precision. Routing stays permissive, because `azskills_route` is
+a map and a weak guess there costs one glance. Loading is the opposite trade: the
+answer becomes instructions, so a wrong match is worse than no match. Module ids
+contain ordinary words, and unrelated requests reach the floor of 5 on them —
+`fix a bug in a Python script` scores 5 on `scriptcat-userscript` through *script*,
+and `deploy the app to production` scores 4 on `remotion-production` through
+*production*. `azskills_apply` therefore hands over a contract only at
+`WORKFLOW_CONFIDENCE` (6) or above; below it, it reports the score, lists the
+candidates, and says how to load one. `src/routing-confidence.ts` prints that
+measurement against the live catalogue, keeps the unrelated set below the floor,
+and fails if a covered request reaches the wrong workflow. A vague request still
+has a precise way forward: `workflow` on `azskills_apply` loads one by name.
 
 ### L2 delivery channel
 

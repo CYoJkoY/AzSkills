@@ -69,6 +69,22 @@ export interface RouteIndex {
   readonly entries: readonly RouteEntry[];
 }
 
+/**
+ * How strongly a request must match before a caller hands over the whole contract.
+ *
+ * Routing is deliberately permissive: `routeQuery` is a map, and a weak guess there
+ * costs one glance. Loading a workflow is the opposite trade, because the answer
+ * becomes instructions a model follows — a wrong match is worse than no match.
+ *
+ * Measured on this catalogue, unrelated requests top out at 5: `fix a bug in a Python
+ * script` reaches `scriptcat-userscript` on the word *script*, and `deploy the app to
+ * production` reaches `remotion-production` on *production*, because a module id may
+ * contain an ordinary word. Covered requests that read naturally start at 6.
+ * `src/routing-confidence.ts` reprints that measurement against the live catalogue and
+ * fails if an unrelated request ever reaches this floor.
+ */
+export const WORKFLOW_CONFIDENCE = 6;
+
 const words = (text: string): string[] =>
   text
     .toLowerCase()
