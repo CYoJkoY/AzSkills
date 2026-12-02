@@ -235,7 +235,10 @@ export default function azskillsBucket(pi: PiBucketApi, overrides: BucketPanelOv
         const renderRow = (row: PanelRow, index: number, width: number): string => {
           const pointer = index === state.cursor ? ">" : " ";
           const box = row.checked ? "[x]" : "[ ]";
-          const tags = "[" + row.category + "] " + (row.installed ? "installed" : row.source);
+          // Both facts, always: the source type says where the package comes from and
+          // the state says whether it is already here. Replacing one with the other
+          // would leave an installed row unable to say what it is.
+          const tags = "[" + row.category + "] " + row.source + " · " + (row.installed ? "installed" : "missing");
           const body = pointer + " " + box + " " + row.displayName + "  " + tags;
           const line = fit(body + "  " + row.description, width);
           if (row.installed) return theme.fg("dim", line);

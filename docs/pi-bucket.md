@@ -157,8 +157,15 @@ costs no tokens. In a non-interactive run (`pi -p`, JSON or RPC mode) the comman
 replies with one line explaining that it needs a terminal and returns.
 
 One screen lists every pin with its description, its category, its source type
-(`npm` or `git`), and its state. A pin whose package is already on disk is greyed
-out and its checkbox refuses: the panel can only install what is missing.
+(`npm` or `git`), and its state, so an installed row still says where it came from:
+
+```text
+> [ ] context-mode  [context] npm · installed  Keeps large tool output out of the conversation...
+  [x] pi-serena     [code] git · missing      Connects Pi to a Serena code-intelligence MCP server...
+```
+
+A pin whose package is already on disk is greyed out and its checkbox refuses: the
+panel can only install what is missing.
 
 | Key | Effect |
 | --- | --- |
