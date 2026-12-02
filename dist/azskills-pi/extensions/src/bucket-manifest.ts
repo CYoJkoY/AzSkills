@@ -14,6 +14,13 @@ export const BUCKET_DIR = "bucket";
 export type BucketSourceType = "npm" | "git";
 export type BucketProvides = "extensions" | "skills" | "prompts" | "themes" | "mcp";
 
+/**
+ * What a pin is for, so a reader can narrow a long list to the part they want.
+ * The vocabulary is closed because the panel renders one tab per value and a typo
+ * would otherwise become an empty tab.
+ */
+export type BucketCategory = "code" | "context" | "guard" | "reference" | "web" | "workflow";
+
 export interface NpmSource {
   type: "npm";
   package: string;
@@ -40,6 +47,7 @@ export interface BucketManifest {
   source: BucketSource;
   install: { command: string; spec: string };
   provides: BucketProvides[];
+  category: BucketCategory;
   license: string;
   upstream: string;
   verifiedAt: string;
@@ -47,6 +55,7 @@ export interface BucketManifest {
 }
 
 const PROVIDES: readonly BucketProvides[] = ["extensions", "skills", "prompts", "themes", "mcp"];
+export const BUCKET_CATEGORIES: readonly BucketCategory[] = ["code", "context", "guard", "reference", "web", "workflow"];
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const NPM_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
@@ -232,6 +241,9 @@ export function validateBucketManifest(value: unknown): string[] {
     }
   }
 
+  if (typeof value.category !== "string" || !(BUCKET_CATEGORIES as readonly string[]).includes(value.category)) {
+    fail("category: expected one of " + BUCKET_CATEGORIES.join(", ") + ", got " + JSON.stringify(value.category));
+  }
   if (typeof value.license !== "string" || !SPDX.test(value.license)) {
     fail("license: expected an SPDX identifier, got " + JSON.stringify(value.license));
   }
