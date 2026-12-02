@@ -81,7 +81,7 @@ schema 4 manifest, never `settings.json`, `trust.json`, or `auth.json`.
 | Project trust | n/a | native: `.pi/skills` loads only after trust; installer prints the step and never grants it | same |
 | Permissions and approval | host-native | host-native | host-native (extensions run with the Pi process permissions; documented before install) |
 | Package distribution | marketplace + zips | native (`dist/azskills-pi` Pi package) | same package, now carrying `extensions/` |
-| Host-only tools and commands | none (hooks answer) | none | `azskills_route` maps a request to its workflow, `azskills_skills` lists what the package shipped, and `/azskills` answers both from the prompt line |
+| Host-only tools and commands | none (hooks answer) | none | `azskills_route` maps a request to its workflow, `azskills_skills` lists what the package shipped, `azskills_apply` loads the matching workflow's own text in one call, and `/azskills` answers the first two from the prompt line |
 | Reproducible build | `package-plugin.ts --refresh` | `npm run build:pi`; two builds of the same sources are byte-identical, asserted in `npm run check` | same build, and `npm run verify:pi` builds before it installs |
 | Plugin marketplace equivalent | native | unsupported; replaced by Pi Package + `pi install/list/remove/update --extensions` | same |
 | Install / discover / update / uninstall | native | native for skills and packages | same |
@@ -91,6 +91,33 @@ schema 4 manifest, never `settings.json`, `trust.json`, or `auth.json`.
 | Platform differences | Windows/macOS/Linux | `~` expansion and path separators handled by the installer | same, and `.pi/skills` is path-separator safe |
 
 ## 4. Options considered
+
+### Proactive invocation: which channel reaches the model
+
+Codex answers "which workflow is this?" in a hook, on the user's turn, without the
+model having to request anything. Pi has no `UserPromptSubmit`, so the equivalent
+has to be a tool — and a tool the model never considers does not exist. Three
+channels decide whether it is considered, and only the last two reach a task that
+never mentions AzSkills:
+
+* `description` — read once the model is already looking at the tool list.
+* `promptSnippet` — one line in the `<tools>` section of the default system prompt.
+* `promptGuidelines` — bullets appended to the `<rules>` section while the tool is
+  active. Pi appends them flat, with no tool-name prefix, so every bullet names its
+  own tool or it is unusable.
+
+Wording is the whole mechanism. A guideline that describes the tool ("use
+`azskills_route` when the user asks which AzSkills skill fits") fires only on
+AzSkills questions. Naming the tasks the workflows cover — Chrome extensions,
+Godot 3 scenes, Windhawk mods, ScriptCat userscripts, design work, README and
+documentation writing, issue-to-merge delivery — fires on the work itself.
+
+The second half of the problem is cost. Routing alone leaves a two-step path
+(route, then open the file), and a two-step path is what a model skips mid-task.
+`azskills_apply` therefore routes and reads the contract in one call. It reads the
+module file instead of the plugin index, because that index says, in its own
+words, not to act from it alone; `skills/modules/*.md` ships in the package for
+exactly this reason. A long contract is cut at a named boundary, never silently.
 
 ### L2 delivery channel
 

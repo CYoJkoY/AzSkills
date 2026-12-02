@@ -33,6 +33,8 @@ interface Registered {
 interface RecordedTool {
   readonly name: string;
   readonly description?: string;
+  readonly promptSnippet?: string;
+  readonly promptGuidelines?: readonly string[];
   readonly execute: (id: string, params: Record<string, unknown>) => unknown;
 }
 
@@ -659,7 +661,7 @@ try {
     'The catalogue extension owns the bucket audit and nothing else at session start',
   );
   const tool = azskills.tools[0];
-  assert.equal(azskills.tools.length, 2, 'The catalogue extension registers the routing tool and the skill list');
+  assert.equal(azskills.tools.length, 3, 'The catalogue extension registers routing, the skill list and the workflow loader');
   assert.equal(tool?.name, 'azskills_route', 'The first tool is the documented routing entry point');
   assert.equal((tool?.description ?? '').length > 20, true, 'The tool carries a description the model can act on');
   const command = azskills.commands[0];
@@ -736,8 +738,96 @@ try {
     'An empty filter result is reported plainly',
   );
 
+  // The third tool is the one that makes the catalogue usable without a second step:
+  // it routes the task and hands back the workflow's own text, so ordinary work can
+  // start from AzSkills instead of from the model's memory of it.
+  const applyTool = azskills.tools[2];
+  assert.equal(applyTool?.name, 'azskills_apply', 'The third tool loads the workflow that fits a task');
+  assert.equal(
+    typeof applyTool?.promptSnippet === 'string' && applyTool.promptSnippet.length > 20,
+    true,
+    'Every catalogue tool opts into the system prompt tools section, so the model can find it unprompted',
+  );
+  for (const definition of azskills.tools) {
+    assert.equal(
+      typeof definition?.promptSnippet === 'string' && definition.promptSnippet.length > 20,
+      true,
+      'A tool the model must reach for on its own carries a tools-section line: ' + String(definition?.name),
+    );
+    const guidelines = definition?.promptGuidelines ?? [];
+    assert.equal(guidelines.length > 0, true, 'A tool the model must reach for on its own carries rules: ' + String(definition?.name));
+    // Pi appends these bullets flat into the rules section with no tool prefix, so a
+    // bullet that does not name its own tool is unusable.
+    for (const guideline of guidelines) {
+      assert.match(
+        guideline,
+        new RegExp(String(definition?.name)),
+        'Every guideline names the tool it refers to: ' + String(definition?.name),
+      );
+    }
+  }
+
+  const applied = (await settle(applyTool?.execute('call-6', { request: 'write a README for this repository' }))) as {
+    content?: readonly { text?: string }[];
+    details?: { loaded?: string | null; file?: string; chars?: number };
+  };
+  const appliedText = (applied.content ?? []).map((part) => String(part.text ?? '')).join('\n');
+  assert.equal(applied.details?.loaded, 'document-writing', 'The loader routes a documentation task to the document-writing workflow');
+  assert.equal(
+    applied.details?.file,
+    'skills/modules/document-writing.md',
+    'The loader reads the workflow contract, not the plugin index that points at it',
+  );
+  const writingBody = await readFile(path.join(directory, 'skills', 'modules', 'document-writing.md'), 'utf8');
+  assert.equal(applied.details?.chars, writingBody.length, 'The loader read the packaged workflow, not a copy of it');
+  assert.equal(
+    appliedText.includes(writingBody.slice(0, 120)),
+    true,
+    'The tool result carries the workflow text itself, so the next step is the work',
+  );
+  assert.equal(
+    appliedText.includes('do not answer from this index alone'),
+    false,
+    'The loader does not hand back the plugin index that tells the agent to open something else',
+  );
+
+  const named = (await settle(applyTool?.execute('call-7', { request: 'godot 3' }))) as {
+    content?: readonly { text?: string }[];
+    details?: { loaded?: string | null; file?: string };
+  };
+  assert.equal(named.details?.loaded, 'godot-3-dev', 'Naming a workflow opens that workflow');
+  assert.equal(
+    named.details?.file,
+    'skills/godot-3-dev/SKILL.md',
+    'A standalone skill resolves to its own SKILL.md',
+  );
+  assert.match(
+    (named.content ?? []).map((part) => String(part.text ?? '')).join('\n'),
+    /GDScript|Godot 3/,
+    'A named workflow arrives with its own content',
+  );
+
+  const noWorkflow = (await settle(applyTool?.execute('call-8', { request: 'zzzz unknown capability' }))) as {
+    content?: readonly { text?: string }[];
+    details?: { loaded?: string | null; matched?: number };
+  };
+  assert.equal(noWorkflow.details?.loaded, null, 'An unmatched task loads no workflow');
+  assert.match(
+    (noWorkflow.content ?? []).map((part) => String(part.text ?? '')).join('\n'),
+    /No workflow was loaded[\s\S]*azskills_skills/,
+    'An unmatched task says so and points at the skill list instead of guessing',
+  );
+  const emptyRequest = (await settle(applyTool?.execute('call-9', { request: '   ' }))) as {
+    content?: readonly { text?: string }[];
+  };
+  assert.match(
+    (emptyRequest.content ?? []).map((part) => String(part.text ?? '')).join('\n'),
+    /Pass the task/,
+    'An empty request asks for the task instead of failing',
+  );
+
   console.log(
-    'Pi extension tests passed: 6 extensions ship in the package, every shared core is in the closure, no extension spawns a process except the bucket panel that must call pi install, each registers its events, the PowerShell, ScriptCat, visual and delivery behaviour matches the Codex hooks, the azskills_route and azskills_skills tools plus the /azskills command answer from the packaged catalogue, ' +
+    'Pi extension tests passed: 6 extensions ship in the package, every shared core is in the closure, no extension spawns a process except the bucket panel that must call pi install, each registers its events, the PowerShell, ScriptCat, visual and delivery behaviour matches the Codex hooks, the azskills_route and azskills_skills tools plus the /azskills command answer from the packaged catalogue, azskills_apply loads the workflow contract itself in one call and names the tasks that should trigger it, ' +
       'the session-start bucket audit reports a gap on one line and stays silent when every pin is installed, and the /azskills-bucket panel filters, multi-selects, installs the pinned specs and greys out what it installed.',
   );
 } finally {
