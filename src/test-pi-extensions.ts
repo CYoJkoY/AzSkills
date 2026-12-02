@@ -330,6 +330,7 @@ try {
   interface Panel {
     readonly notify: string[];
     readonly installs: string[];
+    readonly messages: unknown[];
     readonly closed: { value: boolean };
     render(): string;
     type(text: string): void;
@@ -398,6 +399,7 @@ try {
     return {
       notify,
       installs,
+      messages: fake.messages,
       closed,
       render: (): string => (component?.render(100) ?? []).join('\n'),
       type: (text: string): void => {
@@ -427,9 +429,9 @@ try {
       'The panel lists every pin by name: ' + manifest.displayName,
     );
   }
-  assert.match(firstScreen, /\[context\] npm/, 'A row shows its category and its source type');
+  assert.match(firstScreen, /\[context\] npm · missing/, 'A row shows its category, its source type and its state');
   assert.equal(
-    firstScreen.includes('] installed'),
+    firstScreen.includes('· installed'),
     false,
     'Nothing reads as installed in an empty Pi home',
   );
@@ -452,6 +454,14 @@ try {
   assert.equal(panel.render().includes('[All '), false, 'Tab moves to the next category');
   panel.press('\u001b[Z');
   assert.ok(panel.render().includes('[All '), 'Shift+Tab comes back to All');
+
+  // A digit selects a tab by position, and position one is All.
+  panel.press('3');
+  const thirdTabLine = panel.render().split('\n')[2] ?? '';
+  assert.equal(/^\[All/.test(thirdTabLine.trim()), false, 'A digit selects a category, not All');
+  assert.match(thirdTabLine, /\[[^\]]+ \d+\]/, 'A digit marks the tab at that position as current');
+  panel.press('1');
+  assert.ok(panel.render().includes('[All '), 'One returns to the All tab');
 
   panel.press(' ');
   assert.match(panel.render(), /1 checked/, 'Space checks the row under the cursor');
@@ -478,8 +488,13 @@ try {
     'The checked specs reach pi install in bucket order, exactly as the manifests pin them',
   );
   assert.ok(panel.render().includes('ok    ' + pinned[0]!.id), 'A successful install is reported by name');
-  assert.match(panel.render(), /\[context\] installed/, 'An installed pin is greyed out as soon as the panel refreshes');
+  assert.match(panel.render(), /\[context\] npm · installed/, 'An installed pin keeps its source type and is marked installed');
   assert.equal(/\d+ checked/.test(panel.render()), false, 'The install clears the checks it acted on');
+  assert.deepEqual(
+    panel.messages,
+    [],
+    'The panel and its installs send nothing to the model, so a session spends no tokens on either',
+  );
 
   const failing = openPanel({ home: await auditHome('panel-failing', false, false), failSpecs: [pinned[1]!.install.spec] });
   failing.press('a');
