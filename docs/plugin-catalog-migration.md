@@ -3,6 +3,27 @@
 Issue: #85. This document supersedes the single-entry packaging described in
 [single entry migration](single-entry-migration.md).
 
+## 7.20.1: the bucket update job can publish its pull request
+
+The daily job shipped in 7.20.0 could not open a pull request or gate its merge
+in this repository. Two GitHub Actions rules were unaccounted for, and nothing in
+the file could have run.
+
+- A branch pushed with `GITHUB_TOKEN` does not trigger other workflows, so the
+  `pull_request` run of the validation workflow never fires for the bot's own
+  branch. The job now dispatches `validate-skills.yml` on the branch and waits for
+  that run, because `workflow_dispatch` is exempt from the rule. Previously the
+  gate was vacuous: `gh pr checks` reports "no checks reported" and exits 0.
+- `GITHUB_TOKEN` may only open pull requests while the repository allows Actions
+  to create them, which it does not by default. The job prefers a `BUCKET_TOKEN`
+  secret when one exists, and otherwise fails at the pull request step with the
+  exact `gh api` command that enables the setting, so a run cannot report success
+  while publishing nothing.
+- `install` and `remove` accept `--local`, which keeps the declaration in the
+  project's `.pi/settings.json` instead of editing the personal settings file.
+
+`docs/pi-bucket.md` documents both prerequisites and the dispatch.
+
 ## 7.20.0: third-party Pi packages move into a bucket
 
 Nine Pi packages this repository depends on are now recorded as a bucket instead
