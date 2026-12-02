@@ -6,13 +6,13 @@
   "source": {
     "type": "npm",
     "package": "pi-goal-x",
-    "version": "0.35.5",
-    "tarball": "https://registry.npmjs.org/pi-goal-x/-/pi-goal-x-0.35.5.tgz",
-    "integrity": "sha512-rq7T38apXxw+cBHwxP0B2fbHty8J+HpwqXIIKnZJlvQG1a21n6miRnsx+2ZsS4IK9PygFFHdEJ4exuB1AFqqKw=="
+    "version": "0.35.4",
+    "tarball": "https://registry.npmjs.org/pi-goal-x/-/pi-goal-x-0.35.4.tgz",
+    "integrity": "sha512-P1fK6lztlnvjHaAkfhuCkkdsiaizPWz8NK0SEL8Li647HNTTi1Rs0YP15YSc/obGHy7UBxdyc5d5sHzaWoo20A=="
   },
   "install": {
     "command": "pi",
-    "spec": "npm:pi-goal-x@0.35.5"
+    "spec": "npm:pi-goal-x@0.35.4"
   },
   "provides": ["extensions"],
   "license": "MIT",
