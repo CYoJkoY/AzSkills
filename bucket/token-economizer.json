@@ -15,6 +15,7 @@
     "spec": "git:github.com/microsoft/TokenEconomizer@ec8ff5ec7ed5924520ee71b705a920ee64fe2918"
   },
   "provides": ["extensions"],
+  "category": "context",
   "license": "Apache-2.0",
   "upstream": "https://github.com/microsoft/TokenEconomizer",
   "verifiedAt": "2026-12-02",

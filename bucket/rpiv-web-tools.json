@@ -15,6 +15,7 @@
     "spec": "npm:@juicesharp/rpiv-web-tools@2.16.0"
   },
   "provides": ["extensions"],
+  "category": "web",
   "license": "MIT",
   "upstream": "https://github.com/juicesharp/rpiv-mono",
   "verifiedAt": "2026-12-02",
