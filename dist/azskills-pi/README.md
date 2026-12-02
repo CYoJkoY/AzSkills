@@ -41,7 +41,8 @@ back into a Pi result:
 - `godot-3-dev` — the Godot 3.x write guard and its post-write static check.
 - `delivery-loop` — the ledger guard, the dead-loop restart, and goal
   continuation.
-- `azskills` — `azskills_route` and `azskills_skills` for workflow routing, and
+- `azskills` — `azskills_route` for workflow routing, `azskills_skills` for the
+  shipped skill list, `azskills_apply` to load the workflow that fits a task, and
   the `/azskills` command.
 - `azskills-bucket` — the `/azskills-bucket` panel that installs the pinned
   third-party packages below.

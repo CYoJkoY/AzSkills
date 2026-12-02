@@ -131,7 +131,8 @@ const readme = (version: string, skills: readonly string[], prompts: readonly st
   '- `godot-3-dev` — the Godot 3.x write guard and its post-write static check.',
   '- `delivery-loop` — the ledger guard, the dead-loop restart, and goal',
   '  continuation.',
-  '- `azskills` — `azskills_route` and `azskills_skills` for workflow routing, and',
+  '- `azskills` — `azskills_route` for workflow routing, `azskills_skills` for the',
+  '  shipped skill list, `azskills_apply` to load the workflow that fits a task, and',
   '  the `/azskills` command.',
   '- `azskills-bucket` — the `/azskills-bucket` panel that installs the pinned',
   '  third-party packages below.',
@@ -284,6 +285,14 @@ export async function packagePi(repoRoot: string, destination: string): Promise<
       skills.push(name);
     }
   }
+  // The plugin skills are index pages that end with "open the matching contract
+  // before acting"; the contracts are these module files. Shipping them keeps that
+  // link resolvable inside the package and lets `azskills_apply` load a workflow
+  // instead of an index.
+  await cp(path.join(repoRoot, 'skills', 'modules'), path.join(destination, 'skills', 'modules'), {
+    recursive: true,
+    force: true,
+  });
   const extensions = await writeExtensions(repoRoot, destination);
   const manifest = {
     name: 'azskills-pi',

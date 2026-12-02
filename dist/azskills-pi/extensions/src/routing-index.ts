@@ -51,6 +51,15 @@ export interface RouteEntry {
   readonly plugin: string | null;
   /** Path of the skill file to open, relative to the package or repository root. */
   readonly skill: string;
+  /**
+   * The file holding this module's own instructions, relative to the same root.
+   *
+   * A module owned by a plugin usually resolves to that plugin's `SKILL.md`, which is
+   * an index page — it names the sibling contracts and says not to act from the index
+   * alone. This field is the contract itself, so a caller that wants to follow the
+   * workflow reads it instead of reading the page that points at it.
+   */
+  readonly workflow: string;
   /** Alternative spellings that resolve to this module. */
   readonly aliases: readonly string[];
 }
@@ -91,6 +100,9 @@ export function buildRouteIndex(skills: SkillCatalogInput, catalog: PluginCatalo
       plugin,
       // A module with no owning plugin is still openable through its own file.
       skill: plugin === null ? (module.path ?? "") : "skills/" + plugin + "/SKILL.md",
+      // The module's own file wins: when the catalog names one, it is the contract
+      // and the plugin index is only the way in.
+      workflow: module.path ?? (plugin === null ? "" : "skills/" + plugin + "/SKILL.md"),
       aliases: aliasesByCanonical.get(module.id) ?? [],
     };
   });
@@ -107,6 +119,7 @@ export function buildRouteIndex(skills: SkillCatalogInput, catalog: PluginCatalo
         role: plugin.description ?? "",
         plugin: plugin.id,
         skill: "skills/" + name + "/SKILL.md",
+        workflow: "skills/" + name + "/SKILL.md",
         aliases: aliasesByCanonical.get(name) ?? [],
       });
     }
