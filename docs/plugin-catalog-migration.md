@@ -3,6 +3,15 @@
 Issue: #85. This document supersedes the single-entry packaging described in
 [single entry migration](single-entry-migration.md).
 
+## 7.20.4: the bucket job reuses the open update branch as it stands
+
+The third real run failed at `git rebase`: the fetch was shallow, so the branch
+shared no merge base with `main` and every file the two sides had both changed
+conflicted. The update branch is only ever ahead of `main` by its manifest
+commit, and a pull request can merge while its branch is behind, so the job now
+checks the branch out as it stands (`git checkout -B <branch> origin/<branch>`)
+and drops the rebase.
+
 ## 7.20.3: the bucket job commits to the branch it checked out
 
 The second real run failed at `git commit`: the update leaves its result in the
