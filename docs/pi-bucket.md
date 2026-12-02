@@ -104,6 +104,45 @@ that cannot be resolved is reported by name with the cause, and the remaining
 packages still resolve, so one unreachable registry does not hide the other
 eight.
 
+## Session-start audit
+
+A pin only helps when the package is actually there. `pi` loads a target package
+from its own directories under `~/.pi/agent`, and nothing in a package can install
+another one while it loads, so the AzSkills Pi package reports the gap instead of
+assuming it away: the `azskills` extension compares the pins it ships against the
+declaration and the installed tree at `session_start`.
+
+The manifests travel with the package. `node src/package-pi.ts` copies `bucket/` to
+`extensions/bucket/`, so an installed copy reads the pins it was built against and
+asks nothing of the network or of this repository.
+
+Three inputs, one state per pin:
+
+| Input | Read from |
+| --- | --- |
+| Pin | `extensions/bucket/<id>.json` — `source` gives the identity, `install.spec` the command |
+| Declaration | `~/.pi/agent/settings.json` and the project `.pi/settings.json`, string or `{source}` form |
+| Installed | `~/.pi/agent/npm/node_modules/<name>` and `~/.pi/agent/git/<host>/<owner>/<repo>` |
+
+| State | Meaning | What the session says |
+| --- | --- | --- |
+| `installed` | The package is on disk | Nothing |
+| `declared-missing` | Declared, but no package on disk — usually a failed install at startup | One line naming the pin and `pi install <spec>` |
+| `undeclared` | Neither declared nor installed | One line naming the pin and `pi install <spec>` |
+
+When all nine are installed the audit prints nothing and adds nothing to the
+session. When one is missing, the session opens with a single message that lists
+the missing pins, the exact `pi install` command for each, and the repository
+equivalent `node src/bucket.ts install <id>`. The audit never installs, never runs
+`pi`, and never writes a settings file: the command is a suggestion, and the
+decision stays with the user.
+
+A packaged bucket that cannot be read in full degrades to one line naming the
+unreadable manifest rather than failing the session. `src/test-bucket-audit.ts`
+covers the four outcomes — installed, declared-missing, undeclared, and a partly
+unreadable bucket — and `src/test-pi-extensions.ts` proves the packaged extension
+stays silent on a complete install.
+
 ## Daily updates
 
 `.github/workflows/update-bucket.yml` runs at 06:00 UTC:
