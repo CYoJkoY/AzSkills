@@ -1,0 +1,168 @@
+name: Update Bucket
+
+# A bucket is only useful while its pins are current, so this resolves every
+# upstream once a day and rewrites the manifests that moved. Nothing is committed
+# to main: the change arrives as a pull request, and this run merges it only
+# after that pull request's own checks pass.
+
+on:
+  schedule:
+    # Daily, 06:00 UTC. Upstream npm and GitHub releases do not follow a
+    # schedule, so the exact hour only decides how stale a pin can get.
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Resolve upstream versions and show the diff without opening a pull request"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-bucket
+  cancel-in-progress: false
+
+jobs:
+  update-bucket:
+    name: Resolve upstream versions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.18
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate the committed manifests
+        run: node src/validate-bucket.ts
+
+      - name: Resolve upstream releases
+        run: node src/bucket.ts update
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Detect a version change
+        id: changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- bucket; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Every pin is already current."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "bucket/ changed:"
+            git --no-pager diff --stat -- bucket
+          fi
+
+      - name: Reject a rewrite that breaks the schema
+        if: steps.changes.outputs.changed == 'true'
+        run: node src/validate-bucket.ts
+
+      - name: Show the change without publishing it
+        if: steps.changes.outputs.changed == 'true' && github.event_name == 'workflow_dispatch' && inputs.dry_run
+        shell: bash
+        run: |
+          set -euo pipefail
+          git --no-pager diff -- bucket
+          echo "Dry run: no branch, commit, or pull request was created."
+
+      - name: Choose a branch
+        id: branch
+        if: steps.changes.outputs.changed == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Reuse the open update pull request when one exists, so a daily change
+          # accumulates there instead of opening a pull request per day. A branch
+          # whose pull request was already merged is left in place and a dated
+          # branch takes over: nothing here force-pushes or deletes a remote ref.
+          branch="bucket/updates"
+          open="$(gh pr list --head "$branch" --state open --json number --jq 'length')"
+          if [ "$open" = "0" ] && git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            branch="bucket/updates-$(date -u +%Y%m%d-%H%M)"
+          fi
+          echo "name=$branch" >> "$GITHUB_OUTPUT"
+          echo "Using branch $branch"
+
+      - name: Commit the refreshed pins
+        if: steps.changes.outputs.changed == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+        shell: bash
+        env:
+          BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth=1 origin "$BRANCH" 2>/dev/null; then
+            git switch --create "$BRANCH" --track "origin/$BRANCH"
+            git rebase "origin/main"
+          else
+            git switch --create "$BRANCH"
+          fi
+          git add bucket
+          git commit -m "Refresh the bucket pins to the latest upstream releases"
+          git push origin "HEAD:$BRANCH"
+
+      - name: Open or reuse the pull request
+        id: pr
+        if: steps.changes.outputs.changed == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          set -euo pipefail
+          number="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            echo "Updating pull request #$number"
+          else
+            {
+              echo "Refreshes the bucket pins to the current upstream releases."
+              echo
+              echo "Every line below is a manifest that changed:"
+              echo
+              echo '```'
+              git --no-pager diff --stat "origin/main...HEAD" -- bucket
+              echo '```'
+              echo
+              echo "Generated by \`.github/workflows/update-bucket.yml\`. The same run"
+              echo "squash merges this pull request once its checks pass; a failing check"
+              echo "leaves it open for a human."
+            } > pr-body.md
+            number="$(gh pr create --base main --head "$BRANCH" --title "Refresh the bucket pins" --body-file pr-body.md)"
+            number="$(echo "$number" | sed -E 's#.*/pull/([0-9]+).*#\1#')"
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the pull request checks
+        if: steps.pr.outputs.number != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: gh pr checks "$NUMBER" --watch --interval 30
+
+      - name: Squash merge once the checks pass
+        if: steps.pr.outputs.number != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ steps.pr.outputs.number }}
+        run: |
+          set -euo pipefail
+          # The previous step already failed the job on a failing check, so this
+          # only runs for a pull request whose checks are green.
+          gh pr merge "$NUMBER" --squash --subject "Refresh the bucket pins to the latest upstream releases"
