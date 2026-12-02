@@ -6,7 +6,7 @@
   <img src="docs/assets/azskills-hero.svg" alt="AzSkills Wabi Press overview: a catalog of independent Codex plugins" width="100%">
 </picture>
 
-Version **7.19.0**. A catalog of independent Codex plugins, not one plugin with hidden modules.
+Version **7.20.0**. A catalog of independent Codex plugins, not one plugin with hidden modules.
 
 Every plugin ships with its own manifest, skill entry, trigger description, reference closure, and icon. A single dispatcher entry only fires when a prompt names it or matches one broad description; independent plugins are matched directly, so capabilities stop being invisible to automatic routing. Plugins are grouped by the job a request asks for, and each group stays small enough to answer one kind of request, so grouping never hides a capability behind an unrelated name. `tools/catalog/plugins.json` is the distribution registry and `skills.json` stays the canonical module and alias source.
 
@@ -57,6 +57,8 @@ The Git repository is a ready-to-use marketplace: it publishes the built catalog
 See [client integration guides](tools/integrations/README.md) for Codex plugin setup, skill folders, manual import, and MCP configuration. Client discovery depends on the client scan scope and may require a restart. The installer verifies local contents separately from actual client discovery and invocation.
 
 Pi installs as a first-class host: `node src/install-skills.ts --tool pi --mode project --project <path>` writes the native `.pi/skills` directory (user scope targets `~/.pi/agent/skills`), and `node src/package-pi.ts` builds a `dist/azskills-pi` Pi package of skills, prompt templates and one extension per plugin (the same guards and pointers the Codex hooks run, adapted to Pi's tool and lifecycle events). Pi loads project resources only after project trust, so approve it once in Pi; the installer never writes `trust.json`, `settings.json`, or `auth.json`. See the [Pi guide](tools/integrations/guides/pi.md).
+
+Third-party Pi packages are not vendored here. The bucket in `bucket/` pins the exact upstream release of each one and hands the install to `pi`, so the trusted version is readable in JSON and the package on disk is the upstream artifact: `node src/bucket.ts list` shows the pins, `install <id>` runs `pi install` with the pinned source, and `update --dry-run` shows what the daily job would move. See the [package bucket](docs/pi-bucket.md).
 
 ## Use
 
