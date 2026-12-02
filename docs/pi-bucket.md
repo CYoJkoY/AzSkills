@@ -96,9 +96,13 @@ node src/validate-bucket.ts             # schema and id checks, runs in npm run 
 ```
 
 `install`, `remove`, and `update` accept `--dry-run` and print the exact `pi`
-command instead of running it. A package that cannot be resolved is reported by
-name with the cause, and the remaining packages still resolve, so one unreachable
-registry does not hide the other eight.
+command instead of running it. `install` and `remove` also accept `--local`, which
+keeps the declaration in the project's `.pi/settings.json` instead of the
+personal `~/.pi/agent/settings.json`; without a per-project option the bucket
+would have to edit the user's global configuration to test a package. A package
+that cannot be resolved is reported by name with the cause, and the remaining
+packages still resolve, so one unreachable registry does not hide the other
+eight.
 
 ## Daily updates
 
@@ -109,14 +113,38 @@ registry does not hide the other eight.
    manifests that moved;
 3. stops when nothing changed, and otherwise commits the manifests to a
    `bucket/updates` branch and opens a pull request;
-4. waits for that pull request's checks, then squash merges it.
+4. dispatches the validation workflow on that branch, waits for it, and squash
+   merges the pull request only after it passes.
 
-Nothing is pushed to `main`. A failing check leaves the pull request open, and a
-manifest that no longer matches the schema fails the run before anything is
-committed. A manual `workflow_dispatch` run with `dry_run` prints the diff and
-stops there. Because the same update pull request is reused while it is open, a
-change that lands on four consecutive days arrives as one reviewable branch
-rather than four.
+Nothing is pushed to `main`. A failing validation run leaves the pull request
+open, and a manifest that no longer matches the schema fails the run before
+anything is committed. A manual `workflow_dispatch` run with `dry_run` prints the
+diff and stops there. Because the same update pull request is reused while it is
+open, a change that lands on four consecutive days arrives as one reviewable
+branch rather than four.
+
+Two properties of GitHub Actions decide how the pull request is validated:
+
+- A branch pushed with `GITHUB_TOKEN` does not trigger other workflows, so a
+  `pull_request` trigger would never fire for the bot's own branch. The job
+  dispatches `validate-skills.yml` on the branch instead, because
+  `workflow_dispatch` is exempt from that rule. Without this, the merge gate
+  would be vacuous: `gh pr checks` reports "no checks" and exits successfully.
+- `GITHUB_TOKEN` may only open a pull request while the repository allows Actions
+  to create pull requests. The repository setting is stored in
+  `repos/<owner>/<repo>/actions/permissions/workflow` as
+  `can_approve_pull_request_reviews`, and it is enabled with:
+
+  ```sh
+  gh api -X PUT repos/CYoJkoY/AzSkills/actions/permissions/workflow \
+    -f can_approve_pull_request_reviews=true
+  ```
+
+  A personal access token stored as the `BUCKET_TOKEN` secret replaces the
+  setting: the job prefers it, and its pushes trigger the `pull_request` workflow
+  by themselves, so the explicit dispatch is skipped. If neither is in place the
+  job fails at the pull request step with a message naming both options, rather
+  than reporting a successful run that published nothing.
 
 A release pin only moves when the upstream publishes a stable `x.y.z`. Prerelease
 tags such as `0.2.7-dsh.1` are ignored, and a tag that is not a version at all is

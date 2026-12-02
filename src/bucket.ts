@@ -138,6 +138,16 @@ function hasFlag(args: string[], flag: string): boolean {
   return args.includes(flag);
 }
 
+/**
+ * `pi install` writes the personal settings file unless `--local` is passed, in
+ * which case the declaration lands in the project's `.pi/settings.json`. The
+ * bucket forwards the flag so a project can pin a package without editing the
+ * user's global configuration.
+ */
+function scopeFlag(args: string[]): string[] {
+  return hasFlag(args, "--local") ? ["--local"] : [];
+}
+
 async function commandList(args: string[]): Promise<void> {
   const entries = await loadBucket();
   const declarations = await readDeclarations();
@@ -190,18 +200,26 @@ async function commandInfo(args: string[]): Promise<void> {
 }
 
 async function commandInstall(args: string[]): Promise<void> {
-  const entries = await loadBucket();
-  const { manifest } = requireEntry(entries, args.filter((arg) => !arg.startsWith("--"))[0]);
-  runPi(["install", sourceSpec(manifest.source)], hasFlag(args, "--dry-run"));
+  const sources = await loadBucket();
+  const { manifest } = requireEntry(sources, args.filter((arg) => !arg.startsWith("--"))[0]);
+  const scope = scopeFlag(args);
+  runPi(["install", sourceSpec(manifest.source), ...scope], hasFlag(args, "--dry-run"));
   if (!hasFlag(args, "--dry-run")) {
-    console.log(manifest.id + " is installed at " + manifest.source.version + " under " + piManagedDir());
+    console.log(
+      manifest.id +
+        " is installed at " +
+        manifest.source.version +
+        " (" +
+        (scope.length > 0 ? "project declaration in .pi/settings.json" : "personal declaration in " + piSettingsPath()) +
+        ")",
+    );
   }
 }
 
 async function commandRemove(args: string[]): Promise<void> {
   const entries = await loadBucket();
   const { manifest } = requireEntry(entries, args.filter((arg) => !arg.startsWith("--"))[0]);
-  runPi(["remove", removeSpec(manifest.source)], hasFlag(args, "--dry-run"));
+  runPi(["remove", removeSpec(manifest.source), ...scopeFlag(args)], hasFlag(args, "--dry-run"));
 }
 
 export interface UpdateOptions {
@@ -303,9 +321,9 @@ const usage = [
   "",
   "  list                 every bucket package with its pinned version and state",
   "  info <id>            manifest details and the pi install spec",
-  "  install <id>         run pi install with the pinned source",
+  "  install <id>         run pi install with the pinned source (--local keeps it in the project)",
   "  update [id]          resolve upstream versions and rewrite manifests (--dry-run to preview)",
-  "  remove <id>          run pi remove for the package identity",
+  "  remove <id>          run pi remove for the package identity (--local for a project declaration)",
   "  check                report packages whose upstream moved (exit 1 when behind)",
 ].join("\n");
 

@@ -2,13 +2,24 @@ name: Update Bucket
 
 # A bucket is only useful while its pins are current, so this resolves every
 # upstream once a day and rewrites the manifests that moved. Nothing is committed
-# to main: the change arrives as a pull request, and this run merges it only
-# after that pull request's own checks pass.
+# to main: the change arrives as a pull request, the validation workflow runs on
+# that branch, and the same run squash merges the pull request only after that
+# validation passes.
+#
+# Two repository facts shape this file.
+#
+#   * A branch pushed with `GITHUB_TOKEN` does not trigger other workflows, so the
+#     validation run is dispatched explicitly on the branch instead of waiting for
+#     a `pull_request` trigger that will never fire.
+#   * `GITHUB_TOKEN` may only open a pull request while the repository allows
+#     Actions to create pull requests. The preflight step below fails with the
+#     exact command that fixes it, and `BUCKET_TOKEN` (a personal access token
+#     stored as a secret) takes precedence when it is present.
 
 on:
   schedule:
-    # Daily, 06:00 UTC. Upstream npm and GitHub releases do not follow a
-    # schedule, so the exact hour only decides how stale a pin can get.
+    # Daily, 06:00 UTC. Upstream npm and GitHub releases do not follow a schedule,
+    # so the exact hour only decides how stale a pin can get.
     - cron: "0 6 * * *"
   workflow_dispatch:
     inputs:
@@ -20,6 +31,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 concurrency:
   group: update-bucket
@@ -29,6 +41,14 @@ jobs:
   update-bucket:
     name: Resolve upstream versions
     runs-on: ubuntu-latest
+    env:
+      # A personal access token, when configured, can open pull requests without
+      # the repository setting and its pushes trigger the validation workflow on
+      # their own. Without it, the job relies on GITHUB_TOKEN plus an explicit
+      # workflow dispatch.
+      GH_TOKEN: ${{ secrets.BUCKET_TOKEN || secrets.GITHUB_TOKEN }}
+      REPOSITORY: ${{ github.repository }}
+      BRANCH: bucket/updates
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -48,8 +68,6 @@ jobs:
 
       - name: Resolve upstream releases
         run: node src/bucket.ts update
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Detect a version change
         id: changes
@@ -81,18 +99,16 @@ jobs:
         id: branch
         if: steps.changes.outputs.changed == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           # Reuse the open update pull request when one exists, so a daily change
           # accumulates there instead of opening a pull request per day. A branch
           # whose pull request was already merged is left in place and a dated
           # branch takes over: nothing here force-pushes or deletes a remote ref.
-          branch="bucket/updates"
+          branch="$BRANCH"
           open="$(gh pr list --head "$branch" --state open --json number --jq 'length')"
           if [ "$open" = "0" ] && git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
-            branch="bucket/updates-$(date -u +%Y%m%d-%H%M)"
+            branch="$BRANCH-$(date -u +%Y%m%d-%H%M)"
           fi
           echo "name=$branch" >> "$GITHUB_OUTPUT"
           echo "Using branch $branch"
@@ -101,31 +117,30 @@ jobs:
         if: steps.changes.outputs.changed == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
         shell: bash
         env:
-          BRANCH: ${{ steps.branch.outputs.name }}
+          TARGET: ${{ steps.branch.outputs.name }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git fetch --depth=1 origin "$BRANCH" 2>/dev/null; then
-            git switch --create "$BRANCH" --track "origin/$BRANCH"
-            git rebase "origin/main"
+          if git fetch --depth=1 origin "$TARGET" 2>/dev/null; then
+            git switch --create "$TARGET" --track "origin/$TARGET"
+            git rebase origin/main
           else
-            git switch --create "$BRANCH"
+            git switch --create "$TARGET"
           fi
           git add bucket
           git commit -m "Refresh the bucket pins to the latest upstream releases"
-          git push origin "HEAD:$BRANCH"
+          git push origin "HEAD:$TARGET"
 
       - name: Open or reuse the pull request
         id: pr
         if: steps.changes.outputs.changed == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BRANCH: ${{ steps.branch.outputs.name }}
+          TARGET: ${{ steps.branch.outputs.name }}
         run: |
           set -euo pipefail
-          number="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          number="$(gh pr list --head "$TARGET" --state open --json number --jq '.[0].number // empty')"
           if [ -n "$number" ]; then
             echo "Updating pull request #$number"
           else
@@ -139,30 +154,64 @@ jobs:
               echo '```'
               echo
               echo "Generated by \`.github/workflows/update-bucket.yml\`. The same run"
-              echo "squash merges this pull request once its checks pass; a failing check"
-              echo "leaves it open for a human."
+              echo "dispatching the validation workflow below squash merges this pull"
+              echo "request once that run passes; a failing run leaves it open."
             } > pr-body.md
-            number="$(gh pr create --base main --head "$BRANCH" --title "Refresh the bucket pins" --body-file pr-body.md)"
-            number="$(echo "$number" | sed -E 's#.*/pull/([0-9]+).*#\1#')"
+            if ! gh pr create --base main --head "$TARGET" --title "Refresh the bucket pins" --body-file pr-body.md; then
+              echo "::error::The pull request could not be created. Enable Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests' (gh api -X PUT repos/$REPOSITORY/actions/permissions/workflow -f can_approve_pull_request_reviews=true), or store a token as the BUCKET_TOKEN secret."
+              exit 1
+            fi
+            number="$(gh pr list --head "$TARGET" --state open --json number --jq '.[0].number // empty')"
+          fi
+          if [ -z "$number" ]; then
+            echo "::error::The pull request was not created for $TARGET."
+            exit 1
           fi
           echo "number=$number" >> "$GITHUB_OUTPUT"
 
-      - name: Wait for the pull request checks
+      - name: Validate the branch
+        id: validate
         if: steps.pr.outputs.number != ''
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET: ${{ steps.branch.outputs.name }}
           NUMBER: ${{ steps.pr.outputs.number }}
-        run: gh pr checks "$NUMBER" --watch --interval 30
+          BUCKET_TOKEN: ${{ secrets.BUCKET_TOKEN }}
+        run: |
+          set -euo pipefail
+          # A GITHUB_TOKEN push does not trigger the pull_request workflow, so the
+          # validation run is dispatched here. `workflow_dispatch` is exempt from
+          # that recursion rule and is what makes the merge below CI-gated.
+          if [ -z "${BUCKET_TOKEN}" ]; then
+            before="$(gh run list --workflow=validate-skills.yml --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
+            gh workflow run validate-skills.yml --ref "$TARGET"
+            run_id=""
+            for _ in $(seq 1 30); do
+              run_id="$(gh run list --workflow=validate-skills.yml --branch "$TARGET" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+              if [ -n "$run_id" ] && [ "$run_id" != "$before" ]; then
+                break
+              fi
+              run_id=""
+              sleep 6
+            done
+            if [ -z "$run_id" ]; then
+              echo "::error::No validation run appeared for $TARGET."
+              exit 1
+            fi
+            echo "Watching validation run $run_id"
+            gh run watch "$run_id" --exit-status
+          else
+            echo "BUCKET_TOKEN is set, so the push triggered validation itself."
+            gh pr checks "$NUMBER" --watch --interval 30
+          fi
 
-      - name: Squash merge once the checks pass
+      - name: Squash merge once validation passes
         if: steps.pr.outputs.number != ''
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NUMBER: ${{ steps.pr.outputs.number }}
         run: |
           set -euo pipefail
-          # The previous step already failed the job on a failing check, so this
-          # only runs for a pull request whose checks are green.
+          # The previous step already failed the job when validation failed, so
+          # this only runs for a pull request whose check run is green.
           gh pr merge "$NUMBER" --squash --subject "Refresh the bucket pins to the latest upstream releases"
