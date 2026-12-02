@@ -3,6 +3,28 @@
 Issue: #85. This document supersedes the single-entry packaging described in
 [single entry migration](single-entry-migration.md).
 
+## 7.19.0: the Serena plugin is removed
+
+`serena` is gone from the catalog. It wrapped an upstream MCP server this
+repository cannot distribute, so the install always ended with a manual `pi mcp
+add` step and a runtime (`uv tool install -p 3.13 serena-agent`) the package
+never installs.
+
+- `plugins/serena/` is deleted: the MCP manifest, the icon, the skill, the
+  `UserPromptSubmit` pointer and its hook manifest, and the upstream
+  GPL-3.0-or-later and MIT license texts the plugin carried.
+- The shared guard (`src/guards/serena-intent.ts`), the Pi extension shim
+  (`src/pi-extensions/serena.ts`), and `src/test-mcp-intent-hook.ts` are deleted
+  with them. The parity, Pi-extension, packager, host-environment, and
+  routing-index tests no longer assert its pointer, its skill in the closure, or
+  its marketplace entry, and `npm test` no longer runs the removed suite.
+- The catalog entry, the root and published marketplace manifests, the
+  issue-template options, the integration guides, and the adapter matrix drop
+  it, so the catalog lists six workflow modules and three standalone plugins.
+
+The Pi package ships five extensions instead of six. No remaining plugin version
+changes.
+
 ## 7.18.0: the sctl MCP surface is removed, ScriptCat userscript guidance stays
 
 `scriptcat-mod-dev` (`0.3.0`) drops everything that existed to reach `sctl`
