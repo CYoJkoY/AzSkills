@@ -89,8 +89,7 @@ field, and packaging writes Claude Code's `.mcp.json` from the same file.
 - The catalog entry carries `mcpServers: ".codex-plugin/mcp.json"`. Without it
   the Claude Code projection is skipped, because packaging follows the catalog
   rather than the plugin manifest.
-- The command is `sctl` on `PATH`, matching how the `serena` plugin launches its
-  server, and documents an absolute path in the reference for GUI hosts with a
+- The command is `sctl` on `PATH`, and documents an absolute path in the reference for GUI hosts with a
   short `PATH`. No data directory is hard-coded: `SCTL_DATA_DIR` belongs to the
   user's daemon.
 - `skills/sctl/references/mcp.md` documents the tool map, `tabId`/`browser`/
@@ -115,8 +114,8 @@ surfaces reach one daemon.
 contain `${CLAUDE_PLUGIN_ROOT}` -- an external command has nothing to resolve --
 and instead deep-compares the projection with the translation of the Codex
 manifest, then resolves any argument that does name the root variable. The
-workflow modules move to `7.15.0`; `delivery-loop`, `serena`, `godot-3-dev`,
-`windhawk-mod-dev` and the two pre-existing standalone plugin versions stay put.
+workflow modules move to `7.15.0`; `delivery-loop`, `godot-3-dev`,
+`windhawk-mod-dev` and the pre-existing standalone plugin versions stay put.
 
 ## 7.14.0 - ScriptCat consolidation and standalone engineering affiliates
 
@@ -152,8 +151,8 @@ verifier plus its `plugins/godot-3-dev/scripts/` checkers; `windhawk-mod-dev` de
 
 ### Catalog shape after 7.14.0
 
-`tools/catalog/plugins.json` now lists six workflow modules and four standalone
-plugins (`serena`, `scriptcat-mod-dev`, `godot-3-dev`, `windhawk-mod-dev`). Each
+`tools/catalog/plugins.json` now lists six workflow modules and three standalone
+plugins (`scriptcat-mod-dev`, `godot-3-dev`, `windhawk-mod-dev`). Each
 standalone plugin records `parent: "engineering"` so it stays grouped with the
 engineering family without being a member module. `skills.json` drops the
 `godot-3-dev` and `windhawk-mod-dev` module entries (sixteen modules remain) and
@@ -219,26 +218,22 @@ in `skills.json` stays as the domain grouping for `tool-integration`, `taste`,
 and `delivery-loop`; only the plugin boundary moved. The release is versioned
 7.0.0 because an installable plugin id was retired.
 
-## 7.1.0 - third-party MCP plugins
+## 7.1.0 - third-party plugin entries
 
-The upstream `serena` tool is now an installable catalog entry
-(https://github.com/oraios/serena). It uses the `standalone` kind, which copies
-`plugins/<id>/` as authored and only rewrites the manifest version. A source
-directory keeps its own icon and MCP manifest intact, which the module kind
-cannot do: module plugins are assembled from canonical module contracts and
-require a generated SVG icon.
+A plugin authored outside this repository is now an installable catalog entry. It
+uses the `standalone` kind, which copies `plugins/<id>/` as authored and only
+rewrites the manifest version. A source directory keeps its own icon and manifest
+intact, which the module kind cannot do: module plugins are assembled from
+canonical module contracts and require a generated SVG icon.
 
-The plugin ships an upstream icon, an MCP server entry, one skill that states
-when and how to use the tool, and a third-party notice. `plugins/serena/`
-carries the upstream GPL-3.0-or-later and MIT license texts because the Serena
-application is GPL-3.0-or-later. The MCP entry is
-`serena start-mcp-server --project-from-cwd --context=codex`; users still
-install the upstream runtime (`uv tool install -p 3.13 serena-agent`) and keep
-it on PATH.
+A standalone plugin ships its own icon, one skill that states when and how to use
+the tool, and a third-party notice naming the upstream project and the license its
+distribution relies on.
 
 This is additive, so the version moves to 7.1.0. The plugin installs only from
-the marketplace: `install-skills.ts` writes skill folders without an MCP
-configuration, and `buildPlugin` rejects a skill view for standalone entries.
+the marketplace: `install-skills.ts` writes skill folders without any
+configuration of its own, and `buildPlugin` rejects a skill view for standalone
+entries.
 The packaging test previously asserted the `delivery-loop` hook layout for every
 standalone plugin; it now asserts the generic standalone contract instead - a
 skill entry, a resolvable `mcpServers` file when the manifest declares one, and
@@ -478,7 +473,7 @@ guard threw `PLUGIN_ROOT is required` on start, the intent hooks pointed at a
 relative skill path, and the session and correction state fell back to the
 system temp directory.
 
-- `godot3-guard`, `visual-intent`, and `serena-intent` resolve the plugin root
+- `godot3-guard` and `visual-intent` resolve the plugin root
   from either variable, and the guard's error names both.
 - `session-state`, the no-think-tags runtime and the taste steer hook resolve
   the data directory from either variable.

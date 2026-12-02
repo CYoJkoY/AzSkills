@@ -96,7 +96,7 @@ export function buildRouteIndex(skills: SkillCatalogInput, catalog: PluginCatalo
   });
   // A standalone plugin owns no skill module, so `skills.json` never names it. Its
   // skills still ship to Pi, and a routing answer that ignored them would point a
-  // Serena or ScriptCat request at nothing.
+  // ScriptCat request at nothing.
   for (const plugin of catalog.plugins ?? []) {
     if (plugin.kind === 'module') continue;
     for (const name of plugin.skills ?? []) {

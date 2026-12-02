@@ -257,17 +257,6 @@ The review covered current public guidance around composition, frame-driven timi
 
 The resulting contract deliberately adds AzSkills-specific behavior: explicit engine responsibility boundaries, deterministic timing rules, progressive-disclosure references, AI production workflow, cross-Skill routing, rendering QA, asset provenance, and performance gates.
 
-## Serena
-
-The `serena` plugin at `plugins/serena/` wraps the upstream MCP server from
-https://github.com/oraios/serena and packages its application icon
-(`src/serena/resources/dashboard/serena-icon-1024-mac.png`). The Serena
-application is licensed
-GPL-3.0-or-later; SolidLSP components are MIT. Both upstream license texts are
-included at `plugins/serena/LICENSES/`. AzSkills packages the icon and an
-install and usage contract only; it does not redistribute Serena source code or
-the `serena-agent` package.
-
 ## scriptcat-mod-dev
 
 The `scriptcat-mod-dev` plugin at `plugins/scriptcat-mod-dev/` packages one Skill from
