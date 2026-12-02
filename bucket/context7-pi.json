@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "context7-pi",
+  "displayName": "Context7",
+  "description": "Fetches up-to-date library documentation and code examples through Context7.",
+  "source": {
+    "type": "npm",
+    "package": "@upstash/context7-pi",
+    "version": "0.2.0",
+    "tarball": "https://registry.npmjs.org/@upstash/context7-pi/-/context7-pi-0.2.0.tgz",
+    "integrity": "sha512-9R7gXN2QVC1oAwx4mYQN5Y/jx9OiOONR0qNIJ94f5zDfdtZrLzYjCIwRSRKz+hxyzlG+rGjEAHKmWuKsqoMeTQ=="
+  },
+  "install": {
+    "command": "pi",
+    "spec": "npm:@upstash/context7-pi@0.2.0"
+  },
+  "provides": ["extensions", "skills", "prompts"],
+  "license": "MIT",
+  "upstream": "https://github.com/upstash/context7",
+  "verifiedAt": "2026-12-02",
+  "notes": "Ships the context7-docs skill alongside its extension."
+}

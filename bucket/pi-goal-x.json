@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "pi-goal-x",
+  "displayName": "pi-goal-x",
+  "description": "Runs a persistent goal with a task tree, checkpoints, and a completion auditor.",
+  "source": {
+    "type": "npm",
+    "package": "pi-goal-x",
+    "version": "0.35.5",
+    "tarball": "https://registry.npmjs.org/pi-goal-x/-/pi-goal-x-0.35.5.tgz",
+    "integrity": "sha512-rq7T38apXxw+cBHwxP0B2fbHty8J+HpwqXIIKnZJlvQG1a21n6miRnsx+2ZsS4IK9PygFFHdEJ4exuB1AFqqKw=="
+  },
+  "install": {
+    "command": "pi",
+    "spec": "npm:pi-goal-x@0.35.5"
+  },
+  "provides": ["extensions"],
+  "license": "MIT",
+  "upstream": "https://github.com/tmonk/pi-goal-x",
+  "verifiedAt": "2026-12-02",
+  "notes": "Supplies the goal, task, and questionnaire tools this repository already relies on."
+}

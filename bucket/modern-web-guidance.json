@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "modern-web-guidance",
+  "displayName": "Modern Web Guidance",
+  "description": "Searches current HTML, CSS, and client-side JavaScript guidance instead of relying on training data.",
+  "source": {
+    "type": "npm",
+    "package": "modern-web-guidance",
+    "version": "1.0.3",
+    "tarball": "https://registry.npmjs.org/modern-web-guidance/-/modern-web-guidance-1.0.3.tgz",
+    "integrity": "sha512-X9X/4ML15R05w8kYqc29x8h2ctlKqczLQOeTULnPIM5gTpvuYi0shE4jq1NAsMgJmQaZNX/2HAgXpjcjafIOrg=="
+  },
+  "install": {
+    "command": "pi",
+    "spec": "npm:modern-web-guidance@1.0.3"
+  },
+  "provides": ["skills"],
+  "license": "Apache-2.0",
+  "upstream": "https://github.com/GoogleChrome/modern-web-guidance-src",
+  "verifiedAt": "2026-12-02",
+  "notes": "Skills only: no extension loads, so Pi shows no changelog for updates."
+}
