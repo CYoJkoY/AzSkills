@@ -99,8 +99,20 @@ const committedExtensions = (await readdir(path.join(packagedRoot, 'extensions')
   .map((entry) => entry.name.replace(/\.ts$/, ''));
 assert.deepEqual(
   [...committedExtensions].sort(),
-  ['azskills', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev'],
-  'The committed build ships the five extensions Pi loads',
+  ['azskills', 'azskills-bucket', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev'],
+  'The committed build ships every extension Pi loads, the bucket panel included',
+);
+// The panel renders its list from the packaged state layer, so the build has to
+// carry it next to the manifests it reads.
+assert.equal(
+  await exists(path.join(packagedRoot, 'extensions', 'src', 'bucket-panel.ts')),
+  true,
+  'The committed build ships the panel state the /azskills-bucket command renders',
+);
+assert.equal(
+  await exists(path.join(packagedRoot, 'extensions', 'src', 'pi-extensions', 'azskills-bucket.ts')),
+  true,
+  'The committed build ships the /azskills-bucket extension module',
 );
 assert.equal(await exists(path.join(packagedRoot, 'CHANGELOG.md')), true, 'The committed build ships the changelog the root pi key points at');
 // The session-start bucket audit reads the pins from inside the installed package,
@@ -116,6 +128,14 @@ for (const name of packagedManifests) {
     (await readFile(path.join(packagedRoot, 'extensions', 'bucket', name))).equals(await readFile(path.join(root, 'bucket', name))),
     true,
     'The packaged manifest is byte-identical to the pin it came from: ' + name,
+  );
+  const manifest = JSON.parse(await readFile(path.join(packagedRoot, 'extensions', 'bucket', name), 'utf8')) as {
+    category?: string;
+  };
+  assert.equal(
+    typeof manifest.category,
+    'string',
+    'The packaged pin carries the category the panel tabs on: ' + name,
   );
 }
 
@@ -248,8 +268,8 @@ if (!staticOnly) {
     );
     assert.deepEqual(
       [...built.extensions].sort(),
-      ['azskills', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev'],
-      'The package ships one extension per plugin plus the azskills host-integration extension',
+      ['azskills', 'azskills-bucket', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev'],
+      'The package ships one extension per plugin, the azskills host-integration extension, and the bucket panel',
     );
     assert.equal(await exists(path.join(temp, 'azskills-pi/extensions')), true, 'The package ships an extensions directory');
     const readme = await readFile(path.join(temp, 'azskills-pi/README.md'), 'utf8');

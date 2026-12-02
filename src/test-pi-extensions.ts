@@ -20,6 +20,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { packagePi } from './package-pi.ts';
 import { readManifests } from './bucket-audit.ts';
+import { piInstaller } from './pi-extensions/azskills-bucket.ts';
 import type { PiExtensionApi, PiExtensionContext } from './pi-extensions/hook-runner.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -116,8 +117,8 @@ try {
 
   assert.deepEqual(
     [...built.extensions].sort(),
-    ['azskills', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev'],
-    'The package ships one extension per plugin that owns hooks, plus the AzSkills catalogue extension',
+    ['azskills', 'azskills-bucket', 'delivery-loop', 'engineering', 'godot-3-dev', 'scriptcat-mod-dev'],
+    'The package ships one extension per plugin that owns hooks, plus the AzSkills catalogue extension and the bucket panel',
   );
   const manifest = JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8')) as {
     type?: string;
@@ -145,6 +146,7 @@ try {
     'src/routing-index.ts',
     'skills.json',
     'tools/catalog/plugins.json',
+    'src/bucket-panel.ts',
     'src/guards/powershell.ts',
     'src/guards/visual-intent.ts',
     'src/guards/steer.ts',
@@ -173,17 +175,27 @@ try {
 
   // The property the shared core exists for: the extension runtime path is a
   // library call, never a subprocess and never a Codex JSON translation.
+  //
+  // `/azskills-bucket` is the single named exception. Pi has no API for installing a
+  // package, so the panel runs `pi install` itself, which means a process and
+  // `process.execPath`. The exception is written down here, the loop below asserts no
+  // second module joins it, and every other module stays process-free.
+  const PROCESS_ALLOWED = 'azskills-bucket.ts';
   const runtimeDirectory = path.join(directory, 'extensions', 'src', 'pi-extensions');
   const runtimeFiles = (await readdir(runtimeDirectory)).filter((name) => name.endsWith('.ts'));
-  assert.equal(runtimeFiles.length >= 6, true, 'The packaged runtime carries every extension module');
+  assert.equal(runtimeFiles.length >= 7, true, 'The packaged runtime carries every extension module');
+  const processUsers: string[] = [];
   for (const name of runtimeFiles) {
     const source = await readFile(path.join(runtimeDirectory, name), 'utf8');
-    for (const forbidden of ['child_process', 'spawnSync', 'spawn(', 'execPath', 'process.stdin', 'process.stdout']) {
-      assert.equal(
-        source.includes(forbidden),
-        false,
-        'The Pi extension runtime must not use ' + forbidden + ' (' + name + ')',
-      );
+    if (source.includes('spawn(') || source.includes('child_process')) processUsers.push(name);
+    if (name !== PROCESS_ALLOWED) {
+      for (const forbidden of ['child_process', 'spawnSync', 'spawn(', 'execPath', 'process.stdin', 'process.stdout']) {
+        assert.equal(
+          source.includes(forbidden),
+          false,
+          'The Pi extension runtime must not use ' + forbidden + ' (' + name + ')',
+        );
+      }
     }
     assert.equal(
       source.includes('hookSpecificOutput'),
@@ -191,6 +203,11 @@ try {
       'The Pi extension runtime must not speak the Codex JSON envelope (' + name + ')',
     );
   }
+  assert.deepEqual(
+    processUsers,
+    [PROCESS_ALLOWED],
+    'Only the bucket panel may start a process, and only because Pi has no install API',
+  );
 
   // --- Registration -------------------------------------------------------
 
@@ -277,9 +294,255 @@ try {
   assert.equal(missingMessages[0]?.customType, 'azskills-bucket-audit', 'The notice is a message the session can render');
   assert.equal(missingMessages[0]?.display, true, 'The notice is shown to the user instead of hidden model context');
   const notice = String(missingMessages[0]?.content ?? '');
-  assert.match(notice, /AzSkills bucket check: \d+ of \d+ pinned third-party Pi packages/, 'The notice counts the gap');
-  assert.match(notice, /pi install npm:|pi install git:/, 'The notice carries the command that closes the gap');
-  assert.match(notice, /declared in a settings file but not installed/, 'The notice names the state it found');
+  assert.match(notice, /AzSkills bucket: \d+ of \d+ pinned third-party Pi packages are not installed/, 'The notice counts the gap');
+  assert.match(notice, /Run \/azskills-bucket\./, 'The notice names the command that closes the gap');
+  assert.equal(
+    notice.includes('\n'),
+    false,
+    'The notice is one line: the panel, not the first turn, carries the per-package detail',
+  );
+  assert.equal(
+    notice.includes('pi install '),
+    false,
+    'The startup notice no longer pastes install commands for the user to copy',
+  );
+
+  // --- Behaviour: /azskills-bucket installs pins from a terminal panel ----
+
+  /*
+   * The panel is the one extension with a process behind it, so what a test can
+   * check is the part that decides: which rows it shows, what a key does, which
+   * specs walk out to `pi install`, and what the screen says afterwards. The
+   * installer is injected here, and the real one is never started.
+   */
+  const panelExtension = await load(directory, 'azskills-bucket');
+  const keymap: Record<string, string> = {
+    'tui.select.up': '\u001b[A',
+    'tui.select.down': '\u001b[B',
+    'tui.select.confirm': '\r',
+    'tui.select.cancel': '\u001b',
+  };
+  /** Let the queued install promises run, without depending on real time. */
+  const flush = async (): Promise<void> => {
+    for (let index = 0; index < 8; index += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+
+  interface Panel {
+    readonly notify: string[];
+    readonly installs: string[];
+    readonly closed: { value: boolean };
+    render(): string;
+    type(text: string): void;
+    press(key: string): void;
+    close(): Promise<void>;
+  }
+
+  const openPanel = (options: { home: string; mode?: string; failSpecs?: string[] }): Panel => {
+    const notify: string[] = [];
+    const installs: string[] = [];
+    const closed = { value: false };
+    let finish: (() => void) | undefined;
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let component: { render(width: number): string[]; handleInput(data: string): void } | undefined;
+    const ui = {
+      notify(message: string): void {
+        notify.push(message);
+      },
+      custom(
+        factory: (
+          tui: unknown,
+          theme: unknown,
+          keybindings: unknown,
+          done: () => void,
+        ) => { render(width: number): string[]; handleInput(data: string): void },
+      ): Promise<void> {
+        component = factory(
+          { requestRender(): void {} },
+          { fg: (_color: string, text: string): string => text },
+          { matches: (data: string, action: string): boolean => keymap[action] === data },
+          () => {
+            closed.value = true;
+            finish?.();
+          },
+        );
+        return finished;
+      },
+    };
+    const fake = fakeApi();
+    (panelExtension.default as (api: unknown, overrides: unknown) => void)(fake.api, {
+      bucketDir: packagedBucket,
+      home: options.home,
+      install: async (spec: string, onLine: (line: string) => void) => {
+        installs.push(spec);
+        onLine('fetched ' + spec);
+        const failed = (options.failSpecs ?? []).includes(spec);
+        if (!failed) {
+          // `pi install` writes the package into the Pi home, and the panel refreshes
+          // from that directory. The fake writes it too, so the greying is real.
+          const manifest = pinned.find((entry) => entry.install.spec === spec)!;
+          const base =
+            manifest.source.type === 'npm'
+              ? path.join(options.home, '.pi', 'agent', 'npm', 'node_modules', ...manifest.source.package.split('/'))
+              : path.join(options.home, '.pi', 'agent', 'git', 'github.com', ...manifest.source.repository.split('/'));
+          await mkdir(base, { recursive: true });
+        }
+        return { ok: !failed, detail: failed ? 'registry said no' : '' };
+      },
+    });
+    const command = fake.commands.find((entry) => entry.name === 'azskills-bucket');
+    assert.ok(command, 'The panel extension registers the /azskills-bucket command');
+    const handler = command.handler as (args: string, ctx: unknown) => unknown;
+    const running = Promise.resolve(handler('', { cwd: temp, mode: options.mode ?? 'tui', ui }));
+    return {
+      notify,
+      installs,
+      closed,
+      render: (): string => (component?.render(100) ?? []).join('\n'),
+      type: (text: string): void => {
+        for (const char of text) component?.handleInput(char);
+      },
+      press: (key: string): void => {
+        component?.handleInput(key);
+      },
+      close: async (): Promise<void> => {
+        await running;
+      },
+    };
+  };
+
+  const headless = openPanel({ home: path.join(temp, 'panel-headless'), mode: 'print' });
+  await headless.close();
+  assert.equal(headless.notify.length, 1, 'Without a terminal the command says one thing and returns');
+  assert.match(String(headless.notify[0]), /interactive/, 'The message says the panel needs an interactive session');
+  assert.equal(headless.closed.value, false, 'No panel is drawn where there is no terminal for it');
+
+  const emptyHome = await auditHome('panel-empty', false, false);
+  const panel = openPanel({ home: emptyHome });
+  const firstScreen = panel.render();
+  for (const manifest of pinned) {
+    assert.ok(
+      firstScreen.includes(manifest.displayName),
+      'The panel lists every pin by name: ' + manifest.displayName,
+    );
+  }
+  assert.match(firstScreen, /\[context\] npm/, 'A row shows its category and its source type');
+  assert.equal(
+    firstScreen.includes('] installed'),
+    false,
+    'Nothing reads as installed in an empty Pi home',
+  );
+  assert.match(firstScreen, /\[All \d+\]/, 'The All tab is selected first and counts the bucket');
+
+  panel.type('serena');
+  assert.ok(panel.render().includes('pi-serena'), 'Typing filters the list as the characters arrive');
+  assert.equal(panel.render().includes('context-mode'), false, 'A filtered row leaves the screen');
+  panel.press('\u007f');
+  assert.ok(panel.render().includes('pi-serena'), 'Backspace removes one character, not the whole search');
+  for (let index = 0; index < 6; index += 1) panel.press('\u007f');
+  assert.ok(panel.render().includes('context-mode'), 'Backspacing past the search restores the bucket');
+
+  panel.type('web');
+  panel.press('\u001b');
+  assert.equal(panel.closed.value, false, 'Escape with a search clears the search before it closes');
+  assert.ok(panel.render().includes('context-mode'), 'Clearing the search brings the bucket back');
+
+  panel.press('\t');
+  assert.equal(panel.render().includes('[All '), false, 'Tab moves to the next category');
+  panel.press('\u001b[Z');
+  assert.ok(panel.render().includes('[All '), 'Shift+Tab comes back to All');
+
+  panel.press(' ');
+  assert.match(panel.render(), /1 checked/, 'Space checks the row under the cursor');
+  panel.press('\t');
+  assert.match(panel.render(), /1 checked/, 'A check survives a category change');
+  panel.press('\u001b[Z');
+  panel.press(' ');
+  assert.equal(panel.render().includes('checked'), false, 'Space again unchecks it');
+
+  panel.press('\r');
+  await flush();
+  assert.deepEqual(panel.installs, [], 'Enter with nothing checked installs nothing');
+  assert.match(panel.render(), /Nothing is checked/, 'Enter with nothing checked says so instead of doing nothing');
+
+  panel.press(' ');
+  panel.press('\u001b[B');
+  panel.press('\u001b[B');
+  panel.press(' ');
+  panel.press('\r');
+  await flush();
+  assert.deepEqual(
+    panel.installs,
+    [pinned[0]!.install.spec, pinned[2]!.install.spec],
+    'The checked specs reach pi install in bucket order, exactly as the manifests pin them',
+  );
+  assert.ok(panel.render().includes('ok    ' + pinned[0]!.id), 'A successful install is reported by name');
+  assert.match(panel.render(), /\[context\] installed/, 'An installed pin is greyed out as soon as the panel refreshes');
+  assert.equal(/\d+ checked/.test(panel.render()), false, 'The install clears the checks it acted on');
+
+  const failing = openPanel({ home: await auditHome('panel-failing', false, false), failSpecs: [pinned[1]!.install.spec] });
+  failing.press('a');
+  assert.match(failing.render(), /9 checked/, 'The a key checks every row the filter shows');
+  failing.press('\r');
+  await flush();
+  assert.equal(failing.installs.length, pinned.length, 'One failure does not stop the remaining installs');
+  assert.ok(failing.render().includes('ok    ' + pinned[0]!.id), 'The installs after the failure still report');
+  assert.ok(
+    failing.render().includes('fail  ' + pinned[1]!.id + ': registry said no'),
+    'A failed install names the pin and keeps the reason',
+  );
+
+  const completeHome = await auditHome('panel-complete', true, true);
+  const complete = openPanel({ home: completeHome });
+  assert.match(complete.render(), /Every pin in this tab is installed/, 'A finished bucket says there is nothing to do');
+  complete.press('a');
+  await flush();
+  complete.press('\r');
+  await flush();
+  assert.deepEqual(complete.installs, [], 'Select-all on a fully installed bucket selects nothing');
+  complete.press('\u001b');
+  assert.equal(complete.closed.value, true, 'Escape with no search closes the panel');
+  await complete.close();
+
+  /*
+   * The one command the panel composes is `pi install <spec>`. It is checked against a
+   * stand-in Pi CLI, because the property that matters is the argument array: the
+   * install re-enters the same interpreter, and a pinned spec is never handed to a
+   * shell.
+   */
+  const recorded = path.join(temp, 'pi-args.json');
+  const standIn = path.join(temp, 'stand-in-pi.mjs');
+  await writeFile(
+    standIn,
+    [
+      'import { writeFileSync } from "node:fs";',
+      'const args = process.argv.slice(2);',
+      'writeFileSync(' + JSON.stringify(recorded) + ', JSON.stringify(args));',
+      'if (String(args[1]).includes("bad")) {',
+      '  console.error("no such version");',
+      '  process.exit(1);',
+      '}',
+      'console.log("added " + args[1]);',
+    ].join('\n'),
+    'utf8',
+  );
+  const runner = piInstaller({ entry: standIn });
+  const seen: string[] = [];
+  const installedOneSpec = await runner(pinned[0]!.install.spec, (line) => seen.push(line));
+  assert.equal(installedOneSpec.ok, true, 'A zero exit is a successful install');
+  assert.deepEqual(
+    JSON.parse(await readFile(recorded, 'utf8')),
+    ['install', pinned[0]!.install.spec],
+    'The installer passes install and the pinned spec as separate arguments, with no shell between them',
+  );
+  assert.ok(
+    seen.includes('added ' + pinned[0]!.install.spec),
+    'The installer streams the output it receives while the install runs',
+  );
+  const rejected = await runner('npm:bad@1.0.0', () => {});
+  assert.equal(rejected.ok, false, 'A non-zero exit is a failed install');
+  assert.match(rejected.detail, /no such version/, 'The failure keeps the last line the installer printed');
 
   // --- Behaviour: the guards answer exactly as they do under Codex ---------
 
@@ -439,8 +702,8 @@ try {
   );
 
   console.log(
-    'Pi extension tests passed: 5 extensions ship in the package, every shared core is in the closure, no extension spawns a process or speaks the Codex JSON envelope, each registers its events, the PowerShell, ScriptCat, visual and delivery behaviour matches the Codex hooks, and the azskills_route and azskills_skills tools plus the /azskills command answer from the packaged catalogue, ' +
-      'and the session-start bucket audit reports a gap once and stays silent when every pin is installed.',
+    'Pi extension tests passed: 6 extensions ship in the package, every shared core is in the closure, no extension spawns a process except the bucket panel that must call pi install, each registers its events, the PowerShell, ScriptCat, visual and delivery behaviour matches the Codex hooks, the azskills_route and azskills_skills tools plus the /azskills command answer from the packaged catalogue, ' +
+      'the session-start bucket audit reports a gap on one line and stays silent when every pin is installed, and the /azskills-bucket panel filters, multi-selects, installs the pinned specs and greys out what it installed.',
   );
 } finally {
   await rm(temp, { recursive: true, force: true });
