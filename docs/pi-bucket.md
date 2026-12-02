@@ -161,10 +161,14 @@ One screen lists every pin with its description, its category, its source type
 
 ```text
 > [ ] context-mode  [context] npm · installed  Keeps large tool output out of the conversation...
-  [x] pi-serena     [code] git · missing      Connects Pi to a Serena code-intelligence MCP server...
+  [x] pi-serena     [code] npm · missing      Connects Pi to a Serena code-intelligence MCP server...
+  [ ] context7-pi (Context7)  [reference] npm · missing  Fetches up-to-date library documentation...
 ```
 
-A pin whose package is already on disk is greyed out and its checkbox refuses: the
+A row leads with the `id`, which is the name the manifest, `settings.json` and
+`pi remove` all use; the display name follows in parentheses when it differs, as it
+does for five of the nine pins. A pin whose package is already on disk is greyed out
+and its checkbox refuses: the
 panel can only install what is missing.
 
 | Key | Effect |
@@ -180,8 +184,10 @@ panel can only install what is missing.
 | `Enter` | Install every checked pin |
 | `Esc` | Clear the search first, then close the panel |
 
-`a` selects all only while the search line is empty, so a search can contain the
-letter; `Ctrl+A` always means select all.
+`a` is select-all, and it is also a letter a search may start with. The first `a` of
+an empty search line checks everything provisionally: if you keep typing, the checks
+are put back and the `a` becomes the first letter of the search, so searching for
+`az` never checks the bucket. `Ctrl+A` is unconditional.
 
 `Enter` runs `pi install` once per checked pin, in bucket order, with the `install.spec`
 that manifest pins — the panel composes no command of its own. Each result stays on
@@ -189,6 +195,16 @@ screen: `ok` with the pin's name, or `fail` with the pin's name and the last lin
 installer printed. A failure moves on to the next pin, so one unreachable registry
 does not withhold the rest. Afterwards the panel re-reads the installed tree, so each
 package that landed is now greyed out, and the checks it acted on are cleared.
+
+Rendering measures columns with the helpers Pi ships to extensions — `visibleWidth`
+and `truncateToWidth` from `@earendil-works/pi-tui` — rather than counting
+characters, and falls back to code points only where the host cannot provide the
+package.
+
+`node src/panel-evidence.ts <path to pi's dist/bundle/cli.js>` replays the panel
+against a throwaway Pi home with the real `pi install` behind it; its output is
+committed in
+[`docs/evidence/azskills-bucket-panel.txt`](evidence/azskills-bucket-panel.txt).
 
 What the panel does not do: it never removes a package, never writes
 `~/.pi/agent/settings.json` or `trust.json` by hand (`pi install` declares what it

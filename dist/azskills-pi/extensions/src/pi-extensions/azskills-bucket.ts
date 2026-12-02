@@ -35,6 +35,7 @@ import {
   panelRows,
   panelSummary,
   panelTabs,
+  rowLabel,
   setCategory,
   setQuery,
   toggleCheck,
@@ -110,13 +111,55 @@ const WINDOW = 10;
 const RESULTS = 12;
 const LIVE = 3;
 
-/** ASCII-safe width fit: metadata is ASCII by schema, so a column count is a length. */
-const fit = (text: string, width: number): string => {
-  if (width <= 0) return "";
-  if (text.length <= width) return text;
-  if (width <= 3) return text.slice(0, width);
-  return text.slice(0, width - 3) + "...";
+/**
+ * The width helpers the panel measures and truncates with. Pi ships
+ * `@earendil-works/pi-tui` to extensions and its truncation counts terminal
+ * columns, so a wide or combining character does not leave a ragged edge.
+ */
+interface TuiMeasure {
+  visibleWidth(text: string): number;
+  truncateToWidth(text: string, width: number, ellipsis?: string): string;
+}
+
+/**
+ * Counting code points is the fallback for a host that cannot provide the
+ * package: a plain Node run, or a test that loads the packaged file from a
+ * temporary directory. It is right for the ASCII metadata the schema enforces,
+ * and it never stops the panel from opening.
+ */
+const localMeasure: TuiMeasure = {
+  visibleWidth: (text) => [...text].length,
+  truncateToWidth: (text, width, ellipsis = "...") => {
+    if (width <= 0) return "";
+    const characters = [...text];
+    if (characters.length <= width) return text;
+    if (width <= [...ellipsis].length) return characters.slice(0, width).join("");
+    return characters.slice(0, width - [...ellipsis].length).join("") + ellipsis;
+  },
 };
+
+let measure: TuiMeasure = localMeasure;
+
+/**
+ * The host package is adopted as soon as the import lands, without making the panel
+ * wait for it: loading happens when this module loads, long before anyone opens the
+ * panel, and a host that cannot provide the package keeps the fallback above.
+ */
+const adoptHostMeasure = async (): Promise<void> => {
+  // A variable specifier keeps the compiler from resolving a package this module
+  // deliberately does not depend on: the host provides it, and only at runtime.
+  const specifier: string = "@earendil-works/pi-tui";
+  try {
+    const host = (await import(specifier)) as Partial<TuiMeasure>;
+    if (typeof host.visibleWidth === "function" && typeof host.truncateToWidth === "function") {
+      measure = { visibleWidth: host.visibleWidth, truncateToWidth: host.truncateToWidth };
+    }
+  } catch {
+    // Keep the local fallback.
+  }
+};
+
+void adoptHostMeasure();
 
 const readManifestFiles = (directory: string): { manifests: BucketManifest[]; unreadable: string[] } => {
   const manifests: BucketManifest[] = [];
@@ -163,6 +206,9 @@ export default function azskillsBucket(pi: PiBucketApi, overrides: BucketPanelOv
       }
 
       const install = overrides.install ?? piInstaller();
+      // Reads the module-level measure on every call, so a host package adopted after
+      // this point is used without reopening the panel.
+      const fit = (text: string, width: number): string => measure.truncateToWidth(text, width, "...");
       await context.ui.custom<void>((tui, theme, keybindings, done) => {
         let installed = installedIdentities(piHome);
         let state: PanelState = createPanelState();
@@ -173,6 +219,12 @@ export default function azskillsBucket(pi: PiBucketApi, overrides: BucketPanelOv
         let current = "";
         let live: string[] = [];
         let busy = false;
+        // `a` is select-all, but it is also how a search can begin. The check is kept
+        // provisional for exactly one keystroke: if the next key is a character, the
+        // user was typing a search, so the checks are put back and the query starts
+        // with that `a`. Without this, searching for "a..." would silently check the
+        // whole bucket and a following Enter would install it.
+        let provisional: { letter: string; checked: string[] } | null = null;
 
         const refresh = (): void => {
           rows = panelRows(manifests, installed, state);
@@ -239,7 +291,9 @@ export default function azskillsBucket(pi: PiBucketApi, overrides: BucketPanelOv
           // the state says whether it is already here. Replacing one with the other
           // would leave an installed row unable to say what it is.
           const tags = "[" + row.category + "] " + row.source + " · " + (row.installed ? "installed" : "missing");
-          const body = pointer + " " + box + " " + row.displayName + "  " + tags;
+          // The id leads, because it is the name the manifest, the settings file and
+          // `pi remove` all use; five of the nine display names differ from it.
+          const body = pointer + " " + box + " " + rowLabel(row) + "  " + tags;
           const line = fit(body + "  " + row.description, width);
           if (row.installed) return theme.fg("dim", line);
           if (index === state.cursor) return theme.fg("accent", line);
@@ -295,6 +349,10 @@ export default function azskillsBucket(pi: PiBucketApi, overrides: BucketPanelOv
           },
           handleInput(data: string): void {
             if (busy) return;
+            // Only the keystroke right after `a` can reinterpret it, so the provisional
+            // mark never survives into an unrelated interaction.
+            const afterSelectAll = provisional;
+            provisional = null;
             if (keybindings.matches(data, "tui.select.up")) {
               setState(moveCursor(state, -1, rows.length));
               return;
@@ -329,9 +387,13 @@ export default function azskillsBucket(pi: PiBucketApi, overrides: BucketPanelOv
               setState(toggleCheck(state, rows));
               return;
             }
-            if (data === "\u0001" || ((data === "a" || data === "A") && state.query === "")) {
-              // Select-all answers to `a` only while the search line is empty, so a
-              // search can still contain the letter. Ctrl+A always works.
+            if (data === "\u0001") {
+              // Ctrl+A is unconditional, so it survives a search that contains letters.
+              setState(checkAllVisible(state, rows));
+              return;
+            }
+            if ((data === "a" || data === "A") && state.query === "") {
+              provisional = { letter: data, checked: [...state.checked] };
               setState(checkAllVisible(state, rows));
               return;
             }
@@ -346,7 +408,13 @@ export default function azskillsBucket(pi: PiBucketApi, overrides: BucketPanelOv
               return;
             }
             if (data.length === 1 && data >= " " && data <= "~") {
-              setState(setQuery(state, state.query + data));
+              // Typing after `a` means the search was starting all along, so undo the
+              // provisional select-all and keep the letter as the query's first one.
+              if (afterSelectAll === null) {
+                setState(setQuery(state, state.query + data));
+                return;
+              }
+              setState(setQuery({ ...state, checked: afterSelectAll.checked }, afterSelectAll.letter + data));
             }
           },
           invalidate(): void {

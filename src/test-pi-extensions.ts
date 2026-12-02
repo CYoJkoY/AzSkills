@@ -429,6 +429,14 @@ try {
       'The panel lists every pin by name: ' + manifest.displayName,
     );
   }
+  // Five of the nine display names differ from the id the manifest, the settings file
+  // and `pi remove` all use, so the row has to carry both.
+  for (const manifest of pinned) {
+    assert.ok(
+      firstScreen.includes(manifest.id),
+      'The panel names every pin by its manifest id: ' + manifest.id,
+    );
+  }
   assert.match(firstScreen, /\[context\] npm · missing/, 'A row shows its category, its source type and its state');
   assert.equal(
     firstScreen.includes('· installed'),
@@ -436,6 +444,18 @@ try {
     'Nothing reads as installed in an empty Pi home',
   );
   assert.match(firstScreen, /\[All \d+\]/, 'The All tab is selected first and counts the bucket');
+
+  // `a` is select-all, and it is also a letter a search may begin with. The first
+  // keystroke must not silently check the bucket, or an Enter would install all of it.
+  panel.press('a');
+  assert.match(panel.render(), /9 checked/, 'A bare a still checks every row the filter shows');
+  panel.press('z');
+  const typedA = panel.render();
+  assert.match(typedA, /search: az/, 'Typing after a turns the a into the first letter of the search');
+  assert.equal(/\d+ checked/.test(typedA), false, 'The provisional select-all is undone, so nothing is checked');
+  panel.press('\u007f');
+  panel.press('\u007f');
+  assert.ok(panel.render().includes('context-mode'), 'Backspacing past the search restores the whole bucket');
 
   panel.type('serena');
   assert.ok(panel.render().includes('pi-serena'), 'Typing filters the list as the characters arrive');
