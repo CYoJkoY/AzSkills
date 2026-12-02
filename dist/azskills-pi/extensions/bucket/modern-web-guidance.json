@@ -15,6 +15,7 @@
     "spec": "npm:modern-web-guidance@1.0.3"
   },
   "provides": ["skills"],
+  "category": "reference",
   "license": "Apache-2.0",
   "upstream": "https://github.com/GoogleChrome/modern-web-guidance-src",
   "verifiedAt": "2026-12-02",

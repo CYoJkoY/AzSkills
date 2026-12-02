@@ -40,6 +40,7 @@ const EXTENSION_NAMES = [
   'godot-3-dev',
   'delivery-loop',
   'azskills',
+  'azskills-bucket',
 ] as const;
 
 /**
@@ -62,6 +63,9 @@ const EXTENSION_SOURCES: readonly (readonly [string, string])[] = [
   // one schema decides what a pin is, in both hosts and in the CLI.
   ['src/bucket-audit.ts', 'src/bucket-audit.ts'],
   ['src/bucket-manifest.ts', 'src/bucket-manifest.ts'],
+  // The panel's list, filters and checkbox rules: the extension renders these
+  // transitions instead of keeping its own copy of them.
+  ['src/bucket-panel.ts', 'src/bucket-panel.ts'],
   ['skills.json', 'skills.json'],
   ['tools/catalog/plugins.json', 'tools/catalog/plugins.json'],
   // The bucket manifests the session-start audit reads. The installed package is
@@ -127,8 +131,10 @@ const readme = (version: string, skills: readonly string[], prompts: readonly st
   '- `godot-3-dev` — the Godot 3.x write guard and its post-write static check.',
   '- `delivery-loop` — the ledger guard, the dead-loop restart, and goal',
   '  continuation.',
-  '- `azskills` — `azskills_route` and `azskills_skills` for workflow routing, the',
-  '  `/azskills` command, and the session-start bucket audit below.',
+  '- `azskills` — `azskills_route` and `azskills_skills` for workflow routing, and',
+  '  the `/azskills` command.',
+  '- `azskills-bucket` — the `/azskills-bucket` panel that installs the pinned',
+  '  third-party packages below.',
   '',
   'Extensions run with the full permissions of the Pi process, so install this',
   'package only in a repository you trust. A guard fails open when its script',
@@ -140,14 +146,18 @@ const readme = (version: string, skills: readonly string[], prompts: readonly st
   '## Third-party packages',
   '',
   'AzSkills pins nine third-party Pi packages in its bucket. A package cannot',
-  'install another one while it loads, so the `azskills` extension reports the gap',
-  'instead: at session start it compares the pins it ships against the declarations',
-  'in `~/.pi/agent/settings.json` (and a project `.pi/settings.json`) and the',
-  'packages installed under `~/.pi/agent`. A pin that is not installed appears once,',
-  'with the exact `pi install` command; when all nine are present the audit stays',
-  'silent and adds nothing to the session.',
+  'install another one while it loads, so the pins travel with this package and',
+  '`/azskills-bucket` installs them: it opens a terminal panel with a search line,',
+  'one tab per category, and a checkbox per package, then runs `pi install` for each',
+  'pinned spec and reports every result. Already installed packages are greyed out',
+  'and cannot be checked. The panel is a TUI component, so it costs no tokens and',
+  'never sends a message to the model.',
   '',
-  '    pi install npm:context-mode@2.2.4',
+  'At session start the `azskills` extension counts what is missing and says so in',
+  'one line that names the command; when all nine are present it stays silent and',
+  'adds nothing to the session.',
+  '',
+  '    /azskills-bucket',
   '',
   '## Update and remove',
   '',
