@@ -122,12 +122,21 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The update left its result in the working tree, which blocks a switch
+          # when the target branch already holds a different version of the same
+          # file. Keep the result aside, move to the branch, then restore it.
+          mkdir -p "$RUNNER_TEMP/pins"
+          cp -a bucket/. "$RUNNER_TEMP/pins/"
+          git checkout -- bucket
           if git fetch --depth=1 origin "$TARGET" 2>/dev/null; then
             git switch --create "$TARGET" --track "origin/$TARGET"
             git rebase origin/main
           else
             git switch --create "$TARGET"
           fi
+          rm -rf bucket
+          mkdir bucket
+          cp -a "$RUNNER_TEMP/pins/." bucket/
           git add bucket
           if git diff --cached --quiet; then
             # The open pull request already carries this change; a rerun only needs
