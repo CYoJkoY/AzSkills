@@ -1,6 +1,6 @@
 # AzSkills for Pi
 
-Version 7.19.0. This package ships the AzSkills workflow plugins as
+Version 7.20.0. This package ships the AzSkills workflow plugins as
 Pi skills, one prompt template per workflow plugin, and the matching Pi extensions.
 
 - Skills: engineering, design, visual-assets, visual-production, writing, delivery-loop, godot-3-dev, windhawk-mod-dev, scriptcat-userscript.
