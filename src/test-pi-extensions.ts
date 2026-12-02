@@ -826,8 +826,72 @@ try {
     'An empty request asks for the task instead of failing',
   );
 
+  // A weak match is reported, never obeyed: the model follows whatever it is handed.
+  const weak = (await settle(applyTool?.execute('call-10', { request: 'chrome extension with manifest v3' }))) as {
+    content?: readonly { text?: string }[];
+    details?: { loaded?: string | null; score?: number };
+  };
+  assert.equal(weak.details?.loaded, null, 'A request no workflow covers loads no workflow');
+  const weakText = (weak.content ?? []).map((part) => String(part.text ?? '')).join('\n');
+  assert.match(
+    weakText,
+    /No workflow was loaded[\s\S]*Candidates:/,
+    'A weak match names the candidates instead of answering with a contract',
+  );
+  assert.match(
+    weakText,
+    /scored 2[\s\S]*needs 6/,
+    'A weak match reports its own score and the floor, so the refusal is visible rather than silent',
+  );
+  assert.equal(
+    weakText.includes('GDScript'),
+    false,
+    'A Chrome extension request no longer receives the Godot contract that outscored it',
+  );
+
+  const ordinaryBugFix = (await settle(applyTool?.execute('call-11', { request: 'fix a bug in a Python script' }))) as {
+    details?: { loaded?: string | null; score?: number };
+  };
+  assert.equal(
+    ordinaryBugFix.details?.loaded,
+    null,
+    'An ordinary bug fix loads no workflow, even though the word script scored 5',
+  );
+
+  const byName = (await settle(applyTool?.execute('call-12', { workflow: 'godot-3-dev' }))) as {
+    details?: { loaded?: string | null; file?: string };
+  };
+  assert.equal(
+    byName.details?.loaded,
+    'godot-3-dev',
+    'A named workflow loads without routing, so a vague request still has a way forward',
+  );
+  assert.equal(
+    byName.details?.file,
+    'skills/godot-3-dev/SKILL.md',
+    'A named workflow resolves to the file routing would have picked',
+  );
+
+  const unknownName = (await settle(applyTool?.execute('call-13', { workflow: 'no-such-workflow' }))) as {
+    content?: readonly { text?: string }[];
+    details?: { loaded?: string | null };
+  };
+  assert.equal(unknownName.details?.loaded, null, 'An unknown workflow name loads nothing');
+  assert.match(
+    (unknownName.content ?? []).map((part) => String(part.text ?? '')).join('\n'),
+    /No AzSkills workflow is named[\s\S]*azskills_skills/,
+    'An unknown workflow name says so and points at the names that exist',
+  );
+
+  const applyGuidelines = (applyTool?.promptGuidelines ?? []).join(' ');
+  assert.equal(
+    /chrome/i.test(applyGuidelines),
+    false,
+    'The guidelines name no task family the catalogue does not ship',
+  );
+
   console.log(
-    'Pi extension tests passed: 6 extensions ship in the package, every shared core is in the closure, no extension spawns a process except the bucket panel that must call pi install, each registers its events, the PowerShell, ScriptCat, visual and delivery behaviour matches the Codex hooks, the azskills_route and azskills_skills tools plus the /azskills command answer from the packaged catalogue, azskills_apply loads the workflow contract itself in one call and names the tasks that should trigger it, ' +
+    'Pi extension tests passed: 6 extensions ship in the package, every shared core is in the closure, no extension spawns a process except the bucket panel that must call pi install, each registers its events, the PowerShell, ScriptCat, visual and delivery behaviour matches the Codex hooks, the azskills_route and azskills_skills tools plus the /azskills command answer from the packaged catalogue, azskills_apply loads the workflow contract itself in one call, names the tasks that should trigger it, refuses to hand over a contract below the measured confidence floor, and loads a named workflow on request, ' +
       'the session-start bucket audit reports a gap on one line and stays silent when every pin is installed, and the /azskills-bucket panel filters, multi-selects, installs the pinned specs and greys out what it installed.',
   );
 } finally {
