@@ -3,6 +3,22 @@
 Issue: #85. This document supersedes the single-entry packaging described in
 [single entry migration](single-entry-migration.md).
 
+## 7.20.2: the bucket validation gate watches the run it dispatched
+
+The first real run of the daily job opened pull request #159 and then failed at
+the validation gate.
+
+- Opening the pull request makes GitHub create a `pull_request` run of the
+  validation workflow, and because the pull request is authored by `GITHUB_TOKEN`
+  that run is held as `action_required` until a person approves it. The gate took
+  the newest run on the branch, which was that held one, so `gh run watch` failed
+  while the dispatched run had actually succeeded. The gate now selects the
+  `workflow_dispatch` run by its event.
+- A rerun against an open update pull request stopped at `git commit` with
+  nothing staged, because the branch already carried the change. The job now
+  treats the open pull request as the carrier and goes straight to validation and
+  merge.
+
 ## 7.20.1: the bucket update job can publish its pull request
 
 The daily job shipped in 7.20.0 could not open a pull request or gate its merge

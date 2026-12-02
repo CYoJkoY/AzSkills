@@ -129,8 +129,14 @@ jobs:
             git switch --create "$TARGET"
           fi
           git add bucket
-          git commit -m "Refresh the bucket pins to the latest upstream releases"
-          git push origin "HEAD:$TARGET"
+          if git diff --cached --quiet; then
+            # The open pull request already carries this change; a rerun only needs
+            # to validate and merge it.
+            echo "The open pull request already holds these manifests."
+          else
+            git commit -m "Refresh the bucket pins to the latest upstream releases"
+            git push origin "HEAD:$TARGET"
+          fi
 
       - name: Open or reuse the pull request
         id: pr
@@ -175,35 +181,36 @@ jobs:
         shell: bash
         env:
           TARGET: ${{ steps.branch.outputs.name }}
-          NUMBER: ${{ steps.pr.outputs.number }}
-          BUCKET_TOKEN: ${{ secrets.BUCKET_TOKEN }}
         run: |
           set -euo pipefail
-          # A GITHUB_TOKEN push does not trigger the pull_request workflow, so the
-          # validation run is dispatched here. `workflow_dispatch` is exempt from
-          # that recursion rule and is what makes the merge below CI-gated.
-          if [ -z "${BUCKET_TOKEN}" ]; then
-            before="$(gh run list --workflow=validate-skills.yml --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
-            gh workflow run validate-skills.yml --ref "$TARGET"
-            run_id=""
-            for _ in $(seq 1 30); do
-              run_id="$(gh run list --workflow=validate-skills.yml --branch "$TARGET" --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
-              if [ -n "$run_id" ] && [ "$run_id" != "$before" ]; then
-                break
-              fi
-              run_id=""
-              sleep 6
-            done
-            if [ -z "$run_id" ]; then
-              echo "::error::No validation run appeared for $TARGET."
-              exit 1
+          # A GITHUB_TOKEN push does not trigger the pull_request workflow, and the
+          # pull_request run GitHub does create for the bot's own pull request is
+          # held as `action_required` until a person approves it. Neither can gate
+          # the merge, so the validation is dispatched on the branch instead:
+          # `workflow_dispatch` is exempt from the recursion rule and produces a
+          # run that actually executes.
+          dispatched() {
+            gh run list --workflow=validate-skills.yml --branch "$TARGET" --limit 30 \
+              --json databaseId,event \
+              --jq '[.[] | select(.event == "workflow_dispatch")][0].databaseId // empty'
+          }
+          before="$(dispatched)"
+          gh workflow run validate-skills.yml --ref "$TARGET"
+          run_id=""
+          for _ in $(seq 1 30); do
+            candidate="$(dispatched)"
+            if [ -n "$candidate" ] && [ "$candidate" != "$before" ]; then
+              run_id="$candidate"
+              break
             fi
-            echo "Watching validation run $run_id"
-            gh run watch "$run_id" --exit-status
-          else
-            echo "BUCKET_TOKEN is set, so the push triggered validation itself."
-            gh pr checks "$NUMBER" --watch --interval 30
+            sleep 6
+          done
+          if [ -z "$run_id" ]; then
+            echo "::error::No dispatched validation run appeared for $TARGET."
+            exit 1
           fi
+          echo "Watching validation run $run_id"
+          gh run watch "$run_id" --exit-status
 
       - name: Squash merge once validation passes
         if: steps.pr.outputs.number != ''

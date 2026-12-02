@@ -130,6 +130,10 @@ Two properties of GitHub Actions decide how the pull request is validated:
   dispatches `validate-skills.yml` on the branch instead, because
   `workflow_dispatch` is exempt from that rule. Without this, the merge gate
   would be vacuous: `gh pr checks` reports "no checks" and exits successfully.
+- GitHub does create one `pull_request` run for the bot's pull request, but holds
+  it as `action_required` until a person approves it, and such a run is not listed
+  by `gh pr checks`. The dispatched run is therefore the gate, selected by its
+  `workflow_dispatch` event rather than by being the newest run on the branch.
 - `GITHUB_TOKEN` may only open a pull request while the repository allows Actions
   to create pull requests. The repository setting is stored in
   `repos/<owner>/<repo>/actions/permissions/workflow` as
