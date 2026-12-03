@@ -2,9 +2,8 @@
  * Host-neutral ScriptCat-mod-dev intent routing.
  *
  * A userscript, background-script or scheduled-script request should open the
- * `scriptcat-userscript` skill before acting. The rule has one implementation,
- * shared by the Codex hook shell and the Pi extension, so the two hosts cannot
- * drift.
+ * `scriptcat-userscript` skill before acting. The rule has one implementation
+ * that the Codex hook shell calls.
  *
  * It holds no I/O: no stdin, no stdout, no filesystem, and no `process` access.
  * The caller passes the prompt text and the already-resolved skill path, so the

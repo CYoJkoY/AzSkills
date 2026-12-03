@@ -2,10 +2,10 @@
 /*
  * Codex UserPromptSubmit shell over the host-neutral visual pointer.
  *
- * All the judgement lives in `src/guards/visual-intent.ts`, shared with the Pi
- * extension so the two hosts cannot drift. This file only translates the Codex
- * hook envelope into a call on that core and back: it reads the plugin id from
- * argv and the prompt from stdin, asks the core, and writes the Codex JSON.
+ * All the judgement lives in `src/guards/visual-intent.ts`. This file only
+ * translates the Codex hook envelope into a call on that core and back: it
+ * reads the plugin id from argv and the prompt from stdin, asks the core, and
+ * writes the Codex JSON.
  *
  * It fails safe: an unknown plugin, unparseable input, another hook event, or a
  * prompt that matches nothing writes no output at all, so the hook never

@@ -185,11 +185,11 @@
       }
     }
   ],
-  "version": "7.20.4",
+  "version": "7.20.5",
   "entry": {
     "id": "azskills",
     "path": "skills/SKILL.md",
-    "version": "7.20.4"
+    "version": "7.20.5"
   },
   "modules": [
     {
@@ -372,11 +372,11 @@
       "family": "operations",
       "modes": [
         "install",
-        "configure",
+        "verify",
         "troubleshoot",
         "remove"
       ],
-      "role": "Connect AzSkills to AI clients with verified installation and setup workflows.",
+      "role": "Connect AzSkills to the Codex marketplace with verified setup and version workflows.",
       "composes": []
     },
     {

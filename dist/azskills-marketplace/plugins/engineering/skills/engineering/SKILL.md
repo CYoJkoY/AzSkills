@@ -13,7 +13,7 @@ contract before acting; do not answer from this index alone.
 - [Az Clean Code](../../skills/modules/az-clean-code.md)
   Apply explicit, flat, reusable, data-driven constraints when writing, reviewing, refactoring, or consistently styling application code.
 - [Tool Integration](../../skills/modules/tool-integration.md)
-  Connect AzSkills to a supported AI client and produce verified install, MCP, or manual setup steps without inventing client capabilities.
+  Connect AzSkills to the Codex plugin marketplace and produce verified install, upgrade, and removal steps without inventing marketplace behavior.
 - [Taste](../../skills/modules/taste.md)
   Apply GPT with Taste's judgment, collaboration, and execution behavior through Codex hooks and reusable role prompts.
 

@@ -13,7 +13,6 @@ on:
       - "docs/THIRD_PARTY_NOTICES.md"
       - ".github/ISSUE_TEMPLATE/**"
       - "src/**"
-      - "bucket/**"
       - "package.json"
       - "package-lock.json"
       - "tsconfig.json"
@@ -26,7 +25,6 @@ on:
       - "skills/style-presets/**"
       - "plugins/scientific-figures/**"
       - "skills/scientific-figures/**"
-      - "tools/integrations/**"
       - "README.md"
       - "docs/assets/**"
       - "plugins/resume-evidence-workflow/assets/**"
@@ -81,14 +79,6 @@ jobs:
       - name: Validate scientific figure pipeline
         run: node src/check-scientific-figures.ts
 
-      - name: Validate integration registry and guides
-        run: node src/validate-integrations.ts
-
-      - name: Test Pi native host integration
-        run: node src/test-package-pi.ts
-
-      - name: Test installer lifecycle
-        run: node src/test-install-skills.ts
 
       - name: Test self-contained plugin bundles
         run: |
@@ -121,8 +111,5 @@ jobs:
           test -f "$RUNNER_TEMP/azskills-extracted/skills/modules/ui-design.md"
           test -f "$RUNNER_TEMP/azskills-extracted/plugins/ui-design/references/ux/overview.md"
 
-      - name: Test MCP bundle resources
-        run: node src/test-azskills-mcp.ts
 
-      - name: Check generated integration guides
-        run: node src/generate-integrations.ts --check
+

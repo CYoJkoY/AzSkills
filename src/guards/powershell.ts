@@ -10,8 +10,7 @@
  *
  * It holds no I/O: no stdin, no stdout, no child process, no filesystem, and no
  * `process` access beyond the platform string a caller passes in. The Codex
- * hook shell and the Pi extension both call it, so the rule has one
- * implementation and the two hosts cannot drift.
+ * hook shell calls it, so the rule has one implementation.
  *
  * `powershell` and `pwsh` are allowed: a host may run a `powershell` tool
  * through pwsh 7 on this host, so the hint names the family rather than a

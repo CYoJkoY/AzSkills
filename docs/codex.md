@@ -1,0 +1,109 @@
+# Codex
+
+AzSkills is a Codex plugin catalog. Every plugin targets the Codex plugin
+marketplace and ships its own `.codex-plugin/plugin.json`, skill entry, and
+reference closure.
+
+| Field | Value |
+| :--- | :--- |
+| Connection | Codex plugin marketplace |
+| Project target | Codex plugin marketplace |
+| User target | Codex plugin marketplace |
+| Automation | manual-import |
+| Detection | manual |
+| Verification stages | package-build → plugin-install-and-hook-trust → session-context |
+| Source | https://developers.openai.com/plugins/build/plugins |
+
+## Install
+
+Build the catalog marketplace from the AzSkills checkout, then add it to Codex:
+
+```sh
+node src/package-plugin.ts --output /path/to/fresh/exports
+codex plugin marketplace add /path/to/fresh/exports/azskills-marketplace
+```
+
+The repository root publishes the built catalog, so the Git source can be added
+directly without building first:
+
+```sh
+codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
+```
+
+The marketplace lists 9 independent plugins, each with its own skill entry and
+reference closure:
+
+- Workflow plugins: `engineering`, `design`, `visual-assets`,
+  `visual-production`, `writing`, `delivery-loop`.
+- Standalone plugins: `godot-3-dev`, `windhawk-mod-dev`, `scriptcat-mod-dev`.
+  These bundle an upstream MCP server or focused tooling, so they install only
+  through the marketplace.
+
+`delivery-loop` also carries a dead-loop restart hook, a goal-run continuation
+hook, and a short-lived review window that admits reviewer sub-agents so an
+independent model scores the work instead of the session scoring itself.
+
+Install the plugins the project needs. Each plugin is matched on its own
+description, so a capability no longer depends on one shared dispatcher entry.
+Hooks ship with:
+
+- `engineering`: GPT with Taste steering on session start, request, subagents,
+  and agent results, plus a `PreToolUse` guard that keeps Windows terminal work
+  on PowerShell 7.
+- `godot-3-dev`: the standalone Godot 3.x write guard and verifier.
+- `delivery-loop`: delivery-state guard that admits reviewer sub-agents only
+  inside an open review window, dead-loop restart, and goal continuation.
+- `scriptcat-mod-dev`: a `UserPromptSubmit` pointer to its
+  `scriptcat-userscript` skill.
+- `design`, `visual-assets`, `visual-production`: a `UserPromptSubmit` pointer
+  to their router skill when an English or Chinese prompt looks visual.
+
+Review and trust the hooks when prompted. Hooks require Node.js 22.18 or newer
+on PATH (23.6+ on Node 23) and support installation paths containing spaces.
+
+## Upgrade
+
+Refresh the Git snapshot with:
+
+```sh
+codex plugin marketplace upgrade azskills
+```
+
+Then confirm each installed plugin reports its own catalog version from
+`tools/catalog/plugins.json` (`engineering@7.20.5`, `godot-3-dev@1.0.1`,
+`windhawk-mod-dev@0.1.1`, `design@7.15.1`, `visual-assets@7.15.1`,
+`visual-production@7.15.1`, `writing@7.15.1`, `delivery-loop@7.14.0`,
+`scriptcat-mod-dev@0.3.1`).
+
+If a cached installation keeps an older version of one plugin while others
+move, bump that plugin with
+`node src/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z>` to rebuild it
+alone, or reinstall the selected plugins after a cross-cutting refresh.
+Changing the checkout alone does not replace a cached installation.
+
+Hook trust is keyed to the handler hash, so an upgrade that changes a hook
+manifest or a bundled script marks those hooks for review again. Open the hook
+list (or `/hooks` in the CLI) to review and trust the handlers, then start a
+new session.
+
+## Use
+
+Start a new Codex session and make a request covered by an installed plugin
+without naming it. The matching plugin is selected by its own description; no
+shared routing hook is involved.
+
+## Verify
+
+Confirm the marketplace lists every catalog plugin, install the ones the
+project needs, and refresh the Git snapshot with
+`codex plugin marketplace upgrade azskills` after a release. Check that each
+plugin reports the current release version, then review and trust hooks for
+`engineering`, `delivery-loop`, and the visual plugins. Confirm a new session
+selects an installed plugin by description without naming it, and that a
+delivery-loop review delegates scoring to an independent reviewer instead of
+scoring itself.
+
+## Remove
+
+Uninstall the plugins you no longer need in Codex, then remove the marketplace
+with `codex plugin marketplace remove azskills` when it is no longer used.

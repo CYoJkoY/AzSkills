@@ -30,7 +30,7 @@
     ],
     "websiteURL": "https://github.com/scriptscat",
     "brandColor": "#0F766E",
-    "composerIcon": "./assets/scriptcat-icon.svg",
-    "logo": "./assets/scriptcat-icon.svg"
+    "composerIcon": "./assets/scriptcat-icon.png",
+    "logo": "./assets/scriptcat-icon.png"
   }
 }

@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.20.4",
+      "version": "7.20.5",
       "modules": [
         "architecture",
         "az-clean-code",
@@ -44,14 +44,14 @@
     {
       "id": "godot-3-dev",
       "kind": "standalone",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "source": "plugins/godot-3-dev",
       "skills": [
         "godot-3-dev"
       ],
       "parent": "engineering",
       "description": "Write, review, and down-port Godot 3.x (3.6) GDScript and scenes without re-calling engine-dispatched virtuals, without Godot 4.x symbols, and with the Extensions, Custom, Methods, and Signals layout.",
-      "icon": "plugins/godot-3-dev/assets/godot-3-dev.svg",
+      "icon": "plugins/godot-3-dev/assets/godot-3-dev.png",
       "brandColor": "#478CBF",
       "category": "Productivity",
       "capabilities": [
@@ -67,21 +67,21 @@
         "plugins/godot-3-dev/codex-plugin/hooks/godot-3-dev-hooks.json",
         "plugins/godot-3-dev/codex-plugin/hooks/godot3-guard.ts",
         "src/guards/godot3-guard.ts",
-        "plugins/godot-3-dev/assets/godot-3-dev.svg"
+        "plugins/godot-3-dev/assets/godot-3-dev.png"
       ],
       "hooks": "codex-plugin/hooks/godot-3-dev-hooks.json"
     },
     {
       "id": "windhawk-mod-dev",
       "kind": "standalone",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source": "plugins/windhawk-mod-dev",
       "skills": [
         "windhawk-mod-dev"
       ],
       "parent": "engineering",
       "description": "Author, port, and review Windhawk C++ mods with a valid metadata block, settings, function hooks, and safe process lifetime.",
-      "icon": "plugins/windhawk-mod-dev/assets/windhawk-mod-dev.svg",
+      "icon": "plugins/windhawk-mod-dev/assets/windhawk-mod-dev.png",
       "brandColor": "#6A1B9A",
       "category": "Productivity",
       "capabilities": [
@@ -90,7 +90,7 @@
       ],
       "extra": [
         "plugins/windhawk-mod-dev/references",
-        "plugins/windhawk-mod-dev/assets/windhawk-mod-dev.svg"
+        "plugins/windhawk-mod-dev/assets/windhawk-mod-dev.png"
       ],
       "hooks": null
     },
@@ -257,7 +257,7 @@
     {
       "id": "scriptcat-mod-dev",
       "kind": "standalone",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "source": "plugins/scriptcat-mod-dev",
       "skills": [
         "scriptcat-userscript"
@@ -265,7 +265,7 @@
       "parent": "engineering",
       "license": "GPL-3.0",
       "description": "Author, review, test, and debug ScriptCat userscripts: page scripts, background scripts, and scheduled scripts, with one integrated skill and a routing hook.",
-      "icon": "plugins/scriptcat-mod-dev/assets/scriptcat-icon.svg",
+      "icon": "plugins/scriptcat-mod-dev/assets/scriptcat-icon.png",
       "brandColor": "#0F766E",
       "category": "Developer Tools",
       "capabilities": [
@@ -274,7 +274,7 @@
         "Write"
       ],
       "extra": [
-        "plugins/scriptcat-mod-dev/assets/scriptcat-icon.svg",
+        "plugins/scriptcat-mod-dev/assets/scriptcat-icon.png",
         "plugins/scriptcat-mod-dev/LICENSES/GPL-3.0.txt",
         "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-hooks.json",
         "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-intent.ts",

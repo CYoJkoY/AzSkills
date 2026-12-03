@@ -9,10 +9,9 @@
  * the goal from disk instead of from memory, so the run keeps moving even when
  * Codex's Goal mode is off.
  *
- * The context text itself is assembled in `src/guards/delivery-session.ts`,
- * shared with the Pi extension so the two hosts cannot drift. This file only
- * reads the Codex hook envelope, probes the project on disk, and writes the
- * envelope back.
+ * The context text itself is assembled in `src/guards/delivery-session.ts`. This
+ * file only reads the Codex hook envelope, probes the project on disk, and
+ * writes the envelope back.
  *
  * The hook is inert unless a goal file with status `active` resolves from the
  * working directory, and it fails open on any error.
