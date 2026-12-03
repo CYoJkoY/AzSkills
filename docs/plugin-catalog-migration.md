@@ -1,7 +1,7 @@
 # Plugin catalog migration
 
-Issue: #85. This document supersedes the single-entry packaging described in
-[single entry migration](single-entry-migration.md).
+Issue: #85. This document supersedes the single-entry packaging described in the
+former single-entry migration record.
 
 ## 7.20.4: the bucket job reuses the open update branch as it stands
 
@@ -494,8 +494,8 @@ codex plugin install engineering@azskills
 codex plugin install design@azskills
 ```
 
-The installer and MCP still accept a module id such as `ui-design`, and resolve
-it to the owning plugin, so scripts that name an old module keep working.
+Aliases still map a module id such as `ui-design` to the owning plugin in the
+catalog, so old scripts that name the module still resolve to its plugin.
 
 ## 7.8.0: mod script layout
 
@@ -794,138 +794,3 @@ codex plugin install design@azskills
 The installer and MCP still accept a module id such as `ui-design`, and resolve
 it to the owning plugin, so scripts that name an old module keep working.
 
-## Upgrading from 4.0.0
-
-4.0.0 installable IDs map to 5.0.0 owners as follows. Install the owner, then
-uninstall the replaced entry:
-
-| 4.0.0 plugin | 5.0.0 plugin |
-| :--- | :--- |
-| `architecture`, `az-clean-code` | `engineering` |
-| `design-system`, `ui-design`, `style-presets` | `design` |
-| `logo-generator`, `photo-abstract-editorial`, `scientific-figures` | `visual-assets` |
-| `frontend-slides`, `remotion-production` | `visual-production` |
-| `document-writing`, `localization` | `writing` |
-| `resume-evidence-workflow` | `writing` |
-| `tool-integration`, `taste` | `engineering` |
-| none (new in 5.0.0) | `delivery-loop` |
-| `godot-3-dev` | `engineering` |
-| `no-think-tags` | folded into `delivery-loop` |
-
-`empty-reply` is retired in this release. Its Stop hook fired after any turn
-without visible text, which is normal inside goal mode, so the injected
-"continue" message interrupted goal runs instead of helping them. Answer
-hygiene moved to `delivery-loop` at that time; 7.6.4 dropped the reasoning-tag
-correction there too, because a blocked re-send could not recall text that had
-already streamed and the retry cost more than the leak. 7.9.0 brings the guard
-back with that lesson applied: it still cannot recall streamed text, so instead
-of pretending to, it states the rule before the first message, nudges once per
-leak mid-turn, and spends at most one re-send on the final reply.
-
-Removed module IDs such as `ui-motion`, `readme-craft`, and `steam-mod-page`
-remain only as routing aliases in `skills.json`. They resolve for the installer
-and MCP, but they are not marketplace entries.
-
-To roll back, remove the marketplace and add the previous marketplace source.
-Aliases continue to work for the installer and MCP routing, but they do not
-recreate removed installable plugin IDs.
-
-## Catalog registry
-
-| File | Role |
-| :--- | :--- |
-| `tools/catalog/plugins.json` | Distribution registry: plugin ids, kinds, sources, categories, capabilities, and hook manifests |
-| `skills.json` | Canonical module and alias source; unchanged schema 2 |
-| `SKILL.md` | Catalog index that lists every plugin and the install entry points |
-
-Every plugin in `tools/catalog/plugins.json` is one installable marketplace entry.
-Workflow plugins list their member modules and share one reference closure; the
-hook code ships inside the workflow plugin that owns it, so `delivery-loop`
-carries its Stop hook as ordinary plugin files rather than as a second entry.
-
-## Package layout
-
-`node src/package-plugin.ts --output <dir>` writes:
-
-```text
-<dir>/azskills-marketplace/.agents/plugins/marketplace.json
-<dir>/azskills-marketplace/plugins/<id>/.codex-plugin/plugin.json
-<dir>/azskills-marketplace/plugins/<id>/skills/<id>/SKILL.md
-<dir>/azskills-marketplace/plugins/<id>/skills/modules/<member>.md
-<dir>/zips/<id>.zip
-```
-
-Bundles preserve repository-relative depth, so a contract that links
-`../../SKILL-SYSTEM.md` still resolves inside the package. Archives are
-deterministic.
-
-The repository also publishes this built marketplace at
-`dist/azskills-marketplace/` and tracks `.agents/plugins/marketplace.json` at
-the root with plugin paths that point into that directory. This makes the Git
-URL directly consumable by Codex without first cloning and building locally.
-`src/check-marketplace.ts` verifies the published catalog against
-`tools/catalog/plugins.json`.
-
-## Installer
-
-The installer manifest moves to schema 4 and records `plugins: string[]`.
-Schemas 1 (`paths`), 2, and 3 (`skills`) are read and migrated, including the
-former single `azskills` directory and the old in-root backup directory.
-
-```sh
-node src/install-skills.ts --tool codex --plugin engineering,design --yes
-node src/install-skills.ts --tool codex --all-plugins --yes
-node src/install-skills.ts --verify --target /path/to/skills
-node src/install-skills.ts --rollback --target /path/to/skills --yes
-node src/install-skills.ts --uninstall --target /path/to/skills --yes
-```
-
-Skills roots receive one directory per selected workflow plugin. A skills root
-carries no hooks, so install `delivery-loop` through the Codex plugin
-marketplace when its guard, dead-loop restart, and goal continuation are wanted, because that
-behavior depends on hook trust, not skill discovery. `--skills` stays a legacy
-alias for `--plugin`. Selecting a member module id such as `ui-design` installs
-its owning plugin (`design`) exactly once.
-
-## Hooks
-
-The shared routing and session hooks are gone; each plugin ships its own
-manifest. `engineering` carries only the GPT with Taste steering (SessionStart,
-UserPromptSubmit, SubagentStart, and the agent-result PostToolUse steer).
-`godot-3-dev` carries its own PreToolUse/PostToolUse write guard and verifier.
-`delivery-loop` carries the delivery-state guard, the dead-loop restart, and
-the goal-run continuation; since 7.7.0 the guard also auto-approves repeated
-reads, tests, a goal's own `--allow` patterns, and a bounded push of the goal's
-own task branch, while base-branch writes, force or tag pushes, and a manual
-merge still go through the deny rules; the Stop hook repairs a stalled run
-within bounds. `sctl` carries a `PreToolUse` guard and a `UserPromptSubmit`
-pointer.
-`design`, `visual-assets`, and `visual-production` carry the `UserPromptSubmit`
-visual-intent pointer to their router skill.
-
-## MCP
-
-`src/azskills-mcp.ts` exposes `azskills://catalog` and
-`azskills://plugins/<id>[/<path>]`. Actions are `catalog`, `entry`, `plugin`,
-`route`, `module`, and `file`.
-
-## Verification
-
-```sh
-npm run typecheck
-npm run validate
-npm run test
-```
-
-The suite proves plugin parity with the module registry, self-contained bundles,
-deterministic archives, per-plugin installation with rollback, hook behavior for
-the delivery-loop guard, the dead-loop restart, and the goal continuation, and
-MCP catalog access.
-Client discovery and invocation still require a connected client and are
-reported separately.
-
-## Rollback
-
-Repository rollback uses the task commits; no history rewrite or release is part
-of this change. Installed copies roll back with the installer snapshot recorded
-in the schema 4 manifest.

@@ -291,3 +291,23 @@ wiki text is vendored. The module documents the `// ==WindhawkMod==` and
 `// ==WindhawkModSettings==` blocks, the `Wh_Mod*` callbacks, and the `Wh_` API
 surface as public interface facts only. Windhawk is a trademark of its owner;
 this module is not affiliated with or endorsed by it.
+
+## Plugin icons
+
+Three standalone plugin icons build on an upstream brand mark, which is not
+redrawn. Each adds an original near-black tile, a backing plate, and a `Dev`
+badge to make a new plugin icon.
+
+- **Godot** (`plugins/godot-3-dev/assets/godot-3-dev.png`): the official Godot
+  icon from the Godot press kit at https://godotengine.org/assets/press, licensed
+  under Creative Commons Attribution 4.0 International.
+- **Windhawk** (`plugins/windhawk-mod-dev/assets/windhawk-mod-dev.png`): the
+  official Windhawk main icon from
+  https://github.com/ramensoftware/windhawk/blob/main/src/windhawk-core/ui/icons/main-icon-no-background.svg,
+  licensed under GNU General Public License v3.0.
+- **ScriptCat** (`plugins/scriptcat-mod-dev/assets/scriptcat-icon.png`): the
+  official ScriptCat logo from
+  https://github.com/scriptscat/docs.scriptcat.org/blob/main/static/img/logo.png,
+  licensed under GNU General Public License v3.0. The upstream source is 128px;
+  the plugin icon is upscaled with a Mitchell-to-Lanczos pass and unsharp mask
+  before compositing.

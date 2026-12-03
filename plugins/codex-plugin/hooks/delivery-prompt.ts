@@ -10,9 +10,8 @@
  * point where a rule can be set without reacting to text already on screen.
  *
  * Which prompts are recorded, and what text is injected, lives in
- * `src/guards/delivery-prompt.ts`, shared with the Pi extension so the two hosts
- * cannot drift. This file only translates the Codex hook envelope (stdin JSON,
- * stdout JSON) into a call on that core and back.
+ * `src/guards/delivery-prompt.ts`. This file only translates the Codex hook
+ * envelope (stdin JSON, stdout JSON) into a call on that core and back.
  */
 
 import process from "node:process";

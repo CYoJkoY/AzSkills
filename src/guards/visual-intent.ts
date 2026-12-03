@@ -15,8 +15,8 @@
  * It holds no I/O: no stdin, no stdout, no child process, no filesystem, no
  * environment, and no `process` access. The prompt text, the already-trimmed
  * prompt the caller read from the hook event, and `PLUGIN_ROOT` all arrive as
- * parameters. The Codex hook shell and the Pi extension both call it, so the
- * pointer has one implementation and the two hosts cannot drift.
+ * parameters. The Codex hook shell calls it, so the pointer has one
+ * implementation.
  */
 
 import path from 'node:path';

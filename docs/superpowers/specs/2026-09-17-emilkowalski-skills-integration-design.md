@@ -1,4 +1,4 @@
-> Historical design record. Paths and installation behavior in this proposal predate the single-entry migration; see [current migration](../../single-entry-migration.md).
+> Historical design record. Paths and installation behavior in this proposal predate the single-entry migration; see [current migration](../../plugin-catalog-migration.md).
 
 # emilkowalski/skills → AzSkills Integration Design
 

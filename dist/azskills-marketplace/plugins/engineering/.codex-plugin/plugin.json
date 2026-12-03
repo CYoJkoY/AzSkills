@@ -1,6 +1,6 @@
 {
   "name": "engineering",
-  "version": "7.20.4",
+  "version": "7.20.5",
   "description": "Choose runtime, frontend stack, persistence, and process boundaries; write explicit, flat, reusable code with consistent style; connect AI clients with verified setup; and steer judgment, collaboration, and execution behavior.",
   "license": "MIT",
   "keywords": [
@@ -13,7 +13,7 @@
   "interface": {
     "displayName": "Engineering",
     "shortDescription": "Choose runtime, frontend stack, persistence, and process boundaries; write explicit, flat, reusable code with consistent style; connect AI clients with verified setup; and steer judgment, collaboration, and execution behavior.",
-    "longDescription": "Choose runtime, frontend stack, persistence, and process boundaries; write explicit, flat, reusable code with consistent style; connect AI clients with verified setup; and steer judgment, collaboration, and execution behavior. Modes: architecture/runtime, architecture/frontend, architecture/migration, architecture/review, az-clean-code/write, az-clean-code/review, az-clean-code/refactor, az-clean-code/style, tool-integration/install, tool-integration/configure, tool-integration/troubleshoot, tool-integration/remove, taste/main, taste/subagent, taste/independent.",
+    "longDescription": "Choose runtime, frontend stack, persistence, and process boundaries; write explicit, flat, reusable code with consistent style; connect AI clients with verified setup; and steer judgment, collaboration, and execution behavior. Modes: architecture/runtime, architecture/frontend, architecture/migration, architecture/review, az-clean-code/write, az-clean-code/review, az-clean-code/refactor, az-clean-code/style, tool-integration/install, tool-integration/verify, tool-integration/troubleshoot, tool-integration/remove, taste/main, taste/subagent, taste/independent.",
     "developerName": "AzSkills",
     "category": "Productivity",
     "capabilities": [

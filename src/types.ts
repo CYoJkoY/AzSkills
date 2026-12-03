@@ -57,35 +57,6 @@ export interface PluginCatalog {
   plugins: PluginCatalogEntry[];
 }
 
-export type IntegrationMechanism =
-  | "native-skills"
-  | "shared-skills"
-  | "codex-plugin"
-  | "manual"
-  | "mcp";
-
-export type IntegrationAutomation = "managed-copy" | "guided-mcp" | "manual-import";
-export type IntegrationDetection = "target-directory" | "manual";
-
-export interface IntegrationTool {
-  id: string;
-  name: string;
-  mechanism: IntegrationMechanism;
-  target: string;
-  userTarget: string;
-  source: string;
-  verify: string;
-  automation: IntegrationAutomation;
-  detection: IntegrationDetection;
-  configTarget: null;
-  verification: [string, string, string];
-}
-
-export interface IntegrationRegistry {
-  schemaVersion: number;
-  tools: IntegrationTool[];
-}
-
 export interface SkillManifest {
   schemaVersion: 1 | 2 | 3 | 4;
   version?: string;

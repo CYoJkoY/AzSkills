@@ -26,7 +26,7 @@
       "Write"
     ],
     "brandColor": "#478CBF",
-    "composerIcon": "./assets/godot-3-dev.svg",
-    "logo": "./assets/godot-3-dev.svg"
+    "composerIcon": "./assets/godot-3-dev.png",
+    "logo": "./assets/godot-3-dev.png"
   }
 }

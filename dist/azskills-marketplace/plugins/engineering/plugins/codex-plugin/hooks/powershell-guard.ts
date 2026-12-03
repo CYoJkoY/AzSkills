@@ -2,9 +2,9 @@
 /*
  * Codex PreToolUse shell over the host-neutral PowerShell 7 rule.
  *
- * All the judgement lives in `src/guards/powershell.ts`, shared with the Pi
- * extension so the two hosts cannot drift. This file only translates the Codex
- * hook envelope (stdin JSON, stdout JSON) into a call on that core and back.
+ * All the judgement lives in `src/guards/powershell.ts`. This file only
+ * translates the Codex hook envelope (stdin JSON, stdout JSON) into a call on
+ * that core and back.
  *
  * It fails open: unparseable input, an unknown event, or a non-Windows platform
  * is allowed so the plugin never breaks an unrelated turn.

@@ -2,10 +2,9 @@
 /*
  * Codex hook shell over the host-neutral GPT with Taste steer core.
  *
- * All the judgement lives in `src/guards/steer.ts`, shared with the Pi extension
- * so the two hosts cannot drift. This file only supplies the Codex boundary:
- * stdin JSON, argv, `PLUGIN_DATA`, the prompt and child-turn files on disk, the
- * audit log, and stdout.
+ * All the judgement lives in `src/guards/steer.ts`. This file only supplies the
+ * Codex boundary: stdin JSON, argv, `PLUGIN_DATA`, the prompt and child-turn
+ * files on disk, the audit log, and stdout.
  *
  * Every route failure is reported on stderr as
  * `GPT with Taste Hook [<code>]: <message>` with exit code 1, exactly as before.

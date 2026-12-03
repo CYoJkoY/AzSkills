@@ -1,7 +1,7 @@
 ---
 name: azskills
 description: AzSkills is a catalog of independent Codex plugins for engineering architecture and code style, Godot 3.x, Windhawk mods, design systems and UI motion, visual assets, slides and video, documents, resumes, client setup, browser automation, and ScriptCat userscripts. Install only the plugins a task needs; each one routes on its own.
-version: 7.20.4
+version: 7.20.5
 ---
 
 # AzSkills
@@ -68,14 +68,11 @@ linked contract; the contract is not an alternative entry point.
   then install only the plugins a task needs.
 - Local build: `node src/package-plugin.ts --output <dir>`, then add
   `<dir>/azskills-marketplace`.
-- Skills roots: `node src/install-skills.ts --tool codex --plugin <id,...>`
-  installs the owning plugin directories. `--all-plugins` installs all of them.
-- MCP catalog: `node src/azskills-mcp.ts` exposes `azskills://catalog` and
-  `azskills://plugins/<id>[/<path>]`.
+- Local build: `node src/package-plugin.ts --output <dir>`, then add
+  `<dir>/azskills-marketplace` with the Codex plugin marketplace.
 
 Installing a plugin never grants permission to publish, deploy, merge, send
-messages, or change client settings. See the [README](../README.md) and
-[client guides](../tools/integrations/README.md).
+messages, or change client settings. See the [README](../README.md).
 
 ## Examples
 

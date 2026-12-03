@@ -14,8 +14,7 @@
  * child-turn state directory, and the two file operations the decision depends
  * on (reading prompt/state files and recording the next state) all arrive as
  * parameters, the file access through a `SteerIo` the caller supplies. The
- * Codex hook shell and the Pi extension both ask this core, so the route rules
- * have one implementation and the two hosts cannot drift.
+ * Codex hook shell asks this core, so the route rules have one implementation.
  */
 
 import path from 'node:path';

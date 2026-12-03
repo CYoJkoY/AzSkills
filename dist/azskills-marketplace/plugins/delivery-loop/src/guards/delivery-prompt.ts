@@ -11,9 +11,9 @@
  *
  * It holds no I/O: no stdin, no stdout, no child process, no filesystem, and no
  * `process` access. The event fields arrive as plain strings and the prompt
- * bound arrives as a number, so the Codex hook shell and the Pi extension share
- * one implementation. The shell keeps the stdin read, the event field
- * extraction, the state file write, and the stdout envelope.
+ * bound arrives as a number, so the Codex hook shell keeps one implementation.
+ * The shell keeps the stdin read, the event field extraction, the state file
+ * write, and the stdout envelope.
  *
  * The order of the checks below is the rule: an echo of the guard's own block
  * text or of this plugin's injected rule is dropped silently, a missing session

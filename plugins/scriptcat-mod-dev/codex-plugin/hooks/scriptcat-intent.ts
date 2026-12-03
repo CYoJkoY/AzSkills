@@ -3,10 +3,9 @@
  * Codex UserPromptSubmit shell over the host-neutral ScriptCat-mod-dev intent
  * rule.
  *
- * All the judgement lives in `src/guards/scriptcat-intent.ts`, shared with the
- * Pi extension so the two hosts cannot drift. This file only reads the Codex
- * hook envelope from stdin, resolves the skill paths from `PLUGIN_ROOT`, calls
- * the core, and writes the Codex JSON envelope to stdout.
+ * All the judgement lives in `src/guards/scriptcat-intent.ts`. This file only
+ * reads the Codex hook envelope from stdin, resolves the skill paths from
+ * `PLUGIN_ROOT`, calls the core, and writes the Codex JSON envelope to stdout.
  *
  * It stays silent on anything unrelated: unparseable input, an unknown event,
  * a non-string prompt, or a prompt the core does not match.
