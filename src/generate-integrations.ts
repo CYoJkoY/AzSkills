@@ -91,7 +91,7 @@ const guide = (tool: IntegrationTool): string => {
     lines.push('    pi install ./dist/azskills-pi');
     lines.push('    pi install -l ./dist/azskills-pi');
     lines.push('');
-    lines.push('`npm run build:pi` is that build under a script name, and it is deterministic: two builds from the same sources are byte-identical, which `npm run check` asserts. `npm run verify:pi` builds, installs, loads and removes the package inside a throwaway agent directory, so it never touches `~/.pi`.');
+    lines.push('`npm run build:pi` is that build under a script name, and it is deterministic: two builds from the same sources are byte-identical, which `npm run check` asserts. `npm run verify:pi` builds, installs, loads and removes the package inside a throwaway agent directory, then runs a real model turn: `azskills_route` returns a workflow, the guard blocks `cmd` and lets `pwsh` run. It reads the machine credentials to authenticate in isolation but never writes them, and it hashes `settings.json`, `auth.json` and `mcp.json` before and after to prove that.');
     lines.push('');
     lines.push('Pi has no plugin marketplace, so this channel delivers the skills, the prompt templates and the plugin extensions as a Pi package:');
     lines.push('');

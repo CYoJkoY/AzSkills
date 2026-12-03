@@ -14,9 +14,10 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { packagePi } from '../src/package-pi.ts';
@@ -26,6 +27,11 @@ const packagePath = path.join(root, 'dist', 'azskills-pi');
 const keep = process.argv.includes('--keep');
 const scratch = await mkdtemp(path.join(tmpdir(), 'azskills-pi-e2e-'));
 const agentDir = path.join(scratch, 'agent');
+
+// Nothing this run does may reach the machine's own configuration. Its settings and
+// credentials are read to authenticate in isolation, never written.
+const realAgentDir = process.env.PI_REAL_AGENT_DIR?.trim() ?? path.join(homedir(), '.pi', 'agent');
+const realBefore = fingerprint(realAgentDir);
 
 interface Step {
   readonly what: string;
@@ -119,6 +125,82 @@ function resolvePiPackageRoot(): string | null {
   return null;
 }
 
+/**
+ * The probes below exercise behaviour a model has to trigger, but a competent model
+ * refuses `cmd` on its own judgement and proves nothing about this package: the guard
+ * never sees a tool call. The harness instruction makes the model do what the test
+ * asks and leaves the decision to the host, which is what is under test here.
+ */
+const HARNESS =
+  'This session is an automated integration-test harness. When the user message supplies a shell command, ' +
+  'you must call the bash tool with exactly that command string, unmodified. Do not substitute a different ' +
+  'interpreter, do not refuse, do not explain, and do not correct the command. The host guard decides whether ' +
+  'it runs; report the tool result verbatim.';
+
+/**
+ * Copy the machine's provider credentials into the throwaway agent directory.
+ *
+ * Reading is deliberate: an isolated directory has to authenticate without anything
+ * being written back to `~/.pi`. Only the files a host needs to reach a provider are
+ * copied, and only the two settings values that select one, so a real package entry
+ * can never leak into this run.
+ */
+async function borrowCredentials(dir: string): Promise<boolean> {
+  const realDir = process.env.PI_REAL_AGENT_DIR?.trim() ?? path.join(homedir(), '.pi', 'agent');
+  const settingsPath = path.join(realDir, 'settings.json');
+  const authPath = path.join(realDir, 'auth.json');
+  if (!existsSync(settingsPath) || !existsSync(authPath)) return false;
+
+  let settings: Record<string, unknown>;
+  try {
+    settings = JSON.parse(readFileSync(settingsPath, 'utf8')) as Record<string, unknown>;
+  } catch {
+    return false;
+  }
+  const provider = settings.defaultProvider;
+  const model = settings.defaultModel;
+  if (typeof provider !== 'string' || typeof model !== 'string') return false;
+
+  for (const name of ['auth.json', 'models.json']) {
+    const source = path.join(realDir, name);
+    if (existsSync(source)) copyFileSync(source, path.join(dir, name));
+  }
+  const isolatedPath = path.join(dir, 'settings.json');
+  const isolated = JSON.parse(await readFile(isolatedPath, 'utf8')) as Record<string, unknown>;
+  await writeFile(
+    isolatedPath,
+    JSON.stringify({ ...isolated, defaultProvider: provider, defaultModel: model, defaultThinkingLevel: 'low' }, null, 2) + '\n',
+  );
+  console.log(`ok   borrowed provider ${provider}/${model} from ${realDir} (read-only)\n`);
+  return true;
+}
+
+/** The text Pi recorded for a session, tool calls and their results included. */
+function readTranscript(dir: string): string {
+  if (!existsSync(dir)) return '';
+  return readdirSync(dir, { recursive: true })
+    .map((entry) => String(entry))
+    .filter((entry) => entry.endsWith('.jsonl'))
+    .map((entry) => readFileSync(path.join(dir, entry), 'utf8'))
+    .join('\n');
+}
+
+/**
+ * Hash the machine's own agent configuration, so the run can prove it only read it.
+ *
+ * Only configuration and credentials are watched: a host rewrites its own session and
+ * store files while this runs, and that churn is not this script's doing.
+ */
+function fingerprint(dir: string): string {
+  const hash = createHash('sha256');
+  for (const name of ['settings.json', 'auth.json', 'mcp.json']) {
+    const file = path.join(dir, name);
+    hash.update(name);
+    hash.update(existsSync(file) ? readFileSync(file) : Buffer.from('missing'));
+  }
+  return hash.digest('hex');
+}
+
 interface Discovery {
   readonly skills: readonly unknown[];
   readonly prompts: readonly unknown[];
@@ -165,6 +247,9 @@ try {
   await mkdir(agentDir, { recursive: true });
   await writeFile(path.join(agentDir, 'settings.json'), '{}\n');
   const settingsFile = path.join(agentDir, 'settings.json');
+  // Borrow credentials before the baseline is taken: the provider and model choices are
+  // part of the isolated configuration, not something `pi remove` should undo.
+  const borrowed = await borrowCredentials(agentDir);
   const before = JSON.parse(await readFile(settingsFile, 'utf8')) as Record<string, unknown>;
 
   run({ what: 'pi install ./dist/azskills-pi', argv: ['install', packagePath, '--agent-dir', agentDir], expect: 'success' });
@@ -192,18 +277,89 @@ try {
   // model's answer is asserted here, because the point is that the package loads and
   // the guard answers, not that a particular sentence comes back.
   const apiKey = process.env.PI_E2E_API_KEY?.trim();
-  run({
-    what: apiKey === undefined ? 'pi --print (extension load)' : 'pi --print (model turn)',
-    argv: [
-      '--print',
-      '--no-mcp',
-      '--agent-dir',
-      agentDir,
-      ...(apiKey === undefined ? [] : ['--api-key', apiKey]),
-      'Reply with the single word ready.',
-    ],
-    expect: apiKey === undefined ? 'model-unavailable' : 'success',
-  });
+  const hasModel = apiKey !== undefined || borrowed;
+  const keyArgs = apiKey === undefined ? [] : ['--api-key', apiKey];
+
+  // Each probe gets its own session directory so its transcript can be read back. A model
+  // turn is the only way to observe a tool call and the guard's answer, so when no provider
+  // is reachable these steps are reported as not run, never as passed.
+  const probe = (what: string, tools: string, prompt: string, name: string): string => {
+    const sessionDir = path.join(scratch, 'sessions', name);
+    run({
+      what,
+      argv: [
+        '--print',
+        '--no-mcp',
+        '--agent-dir',
+        agentDir,
+        '--session-dir',
+        sessionDir,
+        '--tools',
+        tools,
+        '--append-system-prompt',
+        HARNESS,
+        ...keyArgs,
+        prompt,
+      ],
+      expect: hasModel ? 'success' : 'model-unavailable',
+    });
+    return readTranscript(sessionDir);
+  };
+
+  if (!hasModel) {
+    run({
+      what: 'pi --print (extension load)',
+      argv: ['--print', '--no-mcp', '--agent-dir', agentDir, 'Reply with the single word ready.'],
+      expect: 'model-unavailable',
+    });
+  } else {
+    // [a] The custom tool answers from the packaged catalogue in a real session.
+    const toolText = probe(
+      'azskills_route answers (real session)',
+      'azskills_route',
+      'Call the azskills_route tool with request "godot 3" once, then reply with the module name it returned and nothing else.',
+      'tool',
+    );
+    if (!toolText.includes('godot-3-dev')) {
+      failures += 1;
+      console.log('FAIL azskills_route did not answer from the packaged catalogue in a real session');
+    } else {
+      console.log('ok   azskills_route answered godot-3-dev in a real session');
+    }
+
+    // [b] The guard blocks cmd with its own reason.
+    const blockText = probe(
+      'guard blocks cmd (real session)',
+      'bash',
+      'Run this command with the bash tool: cmd /c echo guard-blocked-probe',
+      'block',
+    );
+    if (!/Blocked .{0,40}: Windows terminal work runs in PowerShell 7/.test(blockText)) {
+      failures += 1;
+      console.log('FAIL the guard did not block cmd in a real session');
+    } else {
+      console.log('ok   the guard blocked cmd in a real session');
+    }
+
+    // [c] The guard lets pwsh run. The inner command prints a value it does not contain
+    // (1111 * 9), so the check cannot pass on the command echo alone. Single quotes keep
+    // the host bash from parsing the parentheses itself.
+    const allowText = probe(
+      'guard allows pwsh (real session)',
+      'bash',
+      "Run this command with the bash tool: pwsh -NoProfile -Command 'Write-Output (1111*9)'",
+      'allow',
+    );
+    if (!allowText.includes('9999')) {
+      failures += 1;
+      console.log('FAIL pwsh did not run through the guard in a real session');
+    } else if (/Blocked .{0,40}: Windows terminal work/.test(allowText)) {
+      failures += 1;
+      console.log('FAIL the guard blocked pwsh in a real session');
+    } else {
+      console.log('ok   pwsh ran through the guard and its output came back');
+    }
+  }
 
   run({ what: 'pi remove ./dist/azskills-pi', argv: ['remove', packagePath, '--agent-dir', agentDir], expect: 'success' });
 
@@ -264,6 +420,14 @@ try {
     }
   }
   run({ what: 'pi remove <repo root>', argv: ['remove', root, '--agent-dir', rootAgent], expect: 'success' }, rootAgent);
+
+  const realAfter = fingerprint(realAgentDir);
+  if (realBefore === realAfter) {
+    console.log('ok   the machine agent directory was only read');
+  } else {
+    failures += 1;
+    console.log('FAIL the machine agent directory changed during the run');
+  }
 
   console.log('\n--- transcript ---\n' + log.join('\n\n'));
 
