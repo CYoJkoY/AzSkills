@@ -4,12 +4,12 @@ Status: implemented in the same change set. Evidence date 2026-11-30.
 Contract checked against `https://pi.dev/docs/latest` (pages: `packages`,
 `skills`, `prompt-templates`, `security`, `settings`, `cli`) **and against the
 `pi` 1.7.0 executable installed on this machine**. Where the two disagree the
-executable wins, because that is what users run. The install, list, load and
-remove steps below are measured, not quoted: `node tools/verify-pi-integration.ts`
-runs them against the built package in a throwaway `--agent-dir`, so no local
-configuration is read or written. A model turn needs provider credentials, which
-an isolated directory does not have; the script records that limitation instead
-of reporting a success it did not observe.
+executable wins, because that is what users run. The install, list, live
+session and remove steps below are measured, not quoted: `npm run verify:pi`
+runs them against the built package in a throwaway `--agent-dir`. It reads this
+machine's credentials only to authenticate in isolation, never writes them, and
+hashes `settings.json`, `auth.json` and `mcp.json` before and after to prove that;
+the committed transcript is `docs/evidence/pi-e2e.txt`.
 
 The document separates three registers:
 
@@ -182,11 +182,13 @@ not want the hook layer install the skills-only channel instead
 
 #### L3 status: implemented
 
-Each extension is a thin adapter, not a second implementation of the guards.
-It converts the Pi event into the event the equivalent Codex hook already reads,
-runs that script from the copy shipped under `extensions/`, and converts the JSON
-answer back into a Pi result, so the PowerShell 7 rule, the Godot checker, the
-intent pointers and the delivery-loop guard have exactly one source. `src/pi-extensions/hook-runner.ts` holds that translation.
+Each extension is a thin adapter, not a second implementation of the guards. It
+imports the host-neutral rules in `src/guards/` directly, translates the Pi event
+into the input those functions take, and returns their verdict as a Pi result, so
+the PowerShell 7 rule, the Godot checker, the intent pointers and the delivery-loop
+guard have exactly one implementation. No extension starts a child process to reach
+those rules; `src/pi-extensions/hook-runner.ts` holds the event translation and no
+longer executes anything.
 
 | Piece | Path in the repository | Path in the Pi package |
 | :--- | :--- | :--- |
@@ -275,11 +277,14 @@ rather than passing them; the transcript of a full run on this machine is
    Mitigation: the boundary is stated in the extension
    (`src/pi-extensions/delivery-loop.ts`) and here rather than papered over; the
    fix is a host-side goal runner, not a weaker rule inside the extension.
-9. **Guard evidence stops at the test boundary.** The packaged extension decides
-   exactly as the Codex hook does (28 parity rows), but no model turn has been
-   observed on an isolated directory, so "the model was blocked from `cmd`"
-   rests on the extension tests, not on a recorded session. Mitigation: state
-   it as a test-level result; one run with `--api-key` upgrades it.
+9. **Guard evidence could stop at the test boundary.** The packaged extension
+   decides exactly as the Codex hook does (19 parity rows, plus the delivery
+   rules in `src/test-pi-extensions.ts`). The risk was that this rested on tests
+   alone; `npm run verify:pi` closes it by recording a live session where the guard
+   blocks `cmd` with its PowerShell 7 reason and lets `pwsh` run, in
+   `docs/evidence/pi-e2e.txt`. What remains unmeasured is a machine with no
+   reachable provider: there the run reports those probes as not run instead of
+   passing them, and the test-level result is all that exists.
 
 ## 7. Decision record
 
