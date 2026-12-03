@@ -31,7 +31,7 @@ To deliver skills and prompt templates as one Pi package instead, build it and i
     pi install ./dist/azskills-pi
     pi install -l ./dist/azskills-pi
 
-`npm run build:pi` is that build under a script name, and it is deterministic: two builds from the same sources are byte-identical, which `npm run check` asserts. `npm run verify:pi` builds, installs, loads and removes the package inside a throwaway agent directory, so it never touches `~/.pi`.
+`npm run build:pi` is that build under a script name, and it is deterministic: two builds from the same sources are byte-identical, which `npm run check` asserts. `npm run verify:pi` builds, installs, loads and removes the package inside a throwaway agent directory, then runs a real model turn: `azskills_route` returns a workflow, the guard blocks `cmd` and lets `pwsh` run. It reads the machine credentials to authenticate in isolation but never writes them, and it hashes `settings.json`, `auth.json` and `mcp.json` before and after to prove that.
 
 Pi has no plugin marketplace, so this channel delivers the skills, the prompt templates and the plugin extensions as a Pi package:
 

@@ -234,15 +234,16 @@ Measured against the executable on this machine, pi 1.7.0, with
 | `pi --help` | resolves; documents `--agent-dir <dir>` as "config directory for settings, auth, and resources (overrides `PI_CODING_AGENT_DIR`)", and `install`/`remove`/`uninstall`/`update`/`list`/`config`/`auth`/`mcp` as commands |
 | `pi install <local dir> --agent-dir <temp>` | exit 0, reports `Installing …` then `Installed …`, and records the path under `packages` in that directory's `settings.json` |
 | `pi list --agent-dir <temp>` | exit 0, prints `User packages:` followed by the installed path |
-| `pi --print` with the package installed | loads every installed extension before it looks for a model; an isolated directory holds no credentials, so the run stops at the model step (`pi auth check --provider …` answers `not_ready`) |
+| `pi --print` with the package installed | loads every installed extension before it looks for a model. Given credentials the session runs: the `azskills_route` tool answers `godot-3-dev` from the packaged catalogue, the guard blocks `cmd /c echo …` with its PowerShell 7 reason, and `pwsh -NoProfile -Command 'Write-Output (1111*9)'` runs and returns `9999` |
 | `pi remove <same dir> --agent-dir <temp>` | exit 0, the package disappears from `pi list` and from the settings; an empty `packages: []` array is left behind, which is pi's own convention rather than residue |
-| `~/.pi` | never read or written: the script sets `PI_CODING_AGENT_DIR` and passes `--agent-dir` to every call |
+| `~/.pi` | read but never written: when `PI_E2E_API_KEY` is unset the script copies `auth.json` and `models.json` into the throwaway directory and copies only the provider and model names into its settings, so no real package entry can leak in; `settings.json`, `auth.json` and `mcp.json` are hashed before and after and must be byte-identical |
 
 The rows above the table remain documentation-sourced where the executable cannot answer:
 trust ordering needs an interactive trust prompt, and the package-source forms need a
-network fetch. A model turn was not observed, because it needs provider credentials the
-isolated directory does not have; guard and tool behaviour is therefore evidenced at test
-level through the packaged extension, not claimed as a session-level result.
+network fetch. On a machine with no reachable provider the script still installs, loads
+and removes the package, reports the three model-level probes as not run, and says so
+rather than passing them; the transcript of a full run on this machine is
+`docs/evidence/pi-e2e.txt`.
 
 ## 6. Risks and pitfalls
 
