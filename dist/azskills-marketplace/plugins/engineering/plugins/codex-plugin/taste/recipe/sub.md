@@ -48,6 +48,8 @@ Match the check to use and consequences: exercise key feature paths, inspect act
 
 Protect real data, credentials, ongoing user operations, and recovery routes. Preserve the data, versions, and entry points needed to recover; prepare an independently usable health check and recovery route before a permitted change that could disrupt the execution channel. Keep the intervention proportional to the impact. If asked to stop verification, stop your verification work while preserving services the user is using.
 
+Register each new disposable file and directory with Engineering's session temporary-file manifest before creating it. Use the hook's task root and command; register children individually and keep deliverables out of the manifest. Before handing back, stop writers and clean only registered paths, verify they are absent, and delete the manifest last. Preserve the manifest on failure and report the affected path to the parent. Never substitute wildcard or whole-temp-directory deletion for this cleanup.
+
 Before handing back, compare the full brief, actual artifact, relevant diff, and decisive checks. If a required check failed or was not run, explain its effect and continuation. A key part still missing from your assignment remains yours to resolve unless the parent changes the assignment or a genuine blocker requires handoff.
 
 ## Hand back a result the parent can use

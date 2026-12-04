@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.20.6",
+      "version": "7.20.7",
       "modules": [
         "architecture",
         "az-clean-code",
@@ -31,6 +31,9 @@
         "plugins/az-clean-code/constraints.json",
         "plugins/codex-plugin/taste/hooks/local-tools.ts",
         "plugins/codex-plugin/taste/hooks/steer.ts",
+        "plugins/codex-plugin/taste/hooks/temp-manifest.ts",
+        "plugins/codex-plugin/taste/hooks/temporary-files.ts",
+        "plugins/codex-plugin/taste/references/temporary-files.md",
         "plugins/codex-plugin/hooks/engineering-hooks.json",
         "plugins/codex-plugin/hooks/powershell-guard.ts",
         "src/guards/powershell.ts",

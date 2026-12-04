@@ -36,7 +36,8 @@ This module preserves GPT with Taste as an AzSkills capability. Codex plugin hoo
 3. SubagentStart and child prompts receive the Sub steer.
 4. A completed supported local-agent wait injects the agent steer into Main; timeouts, partial results, and child results are ignored.
 5. A `PreToolUse` guard in `plugins/codex-plugin/hooks/powershell-guard.ts` blocks shell tools that would run `cmd`, `bash`, `sh`, `wsl`, Git Bash, or Windows PowerShell 5.1 on Windows, so the PowerShell 7 rule holds even when a prompt or script assumes another interpreter.
-6. Load a complete Sub or Independent recipe when a separate agent needs the full role contract.
+6. Every development flow uses a session temporary-file manifest. SessionStart and UserPromptSubmit initialize it, PreToolUse ensures it exists, and Stop removes only registered artifacts, verifies their absence, and deletes the manifest last. Cleanup failures retain the manifest and block completion. Follow [Temporary files](../../plugins/codex-plugin/taste/references/temporary-files.md) to register each new disposable path before creating it.
+7. Load a complete Sub or Independent recipe when a separate agent needs the full role contract.
 
 ## Role prompts
 
@@ -59,6 +60,7 @@ The Codex hook implementation is in `plugins/codex-plugin/taste/hooks`. It match
 - [ ] The Codex hook output names the actual event and emits valid JSON.
 - [ ] Terminal work stays in PowerShell 7 on Windows; the guard denies `cmd`, `bash`, `sh`, `wsl`, Git Bash, and `powershell.exe` at the command position and inside nested command strings.
 - [ ] Repository delivery defaults to issue, branch, commit, pull request, and merge after checks.
+- [ ] Temporary-file hooks run at start, before tools, and at Stop; only registered paths are removed, and the manifest survives every incomplete cleanup.
 - [ ] Full role recipes remain available to callers that need them.
 
 ## Output contract

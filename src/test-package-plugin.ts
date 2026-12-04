@@ -223,6 +223,9 @@ try {
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/hooks/engineering-hooks.json")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/steer.ts")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/local-tools.ts")), true);
+  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/temp-manifest.ts")), true);
+  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/temporary-files.ts")), true);
+  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/references/temporary-files.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/prompts/user-steer.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/recipe/main.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "src/runtime.ts")), true);
@@ -238,6 +241,9 @@ try {
     assert.ok(engineeringHooks.hooks[event]?.some((group) => group.hooks.some((hook) => hook.command.includes("taste/hooks/steer.ts"))), "engineering must keep the taste " + event + " steer");
   }
   assert.equal(JSON.stringify(engineeringHooks).includes("godot3-guard.ts"), false, "engineering hooks must not mention godot3-guard.ts");
+  for (const event of ["SessionStart", "UserPromptSubmit", "PreToolUse", "Stop"]) {
+    assert.ok(engineeringHooks.hooks[event]?.some((group) => group.hooks.some((hook) => hook.command.includes("taste/hooks/temporary-files.ts"))), "engineering must ship the temporary-file " + event + " hook");
+  }
   assert.ok(engineeringHooks.hooks.PostToolUse?.some((group) => group.matcher?.includes("wait_agent") && group.hooks.some((hook) => hook.command.includes("taste/hooks/steer.ts"))), "engineering must keep the taste agent-result steer");
 
   const godot = built.plugins.find((plugin) => plugin.id === "godot-3-dev");
