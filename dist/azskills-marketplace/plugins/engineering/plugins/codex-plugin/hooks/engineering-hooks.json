@@ -39,6 +39,11 @@
             "type": "command",
             "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/steer.ts\"",
             "statusMessage": "Applying GPT with Taste subagent guidance"
+          },
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/temporary-files.ts\"",
+            "statusMessage": "Initializing the subagent temporary-file manifest"
           }
         ]
       }

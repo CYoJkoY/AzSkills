@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 
-import {appendFile, lstat, open, readFile, realpath, rmdir, unlink, writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {appendFile, lstat, mkdir, open, readdir, readFile, realpath, rmdir, unlink, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import {pathToFileURL} from 'node:url';
@@ -8,6 +10,8 @@ import {pathToFileURL} from 'node:url';
 export type Entry = {path: string; kind: 'file' | 'directory'};
 type Header = {version: 1; root: string; session: string};
 type Manifest = {file: string; header: Header; entries: Entry[]};
+type Owner = {version: 1; root: string; session: string; parent: string | null};
+const delay = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 function code(error: unknown): unknown {
   return error !== null && typeof error === 'object' && 'code' in error ? error.code : null;
@@ -30,6 +34,78 @@ function inside(root: string, file: string): boolean {
 export function manifestPath(root: string, session: string): string {
   if (!session.trim() || Buffer.byteLength(session) > 120) throw new Error('A session id of 1-120 bytes is required.');
   return path.join(root, '.tmp_azskills-' + Buffer.from(session).toString('base64url') + '.jsonl');
+}
+
+function key(session: string): string {
+  return createHash('sha256').update(session).digest('hex');
+}
+
+function ownerDirectory(): string {
+  const directory = process.env.PLUGIN_DATA?.trim() || tmpdir();
+  return path.join(directory, 'azskills-temp-manifest-owners');
+}
+
+function ownerPath(session: string, parent: string | null): string {
+  return path.join(ownerDirectory(), (parent === null ? key(session) : key(parent) + '.child-' + key(session)) + '.json');
+}
+
+async function readOwner(file: string): Promise<Owner> {
+  const info = await status(file);
+  if (!info?.isFile() || info.isSymbolicLink()) throw new Error('Invalid session task-root record: ' + file);
+  const owner: unknown = JSON.parse(await readFile(file, 'utf8'));
+  if (!record(owner) || owner.version !== 1 || typeof owner.root !== 'string' || typeof owner.session !== 'string'
+      || (owner.parent !== null && typeof owner.parent !== 'string')
+      || ownerPath(owner.session, owner.parent) !== file) {
+    throw new Error('Invalid session task-root record: ' + file);
+  }
+  return owner as Owner;
+}
+
+export async function cleanupSession(root: string, session: string, parent: string | null = null): Promise<number> {
+  let count = 0;
+  const directory = ownerDirectory();
+  const names = await readdir(directory);
+  for (const name of names.filter((name) => name.startsWith(key(session) + '.child-') && name.endsWith('.json'))) {
+    const child = await readOwner(path.join(directory, name));
+    count += await cleanupSession(child.root, child.session, session);
+  }
+  count += await cleanup(root, session);
+  const file = ownerPath(session, parent);
+  if (await status(file)) {
+    try {
+      await unlink(file);
+    } catch (error) {
+      await initialize(root, session);
+      throw error;
+    }
+  }
+  return count;
+}
+
+export async function taskRoot(root: string, session: string, parent: string | null = null): Promise<string> {
+  manifestPath(root, session);
+  const file = ownerPath(session, parent);
+  const canonical = await realpath(root);
+  await mkdir(path.dirname(file), {recursive: true, mode: 0o700});
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    let handle;
+    try {
+      handle = await open(file, 'wx', 0o600);
+      await handle.writeFile(JSON.stringify({version: 1, root: canonical, session, parent} satisfies Owner));
+      return canonical;
+    } catch (error) {
+      if (code(error) !== 'EEXIST') throw error;
+      try {
+        return (await readOwner(file)).root;
+      } catch (readError) {
+        if (!(readError instanceof SyntaxError) || attempt === 39) throw readError;
+        await delay(25);
+      }
+    } finally {
+      await handle?.close();
+    }
+  }
+  throw new Error('The session task-root record is unavailable: ' + file);
 }
 
 async function targetPath(manifest: Manifest, entry: Entry): Promise<string> {
@@ -72,19 +148,41 @@ async function readManifest(file: string, header: Header): Promise<Manifest> {
   return manifest;
 }
 
-async function withManifest<T>(root: string, session: string, operation: (header: Header, file: string) => Promise<T>): Promise<T> {
+async function withManifest<T>(root: string, session: string, operation: (header: Header, file: string) => Promise<T>, releaseFailure?: () => Promise<void>): Promise<T> {
   const canonical = await realpath(root);
   const file = manifestPath(canonical, session);
   const lock = file + '.lock';
-  const handle = await open(lock, 'wx', 0o600).catch((error: unknown) => {
-    if (code(error) === 'EEXIST') throw new Error('Temporary manifest is busy; retry after its owner finishes: ' + lock);
-    throw error;
-  });
+  let handle;
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    try {
+      handle = await open(lock, 'wx', 0o600);
+      break;
+    } catch (error) {
+      if (code(error) !== 'EEXIST') throw error;
+      if (attempt === 199) throw new Error('Temporary manifest is busy; retry after its owner finishes: ' + lock);
+      await delay(25);
+    }
+  }
+  if (!handle) throw new Error('Unable to open the temporary-manifest lock.');
+  let failure: unknown;
   try {
     return await operation({version: 1, root: canonical, session}, file);
+  } catch (error) {
+    failure = error;
+    throw error;
   } finally {
-    await handle.close();
-    await unlink(lock);
+    try {
+      await handle.close();
+      await unlink(lock);
+    } catch (error) {
+      const errors = failure === undefined ? [error] : [failure, error];
+      try {
+        await releaseFailure?.();
+      } catch (restoreError) {
+        errors.push(restoreError);
+      }
+      throw new AggregateError(errors, errors.map((item) => item instanceof Error ? item.message : String(item)).join('; '));
+    }
   }
 }
 
@@ -109,9 +207,11 @@ export async function register(root: string, session: string, entry: Entry): Pro
 }
 
 export async function cleanup(root: string, session: string): Promise<number> {
+  let recovery: {file: string; text: string} | undefined;
   return withManifest(root, session, async (header, file) => {
     if (!await status(file)) return 0;
     const manifest = await readManifest(file, header);
+    recovery = {file, text: await readFile(file, 'utf8')};
     const entries = [...manifest.entries].sort((first, second) => second.path.split(/[\\/]/).length - first.path.split(/[\\/]/).length);
     for (const entry of entries) {
       const target = await targetPath(manifest, entry);
@@ -128,6 +228,8 @@ export async function cleanup(root: string, session: string): Promise<number> {
     }
     await unlink(file);
     return entries.length;
+  }, async () => {
+    if (recovery && !await status(recovery.file)) await writeFile(recovery.file, recovery.text, {flag: 'wx', mode: 0o600});
   });
 }
 

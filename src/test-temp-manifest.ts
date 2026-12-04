@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
+import filesystem from 'node:fs/promises';
 import {lstat, mkdir, mkdtemp, open, readFile, rm, symlink, unlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
+import {syncBuiltinESMExports} from 'node:module';
+import {mock} from 'node:test';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {cleanup, initialize, manifestPath, register} from '../plugins/codex-plugin/taste/hooks/temp-manifest.ts';
@@ -10,6 +13,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const hook = path.join(root, 'plugins/codex-plugin/taste/hooks/temporary-files.ts');
 const helper = path.join(root, 'plugins/codex-plugin/taste/hooks/temp-manifest.ts');
 const fixture = await mkdtemp(path.join(tmpdir(), 'azskills-temp-manifest-'));
+const pluginData = await mkdtemp(path.join(tmpdir(), 'azskills-temp-manifest-data-'));
 const session = 'test-session';
 const exists = async (file: string) => lstat(file).then(() => true).catch((error: unknown) => {
   if (error !== null && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') return false;
@@ -20,9 +24,24 @@ const callHook = (event: string, extra: Record<string, unknown> = {}) => {
     input: JSON.stringify({hook_event_name: event, cwd: fixture, session_id: session, ...extra}),
     encoding: 'utf8',
     cwd: root,
+    env: {...process.env, PLUGIN_DATA: pluginData},
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   return JSON.parse(result.stdout) as Record<string, unknown>;
+};
+const runHelper = (...arguments_: string[]): Promise<void> => new Promise((resolve, reject) => {
+  const child = spawn(process.execPath, [helper, ...arguments_], {cwd: fixture, stdio: ['ignore', 'ignore', 'pipe']});
+  let errors = '';
+  child.stderr.on('data', (chunk: Buffer) => { errors += String(chunk); });
+  child.on('error', reject);
+  child.on('close', (status) => status === 0 ? resolve() : reject(new Error(errors)));
+});
+const childSession = async (agent: string): Promise<string> => {
+  const output = callHook('SubagentStart', {agent_id: agent});
+  const context = JSON.stringify(output);
+  const match = context.match(/\.tmp_azskills-([A-Za-z0-9_-]+)\.jsonl/);
+  assert.ok(match);
+  return Buffer.from(match[1]!, 'base64url').toString('utf8');
 };
 
 try {
@@ -50,7 +69,10 @@ try {
   assert.equal(stopped.decision, 'block');
   assert.equal(await exists(file), true);
   assert.equal(await exists(path.join(fixture, 'unfinished/unregistered.txt')), true);
-  assert.equal(callHook('Stop', {stop_hook_active: true}).decision, 'block');
+  const repeated = callHook('Stop', {stop_hook_active: true});
+  assert.equal(repeated.continue, false);
+  assert.match(String(repeated.stopReason), /incomplete/);
+  assert.equal(await exists(file), true);
   await unlink(path.join(fixture, 'unfinished/unregistered.txt'));
   assert.equal(callHook('Stop').decision, undefined);
   assert.equal(await exists(file), false);
@@ -62,6 +84,31 @@ try {
   assert.equal(await exists(file), true);
   await rm(path.join(fixture, 'changed-type'), {recursive: true});
   await cleanup(fixture, session);
+
+  callHook('SessionStart');
+  const firstChild = await childSession('first-child');
+  const secondChild = await childSession('second-child');
+  for (const [owner, name] of [[session, 'parent.txt'], [firstChild, 'first.txt'], [secondChild, 'second.txt']] as const) {
+    await register(fixture, owner, {path: name, kind: 'file'});
+    await writeFile(path.join(fixture, name), name);
+  }
+  callHook('Stop', {agent_id: 'first-child'});
+  assert.equal(await exists(path.join(fixture, 'first.txt')), false);
+  assert.equal(await exists(path.join(fixture, 'parent.txt')), true);
+  assert.equal(await exists(path.join(fixture, 'second.txt')), true);
+  callHook('Stop');
+  assert.equal(await exists(path.join(fixture, 'parent.txt')), false);
+  assert.equal(await exists(path.join(fixture, 'second.txt')), false);
+  assert.equal(await exists(manifestPath(fixture, secondChild)), false);
+
+  const nested = path.join(fixture, 'nested');
+  await mkdir(nested);
+  callHook('SessionStart');
+  await register(fixture, session, {path: 'from-nested.txt', kind: 'file'});
+  await writeFile(path.join(fixture, 'from-nested.txt'), 'owned by the initial root');
+  callHook('PreToolUse', {cwd: nested});
+  assert.equal(callHook('Stop', {cwd: nested}).decision, undefined);
+  assert.equal(await exists(path.join(fixture, 'from-nested.txt')), false);
 
   await initialize(fixture, session);
   for (const invalid of ['', '.', '..', '../escape', path.join(fixture, 'absolute'), file]) {
@@ -92,7 +139,11 @@ try {
   await writeFile(file, (await readFile(file, 'utf8')) + 'broken json\n');
   assert.equal(callHook('Stop').decision, 'block');
   assert.equal(await exists(path.join(fixture, 'must-remain.txt')), true, 'Validate the full manifest before deletion');
-  assert.match(JSON.stringify(callHook('PreToolUse')), /repair the manifest/);
+  const denied = callHook('PreToolUse', {tool_name: 'exec_command', tool_input: {cmd: 'New-Item untracked.txt'}});
+  assert.match(JSON.stringify(denied), /repair the manifest/);
+  assert.equal((denied.hookSpecificOutput as Record<string, unknown>).permissionDecision, 'deny');
+  const repair = callHook('PreToolUse', {tool_name: 'exec_command', tool_input: {cmd: 'node ' + JSON.stringify(helper) + ' clean ' + JSON.stringify(session)}});
+  assert.equal((repair.hookSpecificOutput as Record<string, unknown>).permissionDecision, 'allow');
   await unlink(file);
 
   await initialize(fixture, session);
@@ -106,6 +157,64 @@ try {
     await unlink(file + '.lock');
   }
   await register(fixture, session, {path: 'retry.txt', kind: 'file'});
+  await cleanup(fixture, session);
+
+  await Promise.all([runHelper('init', session), runHelper('init', session)]);
+  await Promise.all(Array.from({length: 8}, (_, index) => runHelper('add', session, 'concurrent-' + index + '.txt')));
+  assert.equal((await readFile(file, 'utf8')).trim().split('\n').length, 9);
+  const delayedLock = await open(file + '.lock', 'wx');
+  const waiting = runHelper('add', session, 'waited.txt');
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  await delayedLock.close();
+  await unlink(file + '.lock');
+  await waiting;
+  await cleanup(fixture, session);
+
+  for (const target of [file, file + '.lock']) {
+    await initialize(fixture, session);
+    await register(fixture, session, {path: 'release-probe.txt', kind: 'file'});
+    await writeFile(path.join(fixture, 'release-probe.txt'), 'probe');
+    const originalUnlink = filesystem.unlink;
+    const injected = mock.method(filesystem, 'unlink', async (location: Parameters<typeof filesystem.unlink>[0]) => {
+      if (String(location) === target) throw new Error('injected unlink failure: ' + target);
+      await originalUnlink(location);
+    });
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(cleanup(fixture, session), /injected unlink failure/);
+      assert.equal(await exists(file), true, 'Recovery manifest must survive finalization failure');
+    } finally {
+      injected.mock.restore();
+      syncBuiltinESMExports();
+    }
+    if (await exists(file + '.lock')) await unlink(file + '.lock');
+    await cleanup(fixture, session);
+  }
+
+  await initialize(fixture, session);
+  await register(fixture, session, {path: 'error-cause', kind: 'directory'});
+  await mkdir(path.join(fixture, 'error-cause'));
+  await writeFile(path.join(fixture, 'error-cause/keep.txt'), 'unregistered');
+  const originalUnlink = filesystem.unlink;
+  const releaseError = mock.method(filesystem, 'unlink', async (location: Parameters<typeof filesystem.unlink>[0]) => {
+    if (String(location) === file + '.lock') throw new Error('release failed');
+    await originalUnlink(location);
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(cleanup(fixture, session), (error: unknown) => {
+      assert.ok(error instanceof AggregateError);
+      assert.equal(error.errors.length, 2);
+      assert.match(error.message, /ENOTEMPTY|EEXIST/);
+      assert.match(error.message, /release failed/);
+      return true;
+    });
+  } finally {
+    releaseError.mock.restore();
+    syncBuiltinESMExports();
+  }
+  await unlink(file + '.lock');
+  await unlink(path.join(fixture, 'error-cause/keep.txt'));
   await cleanup(fixture, session);
 
   await initialize(fixture, 'other-session');
@@ -126,7 +235,18 @@ try {
   assert.equal(clean.status, 0, clean.stderr);
   assert.equal(await exists(file), false);
 
-  console.log('Temporary manifest tests passed: lifecycle hooks, registered-only cleanup, children before parents, final verification, failure retention/retry, malformed data, link/path boundaries, lock contention, session isolation, and CLI.');
+  const deliveryStop = spawnSync(process.execPath, [path.join(root, 'plugins/codex-plugin/hooks/delivery-stop.ts')], {
+    cwd: fixture,
+    env: {...process.env, PLUGIN_DATA: pluginData},
+    input: JSON.stringify({hook_event_name: 'Stop', session_id: session, turn_id: 'composition', last_assistant_message: 'Cleanup verified.', stop_hook_active: false}),
+    encoding: 'utf8',
+  });
+  assert.equal(deliveryStop.status, 0, deliveryStop.stderr);
+  assert.doesNotMatch(deliveryStop.stdout, /"decision":"block"/);
+  assert.equal(callHook('Stop').decision, undefined);
+
+  process.stdout.write('Temporary manifest tests passed: lifecycle, child ownership, fixed roots, registered-only cleanup, failure retention, concurrency, Stop composition, boundaries, and CLI.\n');
 } finally {
   await rm(fixture, {recursive: true, force: true});
+  await rm(pluginData, {recursive: true, force: true});
 }
