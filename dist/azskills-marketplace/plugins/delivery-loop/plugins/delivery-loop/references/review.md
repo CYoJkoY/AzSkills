@@ -89,12 +89,23 @@ small findings fails arithmetic instead of sliding under a permissive cap.
 
 ## Acceptance
 
-A round passes only when all three hold:
+A round passes only when both hold:
 
 1. `P0 + P1 + P2 == 0`.
 2. `score > threshold` (default 4.80). The comparison is strict: an exact `4.80`
    is a repair, not a pass.
-3. `round <= maxRounds` (default 5).
+
+There is no cap on the total round number. Delivery requires five consecutive
+completely clean EGM rounds at the same head by default. A clean round has score
+5.00, no P0-P4 findings, and no failing gates. A finding (including P4), failed
+gate, self review, or changed head resets the streak. Old records without
+`cleanStreak` contribute zero; they do not receive invented clean history.
+
+For explicit earlier acceptance, run `azflow config set requiredCleanReviews 2`
+(an integer from 1 through 5). After the configured target is met, `review-open`
+and `review` refuse further rounds at that head, `next` advances to delivery,
+and `ship` checks convergence against the actual PR head. A new head starts a
+new streak. The goal runner retains its separate repair and no-progress guards.
 
 A pull request merges only when the branch clears the whole loop, not just one
 round:

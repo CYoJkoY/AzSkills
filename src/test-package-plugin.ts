@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -223,6 +224,9 @@ try {
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/hooks/engineering-hooks.json")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/steer.ts")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/local-tools.ts")), true);
+  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/temp-manifest.ts")), true);
+  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/temporary-files.ts")), true);
+  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/references/temporary-files.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/prompts/user-steer.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/recipe/main.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "src/runtime.ts")), true);
@@ -238,6 +242,9 @@ try {
     assert.ok(engineeringHooks.hooks[event]?.some((group) => group.hooks.some((hook) => hook.command.includes("taste/hooks/steer.ts"))), "engineering must keep the taste " + event + " steer");
   }
   assert.equal(JSON.stringify(engineeringHooks).includes("godot3-guard.ts"), false, "engineering hooks must not mention godot3-guard.ts");
+  for (const event of ["SessionStart", "UserPromptSubmit", "SubagentStart", "PreToolUse", "Stop"]) {
+    assert.ok(engineeringHooks.hooks[event]?.some((group) => group.hooks.some((hook) => hook.command.includes("taste/hooks/temporary-files.ts"))), "engineering must ship the temporary-file " + event + " hook");
+  }
   assert.ok(engineeringHooks.hooks.PostToolUse?.some((group) => group.matcher?.includes("wait_agent") && group.hooks.some((hook) => hook.command.includes("taste/hooks/steer.ts"))), "engineering must keep the taste agent-result steer");
 
   const godot = built.plugins.find((plugin) => plugin.id === "godot-3-dev");
@@ -322,7 +329,24 @@ try {
   assert.deepEqual(committedManifest, committedExpected);
   await assert.rejects(publishRepositoryMarketplace(root, temp), /inside the repository/);
 
+  const engineeringHook = path.join(built.marketplace, "plugins/engineering/plugins/codex-plugin/taste/hooks/temporary-files.ts");
+  const hookRoot = path.join(temp, "engineering-artifacts");
+  await mkdir(hookRoot);
+  for (const event of ["SessionStart", "Stop"]) {
+    const hookResult = spawnSync(process.execPath, [engineeringHook], {
+      cwd: hookRoot,
+      env: { ...process.env, PLUGIN_DATA: path.join(temp, "engineering-data") },
+      input: JSON.stringify({ hook_event_name: event, session_id: "packaged-engineering", cwd: hookRoot }),
+      encoding: "utf8",
+    });
+    assert.equal(hookResult.status, 0, hookResult.stderr);
+    assert.equal(JSON.parse(hookResult.stdout).continue, true, hookResult.stdout);
+  }
+  assert.deepEqual(await readdir(hookRoot), []);
+
   console.log("Plugin packaging tests passed: " + built.plugins.length + " self-contained plugins, marketplace entries, hook assets, skill views, deterministic archives, repository manifest, and no routing hook.");
 } finally {
   await rm(temp, { recursive: true, force: true });
 }
+
+await import('./test-temp-manifest.ts');

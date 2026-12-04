@@ -13,6 +13,7 @@
  */
 
 import type { Task } from "./state.ts";
+import { reviewConverged } from "./review-progress.ts";
 
 export type DeliveryActionKind =
   | "claim"
@@ -57,7 +58,7 @@ function progressRank(task: Task): number {
   return 0;
 }
 
-function taskAction(task: Task): DeliveryAction | null {
+function taskAction(task: Task, requiredCleanReviews: number): DeliveryAction | null {
   const base = { taskId: task.id, title: task.title, status: task.status, issue: task.issue };
   if (task.status === "merged-issue-open") {
     return {
@@ -114,6 +115,14 @@ function taskAction(task: Task): DeliveryAction | null {
         "the last review did not pass (" + task.review.score.toFixed(2) + "); fix the findings and re-review",
     };
   }
+  if (!reviewConverged(task.review, task.review.headSha, requiredCleanReviews)) {
+    return {
+      ...base,
+      kind: "review",
+      command: "azflow review-open " + task.id + " && azflow review " + task.id + " --input <review.json> --reviewer <fresh id> --scan",
+      detail: String(task.review.cleanStreak ?? 0) + " of " + String(requiredCleanReviews) + " consecutive clean reviews; review the unchanged head in a fresh context",
+    };
+  }
   if (task.pr === null) {
     return {
       ...base,
@@ -135,7 +144,7 @@ function taskAction(task: Task): DeliveryAction | null {
  * task is already merged or abandoned. Planned tasks are included; callers that
  * must not start new work filter them out before calling.
  */
-export function nextDeliveryAction(tasks: readonly Task[]): DeliveryAction | null {
+export function nextDeliveryAction(tasks: readonly Task[], requiredCleanReviews = 5): DeliveryAction | null {
   const open = tasks.filter((task) => !isTerminalDeliveryStatus(task.status));
   if (open.length === 0) return null;
   const ranked = [...open].sort((left, right) => {
@@ -144,7 +153,7 @@ export function nextDeliveryAction(tasks: readonly Task[]): DeliveryAction | nul
     return left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
   });
   for (const task of ranked) {
-    const action = taskAction(task);
+    const action = taskAction(task, requiredCleanReviews);
     if (action !== null) return action;
   }
   return null;
@@ -191,8 +200,8 @@ export function deliveryContinueReason(action: DeliveryAction): string {
  * The SessionStart briefing for a delivery task that is still open. Returns null
  * when there is nothing to resume, so a healthy session gets no noise.
  */
-export function deliveryBriefing(tasks: readonly Task[]): string | null {
-  const action = nextDeliveryAction(resumableDeliveryTasks(tasks));
+export function deliveryBriefing(tasks: readonly Task[], requiredCleanReviews = 5): string | null {
+  const action = nextDeliveryAction(resumableDeliveryTasks(tasks), requiredCleanReviews);
   if (action === null) return null;
   const lines = [
     "<azflow-delivery>",

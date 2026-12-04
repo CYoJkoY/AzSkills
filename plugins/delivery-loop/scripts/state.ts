@@ -36,6 +36,7 @@ export interface ReviewRecord {
   readonly reviewer?: string;
   /** Which review engine produced this record: EGM or the legacy self-review. */
   readonly engine?: "egm" | "self";
+  readonly cleanStreak?: number;
 }
 
 /**
@@ -79,6 +80,7 @@ export interface FlowConfig {
   maxParallel: number;
   autonomy: "full" | "manual";
   reviewThreshold: number;
+  requiredCleanReviews?: number;
   /** The review engine the loop uses: EGM fresh-context review or legacy self-review. */
   reviewEngine: "egm" | "self";
   leaseTtlMinutes: number;
@@ -121,6 +123,7 @@ export const DEFAULT_CONFIG: FlowConfig = {
   maxParallel: 3,
   autonomy: "full",
   reviewThreshold: 4.8,
+  requiredCleanReviews: 5,
   reviewEngine: "egm",
   leaseTtlMinutes: 90,
   mergeStrategy: "squash",
@@ -165,6 +168,7 @@ export async function readState(project: string): Promise<FlowState | null> {
   if (parsed.config.reviewEngine === undefined) {
     parsed.config.reviewEngine = DEFAULT_CONFIG.reviewEngine;
   }
+  if (parsed.config.requiredCleanReviews === undefined) parsed.config.requiredCleanReviews = 5;
   // Older ledgers predate per-commit scoring and implementer identity. Fill
   // the missing fields instead of rejecting a ledger that is otherwise valid.
   for (const task of parsed.tasks) {
@@ -211,7 +215,8 @@ function isConfig(value: Record<string, unknown>): boolean {
       value.mergeStrategy === "rebase") &&
     isStringArray(value.allowFrameworks) &&
     (value.reviewEngine === undefined || value.reviewEngine === "egm" || value.reviewEngine === "self") &&
-    (value.checks === undefined || isStringArray(value.checks))
+    (value.checks === undefined || isStringArray(value.checks)) &&
+    (value.requiredCleanReviews === undefined || (isPositiveInt(value.requiredCleanReviews) && Number(value.requiredCleanReviews) <= 5))
   );
 }
 
@@ -252,7 +257,9 @@ function isReview(value: unknown): value is ReviewRecord {
     (value.verdict === "PASS" || value.verdict === "FAIL") &&
     typeof value.at === "string" &&
     (value.reviewer === undefined || typeof value.reviewer === "string") &&
-    (value.engine === undefined || value.engine === "egm" || value.engine === "self")
+    (value.engine === undefined || value.engine === "egm" || value.engine === "self") &&
+    (value.cleanStreak === undefined || (Number.isInteger(value.cleanStreak) && Number(value.cleanStreak) >= 0 && Number(value.cleanStreak) <= 5 &&
+      (value.cleanStreak === 0 || (value.verdict === "PASS" && value.score === 5 && value.engine === "egm"))))
   );
 }
 function isStageReview(value: unknown): value is StageReview {

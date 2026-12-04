@@ -40,7 +40,9 @@ const deliveryTask = {
   review: {
     headSha: "abc123",
     round: 1,
-    score: 4.85,
+    score: 5,
+    engine: "egm",
+    cleanStreak: 5,
     verdict: "PASS",
     at: "2026-01-01T00:00:00.000Z",
   },

@@ -207,17 +207,18 @@ const failing = buildPullRequestBody({
   round: 2,
 });
 assert.ok(failing.includes("Blocking issues:"), "a failing body lists the blocker");
-assert.ok(failing.includes("Active iteration: Round 2 of 5"), "a failing body states the round");
+assert.ok(failing.includes("Active iteration: Round 2"), "a failing body states the round");
 const customCap = buildPullRequestBody({
   ...bodyInput,
   verdict: "FAIL",
   blocking: ["round 3 still leaves the badge stale"],
   round: 3,
-  maxRounds: 4,
+  cleanStreak: 1,
+  requiredCleanReviews: 2,
 });
 assert.ok(
-  customCap.includes("Active iteration: Round 3 of 4"),
-  "the round budget follows the scoring policy rather than a hardcoded cap",
+  customCap.includes("Consecutive clean reviews: 1 / 2"),
+  "the body states the configured convergence target",
 );
 
 assert.ok(

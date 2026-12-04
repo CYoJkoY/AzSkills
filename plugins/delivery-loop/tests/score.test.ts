@@ -11,6 +11,8 @@ import {
   type DimensionResult,
   type VerificationResult,
 } from "../scripts/score.ts";
+import { cleanReviewStreak, reviewConverged } from "../scripts/review-progress.ts";
+import type { ReviewRecord } from "../scripts/state.ts";
 
 function passProbes(): ProbeResult[] {
   return PROBES.map((id) => ({ id, status: "passed", note: "checked" }));
@@ -58,6 +60,25 @@ function baseInput(overrides: Partial<Parameters<typeof scoreReview>[0]> = {}) {
 const clean = scoreReview(baseInput());
 assert.equal(clean.score, 5.0);
 assert.equal(clean.verdict, "PASS");
+assert.equal(scoreReview(baseInput({ round: 100 })).verdict, "PASS");
+assert.equal(scoreReview(baseInput({ round: 100, findings: [finding("P1")] })).verdict, "FAIL");
+let previous: ReviewRecord | null = null;
+for (let streak = 1; streak <= 5; streak += 1) {
+  const next = cleanReviewStreak(previous, "abc123", clean);
+  assert.equal(next, streak);
+  previous = { headSha: "abc123", round: streak, score: 5, verdict: "PASS", at: "now", engine: "egm", cleanStreak: next };
+  assert.equal(reviewConverged(previous, "abc123"), streak === 5);
+  assert.equal(reviewConverged(previous, "abc123", 2), streak >= 2);
+}
+assert.equal(cleanReviewStreak(previous, "changed", clean), 1);
+assert.equal(cleanReviewStreak(previous, "abc123", scoreReview(baseInput({ findings: [finding("P4")] }))), 0);
+assert.equal(cleanReviewStreak(previous, "abc123", scoreReview(baseInput({ verification: null }))), 0);
+assert.equal(reviewConverged(previous, "changed"), false);
+assert.equal(reviewConverged(null, "abc123", 1), false);
+assert.ok(previous !== null);
+assert.equal(cleanReviewStreak({ ...previous, cleanStreak: undefined }, "abc123", clean), 1);
+assert.equal(cleanReviewStreak({ ...previous, engine: "self" }, "abc123", clean), 1);
+assert.equal(reviewConverged({ ...previous, engine: "self" }, "abc123"), false);
 
 const p0 = scoreReview(baseInput({ findings: [finding("P0")] }));
 assert.equal(p0.score, 2.0);

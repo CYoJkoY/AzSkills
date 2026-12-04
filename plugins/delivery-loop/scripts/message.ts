@@ -339,8 +339,8 @@ export interface PullRequestBodyInput {
   readonly verdict: "PASS" | "FAIL";
   readonly blocking: readonly string[];
   readonly round: number;
-  /** Repair-round budget from the scoring policy, so the body cannot drift. */
-  readonly maxRounds?: number;
+  readonly cleanStreak?: number;
+  readonly requiredCleanReviews?: number;
   readonly stackedOn: { readonly pr: number; readonly sha: string } | null;
   readonly permission: string;
 }
@@ -376,7 +376,7 @@ export function buildPullRequestBody(input: PullRequestBodyInput): string {
       : [
           "Blocking issues:",
           ...input.blocking.map((item, index) => String(index + 1) + ". " + item),
-          "Active iteration: Round " + String(input.round) + " of " + String(input.maxRounds ?? 5),
+          "Active iteration: Round " + String(input.round),
         ];
   const lines: string[] = [
     "## Linked Issue",
@@ -389,6 +389,7 @@ export function buildPullRequestBody(input: PullRequestBodyInput): string {
     "- **Behavioral Guarantees**: " + input.guarantees,
     "",
     "## Verification & Dependencies",
+    "- Consecutive clean reviews: " + String(input.cleanStreak ?? 0) + " / " + String(input.requiredCleanReviews ?? 5),
     "- **Verification Matrix**:",
     "  - `Static & Build checks`: " + input.staticChecks,
     "  - `Runtime & Functional assertions`: " + input.runtimeChecks,

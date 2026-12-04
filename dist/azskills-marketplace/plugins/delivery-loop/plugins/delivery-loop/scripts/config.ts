@@ -16,6 +16,7 @@ export const CONFIG_KEYS: readonly string[] = [
   "mergeStrategy",
   "maxParallel",
   "reviewThreshold",
+  "requiredCleanReviews",
   "reviewEngine",
   "leaseTtlMinutes",
   "checks",
@@ -78,6 +79,10 @@ export function applyConfigPatch(config: FlowConfig, patch: unknown): FlowConfig
         break;
       case "reviewThreshold":
         next.reviewThreshold = requireThreshold(key, value);
+        break;
+      case "requiredCleanReviews":
+        next.requiredCleanReviews = requirePositiveInt(key, value);
+        if (next.requiredCleanReviews > 5) throw new Error("Config requiredCleanReviews must be between 1 and 5.");
         break;
       case "checks":
         next.checks = requireStringList(key, value);

@@ -100,7 +100,6 @@ export interface ReviewInput {
 
 export interface ScorePolicy {
   readonly threshold: number;
-  readonly maxRounds: number;
   readonly requiredProbes: readonly ProbeId[];
 }
 
@@ -108,7 +107,6 @@ export const DEFAULT_POLICY: ScorePolicy = {
   // A round passes only when its score is strictly above this bar, so a
   // score of exactly 4.80 is still a repair, not a merge.
   threshold: 4.8,
-  maxRounds: 5,
   requiredProbes: PROBES,
 };
 
@@ -545,17 +543,11 @@ export function scoreReview(
   const raw = Math.max(0, 5.0 - deduction);
   const score = floor2(Math.min(cap, raw));
   const blocking = counts.P0 + counts.P1 + counts.P2;
-  const budgetExhausted = input.round > policy.maxRounds;
-  if (budgetExhausted) {
-    reasons.push(
-      "Round " + input.round + " exceeds the repair budget of " + policy.maxRounds + ".",
-    );
-  }
   // The bar is strict: a score equal to the threshold is not above it, so a
   // round that lands exactly on 4.80 still needs another repair.
   const verdict: "PASS" | "FAIL" =
-    blocking === 0 && score > policy.threshold && !budgetExhausted ? "PASS" : "FAIL";
-  if (verdict === "FAIL" && blocking === 0 && !budgetExhausted) {
+    blocking === 0 && score > policy.threshold ? "PASS" : "FAIL";
+  if (verdict === "FAIL" && blocking === 0) {
     reasons.push(
       "Score " + score.toFixed(2) + " is not above the acceptance threshold " + policy.threshold.toFixed(2) + ".",
     );
@@ -594,6 +586,8 @@ function dedupeStrings(values: readonly string[]): string[] {
 }
 
 export interface ReportMeta {
+  readonly cleanStreak?: number;
+  readonly requiredCleanReviews?: number;
   readonly taskId: string;
   readonly issue: number | null;
   readonly previousHeadSha: string | null;
@@ -640,6 +634,9 @@ export function renderReport(result: ScoreResult, meta: ReportMeta): string {
       result.threshold.toFixed(2) + " / 5.00`)",
   );
   lines.push("- **Final Score**: `" + result.score.toFixed(2) + " / 5.00`");
+  if (meta.cleanStreak !== undefined) {
+    lines.push("- Consecutive clean reviews: " + String(meta.cleanStreak) + " / " + String(meta.requiredCleanReviews ?? 5));
+  }
   lines.push("- Task: `" + meta.taskId + "`" + (meta.issue === null ? "" : " / Issue #" + String(meta.issue)));
   lines.push("- Reviewed at: `" + meta.reviewedAt + "`");
   if (meta.reviewer !== undefined && meta.reviewer !== "") {
