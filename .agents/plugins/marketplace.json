@@ -112,6 +112,18 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools"
+    },
+    {
+      "name": "julia-dev",
+      "source": {
+        "source": "local",
+        "path": "./dist/azskills-marketplace/plugins/julia-dev"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
     }
   ]
 }

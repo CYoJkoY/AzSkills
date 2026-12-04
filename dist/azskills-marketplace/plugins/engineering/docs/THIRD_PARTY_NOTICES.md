@@ -292,11 +292,21 @@ wiki text is vendored. The module documents the `// ==WindhawkMod==` and
 surface as public interface facts only. Windhawk is a trademark of its owner;
 this module is not affiliated with or endorsed by it.
 
+## Julia development
+
+The `julia-dev` standalone plugin is original AzSkills prose and scripts. It was
+informed by public Julia language, Pkg, BenchmarkTools, and JuliaFormatter
+documentation, but it does not vendor their text, source, or packages. Julia is
+a trademark of its respective owner; this plugin is not affiliated with or
+endorsed by the Julia project.
+
 ## Plugin icons
 
-Three standalone plugin icons build on an upstream brand mark, which is not
-redrawn. Each adds an original near-black tile, a backing plate, and a `Dev`
-badge to make a new plugin icon.
+The standalone plugin icons use two provenance paths. Three build on an upstream
+brand mark, which is not redrawn; each adds an original near-black tile, a
+backing plate, and a `Dev` badge to make a new plugin icon. The Julia icon is an
+original AzSkills composition that uses the Julia brand colors as a palette
+reference and does not reproduce the official Julia logo.
 
 - **Godot** (`plugins/godot-3-dev/assets/godot-3-dev.png`): the official Godot
   icon from the Godot press kit at https://godotengine.org/assets/press, licensed
@@ -311,3 +321,7 @@ badge to make a new plugin icon.
   licensed under GNU General Public License v3.0. The upstream source is 128px;
   the plugin icon is upscaled with a Mitchell-to-Lanczos pass and unsharp mask
   before compositing.
+- **Julia** (`plugins/julia-dev/assets/julia-dev.png`): an original AzSkills
+  icon. It uses the Julia language colors as a palette reference but does not
+  reproduce the official Julia logo. Julia is a trademark of its respective
+  owner; this plugin is not affiliated with or endorsed by the Julia project.

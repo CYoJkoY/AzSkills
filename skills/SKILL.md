@@ -1,6 +1,6 @@
 ---
 name: azskills
-description: AzSkills is a catalog of independent Codex plugins for engineering architecture and code style, Godot 3.x, Windhawk mods, design systems and UI motion, visual assets, slides and video, documents, resumes, client setup, browser automation, and ScriptCat userscripts. Install only the plugins a task needs; each one routes on its own.
+description: AzSkills is a catalog of independent Codex plugins for engineering architecture and code style, Julia scientific packages, Godot 3.x, Windhawk mods, design systems and UI motion, visual assets, slides and video, documents, resumes, client setup, browser automation, and ScriptCat userscripts. Install only the plugins a task needs; each one routes on its own.
 version: 7.20.5
 ---
 
@@ -28,15 +28,17 @@ so grouping never hides a capability behind an unrelated name.
 | `scriptcat-mod-dev` | scriptcat-userscript | Author, review, test, and debug ScriptCat userscripts for page, background, and scheduled scripts. |
 | `godot-3-dev` | godot-3-dev | Godot 3.x GDScript, four-section script layout, virtual-call safety, the 3.6 API surface, and down-porting, with a write guard. |
 | `windhawk-mod-dev` | windhawk-mod-dev | Windhawk C++ mods: metadata and settings blocks, `Wh_` APIs, function hooks, process lifetime, and porting. |
+| `julia-dev` | julia-dev | Julia packages and research simulations: package structure, type stability, benchmarks, and reproducible environments. |
 
 Every workflow plugin ships one router skill that lists its member contracts, so
 selecting the plugin exposes each contract inside it.
 
-`scriptcat-mod-dev`, `godot-3-dev`, and `windhawk-mod-dev` are standalone
+`scriptcat-mod-dev`, `julia-dev`, `godot-3-dev`, and `windhawk-mod-dev` are standalone
 plugins affiliated with `engineering`. Each bundles its own icon, skill entries,
 and references and installs from the Codex plugin marketplace; a skills root
 cannot carry their CLI or hook configuration. `scriptcat-mod-dev` ships
-`scriptcat-userscript` for ScriptCat userscripts.
+`scriptcat-userscript` for ScriptCat userscripts, and `julia-dev` ships a
+package scaffold and performance audit alongside its references.
 
 `engineering` also ships the GPT with Taste hooks: `SessionStart`,
 `UserPromptSubmit`, and `SubagentStart` steer each turn, and a `PreToolUse`

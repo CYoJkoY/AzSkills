@@ -21,6 +21,7 @@ body:
         - writing
         - delivery-loop
         - scriptcat-mod-dev
+        - julia-dev
         - application-architecture (alias)
         - frontend-architecture (alias)
         - ui-aesthetics (alias)

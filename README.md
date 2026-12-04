@@ -13,7 +13,7 @@ Every plugin ships with its own manifest, skill entry, trigger description, refe
 | Kind | Plugins | Count |
 | :--- | :--- | :--- |
 | Workflow | engineering, design, visual-assets, visual-production, writing, delivery-loop | 6 |
-| Standalone | scriptcat-mod-dev, godot-3-dev, windhawk-mod-dev | 3 |
+| Standalone | scriptcat-mod-dev, julia-dev, godot-3-dev, windhawk-mod-dev | 4 |
 
 Each workflow plugin bundles the related contracts that a single job needs, and ships one router skill so selecting the plugin exposes every member contract:
 
@@ -26,7 +26,7 @@ Each workflow plugin bundles the related contracts that a single job needs, and 
 | `writing` | document-writing, localization, resume-evidence-workflow | GitHub READMEs, Steam Workshop pages, game CSV localization, and evidence-backed resumes. |
 | `delivery-loop` | delivery-loop | Unattended issue-to-merge delivery with touch-scope leases, worktree isolation, enforced commit and PR standards, independent Elephant-Goldfish review, gated auto-merge, a plugin-native long-horizon goal run that works without Goal mode, and a locked configuration command. |
 
-The standalone plugins each wrap an upstream tool or a focused, non-workflow capability with their own repository icon. `scriptcat-mod-dev` bundles `scriptcat-userscript` to author, review, test, and debug ScriptCat userscripts for page, background, and scheduled scripts; `godot-3-dev` and `windhawk-mod-dev` keep their engine- and platform-specific write guidance out of the generic workflow plugins. None ships a skill-folder view, so install them from the marketplace. `scriptcat-mod-dev`, `godot-3-dev`, and `windhawk-mod-dev` are affiliates of the `engineering` plugin.
+The standalone plugins each package a focused, non-workflow capability with their own repository icon. `scriptcat-mod-dev` bundles `scriptcat-userscript` to author, review, test, and debug ScriptCat userscripts for page, background, and scheduled scripts; `julia-dev` keeps Julia package structure, type-stable performance, benchmarks, and reproducible research environments in one focused skill; `godot-3-dev` and `windhawk-mod-dev` keep their engine- and platform-specific write guidance out of the generic workflow plugins. None ships a skill-folder view, so install them from the marketplace. `scriptcat-mod-dev`, `julia-dev`, `godot-3-dev`, and `windhawk-mod-dev` are affiliates of the `engineering` plugin.
 
 ## Install
 
@@ -53,6 +53,7 @@ Ask naturally, for example:
 - "Refine the interface and add its motion." matches the `design` plugin.
 - "Turn these findings into an HTML report." matches the `visual-production` plugin.
 - "Write the README for this repository." matches the `writing` plugin.
+- "Optimize this Julia simulation and package it for reproduction." matches the `julia-dev` plugin.
 
 You may name a workflow such as `plugins/architecture/frontend` or a legacy name such as `frontend-architecture`; both resolve to the workflow plugin that owns the contract. Read [routing](skills/routing.md) for outcomes and modes; the [catalog index](skills/SKILL.md) lists every plugin.
 
