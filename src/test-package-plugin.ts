@@ -184,6 +184,40 @@ try {
 
   assert.equal(built.plugins.some((plugin) => plugin.id === "operations"), false, "operations folds into engineering");
 
+  const production = built.plugins.find((plugin) => plugin.id === "visual-production");
+  assert.ok(production);
+  const productionRouter = await readFile(production.skillEntry, "utf8");
+  assert.ok(productionRouter.includes("(../../plugins/visual-production/references/production-charter.md)"));
+  assert.match(productionRouter, /separately installed `raea-visual` specialist/);
+  const charterPath = "plugins/visual-production/references/production-charter.md";
+  assert.equal(await exists(path.join(production.directory, charterPath)), true);
+  assert.equal(await exists(path.join(production.directory, "skills/raea-visual")), false, "RAEA must stay a separately installed specialist");
+
+  const raea = built.plugins.find((plugin) => plugin.id === "raea-visual");
+  assert.ok(raea);
+  assert.equal(raea.kind, "standalone");
+  assert.equal(catalog.plugins.find((entry) => entry.id === raea.id)?.parent, "visual-production");
+  assert.equal(registry.modules.some((module) => module.id === raea.id), false, "RAEA is not a canonical module");
+  for (const file of [
+    "assets/raea-visual.png",
+    "LICENSES/Apache-2.0.txt",
+    "THIRD_PARTY_NOTICES.md",
+    "references/raea/craft/NOTICE",
+    "references/raea/reference/cli.md",
+    "references/raea/reference/sdk.md",
+    "references/raea/reference/files.md",
+    "references/raea/craft/floor.md",
+    "references/raea/craft/ROUTER.md",
+    "references/raea/craft/rubric.md",
+    "references/raea/motion.md",
+    "references/raea/components.md",
+  ]) {
+    assert.equal(await exists(path.join(raea.directory, file)), true, "RAEA support file must ship: " + file);
+  }
+  const raeaSkill = await readFile(raea.skillEntry, "utf8");
+  assert.ok(raeaSkill.includes("(../../references/raea/reference/cli.md)"));
+  assert.match(raeaSkill, /loading the installed\s+`visual-production` skill/);
+
   const engineering = built.plugins.find((plugin) => plugin.id === "engineering");
   assert.ok(engineering);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/hooks/engineering-hooks.json")), true);
@@ -248,6 +282,13 @@ try {
   assert.equal(await exists(path.join(skillView, ".codex-plugin")), false);
   assert.equal(await exists(path.join(skillView, "skills/modules/ui-design.md")), true);
   assert.equal(await exists(path.join(skillView, "skills", "SKILL-SYSTEM.md")), true);
+
+  const productionSkillView = path.join(temp, "production-skill-view");
+  await buildPlugin(root, "visual-production", productionSkillView, "skill");
+  const productionSkillText = await readFile(path.join(productionSkillView, "SKILL.md"), "utf8");
+  assert.ok(productionSkillText.includes("(" + charterPath + ")"), "Skill-view charter link must resolve from the skill root");
+  assert.equal(await exists(path.join(productionSkillView, charterPath)), true);
+  assert.match(productionSkillText, /separately installed `raea-visual` specialist/);
 
   // Standalone plugins are copied as authored, so a throwaway fixture
   // repository keeps that branch covered next to the module build.

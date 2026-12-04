@@ -300,11 +300,21 @@ documentation, but it does not vendor their text, source, or packages. Julia is
 a trademark of its respective owner; this plugin is not affiliated with or
 endorsed by the Julia project.
 
+## RAEA Visual
+
+The `raea-visual` specialist vendors a selected RAEA skill reference snapshot
+from https://github.com/shinyobjectz/raea-skills, commit
+`6c71231e9728a2abc2ef3c896990834d4c9a4f19` (2026-12-03), under Apache-2.0.
+Its original craft NOTICE and a copy of the license ship with the plugin.
+See `plugins/raea-visual/THIRD_PARTY_NOTICES.md` for the source path mapping,
+icon hash, version metadata, and scope. The AzSkills skill and umbrella handoff
+are original integration work; the RAEA application itself is not bundled.
+
 ## Plugin icons
 
-The four standalone plugin icons share one original AzSkills treatment: the
+The five standalone plugin icons share one original AzSkills treatment: the
 upstream software or language mark is placed at near-full bleed on a transparent
-512 px canvas and finished with a `Dev` capsule badge in the lower-right corner.
+512 px canvas and finished with a `Dev` or `Vis` capsule badge in the lower-right corner.
 The badge, its shadow, and the transparent composition are AzSkills work; the
 marks themselves remain the property of their owners and are used only to
 identify the software each plugin supports.
@@ -315,8 +325,8 @@ identify the software each plugin supports.
 - **Windhawk** (`plugins/windhawk-mod-dev/assets/windhawk-mod-dev.png`): the
   official Windhawk main icon from
   https://github.com/ramensoftware/windhawk/blob/main/src/windhawk-core/ui/icons/main-icon-no-background.svg,
-  licensed under GNU General Public License v3.0. The white mark is recolored to
-  the plugin brand color `#6A1B9A` so it stays visible on a transparent canvas.
+  licensed under GNU General Public License v3.0. The mark is white (`#FFFFFF`),
+  with the existing `Dev` badge and transparent canvas preserved.
 - **ScriptCat** (`plugins/scriptcat-mod-dev/assets/scriptcat-icon.png`): the
   official ScriptCat logo published in the ScriptCat documentation repository at
   https://github.com/scriptscat/docs.scriptcat.org/blob/main/static/img/logo.png
@@ -329,3 +339,9 @@ identify the software each plugin supports.
   https://github.com/JuliaLang/julia/blob/master/contrib/julia.svg, part of the
   MIT-licensed Julia repository. Julia is a trademark of its respective owner;
   this plugin is not affiliated with or endorsed by the Julia project.
+- **RAEA** (`plugins/raea-visual/assets/raea-visual.png`): the application mark
+  published at
+  https://github.com/shinyobjectz/raea-skills/blob/6c71231e9728a2abc2ef3c896990834d4c9a4f19/skills/icon.png
+  in the Apache-2.0-licensed skill repository. AzSkills adds a `Vis` badge;
+  the surrounding canvas stays transparent. Trademark rights remain with the
+  mark's owner; this plugin is not affiliated with or endorsed by RAEA.

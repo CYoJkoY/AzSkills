@@ -1,0 +1,216 @@
+---
+name: raea-visual
+description: Build, edit, check, and deliver video when RAEA is requested, already used by the project, or selected with visual-production. Teach RAEA frame-pure React/TypeScript, GPU 3D, word-timed footage, and sound under the presentation/video quality umbrella.
+---
+
+# RAEA Visual
+
+RAEA (the Render Anything Engine) renders React/TypeScript compositions as
+video on the GPU through Bevy. This skill teaches how to build, check, and
+deliver a piece in RAEA: the project and workspace model, the frame-pure
+composition rules, GPU 3D and 3D scenes, footage cut to words, beat-synced
+cuts, local foley and instruments, and QA to a measured floor.
+
+It is a specialist affiliate of the `visual-production` plugin. Narrative,
+quality policy, and final delivery stay with `visual-production`; this skill
+owns the RAEA engine's mechanics and production depth. When both are in play,
+`visual-production` carries the brief and acceptance criteria and this skill
+resolves how RAEA makes the piece. Start by loading the installed
+`visual-production` skill at its advertised location and following its
+production charter. It is a separate plugin, not a nested folder here. If it
+is unavailable, report that both plugins must be installed for the combined
+workflow; retain the brief and identify the missing umbrella review.
+
+## Contract
+
+- Use when: the user requests RAEA, the project already uses RAEA (`brief.ts` plus RAEA imports/configuration), or `visual-production` selects it for the brief. A `.tsx` file, Bevy task, or request for 3D alone does not establish that choice.
+- Do not use when: the work belongs to another explicitly chosen engine, an HTML report, or a slide/document with no RAEA implementation. Route those through the umbrella's matching specialist.
+- Owns: the RAEA workspace and project layout, frame-pure composition code, `useCurrentFrame` timing, 3D and scene rendering, footage cutting and word cues, sound construction, and `raea check`/`raea render` QA.
+- Inputs: the brief and its goals, brand kit and assets, footage and transcripts, the RAEA version, the target shape and platform, and any taste file the person maintains.
+- Outputs: RAEA composition files, renders under `out/`, check reports, and a short evidence note naming the stills and export that were inspected.
+- Compose with: load `visual-production` for narrative, story, and delivery policy; use its bundled slide/Remotion workflows when appropriate, and the installed `design` or `visual-assets` workflows for interfaces and real brand marks.
+- Gates: frame-pure animation; clamped interpolation unless deliberately extrapolated; cues timed to words or a song map; `raea check` on the newest render and `raea goal check` for the project; inspected stills and full export; a mix meeting the floor; umbrella acceptance criteria met.
+
+## Modes
+
+| Mode | Use when | Workflow | Output |
+| :--- | :--- | :--- | :--- |
+| `setup` | RAEA is not installed or a machine is new | Verify version, install, create or adopt a workspace and project | A ready workspace and project |
+| `compose` | A new piece or scene must be built | Read context, plan in `brief.ts`, write frame-pure components, render stills, iterate | Composition files and reviewed stills |
+| `edit` | Existing footage must be cut or retimed | Transcribe, cut to words, place cues, set trims | Cut composition and `words.json` |
+| `3d` | GPU 3D, splats, or a 3D scene is needed | Choose 3D or Blender/Godot handoff, build parts, light, render | 3D scene and shot |
+| `audio` | Music, foley, or narration must be built | Decide what each scene is heard as, compose, level, master | Mixed sound meeting the floor |
+| `play` | A playable ad or game is the deliverable | Build state, input, and events on the game SDK | Playable artifact |
+| `deliver` | A checked piece must ship | Render master/high, review export, return local artifacts and evidence to the umbrella | Deliverable and evidence |
+| `review` | An existing RAEA piece needs a defect pass | Check, pull stills, list defects by severity, propose fixes | Ranked findings and patches |
+
+## Workflow
+
+1. Read the umbrella's charter and shared brief/storyboard, visual direction,
+   output specifications, and acceptance criteria. Honor explicit RAEA choices
+   and existing RAEA projects, including 2D/data video. When the engine is open,
+   choose it with the umbrella before implementation.
+2. Resolve the installed version and workspace/project first. Enter the project
+   folder, run `raea context .`, and read the returned taste, brief, brand/look,
+   floor, and mode guides. Read `raea guide craft` before composition edits.
+   If context fails, report it and read the brief and taste files directly.
+3. Choose the mode from the table. New work is `compose`; an existing render
+   with defects is `review`; footage work is `edit`; and so on.
+4. Build frame-pure. Derive every value from `useCurrentFrame()` and the frame
+   rate, seed any held randomness from a stable index, and never rely on
+   `useState`, `useEffect`, or wall-clock time to animate.
+5. Render the moments that matter as stills, look at them together, fix what
+   they show, and only then render the moving piece.
+6. Run the checks against the newest render and the project's goals. Return
+   source, export, stills/timestamps, check evidence, and unresolved defects to
+   the umbrella for review against the shared brief before calling it done.
+
+## Setup and version
+
+Run `raea --version` before using the CLI. The bundled references are an upstream
+snapshot whose skill declares `raea-tested-against: 0.1.0-rc1`; that is upstream
+metadata, not an AzSkills execution test. When the installed version differs,
+read `raea skill` and `raea help` for that installation before choosing APIs or
+flags. Use the installed reference when it disagrees with the snapshot.
+
+Installing this plugin supplies instructions and references, not the RAEA
+engine. If the engine is missing and setup is in scope, use the official
+installer for the host. On Windows, in PowerShell:
+
+```powershell
+irm https://raea.io/install.ps1 | iex
+raea --version
+```
+
+For other platforms, follow RAEA's official installation instructions for that
+host. The installer can also add upstream agent skills. Optional
+`raea skills install --agent codex` adds upstream skills, hooks, and an MCP
+server; use its help and the person's client configuration requirements before
+changing those integrations. Do not run it merely to install this plugin.
+Local rendering requires no optional cloud credentials.
+
+## RAEA project and command facts
+
+RAEA keeps a workspace of projects. A workspace is a git repo of projects under
+`raea.root`; a project has `brief.ts`, composition/component and media/asset
+folders, and `out/` (follow the installed version's layout). The
+`brief.ts` is the root of intent: plan, goals, tasks, and rules live there, and
+the floor and goal checks read it.
+
+- `raea workspace --json` and `raea project --json` describe the current state;
+  `raea workspace init NAME`, `raea workspace adopt DIR`, and
+  `raea project new NAME --client CLIENT` create or attach them. Reuse the
+  intended workspace and project; keep files there and identify it by
+  `WORKSPACE/ID`, not a title that another project may share.
+- Read the plan in `brief.ts` and keep its tasks current. Every RAEA composition,
+  component, check, script, or story must be reached from `brief.ts` through an
+  import or a named deliverable/goal/rule. Use `raea goal check` to find orphaned
+  files and unmet goals; `raea check` alone does not establish project completion.
+- `raea context PROJECT` lists what to read before working: taste, brief, look,
+  the floor, and the mode guides. `raea guide [NAME]` opens a craft guide
+  (the floor, the modes, motion, music, layout); `raea guide bevy/NAME` opens
+  one 3D guide at a time.
+- `raea make component list|show|add` works components-first: search the library
+  by use, read one in full, then copy it in and change it.
+- `raea cut TAKE "line" ...` and `raea words FILE` produce `cuts.ts` and
+  `words.json`; `raea song FILE` maps a track's beats, sections, and drops.
+- `raea check` measures a composition or an exported video; `raea render`
+  renders stills (`--at A,B`) or the whole piece (`--quality draft|high|master`).
+  Confirm arguments in the [CLI reference](../../references/raea/reference/cli.md)
+  or installed help. `raea goal check` holds the project to its brief's goals.
+
+The core workflow is headless. Operations labeled HOST need the RAEA app;
+PAGE needs its feed open. Do not make app/feed availability a requirement for
+local rendering or treat a posted card as proof of an inspected export.
+
+## Load specialized guidance
+
+The bundled references below are a focused subset, not the whole upstream
+library. Read `raea skill` for the installed guide map, then load only what the
+task needs. `raea guide` lists craft guidance; `raea guide bevy` routes 3D and
+`raea guide bevy/NAME` loads a specific 3D guide. For deeper footage, audio,
+playable, or delivery work, follow the installed skill's corresponding guides
+and supported help. Do not guess a file path in this plugin for unbundled guides
+or invent SDK exports. If required guidance is unavailable, name that gap.
+
+## Composition rules
+
+These are the engine's invariants, not a house style. See
+[motion](../../references/raea/motion.md) and the
+[craft floor](../../references/raea/craft/floor.md) for the full set and examples.
+
+- Frames, not seconds. `useCurrentFrame()` is measured from the nearest
+  `Sequence`; convert seconds once with `Math.round(s * fps)`.
+- Frame-pure. The renderer may ask for any frame in any order; derive
+  everything from the frame number. `Math.random()` is reseeded each frame;
+  anything that must hold still is seeded from an index with `random("name"+i)`.
+- Clamp every `interpolate` with `{extrapolateLeft:"clamp",extrapolateRight:"clamp"}`
+  unless you mean to extrapolate, and keep inputs strictly increasing.
+- Settle with `Easing.out(Easing.cubic)`; do not reach for bounce or elastic by
+  reflex.
+- Cue on words, not guessed frames: `word("phrase")` and `useWords()` time
+  cuts, moves, and captions to the transcript; cut to the song's map, never to
+  a fixed tempo.
+- Style from the brand kit, never a private hex palette; keep animated style
+  properties present on every frame, and always set `fontFamily`.
+- Sound is part of the edit: decide what each scene is heard as, keep each
+  sound in its own `Sequence`, level with `gainDb`, and master to the floor.
+
+## RAEA versus Remotion
+
+Honor the requested engine and existing project first. For an open choice,
+RAEA is useful for GPU/Bevy 3D, splats, a scene lit and shot like
+film, footage cut by spoken words, cuts synced to a song, local foley or
+instruments, or a playable game or ad. Remotion (via `visual-production`'s
+`remotion-production`) is useful when the piece is a
+deterministic DOM/SVG/data video where React-on-the-web fidelity and a pure
+data pipeline matter most. These are overlapping capabilities, not exclusive
+categories. Bring an engine change back to the shared brief rather than
+silently switching a requested RAEA implementation to Remotion.
+
+## Handoffs
+
+- `visual-production`: owns narrative, story, quality policy, and final
+  delivery; this skill executes inside RAEA. Escalate taste and story calls
+  here.
+- `frontend-slides`: takes an HTML report or fixed-stage deck that is not a
+  moving film.
+- `remotion-production`: takes Remotion projects or video selected for its web
+  pipeline; 2D/data content alone is not a reason to move a RAEA project.
+- `ui-design` and `logo-generator`: provide interface systems and real brand
+  marks; RAEA uses the real logo files and never redraws them.
+
+## Quality gates
+
+- Every animated value derives from the frame number; no animation depends on
+  `useState`, `useEffect`, or timers.
+- Every `interpolate` is clamped unless deliberately extrapolated.
+- Cues are timed to words or the song map; names the voice says are on screen
+  when it says them, spelled as the brief has them.
+- Text fits and stays out of platform safe zones; nothing flashes past three
+  times a second; the mix is about -14 LUFS with true peak at or below -1 dBTP.
+- `raea check` passes on the newest render and `raea goal check` passes for the
+  project; stills at the moments that matter and the full export were inspected.
+- The umbrella's narrative, evidence, visual direction, and delivery criteria
+  pass as well. Record blocked verification separately from passing checks.
+
+## Output contract
+
+Return the changed RAEA files (and `brief.ts` plan updates when you planned
+there), the render paths under `out/`, the check result, and a short evidence
+note: which stills you inspected, what the export was, and anything left open.
+Name defects by file, line, and severity. Deliver local artifacts by default.
+If the user authorizes posting/sharing externally, use the installed version's
+delivery guidance and name the project/item it supersedes.
+
+## References
+
+- [CLI](../../references/raea/reference/cli.md): verbs, flags, and where they run.
+- [SDK](../../references/raea/reference/sdk.md): the composition import surface.
+- [Files](../../references/raea/reference/files.md): layout and media conventions.
+- [Floor](../../references/raea/craft/floor.md): defects, refusals, and never-do rules.
+- [Craft router](../../references/raea/craft/ROUTER.md): guidance to load for a note/task.
+- [Rubric](../../references/raea/craft/rubric.md): quality evaluation.
+- [Motion](../../references/raea/motion.md): composition rules and an example.
+- [Components](../../references/raea/components.md): ready components and extension.
+- [Provenance](../../THIRD_PARTY_NOTICES.md): pinned upstream snapshot and licensing.

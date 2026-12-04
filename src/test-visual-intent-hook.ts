@@ -59,6 +59,8 @@ try {
   assert.match(production, /plugin="visual-production"/);
 
   assert.match(injected(run("visual-production", { prompt: "Render an HTML REPORT from this data." })), /plugin="visual-production"/);
+  assert.match(injected(run("visual-production", { prompt: "Build this scene in RAEA." })), /plugin="visual-production"/);
+  assert.match(injected(run("visual-production", { prompt: "用 RAEA 制作这个演示" })), /plugin="visual-production"/);
 
   const chineseDesign = injected(run("design", { prompt: "把这个界面的微交互和响应式布局改一下" }));
   assert.match(chineseDesign, /plugin="design"/);
@@ -73,6 +75,7 @@ try {
   assert.equal(run("design", { prompt: "帮我做一个图标" }), "");
 
   assert.equal(run("design", { prompt: "Fix the failing unit test." }), "");
+  assert.equal(run("visual-production", { prompt: "Repair the area calculation." }), "");
   assert.equal(run("design", { prompt: "hi" }), "");
   assert.equal(run("design", { prompt: 42 }), "");
   assert.equal(run("design", { hook_event_name: "SessionStart", prompt: "Refine this UI." }), "");

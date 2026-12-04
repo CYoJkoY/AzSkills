@@ -13,7 +13,7 @@ Every plugin ships with its own manifest, skill entry, trigger description, refe
 | Kind | Plugins | Count |
 | :--- | :--- | :--- |
 | Workflow | engineering, design, visual-assets, visual-production, writing, delivery-loop | 6 |
-| Standalone | scriptcat-mod-dev, julia-dev, godot-3-dev, windhawk-mod-dev | 4 |
+| Standalone | scriptcat-mod-dev, julia-dev, godot-3-dev, windhawk-mod-dev, raea-visual | 5 |
 
 Each workflow plugin bundles the related contracts that a single job needs, and ships one router skill so selecting the plugin exposes every member contract:
 
@@ -22,11 +22,19 @@ Each workflow plugin bundles the related contracts that a single job needs, and 
 | `engineering` | architecture, az-clean-code, tool-integration, taste | Runtime, frontend stack, persistence, process boundaries, explicit code, code style consistency, marketplace setup and versioning, and judgment and collaboration behavior. |
 | `design` | design-system, ui-design, style-presets | Design systems, interface hierarchy, states, responsive behavior, motion, visual QA, and named presets. |
 | `visual-assets` | logo-generator, photo-abstract-editorial, scientific-figures | Logos, editorial image treatments, and verified scientific or medical figures. |
-| `visual-production` | frontend-slides, remotion-production | Responsive HTML reports, fixed-stage presentations, and deterministic video. |
+| `visual-production` | frontend-slides, remotion-production | Presentation and video quality umbrella: narrative, visual direction, rendered QA, and delivery; HTML decks, Remotion video, and handoff to `raea-visual`. |
 | `writing` | document-writing, localization, resume-evidence-workflow | GitHub READMEs, Steam Workshop pages, game CSV localization, and evidence-backed resumes. |
 | `delivery-loop` | delivery-loop | Unattended issue-to-merge delivery with touch-scope leases, worktree isolation, enforced commit and PR standards, independent Elephant-Goldfish review, gated auto-merge, a plugin-native long-horizon goal run that works without Goal mode, and a locked configuration command. |
 
 The standalone plugins each package a focused, non-workflow capability with their own repository icon. `scriptcat-mod-dev` bundles `scriptcat-userscript` to author, review, test, and debug ScriptCat userscripts for page, background, and scheduled scripts; `julia-dev` keeps Julia package structure, type-stable performance, benchmarks, and reproducible research environments in one focused skill; `godot-3-dev` and `windhawk-mod-dev` keep their engine- and platform-specific write guidance out of the generic workflow plugins. None ships a skill-folder view, so install them from the marketplace. `scriptcat-mod-dev`, `julia-dev`, `godot-3-dev`, and `windhawk-mod-dev` are affiliates of the `engineering` plugin.
+
+`raea-visual` is a standalone specialist affiliated with `visual-production`.
+Install both for RAEA work: `visual-production` sets the brief, story, visual
+direction, quality gates, and delivery contract; `raea-visual` teaches the RAEA
+workspace, frame-pure composition, GPU 3D, footage, sound, and rendering tools.
+The umbrella routes to the specialist, and the specialist returns inspected
+renders and check evidence to the umbrella. Installing these plugins does not
+install the RAEA application or CLI.
 
 ## Install
 
@@ -52,6 +60,7 @@ Ask naturally, for example:
 - "Review the architecture of this application." matches the `engineering` plugin.
 - "Refine the interface and add its motion." matches the `design` plugin.
 - "Turn these findings into an HTML report." matches the `visual-production` plugin.
+- "Make this demonstration video in RAEA." uses `visual-production` with `raea-visual`.
 - "Write the README for this repository." matches the `writing` plugin.
 - "Optimize this Julia simulation and package it for reproduction." matches the `julia-dev` plugin.
 
