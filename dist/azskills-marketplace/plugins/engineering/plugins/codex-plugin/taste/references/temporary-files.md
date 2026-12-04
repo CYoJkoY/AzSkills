@@ -9,7 +9,9 @@ SessionStart and UserPromptSubmit supply the task root, session id, manifest pat
 ```powershell
 $scratch = $prefix + 'render'
 node $helper add $session $scratch directory
+if ($LASTEXITCODE -ne 0) { throw 'Temporary directory registration failed.' }
 node $helper add $session "$scratch/probe.txt" file
+if ($LASTEXITCODE -ne 0) { throw 'Temporary file registration failed.' }
 New-Item -ItemType Directory -Path $scratch
 Set-Content -LiteralPath "$scratch/probe.txt" -Value 'temporary probe'
 ```
