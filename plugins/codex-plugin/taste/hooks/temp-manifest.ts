@@ -136,7 +136,7 @@ export async function taskOwner(root: string, session: string, parent: string | 
   throw new Error('The session task-root record is unavailable: ' + file);
 }
 
-async function targetPath(manifest: Manifest, entry: Entry): Promise<string> {
+async function targetPath(manifest: Manifest, entry: Entry, inspectLinks = true): Promise<string> {
   const root = manifest.header.root;
   const target = path.resolve(root, entry.path);
   if (!entry.path.trim() || path.isAbsolute(entry.path) || !inside(root, target)) {
@@ -148,6 +148,7 @@ async function targetPath(manifest: Manifest, entry: Entry): Promise<string> {
   if (!path.relative(root, target).split(path.sep)[0]!.startsWith(artifactPrefix(manifest.header.session))) {
     throw new Error('Temporary paths must use this session artifact prefix: ' + artifactPrefix(manifest.header.session));
   }
+  if (!inspectLinks) return target;
   let component = root;
   for (const segment of path.relative(root, target).split(path.sep)) {
     component = path.join(component, segment);
@@ -160,7 +161,7 @@ function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-async function readManifest(file: string, header: Header): Promise<Manifest> {
+async function readManifest(file: string, header: Header, inspectLinks = true): Promise<Manifest> {
   const info = await status(file);
   if (!info?.isFile() || info.isSymbolicLink()) throw new Error('The manifest must be a regular file: ' + file);
   const values: unknown[] = (await readFile(file, 'utf8')).trimEnd().split('\n').map((line) => JSON.parse(line));
@@ -175,7 +176,7 @@ async function readManifest(file: string, header: Header): Promise<Manifest> {
     return {path: value.path, kind: value.kind};
   });
   const manifest: Manifest = {file, header, entries};
-  for (const entry of entries) await targetPath(manifest, entry);
+  for (const entry of entries) await targetPath(manifest, entry, inspectLinks);
   return manifest;
 }
 
@@ -220,7 +221,7 @@ async function withManifest<T>(root: string, session: string, operation: (header
 
 export async function initialize(root: string, session: string): Promise<string> {
   return withManifest(root, session, async (header, file) => {
-    if (await status(file)) await readManifest(file, header);
+    if (await status(file)) await readManifest(file, header, false);
     else await writeFile(file, JSON.stringify(header) + '\n', {flag: 'wx', mode: 0o600});
     return file;
   });
@@ -286,14 +287,20 @@ export async function recoverLock(root: string, session: string): Promise<void> 
 async function main(): Promise<void> {
   const [command, session, target, kind = 'file', ...extra] = process.argv.slice(2);
   if (!session || extra.length || (kind !== 'file' && kind !== 'directory')) {
-    throw new Error('Usage: temp-manifest.ts init|clean|recover-lock <session> OR add <session> <relative-path> [file|directory]');
+    throw new Error('Usage: temp-manifest.ts init|inspect|clean|recover-lock <session> OR add <session> <relative-path> [file|directory]');
   }
   const owner = await taskOwner(process.cwd(), session);
   if (command === 'init' && !target) process.stdout.write(await initialize(owner.root, session) + '\n');
+  else if (command === 'inspect' && !target) {
+    const file = manifestPath(owner.root, session);
+    const info = await status(file);
+    if (!info?.isFile() || info.isSymbolicLink()) throw new Error('The manifest must be a regular file: ' + file);
+    process.stdout.write(await readFile(file, 'utf8'));
+  }
   else if (command === 'clean' && !target) process.stdout.write('Verified and removed ' + await cleanupSession(owner.root, session, owner.parent) + ' temporary entries.\n');
   else if (command === 'recover-lock' && !target) await recoverLock(owner.root, session);
   else if (command === 'add' && target) await register(owner.root, session, {path: target, kind});
-  else throw new Error('Expected init|clean|recover-lock <session> OR add <session> <relative-path> [file|directory].');
+  else throw new Error('Expected init|inspect|clean|recover-lock <session> OR add <session> <relative-path> [file|directory].');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
