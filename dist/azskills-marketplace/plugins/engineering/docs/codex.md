@@ -30,12 +30,13 @@ directly without building first:
 codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
 ```
 
-The marketplace lists 9 independent plugins, each with its own skill entry and
+The marketplace lists 10 independent plugins, each with its own skill entry and
 reference closure:
 
 - Workflow plugins: `engineering`, `design`, `visual-assets`,
   `visual-production`, `writing`, `delivery-loop`.
-- Standalone plugins: `godot-3-dev`, `windhawk-mod-dev`, `scriptcat-mod-dev`.
+- Standalone plugins: `godot-3-dev`, `windhawk-mod-dev`, `scriptcat-mod-dev`,
+  `julia-dev`.
   These bundle an upstream MCP server or focused tooling, so they install only
   through the marketplace.
 
@@ -73,7 +74,7 @@ Then confirm each installed plugin reports its own catalog version from
 `tools/catalog/plugins.json` (`engineering@7.20.5`, `godot-3-dev@1.0.1`,
 `windhawk-mod-dev@0.1.1`, `design@7.15.1`, `visual-assets@7.15.1`,
 `visual-production@7.15.1`, `writing@7.15.1`, `delivery-loop@7.14.0`,
-`scriptcat-mod-dev@0.3.1`).
+`scriptcat-mod-dev@0.3.1`, `julia-dev@1.0.0`).
 
 If a cached installation keeps an older version of one plugin while others
 move, bump that plugin with

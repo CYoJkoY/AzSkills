@@ -1,0 +1,32 @@
+{
+  "name": "julia-dev",
+  "version": "1.0.0",
+  "description": "Write, optimize, and review Julia packages and scientific simulations for reproducible research, type-stable performance, fast edit-test cycles, and mature package structure.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "MIT",
+  "keywords": [
+    "julia",
+    "scientific-computing",
+    "performance",
+    "reproducibility",
+    "package-development"
+  ],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Julia Dev",
+    "shortDescription": "Research-grade, high-performance Julia packages",
+    "longDescription": "Write, optimize, and review Julia code that treats reproducibility, type-stable performance, fast edit-test loops, and mature package structure as first-class requirements, with pinned environments, benchmark evidence, and a packaged project layout.",
+    "developerName": "AzSkills",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#9558B2",
+    "composerIcon": "./assets/julia-dev.png",
+    "logo": "./assets/julia-dev.png"
+  }
+}

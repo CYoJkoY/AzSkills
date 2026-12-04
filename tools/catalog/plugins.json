@@ -281,6 +281,30 @@
         "src/guards/scriptcat-intent.ts"
       ],
       "hooks": "codex-plugin/hooks/scriptcat-hooks.json"
+    },
+    {
+      "id": "julia-dev",
+      "kind": "standalone",
+      "version": "1.0.0",
+      "source": "plugins/julia-dev",
+      "skills": [
+        "julia-dev"
+      ],
+      "parent": "engineering",
+      "description": "Write, optimize, and review Julia packages and scientific simulations for reproducible research, type-stable performance, fast edit-test cycles, and mature package structure.",
+      "icon": "plugins/julia-dev/assets/julia-dev.png",
+      "brandColor": "#9558B2",
+      "category": "Developer Tools",
+      "capabilities": [
+        "Read",
+        "Write"
+      ],
+      "extra": [
+        "plugins/julia-dev/references",
+        "plugins/julia-dev/scripts/julia-doctor.ts",
+        "plugins/julia-dev/assets/julia-dev.png"
+      ],
+      "hooks": null
     }
   ]
 }
