@@ -64,6 +64,20 @@ Hooks ship with:
 - `design`, `visual-assets`, `visual-production`: a `UserPromptSubmit` pointer
   to their router skill when an English or Chinese prompt looks visual.
 
+### Specialist hook decisions
+
+| Plugin | Decision | Reason |
+| :--- | :--- | :--- |
+| `godot-3-dev` | Keep `PreToolUse` and `PostToolUse` | The deterministic checker catches Godot 4.x/3.x mismatches before patch writes and verifies shell edits afterward. |
+| `windhawk-mod-dev` | No AzSkills Codex hook | Its skill already targets Windhawk work; mod correctness depends on the target process, ABI, and runtime lifecycle, which a prompt or write hook cannot prove. Windhawk's in-mod function hooks remain part of the skill. |
+| `scriptcat-mod-dev` | Keep `UserPromptSubmit` | It routes userscript requests even when prompts identify work through metadata, GM/CAT APIs, or Chinese terms rather than naming ScriptCat. |
+| `raea-visual` | No AzSkills Codex hook | `visual-production` owns shared video routing and acceptance; RAEA checks need the selected project and installed CLI. Optional upstream hooks remain a separate user-controlled setup. |
+| `julia-dev` | No AzSkills Codex hook | The doctor audits a complete Julia project; running it on every edit would inspect transient trees and still could not verify type stability or measured performance. |
+
+Add a hook when a narrow Codex event can run reliable deterministic work that
+would otherwise be missed. Keep project-wide checks in the task workflow when
+they need a complete project or runtime evidence.
+
 Review and trust the hooks when prompted. Hooks require Node.js 22.18 or newer
 on PATH (23.6+ on Node 23) and support installation paths containing spaces.
 
