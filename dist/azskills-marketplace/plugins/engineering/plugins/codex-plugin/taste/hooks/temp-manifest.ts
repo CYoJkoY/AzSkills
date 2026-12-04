@@ -40,6 +40,10 @@ function key(session: string): string {
   return createHash('sha256').update(session).digest('hex');
 }
 
+export function artifactPrefix(session: string): string {
+  return '.tmp_azskills-work-' + key(session) + '-';
+}
+
 function ownerDirectory(): string {
   const directory = process.env.PLUGIN_DATA?.trim() || tmpdir();
   return path.join(directory, 'azskills-temp-manifest-owners');
@@ -52,10 +56,19 @@ function ownerPath(session: string, parent: string | null): string {
 async function readOwner(file: string): Promise<Owner> {
   const info = await status(file);
   if (!info?.isFile() || info.isSymbolicLink()) throw new Error('Invalid session task-root record: ' + file);
-  const owner: unknown = JSON.parse(await readFile(file, 'utf8'));
+  let owner: unknown;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    try {
+      owner = JSON.parse(await readFile(file, 'utf8'));
+      break;
+    } catch (error) {
+      if (!(error instanceof SyntaxError) || attempt === 39) throw error;
+      await delay(25);
+    }
+  }
   if (!record(owner) || owner.version !== 1 || typeof owner.root !== 'string' || typeof owner.session !== 'string'
       || (owner.parent !== null && typeof owner.parent !== 'string')
-      || ownerPath(owner.session, owner.parent) !== file) {
+      || owner.parent === owner.session || ownerPath(owner.session, owner.parent) !== file) {
     throw new Error('Invalid session task-root record: ' + file);
   }
   return owner as Owner;
@@ -82,8 +95,22 @@ export async function cleanupSession(root: string, session: string, parent: stri
   return count;
 }
 
-export async function taskRoot(root: string, session: string, parent: string | null = null): Promise<string> {
+async function findOwner(session: string): Promise<Owner | null> {
+  const directory = ownerDirectory();
+  if (!await status(directory)) return null;
+  const names = (await readdir(directory)).filter((name) => name === key(session) + '.json' || name.endsWith('.child-' + key(session) + '.json'));
+  if (names.length > 1) throw new Error('Ambiguous session task-root records for ' + session);
+  return names.length ? readOwner(path.join(directory, names[0]!)) : null;
+}
+
+export async function taskOwner(root: string, session: string, parent: string | null = null): Promise<Owner> {
   manifestPath(root, session);
+  if (session === parent) throw new Error('A session cannot own itself.');
+  const existing = await findOwner(session);
+  if (existing) {
+    if (parent !== null && existing.parent !== parent) throw new Error('The child belongs to a different parent.');
+    return existing;
+  }
   const file = ownerPath(session, parent);
   const canonical = await realpath(root);
   await mkdir(path.dirname(file), {recursive: true, mode: 0o700});
@@ -91,12 +118,13 @@ export async function taskRoot(root: string, session: string, parent: string | n
     let handle;
     try {
       handle = await open(file, 'wx', 0o600);
-      await handle.writeFile(JSON.stringify({version: 1, root: canonical, session, parent} satisfies Owner));
-      return canonical;
+      const owner: Owner = {version: 1, root: canonical, session, parent};
+      await handle.writeFile(JSON.stringify(owner));
+      return owner;
     } catch (error) {
       if (code(error) !== 'EEXIST') throw error;
       try {
-        return (await readOwner(file)).root;
+        return await readOwner(file);
       } catch (readError) {
         if (!(readError instanceof SyntaxError) || attempt === 39) throw readError;
         await delay(25);
@@ -116,6 +144,9 @@ async function targetPath(manifest: Manifest, entry: Entry): Promise<string> {
   }
   if ([manifest.file, manifest.file + '.lock'].some((file) => path.relative(file, target) === '')) {
     throw new Error('The manifest and its lock cannot register themselves.');
+  }
+  if (!path.relative(root, target).split(path.sep)[0]!.startsWith(artifactPrefix(manifest.header.session))) {
+    throw new Error('Temporary paths must use this session artifact prefix: ' + artifactPrefix(manifest.header.session));
   }
   let component = root;
   for (const segment of path.relative(root, target).split(path.sep)) {
@@ -166,6 +197,7 @@ async function withManifest<T>(root: string, session: string, operation: (header
   if (!handle) throw new Error('Unable to open the temporary-manifest lock.');
   let failure: unknown;
   try {
+    await handle.writeFile(JSON.stringify({pid: process.pid}));
     return await operation({version: 1, root: canonical, session}, file);
   } catch (error) {
     failure = error;
@@ -233,15 +265,35 @@ export async function cleanup(root: string, session: string): Promise<number> {
   });
 }
 
+export async function recoverLock(root: string, session: string): Promise<void> {
+  const file = manifestPath(await realpath(root), session) + '.lock';
+  if (!await status(file)) return;
+  if ((await lstat(file)).isSymbolicLink()) throw new Error('The lock must be a regular file.');
+  const text = await readFile(file, 'utf8');
+  const owner: unknown = JSON.parse(text);
+  if (!record(owner) || !Number.isSafeInteger(owner.pid) || Number(owner.pid) <= 0) throw new Error('The lock has no verifiable process owner; external inspection is required.');
+  try {
+    process.kill(Number(owner.pid), 0);
+  } catch (error) {
+    if (code(error) !== 'ESRCH') throw error;
+    if (await readFile(file, 'utf8') !== text) throw new Error('The lock owner changed; retry recovery.');
+    await unlink(file);
+    return;
+  }
+  throw new Error('The lock owner is still running; do not remove its lock.');
+}
+
 async function main(): Promise<void> {
   const [command, session, target, kind = 'file', ...extra] = process.argv.slice(2);
   if (!session || extra.length || (kind !== 'file' && kind !== 'directory')) {
-    throw new Error('Usage: temp-manifest.ts init|clean <session> OR add <session> <relative-path> [file|directory]');
+    throw new Error('Usage: temp-manifest.ts init|clean|recover-lock <session> OR add <session> <relative-path> [file|directory]');
   }
-  if (command === 'init' && !target) process.stdout.write(await initialize(process.cwd(), session) + '\n');
-  else if (command === 'clean' && !target) process.stdout.write('Verified and removed ' + await cleanup(process.cwd(), session) + ' temporary entries.\n');
-  else if (command === 'add' && target) await register(process.cwd(), session, {path: target, kind});
-  else throw new Error('Expected init|clean <session> OR add <session> <relative-path> [file|directory].');
+  const owner = await taskOwner(process.cwd(), session);
+  if (command === 'init' && !target) process.stdout.write(await initialize(owner.root, session) + '\n');
+  else if (command === 'clean' && !target) process.stdout.write('Verified and removed ' + await cleanupSession(owner.root, session, owner.parent) + ' temporary entries.\n');
+  else if (command === 'recover-lock' && !target) await recoverLock(owner.root, session);
+  else if (command === 'add' && target) await register(owner.root, session, {path: target, kind});
+  else throw new Error('Expected init|clean|recover-lock <session> OR add <session> <relative-path> [file|directory].');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
