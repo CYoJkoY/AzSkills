@@ -44,7 +44,7 @@
     {
       "id": "godot-3-dev",
       "kind": "standalone",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "source": "plugins/godot-3-dev",
       "skills": [
         "godot-3-dev"
@@ -74,7 +74,7 @@
     {
       "id": "windhawk-mod-dev",
       "kind": "standalone",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "source": "plugins/windhawk-mod-dev",
       "skills": [
         "windhawk-mod-dev"
@@ -257,7 +257,7 @@
     {
       "id": "scriptcat-mod-dev",
       "kind": "standalone",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "source": "plugins/scriptcat-mod-dev",
       "skills": [
         "scriptcat-userscript"
@@ -285,7 +285,7 @@
     {
       "id": "julia-dev",
       "kind": "standalone",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "source": "plugins/julia-dev",
       "skills": [
         "julia-dev"

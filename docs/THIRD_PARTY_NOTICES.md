@@ -302,26 +302,30 @@ endorsed by the Julia project.
 
 ## Plugin icons
 
-The standalone plugin icons use two provenance paths. Three build on an upstream
-brand mark, which is not redrawn; each adds an original near-black tile, a
-backing plate, and a `Dev` badge to make a new plugin icon. The Julia icon is an
-original AzSkills composition that uses the Julia brand colors as a palette
-reference and does not reproduce the official Julia logo.
+The four standalone plugin icons share one original AzSkills treatment: the
+upstream software or language mark is placed at near-full bleed on a transparent
+512 px canvas and finished with a `Dev` capsule badge in the lower-right corner.
+The badge, its shadow, and the transparent composition are AzSkills work; the
+marks themselves remain the property of their owners and are used only to
+identify the software each plugin supports.
 
 - **Godot** (`plugins/godot-3-dev/assets/godot-3-dev.png`): the official Godot
   icon from the Godot press kit at https://godotengine.org/assets/press, licensed
-  under Creative Commons Attribution 4.0 International.
+  under Creative Commons Attribution 4.0 International (CC BY 4.0).
 - **Windhawk** (`plugins/windhawk-mod-dev/assets/windhawk-mod-dev.png`): the
   official Windhawk main icon from
   https://github.com/ramensoftware/windhawk/blob/main/src/windhawk-core/ui/icons/main-icon-no-background.svg,
-  licensed under GNU General Public License v3.0.
+  licensed under GNU General Public License v3.0. The white mark is recolored to
+  the plugin brand color `#6A1B9A` so it stays visible on a transparent canvas.
 - **ScriptCat** (`plugins/scriptcat-mod-dev/assets/scriptcat-icon.png`): the
-  official ScriptCat logo from
-  https://github.com/scriptscat/docs.scriptcat.org/blob/main/static/img/logo.png,
-  licensed under GNU General Public License v3.0. The upstream source is 128px;
-  the plugin icon is upscaled with a Mitchell-to-Lanczos pass and unsharp mask
-  before compositing.
-- **Julia** (`plugins/julia-dev/assets/julia-dev.png`): an original AzSkills
-  icon. It uses the Julia language colors as a palette reference but does not
-  reproduce the official Julia logo. Julia is a trademark of its respective
-  owner; this plugin is not affiliated with or endorsed by the Julia project.
+  official ScriptCat logo published in the ScriptCat documentation repository at
+  https://github.com/scriptscat/docs.scriptcat.org/blob/main/static/img/logo.png
+  (MIT); ScriptCat itself is distributed under GPL-3.0. The 128 px source is
+  vector-traced so the mark scales cleanly. ScriptCat is a trademark of its
+  respective owner; this plugin is not affiliated with or endorsed by the
+  ScriptCat project.
+- **Julia** (`plugins/julia-dev/assets/julia-dev.png`): the official Julia
+  three-dot mark from
+  https://github.com/JuliaLang/julia/blob/master/contrib/julia.svg, part of the
+  MIT-licensed Julia repository. Julia is a trademark of its respective owner;
+  this plugin is not affiliated with or endorsed by the Julia project.
