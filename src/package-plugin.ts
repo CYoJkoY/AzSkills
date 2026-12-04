@@ -72,7 +72,8 @@ interface ContractPointer {
   readonly description: string;
 }
 
-function pointer(contracts: readonly ContractPointer[], title: string, description: string): string {
+function pointer(contracts: readonly ContractPointer[], title: string, description: string, view: "plugin" | "skill"): string {
+  const prefix = view === "plugin" ? "../../" : "";
   return [
     "---",
     "name: " + title,
@@ -81,6 +82,14 @@ function pointer(contracts: readonly ContractPointer[], title: string, descripti
     "",
     "# " + displayName(title),
     "",
+    ...(title === "visual-production" ? [
+      "This is the quality umbrella for all presentation and video work. First read",
+      "the [production charter](" + prefix + "plugins/visual-production/references/production-charter.md):",
+      "it governs the brief, story, visual direction, QA, and final delivery.",
+      "For RAEA work, coordinate the separately installed `raea-visual` specialist",
+      "as the charter describes; keep its engine mechanics with that specialist.",
+      "",
+    ] : []),
     "This plugin groups related workflows under one installation. Open the matching",
     "contract before acting; do not answer from this index alone.",
     "",
@@ -89,8 +98,12 @@ function pointer(contracts: readonly ContractPointer[], title: string, descripti
       "  " + contract.description,
     ]),
     "",
-    "Load only the supporting references the task needs. The plugin is self-contained;",
-    "do not look for a shared AzSkills entry or for other plugins in the catalog.",
+    title === "visual-production"
+      ? "Load only the supporting references the task needs. The bundled workflows are self-contained;"
+      : "Load only the supporting references the task needs. The plugin is self-contained;",
+    title === "visual-production"
+      ? "the RAEA workflow composes with `raea-visual` as described in the charter."
+      : "do not look for a shared AzSkills entry or for other plugins in the catalog.",
     "",
   ].join("\n");
 }
@@ -153,7 +166,7 @@ async function buildModule(
     path: view === "plugin" ? "../../" + module.path : module.path,
     description: contract.description,
   }));
-  await writeFile(skillEntry, pointer(contractPointers, entry.id, description), "utf8");
+  await writeFile(skillEntry, pointer(contractPointers, entry.id, description, view), "utf8");
   if (view === "plugin") {
     const modes = contracts.flatMap(({ module }) => module.modes.map((mode) => module.id + "/" + mode));
     const manifest = pluginManifest(entry, entry.version, description, modes);

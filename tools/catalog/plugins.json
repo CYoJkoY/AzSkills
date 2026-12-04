@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.20.5",
+      "version": "7.20.6",
       "modules": [
         "architecture",
         "az-clean-code",
@@ -74,7 +74,7 @@
     {
       "id": "windhawk-mod-dev",
       "kind": "standalone",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "source": "plugins/windhawk-mod-dev",
       "skills": [
         "windhawk-mod-dev"
@@ -82,7 +82,7 @@
       "parent": "engineering",
       "description": "Author, port, and review Windhawk C++ mods with a valid metadata block, settings, function hooks, and safe process lifetime.",
       "icon": "plugins/windhawk-mod-dev/assets/windhawk-mod-dev.png",
-      "brandColor": "#6A1B9A",
+      "brandColor": "#FFFFFF",
       "category": "Productivity",
       "capabilities": [
         "Read",
@@ -97,7 +97,7 @@
     {
       "id": "design",
       "kind": "module",
-      "version": "7.15.1",
+      "version": "7.15.2",
       "modules": [
         "design-system",
         "ui-design",
@@ -128,7 +128,7 @@
     {
       "id": "visual-assets",
       "kind": "module",
-      "version": "7.15.1",
+      "version": "7.15.2",
       "modules": [
         "logo-generator",
         "photo-abstract-editorial",
@@ -157,12 +157,12 @@
     {
       "id": "visual-production",
       "kind": "module",
-      "version": "7.15.1",
+      "version": "7.15.2",
       "modules": [
         "frontend-slides",
         "remotion-production"
       ],
-      "description": "Produce responsive HTML reports and presentations, data-driven video, and deterministic Remotion renders.",
+      "description": "Govern narrative, visual quality, and verified delivery for presentations and video across engines. Produce HTML reports and slide decks, render Remotion video, and coordinate the raea-visual specialist for RAEA production.",
       "icon": "plugins/codex-plugin/assets/icons/visual-production.svg",
       "brandColor": "#C2410C",
       "category": "Productivity",
@@ -171,6 +171,7 @@
         "Write"
       ],
       "extra": [
+        "plugins/visual-production/references",
         "plugins/frontend-slides/references",
         "plugins/frontend-slides/scripts",
         "plugins/frontend-slides/assets",
@@ -190,9 +191,34 @@
       "hooks": "plugins/codex-plugin/hooks/visual-production-hooks.json"
     },
     {
+      "id": "raea-visual",
+      "kind": "standalone",
+      "version": "0.1.0",
+      "source": "plugins/raea-visual",
+      "skills": [
+        "raea-visual"
+      ],
+      "parent": "visual-production",
+      "license": "Apache-2.0",
+      "description": "Build and deliver RAEA video with frame-pure React/TypeScript compositions, GPU 3D, word-timed footage, and mastered sound under the visual-production quality umbrella.",
+      "icon": "plugins/raea-visual/assets/raea-visual.png",
+      "brandColor": "#111827",
+      "category": "Productivity",
+      "capabilities": [
+        "Read",
+        "Write"
+      ],
+      "extra": [
+        "plugins/raea-visual/references",
+        "plugins/raea-visual/assets/raea-visual.png",
+        "plugins/raea-visual/LICENSES/Apache-2.0.txt"
+      ],
+      "hooks": null
+    },
+    {
       "id": "writing",
       "kind": "module",
-      "version": "7.15.1",
+      "version": "7.15.2",
       "modules": [
         "document-writing",
         "localization",

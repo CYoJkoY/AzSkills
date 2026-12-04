@@ -1,7 +1,7 @@
 ---
 name: remotion-production
 description: Build deterministic programmatic video and motion graphics with Remotion as the single time authority, clear visual-engine ownership, audio and captions, frame QA, and reliable delivery. Use for rendered time-based artifacts.
-version: 3.0.0
+version: 3.0.1
 status: module
 family: production
 modes: [video, data, 3d, ui-showcase, motion, av]
@@ -14,12 +14,17 @@ composition graph, frame state, scene orchestration, media synchronization, and
 render boundary. Specialized engines solve one visual problem each; none becomes
 a second time authority.
 
+Follow the [production charter](../../plugins/visual-production/references/production-charter.md)
+for shared story, quality, and delivery policy. If RAEA is requested or the
+existing project uses it, hand implementation to the separately installed
+`raea-visual` specialist under `visual-production`; do not replace it with Remotion.
+
 Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../docs/design-intelligence.md).
 
 ## Contract
 
 - Use when: the primary deliverable is a rendered video, motion graphic, data story, 3D or UI showcase, or parameterized video.
-- Do not use when: the output is an interactive interface (`ui-design`), a static slide deck (`frontend-slides`), or a standalone SVG (`ui-design` svg mode).
+- Do not use when: the project uses RAEA (`raea-visual`), or the output is an interactive interface (`ui-design`), a static slide deck (`frontend-slides`), or a standalone SVG (`ui-design` svg mode).
 - Owns: frame authority, scene graph, compositor boundaries, determinism, media synchronization, render QA, and delivery variants.
 - Inputs: brief, aspect ratio, dimensions, FPS, duration, storyboard, assets, data, audio, captions, and delivery targets.
 - Outputs: composition code, rendered video or image sequence, preview evidence, and a delivery manifest.

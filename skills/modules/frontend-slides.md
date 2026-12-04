@@ -1,7 +1,7 @@
 ---
 name: frontend-slides
 description: Build responsive page-by-page HTML reports or fixed-stage 1920x1080 presentations with deliberate typography and rendered QA. Use for reading-first reports, new decks, PowerPoint conversion, and HTML deck refinement.
-version: 3.0.0
+version: 3.0.1
 status: module
 family: production
 modes: [new, convert, enhance, report]
@@ -13,6 +13,11 @@ Turn source content into an HTML report or presentation that reads as one
 designed argument. This module owns deck narrative, stage geometry, typography,
 layout, authored visual assets, and rendered slide QA. It does not own video
 production or general application UI.
+
+Follow the [production charter](../../plugins/visual-production/references/production-charter.md)
+for shared brief, narrative, visual quality, and final delivery policy. Video
+implementation routes through `visual-production` to its chosen engine,
+including the separately installed `raea-visual` specialist for RAEA.
 
 Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual extensions are in [design-intelligence.md](../../docs/design-intelligence.md).
 

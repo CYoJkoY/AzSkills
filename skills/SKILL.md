@@ -22,13 +22,14 @@ so grouping never hides a capability behind an unrelated name.
 | `engineering` | architecture, az-clean-code, tool-integration, taste | Runtime, frontend stack, persistence, process boundaries, explicit code, code style, AI client setup, and judgment and collaboration behavior. |
 | `design` | design-system, ui-design, style-presets | Design systems, interface hierarchy, states, responsive behavior, motion, visual QA, and named presets. |
 | `visual-assets` | logo-generator, photo-abstract-editorial, scientific-figures | Logos, editorial image treatments, and verified scientific or medical figures. |
-| `visual-production` | frontend-slides, remotion-production | Responsive HTML reports, fixed-stage presentations, and deterministic video. |
+| `visual-production` | frontend-slides, remotion-production | Presentation/video quality umbrella, HTML decks, Remotion video, and handoff to `raea-visual`. |
 | `writing` | document-writing, localization, resume-evidence-workflow | GitHub READMEs, Steam Workshop pages, game CSV localization, and evidence-backed resumes. |
 | `delivery-loop` | delivery-loop | Unattended issue-to-merge delivery with touch-scope leases, worktree isolation, enforced commit and PR standards, independent Elephant-Goldfish review, and gated auto-merge. |
 | `scriptcat-mod-dev` | scriptcat-userscript | Author, review, test, and debug ScriptCat userscripts for page, background, and scheduled scripts. |
 | `godot-3-dev` | godot-3-dev | Godot 3.x GDScript, four-section script layout, virtual-call safety, the 3.6 API surface, and down-porting, with a write guard. |
 | `windhawk-mod-dev` | windhawk-mod-dev | Windhawk C++ mods: metadata and settings blocks, `Wh_` APIs, function hooks, process lifetime, and porting. |
 | `julia-dev` | julia-dev | Julia packages and research simulations: package structure, type stability, benchmarks, and reproducible environments. |
+| `raea-visual` | raea-visual | RAEA video, frame-pure compositions, GPU 3D, footage, sound, and render checks under `visual-production`. |
 
 Every workflow plugin ships one router skill that lists its member contracts, so
 selecting the plugin exposes each contract inside it.
@@ -39,6 +40,10 @@ and references and installs from the Codex plugin marketplace; a skills root
 cannot carry their CLI or hook configuration. `scriptcat-mod-dev` ships
 `scriptcat-userscript` for ScriptCat userscripts, and `julia-dev` ships a
 package scaffold and performance audit alongside its references.
+
+Install `raea-visual` alongside `visual-production` for RAEA work. The umbrella
+owns story, quality, and delivery; the affiliate owns engine mechanics and
+returns renders and check evidence. The RAEA CLI is installed separately.
 
 `engineering` also ships the GPT with Taste hooks: `SessionStart`,
 `UserPromptSubmit`, and `SubagentStart` steer each turn, and a `PreToolUse`

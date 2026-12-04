@@ -1,0 +1,32 @@
+{
+  "name": "raea-visual",
+  "version": "0.1.0",
+  "description": "Produce professional video in RAEA, the Render Anything Engine, with frame-pure React/TypeScript compositions, GPU 3D, word-timed footage, and mastered sound, under the visual-production umbrella.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "raea",
+    "video",
+    "motion",
+    "3d",
+    "render"
+  ],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "RAEA Visual",
+    "shortDescription": "Produce professional video in the RAEA engine",
+    "longDescription": "Teach an agent to build and deliver video in RAEA, the Render Anything Engine: frame-pure React/TypeScript compositions rendered on the GPU through Bevy, GPU 3D and 3D scenes, word-timed footage and beat-synced cuts, local foley and instruments, checks and QA, and mastered sound. A specialist affiliate of visual-production, which keeps authority over narrative, quality, and final delivery.",
+    "developerName": "AzSkills",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#111827",
+    "composerIcon": "./assets/raea-visual.png",
+    "logo": "./assets/raea-visual.png"
+  }
+}

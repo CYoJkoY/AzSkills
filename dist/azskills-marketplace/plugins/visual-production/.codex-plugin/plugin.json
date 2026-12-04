@@ -1,7 +1,7 @@
 {
   "name": "visual-production",
-  "version": "7.15.1",
-  "description": "Produce responsive HTML reports and presentations, data-driven video, and deterministic Remotion renders.",
+  "version": "7.15.2",
+  "description": "Govern narrative, visual quality, and verified delivery for presentations and video across engines. Produce HTML reports and slide decks, render Remotion video, and coordinate the raea-visual specialist for RAEA production.",
   "license": "MIT",
   "keywords": [
     "visual",
@@ -13,8 +13,8 @@
   "hooks": "./plugins/codex-plugin/hooks/visual-production-hooks.json",
   "interface": {
     "displayName": "Visual Production",
-    "shortDescription": "Produce responsive HTML reports and presentations, data-driven video, and deterministic Remotion renders.",
-    "longDescription": "Produce responsive HTML reports and presentations, data-driven video, and deterministic Remotion renders. Modes: frontend-slides/new, frontend-slides/convert, frontend-slides/enhance, frontend-slides/report, remotion-production/video, remotion-production/data, remotion-production/3d, remotion-production/ui-showcase, remotion-production/motion, remotion-production/av.",
+    "shortDescription": "Govern narrative, visual quality, and verified delivery for presentations and video across engines. Produce HTML reports and slide decks, render Remotion video, and coordinate the raea-visual specialist for RAEA production.",
+    "longDescription": "Govern narrative, visual quality, and verified delivery for presentations and video across engines. Produce HTML reports and slide decks, render Remotion video, and coordinate the raea-visual specialist for RAEA production. Modes: frontend-slides/new, frontend-slides/convert, frontend-slides/enhance, frontend-slides/report, remotion-production/video, remotion-production/data, remotion-production/3d, remotion-production/ui-showcase, remotion-production/motion, remotion-production/av.",
     "developerName": "AzSkills",
     "category": "Productivity",
     "capabilities": [

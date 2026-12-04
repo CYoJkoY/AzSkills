@@ -1,6 +1,6 @@
 {
   "name": "windhawk-mod-dev",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Author, review, and port Windhawk C++ mods with safe hook lifetime and metadata/settings discipline.",
   "author": {
     "name": "AzSkills",
@@ -24,7 +24,7 @@
       "Read",
       "Write"
     ],
-    "brandColor": "#6A1B9A",
+    "brandColor": "#FFFFFF",
     "composerIcon": "./assets/windhawk-mod-dev.png",
     "logo": "./assets/windhawk-mod-dev.png"
   }

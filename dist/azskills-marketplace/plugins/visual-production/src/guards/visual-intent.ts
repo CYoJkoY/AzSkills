@@ -87,6 +87,7 @@ const profiles: Readonly<Record<VisualPlugin, Profile>> = {
       /\bpresentation\b/i,
       /\bppt\b/i,
       /\bremotion\b/i,
+      /\braea\b/i,
       /\bvideo\b/i,
       /render(?:ing)? (?:video|frames)/i,
       /html report/i,
