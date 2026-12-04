@@ -560,11 +560,20 @@ async function main(): Promise<void> {
   assert.match(redCheck.stderr, /static check failed: node -e/);
   assert.equal(git(third.worktree, ["rev-parse", "HEAD"]), headBefore, "the red stage left no commit");
   ledger.config.checks = ['node -e "process.exit(0)"'];
+  const thirdBeforeCommit = (ledger as { config: { checks: string[] }; tasks: { id: string; review: unknown }[] }).tasks.find((task) => task.id === "T-0003");
+  assert.ok(thirdBeforeCommit !== undefined);
+  thirdBeforeCommit.review = { headSha: headBefore, round: 1, score: 5, verdict: "PASS", at: new Date().toISOString(), engine: "egm", cleanStreak: 5 };
   await writeFile(stateFile(project), JSON.stringify(ledger, null, 2) + "\n", "utf8");
   const green = must(["commit", "T-0003", "--type", "feat", "--scope", "notes", "--subject", "add note reader"]);
   assert.match(green.stdout, /"command": "node -e /, "the recorded stage cites the check it ran");
   assert.notEqual(git(third.worktree, ["rev-parse", "HEAD"]), headBefore, "the green stage recorded a commit");
   const headAfterGreen = git(third.worktree, ["rev-parse", "HEAD"]);
+  const afterCommit = JSON.parse(await readFile(stateFile(project), "utf8")) as { tasks: { id: string; review: { round: number; score: number; cleanStreak: number } }[] };
+  const committedThird = afterCommit.tasks.find((task) => task.id === "T-0003");
+  assert.equal(committedThird?.review.cleanStreak, 0);
+  assert.equal(committedThird?.review.round, 1);
+  assert.equal(committedThird?.review.score, 5);
+  assert.match(must(["next", "T-0003"]).stdout, /azflow review-open T-0003/);
 
   // A stage must stay inside the task's declared touch scopes, so a commit can
   // never smuggle a file the lease did not cover into the branch.

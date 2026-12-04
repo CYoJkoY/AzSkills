@@ -633,6 +633,11 @@ async function commit(args: Args): Promise<void> {
   }
   commitWithMessage(task.worktree, message);
   const headSha = revParse(task.worktree, "HEAD");
+  await withLock(project, async (fresh) => {
+    const stored = findTask(fresh, id);
+    if (stored.review !== null) stored.review = { ...stored.review, cleanStreak: 0 };
+    stored.updatedAt = nowIso();
+  });
   const autoPush = !args.flags.has("no-push") &&
     !["1", "true"].includes((process.env.AZFLOW_NO_AUTO_PUSH ?? "").toLowerCase());
   let pushed = true;
