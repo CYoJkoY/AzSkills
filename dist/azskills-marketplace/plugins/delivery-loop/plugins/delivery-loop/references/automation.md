@@ -173,10 +173,9 @@ required structure.
   behavioral guarantees; `Verification & Dependencies` records the exact commands
   run, the runtime assertions, and any unverified external fact;
   `Review conclusion` carries the four dimensions and the verdict.
-- `Blocking issues:` and `Active iteration: Round <N> of <maxRounds>` appear only
-  while the verdict is FAIL, and are removed from a passing body. The budget is
-  read from the scoring policy, so it cannot drift from the number of rounds the
-  loop actually allows.
+- `Blocking issues:` and `Active iteration: Round <N>` appear only while the
+  verdict is FAIL. The verification section records the consecutive clean review
+  count and target; total rounds have no fixed cap.
 - `Permission Notice` states that the agent completed development and automated
   review under the install-time grant, and that the merge itself is performed by
   the loop after every gate passes. It does not hand the merge back to the user.
@@ -345,10 +344,16 @@ under the same lock as every other ledger write instead of a hand edit of
   value is refused and nothing is written.
 
 Editable keys are `autonomy`, `mergeStrategy`, `maxParallel`, `reviewThreshold`,
-`reviewEngine`, `leaseTtlMinutes`, `checks`, and `allowFrameworks`. `base` and
+`reviewEngine`, `requiredCleanReviews`, `leaseTtlMinutes`, `checks`, and `allowFrameworks`. `base` and
 `remote` are not editable: they change what git means rather than how the loop
 behaves, so they stay in `azflow init`. Lists (`checks`, `allowFrameworks`) are
 comma-separated on the command line.
+
+`requiredCleanReviews` defaults to 5 and accepts integers from 1 through 5 for
+explicit earlier acceptance. Only completely clean EGM rounds at the same head
+count. A finding, failed gate, self review, or changed head resets the streak.
+After convergence, review commands stop and `next` advances to delivery; `ship`
+checks the streak against the PR head.
 
 ## Long-horizon goal run
 

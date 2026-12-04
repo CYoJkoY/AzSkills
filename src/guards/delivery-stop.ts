@@ -184,7 +184,7 @@ export function stopContinuationDecision(input: StopContinuationInput): string |
   if (!input.restartScope) return null;
   const flow = input.flow;
   if (flow === null || flow.config.autonomy !== 'full') return null;
-  const action = nextDeliveryAction(resumableDeliveryTasks(flow.tasks));
+  const action = nextDeliveryAction(resumableDeliveryTasks(flow.tasks), flow.config.requiredCleanReviews ?? 5);
   if (action === null) return null;
   return deliveryContinueReason(action);
 }

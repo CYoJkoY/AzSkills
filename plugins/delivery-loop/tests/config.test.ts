@@ -22,6 +22,12 @@ assert.equal(applyConfigPatch(DEFAULT_CONFIG, { reviewEngine: "self" }).reviewEn
 assert.equal(applyConfigPatch(DEFAULT_CONFIG, { mergeStrategy: "rebase" }).mergeStrategy, "rebase");
 assert.equal(applyConfigPatch(DEFAULT_CONFIG, { leaseTtlMinutes: 15 }).leaseTtlMinutes, 15);
 assert.equal(applyConfigPatch(DEFAULT_CONFIG, { reviewThreshold: 4.95 }).reviewThreshold, 4.95);
+assert.equal(DEFAULT_CONFIG.requiredCleanReviews, 5);
+assert.equal(applyConfigPatch(DEFAULT_CONFIG, { requiredCleanReviews: 1 }).requiredCleanReviews, 1);
+assert.equal(applyConfigPatch(DEFAULT_CONFIG, { requiredCleanReviews: 5 }).requiredCleanReviews, 5);
+for (const value of [0, 6, 1.5, "2"]) {
+  assert.throws(() => applyConfigPatch(DEFAULT_CONFIG, { requiredCleanReviews: value }), /requiredCleanReviews/);
+}
 
 // Refusals name the offending key and leave the configuration untouched.
 assert.throws(() => applyConfigPatch(DEFAULT_CONFIG, {}), /empty/);
@@ -44,6 +50,7 @@ assert.deepEqual([...CONFIG_KEYS].sort(), [
   "leaseTtlMinutes",
   "maxParallel",
   "mergeStrategy",
+  "requiredCleanReviews",
   "reviewEngine",
   "reviewThreshold",
 ]);

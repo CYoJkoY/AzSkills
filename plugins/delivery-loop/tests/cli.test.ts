@@ -419,6 +419,20 @@ async function main(): Promise<void> {
   assert.equal(mismatchedPrevious.status, 1, "a later review must match the recorded score");
   assert.match(mismatchedPrevious.stderr, /does not match recorded round/);
 
+  const pendingConvergence = cli(["ship", "T-0001", "--json", "--dry-run"], { AZFLOW_SHIM_HEAD_SHA: headSha });
+  assert.equal(pendingConvergence.status, 2);
+  assert.ok((JSON.parse(pendingConvergence.stdout) as { failed: string[] }).failed.includes("review-convergence"));
+  for (let round = 2; round <= 5; round += 1) {
+    await writeFile(inputPath, JSON.stringify({ ...reviewInput, round, previous: { score: 5, resolved: [] } }), "utf8");
+    must(["review-open", "T-0001"]);
+    const outcome = JSON.parse(must(["review", "T-0001", "--input", inputPath, "--reviewer", "reviewer-" + round, "--json"]).stdout) as {
+      record: { cleanStreak: number };
+    };
+    assert.equal(outcome.record.cleanStreak, round);
+  }
+  assert.match(cli(["review-open", "T-0001"]).stderr, /already converged/);
+  assert.match(must(["next", "T-0001"]).stdout, /azflow ship T-0001/);
+
   // Ship repairs a missing issue link, but still refuses a self-review or a
   // commit that bypassed azflow. The dry run predicts the repair without
   // mutating the remote; the real run writes the repaired body before merging.
@@ -461,6 +475,7 @@ async function main(): Promise<void> {
 
   const shipped = must(["ship", "T-0001"], { AZFLOW_SHIM_HEAD_SHA: headSha });
   assert.match(shipped.stdout, /Merged and synced main/);
+  must(["config", "set", "requiredCleanReviews", "1"]);
   const log = await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8");
   assert.match(log, /pr merge 9 --squash --delete-branch/);
   assert.match(log, /issue close 7/);
@@ -701,6 +716,7 @@ async function main(): Promise<void> {
   assert.equal(explicitPush.headSha, sixthHead);
 
   const sixthReviewPath = path.join(work, "review-sixth.json");
+  must(["config", "set", "requiredCleanReviews", "2"]);
   await writeFile(
     sixthReviewPath,
     JSON.stringify({ ...reviewInput, headSha: sixthHead, reviewedFiles: ["src/promo/promo.ts"] }, null, 2),
@@ -796,7 +812,7 @@ async function main(): Promise<void> {
   const firstTask = finalState.tasks.find((item) => item.id === "T-0001");
   assert.equal(firstTask?.owner, "primary", "claim records the implementer");
   assert.deepEqual(Object.keys(firstTask?.stageReviews ?? {}), [headSha], "each commit carries one stage record");
-  assert.equal(Object.values(firstTask?.stageReviews ?? {})[0]?.reviewer, "reviewer-1");
+  assert.equal(Object.values(firstTask?.stageReviews ?? {})[0]?.reviewer, "reviewer-5");
 
   // A machine-checkable goal reports its verification, and the CLI stays the
   // single place where the model writes it down.

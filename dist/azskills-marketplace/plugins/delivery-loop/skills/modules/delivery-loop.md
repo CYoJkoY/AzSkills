@@ -156,9 +156,9 @@ cannot stop a malformed commit once it exists.
   the body carries exactly five H2 sections in fixed order: `Linked Issue`,
   `Change summary`, `Verification & Dependencies`, `Review conclusion`,
   `Permission Notice`.
-- `Blocking issues:` and `Active iteration: Round <N> of <maxRounds>` appear only
-  while the verdict is FAIL, and the budget follows the scoring policy rather than
-  a separate number. An override body must keep the same five-section structure.
+- `Blocking issues:` and `Active iteration: Round <N>` appear only while the
+  verdict is FAIL. The verification section records the consecutive clean review
+  count and target. An override body must keep the same five-section structure.
 
 ## Concurrency model
 
@@ -181,13 +181,12 @@ different rates and each handoff loses context. Instead it admits independent wo
 
 ## Review scoring
 
-The reviewer finds defects; the script decides the number. The model supplies
-findings, probe results, dimension results, and real verification output, and it
-never types a score into the report.
+The reviewer supplies findings, probe results, dimension results, and real verification output; the script computes the score.
 
 - Base score is 5.00. Deductions are P0 2.50, P1 1.50, P2 0.50, P3 0.20, P4 0.10.
 - Hard caps: any P0 caps at 2.00, any P1 at 3.50, and any P2 at 4.50. P3 and P4 rely on their weight: one P3 lands on 4.80 and one P4 at 4.90, so only a single P4 clears the strict bar; 4.80 is a repair, not a merge.
-- A pass requires zero P0/P1/P2, a score strictly above 4.80, and a round within the repair budget of five.
+- A round passes with zero P0/P1/P2 and a score strictly above 4.80. Total review rounds have no fixed cap.
+- Delivery requires five consecutive completely clean EGM rounds at the same head by default. Set `azflow config set requiredCleanReviews <1-5>` to explicitly accept fewer clean rounds. Any finding, failed gate, self review, or head change resets the streak; legacy records without a streak start at zero. Once the target is reached, stop reviewing that head and continue delivery. The goal runner's separate bounded repair and no-progress guards still apply.
 - Every commit is scored as its own stage before the next stage lands; the pull request merges only when every branch commit has a record and the head stage is PASS above 4.80, scored by a `--reviewer` distinct from the implementer in a fresh context; a self-review, or an EGM round with no attested fresh-context reviewer, is rejected.
 - An unreviewed diff file, a missing or failed verification command, an incomplete probe set, a dimension marked failing, or an unevidenced finding each caps the report and adds a blocking finding, and the score may rise only as fast as the resolved findings justify, so a weak round cannot jump to a pass.
 - Review records are grounded in a claimed worktree and the current head. The real diff is scanned on every review, and rounds cannot be replayed, skipped, or omit the previous recorded score.
@@ -216,6 +215,7 @@ A self review, or an EGM round with no attested reviewer, injects a P2 that caps
 9. The pull request is mergeable and not dirty, and the base branch is unchanged from the configured base (`mergeable`, `base-unchanged`).
 10. The pull request is open and not a draft (`not-draft`, `pr-open`) and carries no blocking label (`do-not-merge`, `blocked`, `wip`, `needs-decision`).
 11. Autonomy is `full` (`autonomy`); the loop merges on green evidence and does not ask again. Set autonomy to `manual` for an explicit human ship.
+12. The PR head has the configured consecutive completely clean EGM reviews (`review-convergence`).
 
 On a pass the loop merges with `mergeStrategy` (squash by default), records the merge, closes the linked issue, and fast-forwards the base.
 It verifies `gh issue view --json state` reads `CLOSED`, retrying once and exiting 1 otherwise.

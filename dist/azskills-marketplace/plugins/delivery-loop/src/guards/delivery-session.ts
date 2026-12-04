@@ -60,7 +60,7 @@ export function sessionBriefing(input: SessionBriefingInput): string | null {
     active ? "" : resume,
     { exclude: active ? ["goal-active-work-done"] : [] },
   );
-  const delivery = active ? null : deliveryBriefing(flow?.tasks ?? []);
+  const delivery = active ? null : deliveryBriefing(flow?.tasks ?? [], flow?.config.requiredCleanReviews ?? 5);
 
   const blocks: string[] = [];
   if (active && goal !== null) {

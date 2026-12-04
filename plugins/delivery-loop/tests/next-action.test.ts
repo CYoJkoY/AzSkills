@@ -22,7 +22,9 @@ const task = (id: string, patch: Partial<Task> = {}): Task => ({
 const review = (verdict: "PASS" | "FAIL", score: number) => ({
   headSha: "abc123",
   round: 1,
-  score,
+  score: verdict === "PASS" ? 5 : score,
+  engine: "egm" as const,
+  cleanStreak: verdict === "PASS" ? 5 : 0,
   verdict,
   at: "2026-01-01T00:00:00.000Z",
 });
@@ -97,6 +99,13 @@ const ship = nextDeliveryAction([
 ]);
 assert.equal(ship?.kind, "ship");
 assert.equal(ship?.command, "azflow ship T-1");
+const pending = task("T-1", {
+  status: "review", issue: 42, branch: "issue/t-0001", worktree: ".azflow/worktrees/T-0001", pr: 7,
+  review: { ...review("PASS", 5), cleanStreak: 1 },
+});
+assert.equal(nextDeliveryAction([pending])?.kind, "review");
+assert.equal(nextDeliveryAction([pending], 1)?.kind, "ship");
+assert.equal(nextDeliveryAction([pending], 2)?.kind, "review");
 
 const verify = nextDeliveryAction([task("T-1", { status: "merged-issue-open", issue: 42, pr: 7 })]);
 assert.equal(verify?.kind, "verify-issue");

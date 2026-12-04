@@ -128,7 +128,9 @@ refused by the guard, so the only comment is the attested report.
 
 Review depth follows the stage. A docs-only change needs one comprehension
 reviewer; a code change needs implementation readiness, codebase details, and
-style; a design change needs design, structural, and style. EGM's own loop caps
-convergence at five rounds with two clean rounds required, which fits the loop's
-`maxRounds` of five. Each commit is still its own stage, so a later commit opens
-its own window and runs its own reviewers rather than inheriting an earlier pass.
+style; a design change needs design, structural, and style. Delivery Loop requires
+five consecutive completely clean rounds at an unchanged head by default, with
+explicit earlier acceptance through `requiredCleanReviews` (1-5). Total rounds
+are uncapped. Findings or a changed head reset the streak. Each round uses fresh
+reviewer contexts; after convergence, stop reviewing and continue delivery. Each
+commit remains its own stage and cannot inherit an earlier head's clean streak.

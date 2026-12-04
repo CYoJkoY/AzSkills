@@ -105,6 +105,7 @@ import {
 import type { GoalState } from "./goal.ts";
 import { describeDoneWhen, verifyDoneWhen } from "./goal-verify.ts";
 import { CONFIG_KEYS, applyConfigPatch } from "./config.ts";
+import { cleanReviewStreak, reviewConverged } from "./review-progress.ts";
 
 interface Args {
   readonly command: string;
@@ -454,7 +455,8 @@ async function pullRequestContent(
     verdict: facts.verdict,
     blocking: facts.verdict === "PASS" ? [] : ["The latest review record does not pass yet; re-run `azflow review`."],
     round: facts.round,
-    maxRounds: DEFAULT_POLICY.maxRounds,
+    cleanStreak: task.review?.cleanStreak ?? 0,
+    requiredCleanReviews: state.config.requiredCleanReviews ?? 5,
     stackedOn: null,
     permission: DEFAULT_PERMISSION_NOTICE,
   });
@@ -1101,7 +1103,7 @@ async function next(args: Args): Promise<void> {
   const state = await requireState(project);
   const id = args.positionals[0];
   const tasks = id === undefined ? state.tasks : [findTask(state, id)];
-  const action = nextDeliveryAction(tasks);
+  const action = nextDeliveryAction(tasks, state.config.requiredCleanReviews ?? 5);
   if (args.flags.has("json")) {
     printJson({ next: action });
     return;
@@ -1215,6 +1217,9 @@ async function reviewOpen(args: Args): Promise<void> {
   }
   const headSha = revParse(task.worktree, "HEAD");
   const at = new Date();
+  if (reviewConverged(task.review, headSha, state.config.requiredCleanReviews ?? 5)) {
+    throw new Error("Review already converged at this head; run 'azflow next " + id + "' to continue delivery.");
+  }
   const window: ReviewWindow = {
     taskId: id,
     headSha,
@@ -1329,6 +1334,9 @@ async function review(args: Args): Promise<void> {
     }
   }
   const headSha = actualHead;
+  if (reviewConverged(task.review, headSha, state.config.requiredCleanReviews ?? 5)) {
+    throw new Error("Review already converged at this head; run 'azflow next " + id + "' to continue delivery.");
+  }
   const reviewRoot: string = task.worktree;
   const earlier = branchCommits(reviewRoot, base, headSha)
     .map((commit) => ({ sha: revParse(reviewRoot, commit.sha), committedAt: commit.committedAt }))
@@ -1396,6 +1404,7 @@ async function review(args: Args): Promise<void> {
     reviewer,
     at,
     engine: engine === "self" ? "self" : "egm",
+    cleanStreak: engine === "egm" ? cleanReviewStreak(prior, headSha, result) : 0,
   };
   const meta = {
     taskId: task.id,
@@ -1409,6 +1418,8 @@ async function review(args: Args): Promise<void> {
     dimensions: scoredInput.dimensions,
     reviewer,
     engine: engine === "self" ? ("self" as const) : ("egm" as const),
+    cleanStreak: record.cleanStreak,
+    requiredCleanReviews: state.config.requiredCleanReviews ?? 5,
   };
   const report = renderReport(result, meta);
   await writeFile(
@@ -1662,6 +1673,11 @@ async function ship(args: Args): Promise<void> {
   const checks = prChecks(project, prNumber);
   const gates: GateRow[] = [];
   const review = task.review;
+  gates.push({
+    gate: "review-convergence",
+    pass: reviewConverged(review, pr.headRefOid, state.config.requiredCleanReviews ?? 5),
+    detail: String(review?.cleanStreak ?? 0) + " of " + String(state.config.requiredCleanReviews ?? 5) + " consecutive clean reviews at PR head",
+  });
   gates.push({
     gate: "review-pass",
     pass: review !== null && review.verdict === "PASS",
@@ -1974,7 +1990,7 @@ function parseConfigValue(key: string, raw: string): Record<string, unknown> {
   if (key === "checks" || key === "allowFrameworks") {
     return { [key]: raw.split(",").map((item) => item.trim()).filter((item) => item !== "") };
   }
-  if (key === "maxParallel" || key === "leaseTtlMinutes" || key === "reviewThreshold") {
+  if (key === "maxParallel" || key === "leaseTtlMinutes" || key === "reviewThreshold" || key === "requiredCleanReviews") {
     const value = Number(raw);
     if (raw.trim() === "" || !Number.isFinite(value)) throw new Error("config " + key + " expects a number.");
     return { [key]: value };
