@@ -58,13 +58,16 @@ export async function cleanupDelivery(project: string, id?: string, keepBranch =
           await rm(path.join(reviewsRoot(project), name));
         }
       }
-      const window = await readFile(reviewWindowPath(project), "utf8").then((text) => JSON.parse(text) as { taskId?: string }).catch((error: NodeJS.ErrnoException) => {
-        if (error.code === "ENOENT") return null;
-        throw error;
-      });
-      if (window?.taskId === task.id) await rm(reviewWindowPath(project), { force: true });
       await withLock(project, async (fresh) => {
         const stored = findTask(fresh, task.id);
+        if (stored.status !== "merged" && stored.status !== "merged-issue-open") {
+          throw new Error("task is no longer merged");
+        }
+        const window = await readFile(reviewWindowPath(project), "utf8").then((text) => JSON.parse(text) as { taskId?: string }).catch((error: NodeJS.ErrnoException) => {
+          if (error.code === "ENOENT") return null;
+          throw error;
+        });
+        if (window?.taskId === task.id) await rm(reviewWindowPath(project), { force: true });
         stored.worktree = null;
         if (!keepBranch) stored.branch = null;
         stored.lease = null;

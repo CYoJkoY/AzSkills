@@ -1194,6 +1194,9 @@ async function reviewOpen(args: Args): Promise<void> {
   if (task.worktree === null) {
     throw new Error("review-open requires a claimed worktree; run 'azflow claim " + id + "' first");
   }
+  if (task.status === "merged" || task.status === "merged-issue-open") {
+    throw new Error("review-open cannot open a window after merge; run 'azflow cleanup " + id + "' instead");
+  }
   const headSha = revParse(task.worktree, "HEAD");
   const at = new Date();
   if (reviewConverged(task.review, headSha, state.config.requiredCleanReviews ?? 1)) {
@@ -1212,7 +1215,17 @@ async function reviewOpen(args: Args): Promise<void> {
   const target = reviewWindowPath(project);
   const temp = target + "." + process.pid + ".tmp";
   await writeFile(temp, JSON.stringify(window, null, 2) + "\n", "utf8");
-  await rename(temp, target);
+  try {
+    await withLock(project, async (fresh) => {
+      const stored = findTask(fresh, id);
+      if (stored.status === "merged" || stored.status === "merged-issue-open") {
+        throw new Error("task merged while opening its review window; run 'azflow cleanup " + id + "' instead");
+      }
+      await rename(temp, target);
+    });
+  } finally {
+    await rm(temp, { force: true });
+  }
   if (args.flags.has("json")) {
     printJson({
       window,

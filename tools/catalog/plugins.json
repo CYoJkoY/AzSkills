@@ -249,7 +249,7 @@
     {
       "id": "delivery-loop",
       "kind": "module",
-      "version": "7.15.3",
+      "version": "7.15.4",
       "modules": [
         "delivery-loop"
       ],
