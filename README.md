@@ -13,7 +13,7 @@ Every plugin ships with its own manifest, skill entry, trigger description, refe
 | Kind | Plugins | Count |
 | :--- | :--- | :--- |
 | Workflow | engineering, design, visual-assets, visual-production, writing, delivery-loop | 6 |
-| Standalone | scriptcat-mod-dev, julia-dev, godot-3-dev, windhawk-mod-dev, raea-visual | 5 |
+| Standalone | scriptcat-mod-dev, julia-dev, godot-3-dev, windhawk-mod-dev, raea-visual, brotato-wiki | 6 |
 
 Each workflow plugin bundles the related contracts that a single job needs, and ships one router skill so selecting the plugin exposes every member contract:
 
@@ -27,6 +27,13 @@ Each workflow plugin bundles the related contracts that a single job needs, and 
 | `delivery-loop` | delivery-loop | Unattended issue-to-merge delivery with touch-scope leases, worktree isolation, enforced commit and PR standards, independent Elephant-Goldfish review, gated auto-merge, a plugin-native long-horizon goal run that works without Goal mode, and a locked configuration command. |
 
 The standalone plugins each package a focused, non-workflow capability with their own repository icon. `scriptcat-mod-dev` bundles `scriptcat-userscript` to author, review, test, and debug ScriptCat userscripts for page, background, and scheduled scripts; `julia-dev` keeps Julia package structure, type-stable performance, benchmarks, and reproducible research environments in one focused skill; `godot-3-dev` and `windhawk-mod-dev` keep their engine- and platform-specific write guidance out of the generic workflow plugins. None ships a skill-folder view, so install them from the marketplace. `scriptcat-mod-dev`, `julia-dev`, `godot-3-dev`, and `windhawk-mod-dev` are affiliates of the `engineering` plugin.
+
+`brotato-wiki` is a self-contained Writing affiliate for the community
+[Brotato Wiki](https://brotato.wiki.spellsandguns.com/Brotato_Wiki). It writes,
+translates, and audits MediaWiki source while tracing shared game data,
+templates, patch versions, DLC, and mod scope. Install it from the marketplace;
+Writing is optional. Its official game artwork carries a lower-right `Doc`
+badge; attribution is in the plugin's third-party notices.
 
 `raea-visual` is a standalone specialist affiliated with `visual-production`.
 Install both for RAEA work: `visual-production` sets the brief, story, visual

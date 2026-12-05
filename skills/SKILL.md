@@ -30,6 +30,7 @@ so grouping never hides a capability behind an unrelated name.
 | `windhawk-mod-dev` | windhawk-mod-dev | Windhawk C++ mods: metadata and settings blocks, `Wh_` APIs, function hooks, process lifetime, and porting. |
 | `julia-dev` | julia-dev | Julia packages and research simulations: package structure, type stability, benchmarks, and reproducible environments. |
 | `raea-visual` | raea-visual | RAEA video, frame-pure compositions, GPU 3D, footage, sound, and render checks under `visual-production`. |
+| `brotato-wiki` | brotato-wiki | Self-contained, source-backed MediaWiki drafts and focused Brotato Wiki edits; affiliated with `writing`, whose installation is optional. |
 
 Every workflow plugin ships one router skill that lists its member contracts, so
 selecting the plugin exposes each contract inside it.

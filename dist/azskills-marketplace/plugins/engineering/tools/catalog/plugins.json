@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.20.9",
+      "version": "7.20.10",
       "modules": [
         "architecture",
         "az-clean-code",
@@ -332,6 +332,25 @@
         "plugins/julia-dev/references",
         "plugins/julia-dev/scripts/julia-doctor.ts",
         "plugins/julia-dev/assets/julia-dev.png"
+      ],
+      "hooks": null
+    },
+    {
+      "id": "brotato-wiki",
+      "kind": "standalone",
+      "version": "1.0.0",
+      "source": "plugins/brotato-wiki",
+      "skills": ["brotato-wiki"],
+      "parent": "writing",
+      "description": "Write, translate, and audit Brotato Wiki pages as MediaWiki wikitext, tracing shared game data, templates, patch versions, DLC, and mod scope.",
+      "icon": "plugins/brotato-wiki/assets/brotato-wiki.png",
+      "brandColor": "#67513A",
+      "category": "Productivity",
+      "capabilities": ["Read", "Write"],
+      "extra": [
+        "plugins/brotato-wiki/references",
+        "plugins/brotato-wiki/THIRD_PARTY_NOTICES.md",
+        "plugins/brotato-wiki/assets"
       ],
       "hooks": null
     }
