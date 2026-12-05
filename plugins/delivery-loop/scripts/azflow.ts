@@ -10,6 +10,7 @@
  */
 import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { cleanupDelivery } from "./cleanup.ts";
 import { homedir } from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -1599,6 +1600,18 @@ async function ship(args: Args): Promise<void> {
   // resolved from the ledger (or created/supplied) before the body is checked.
   if (args.flags.has("verify-issue")) {
     await finishIssueClosure(project, task, prNumber);
+    if (process.exitCode !== 1) {
+      const warnings = await cleanupDelivery(project, task.id, args.flags.has("keep-branch"));
+      for (const warning of warnings) process.stderr.write(warning + "\n");
+      if (warnings.length > 0) process.exitCode = 1;
+    }
+    return;
+  }
+  if (task.status === "merged") {
+    if (args.flags.has("dry-run")) return;
+    const warnings = await cleanupDelivery(project, task.id, args.flags.has("keep-branch"));
+    for (const warning of warnings) process.stderr.write(warning + "\n");
+    if (warnings.length > 0) process.exitCode = 1;
     return;
   }
   // The issue is what the pull request must close, so an orphaned pull request
@@ -1787,16 +1800,7 @@ async function ship(args: Args): Promise<void> {
   if (!args.flags.has("json")) {
     print("Merging PR #" + String(prNumber) + " with " + state.config.mergeStrategy);
   }
-  // A live worktree pins the branch ref; free it so --delete-branch cannot fail.
-  const worktree = task.worktree;
-  if (worktree !== null) {
-    try {
-      worktreeRemove(project, worktree, true);
-    } catch {
-      // Keep going; branch cleanup may warn but won't block merge.
-    }
-  }
-  prMerge(project, prNumber, state.config.mergeStrategy, !args.flags.has("keep-branch"));
+  prMerge(project, prNumber, state.config.mergeStrategy, false);
   // The merge cannot be undone, so the issue is closed and proven CLOSED before
   // the ledger calls the delivery done. A pull request whose issue stays open
   // keeps the distinct status merged-issue-open, which --verify-issue finishes.
@@ -1807,9 +1811,7 @@ async function ship(args: Args): Promise<void> {
     const stored = findTask(fresh, task.id);
     stored.status = issueClosed ? "merged" : "merged-issue-open";
     stored.pr = prNumber;
-    if (stored.worktree !== null) {
-      stored.worktree = null;
-    }
+    stored.cleanupPending = true;
     touch(stored);
   });
   if (!issueClosed) {
@@ -1829,6 +1831,9 @@ async function ship(args: Args): Promise<void> {
       synced = pull.status === 0;
     }
   }
+  const cleanupWarnings = await cleanupDelivery(project, task.id, args.flags.has("keep-branch"));
+  for (const warning of cleanupWarnings) process.stderr.write("Cleanup pending: " + warning + "\n");
+  if (cleanupWarnings.length > 0) process.exitCode = 1;
   if (args.flags.has("json")) printJson({ ...outcome, merged: true, synced, issueClosed });
   else {
     if (synced) {
@@ -2223,6 +2228,7 @@ function help(): void {
       "  azflow ship <task>|--pr <n> [--dry-run] [--keep-branch] [--verify-issue] [--json]",
       "  azflow next [<task>] [--json]",
       "  azflow recover [--force]",
+      "  azflow cleanup [<task>] [--keep-branch]",
       "  azflow goal start|status|next|note|next-step|pause|resume|extend|verify|complete|reopen|abandon",
       "  azflow config [show|keys|set <key> <value>] [--json]",
       "  azflow doctor [--json]",
@@ -2254,6 +2260,13 @@ async function main(): Promise<void> {
     case "ship": await ship(args); break;
     case "next": await next(args); break;
     case "recover": await recover(args); break;
+    case "cleanup": {
+      const warnings = await cleanupDelivery(projectRoot(args), args.positionals[0], args.flags.has("keep-branch"));
+      for (const warning of warnings) process.stderr.write(warning + "\n");
+      if (warnings.length > 0) process.exitCode = 1;
+      else print("Completed delivery artifacts cleaned.");
+      break;
+    }
     case "goal": await goalCommand(args); break;
     case "config": await configCommand(args); break;
     case "doctor": await doctor(args); break;

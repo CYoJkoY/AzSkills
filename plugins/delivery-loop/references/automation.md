@@ -78,10 +78,19 @@ The agent runs this path without asking for permission at any step:
    upload. A rejected push keeps the local commit and exits 1 with the retry
    command; `azflow push <task>` resends the same commit. `--no-push` or
    `AZFLOW_NO_AUTO_PUSH=1` turns the automatic upload off for an offline run.
-3. Runs the project's own verification before anything leaves the worktree, so the
-   recorded result is green rather than hopeful. Commit the last stage first: a
-   review scores the head that exists at review time, so a stage committed after it
-   makes its own green run stale.
+3. Runs targeted code checks and a startup check before anything leaves the
+   worktree, so the recorded result is green rather than hopeful. Run each relevant
+   check once after the final change; do not repeatedly automate interactive user
+   flows that need human judgment. Keep reusable regression tests, and make test
+   fixtures remove their temporary files even when an assertion fails. Register
+   disposable scripts, screenshots, logs, and test output with the session's
+   temporary-file manifest before creating them; remove them after their last
+   use, including on failure. Keep one-off verification scripts out of commits.
+   A code check, a successful startup, and no startup errors finish development
+   verification; leave subjective interaction and usability checks to humans.
+   Commit the
+   last stage first: a review scores the head that exists at review time, so a stage
+   committed after it makes its own green run stale.
 4. Runs `azflow review-open <task>` so the guard permits the reviewers to spawn,
    then launches the Elephant-Goldfish reviewers in fresh contexts
    (`fork_context: false`) against the diff. It then runs
@@ -240,19 +249,19 @@ to push or whether to tidy up.
   the command exits 1 with `azflow push <task>` as the retry, so a network fault
   costs a retry, not the work. `--no-push` and `AZFLOW_NO_AUTO_PUSH=1` are the
   visible opt-outs for a deliberately offline run.
-- After `azflow ship` merges, delete the local task branch and return to the base
-  branch without asking. Most repositories enable delete-on-merge for the remote
-  branch, so the local branch is stale the moment the merge lands. Check out the
-  base branch, delete the task branch, then fetch and fast-forward.
-- Run the cleanup from outside the task worktree. Git refuses to delete a branch
-  that is still checked out in a worktree, so remove the worktree first
-  (`recover --force`) or run the cleanup from the main checkout.
-- The guard still applies. The cleanup runs on the base branch, but it is a
-  checkout, a branch delete, a fetch, and a fast-forward, never a commit or push
-  on base, and those stay denied.
+- After `azflow ship` records a successful merge, it removes the task worktree
+  (including ignored dependencies and generated outputs), task-specific review
+  reports and windows, and the task branch locally and remotely. It verifies the
+  pull request is merged and that each branch head still matches the merged head;
+  it never sweeps unrelated branches or unmerged work.
+- If cleanup fails, the ledger keeps `cleanupPending` and the error, and
+  `azflow next` points to `azflow cleanup <task>` for a safe retry. The merged
+  task is not reported complete until cleanup succeeds. `--keep-branch` preserves
+  the branch but still removes other task artifacts; the branch stays recorded so
+  a later explicit `azflow cleanup <task>` can remove it.
 - Recovery is a different path: `azflow recover` never deletes a branch, because
   an interrupted task may still be resumed. Only a successful merge authorizes
-  deleting the task branch, and only after `ship` recorded the merge.
+  deleting the task's own branch.
 
 ## Guard
 

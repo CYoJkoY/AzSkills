@@ -9,6 +9,7 @@
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -105,10 +106,14 @@ if (group === "pr" && action === "merge") {
   const push = spawnSync("git", ["-C", process.env.AZFLOW_SHIM_REPO, "push", "origin",
     process.env.AZFLOW_SHIM_HEAD_SHA + ":refs/heads/main"], { encoding: "utf8" });
   if (push.status !== 0) { process.stderr.write(push.stderr || "push failed"); process.exit(1); }
+  fs.appendFileSync(process.env.AZFLOW_SHIM_MERGED_PRS,
+    process.env.AZFLOW_SHIM_PR + "\\t" + process.env.AZFLOW_SHIM_BRANCH + "\\n");
   reply("merged");
 }
 if (group === "pr" && action === "view") {
   const comments = readComments();
+  const mergeMarker = process.env.AZFLOW_SHIM_PR + "\\t" + process.env.AZFLOW_SHIM_BRANCH;
+  const merged = fs.readFileSync(process.env.AZFLOW_SHIM_MERGED_PRS, "utf8").split(/\\r?\\n/).includes(mergeMarker);
   reply(JSON.stringify({
     number: Number(process.env.AZFLOW_SHIM_PR),
     url: "https://github.com/acme/demo/pull/" + process.env.AZFLOW_SHIM_PR,
@@ -117,7 +122,7 @@ if (group === "pr" && action === "view") {
     headRefName: process.env.AZFLOW_SHIM_BRANCH,
     baseRefName: "main",
     headRefOid: process.env.AZFLOW_SHIM_HEAD_SHA,
-    state: "OPEN",
+    state: merged ? "MERGED" : "OPEN",
     mergeable: "MERGEABLE",
     mergeStateStatus: "CLEAN",
     isDraft: false,
@@ -140,6 +145,7 @@ async function setup(): Promise<{
   const project = path.join(work, "project");
   const shim = path.join(work, "gh-shim.cjs");
   const log = path.join(work, "gh.log");
+  const mergedPrs = path.join(work, "merged-prs.txt");
   git(work, ["init", "--bare", "--initial-branch=main", remote]);
   git(work, ["init", "--initial-branch=main", project]);
   git(project, ["config", "user.email", "test@example.com"]);
@@ -152,6 +158,7 @@ async function setup(): Promise<{
   git(remote, ["symbolic-ref", "HEAD", "refs/heads/main"]);
   await writeFile(shim, GH_SHIM, "utf8");
   await writeFile(log, "", "utf8");
+  await writeFile(mergedPrs, "", "utf8");
   return {
     work,
     project,
@@ -159,6 +166,7 @@ async function setup(): Promise<{
     env: {
       AZFLOW_GH: process.execPath + " " + shim,
       AZFLOW_SHIM_LOG: log,
+      AZFLOW_SHIM_MERGED_PRS: mergedPrs,
       AZFLOW_SHIM_REPO: project,
       AZFLOW_SHIM_ISSUE: "7",
       AZFLOW_SHIM_PR: "9",
@@ -174,9 +182,30 @@ async function setup(): Promise<{
 const stateFile = (project: string): string => path.join(project, ".azflow", "state.json");
 
 async function main(): Promise<void> {
-  const { work, project, remote, env } = await setup();
+  const fixture = await setup();
+  try {
+    await runAssertions(fixture);
+  } finally {
+    await rm(fixture.work, { recursive: true, force: true });
+  }
+}
+
+async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<typeof setup>>): Promise<void> {
   const cli = (args: readonly string[], extra: Record<string, string> = {}) => {
-    const result = run(process.execPath, [azflow, ...args], project, { ...env, ...extra });
+    const taskId = args.find((argument) => /^T-\d+$/.test(argument));
+    let branch = env.AZFLOW_SHIM_BRANCH ?? "";
+    const ledgerPath = stateFile(project);
+    if (taskId !== undefined && existsSync(ledgerPath)) {
+      const ledger = JSON.parse(readFileSync(ledgerPath, "utf8")) as {
+        tasks: { id: string; branch: string | null }[];
+      };
+      branch = ledger.tasks.find((task) => task.id === taskId)?.branch ?? branch;
+    }
+    const result = run(process.execPath, [azflow, ...args], project, {
+      ...env,
+      AZFLOW_SHIM_BRANCH: branch,
+      ...extra,
+    });
     return result;
   };
   const must = (args: readonly string[], extra: Record<string, string> = {}) => {
@@ -474,9 +503,18 @@ async function main(): Promise<void> {
   assert.equal(unscoredShip.status, 2, "a commit the loop never scored must not merge");
   assert.ok((JSON.parse(unscoredShip.stdout) as { failed: string[] }).failed.includes("stage-reviews"));
   git(claimed.worktree, ["reset", "--hard", headSha]);
+  const reviewedState = JSON.parse(await readFile(stateFile(project), "utf8")) as {
+    tasks: { id: string; stageReviews: Record<string, { reviewer: string }> }[];
+  };
+  const reviewedTask = reviewedState.tasks.find((item) => item.id === "T-0001");
+  assert.deepEqual(Object.keys(reviewedTask?.stageReviews ?? {}), [headSha], "each commit carries one stage record before delivery");
+  assert.equal(Object.values(reviewedTask?.stageReviews ?? {})[0]?.reviewer, "reviewer-5");
 
-  const shipped = must(["ship", "T-0001", "--keep-branch"], { AZFLOW_SHIM_HEAD_SHA: headSha });
+  const shipped = must(["ship", "T-0001"], { AZFLOW_SHIM_HEAD_SHA: headSha });
   assert.match(shipped.stdout, /Merged and synced main/);
+  assert.equal((await import("node:fs")).existsSync(claimed.worktree), false, "merged task worktree is removed");
+  assert.equal(git(project, ["branch", "--list", claimed.branch]), "", "merged local branch is removed");
+  assert.equal(git(remote, ["for-each-ref", "--format=%(refname:short)", "refs/heads/" + claimed.branch]), "", "merged remote branch is removed");
   must(["config", "set", "requiredCleanReviews", "1"]);
   const log = await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8");
   assert.match(log, /pr merge 9 --squash/);
@@ -681,7 +719,7 @@ async function main(): Promise<void> {
   assert.equal(fifthDry.status, 1, "a dry run must not open a pull request");
   assert.match(fifthDry.stderr, /a live ship opens one automatically/);
 
-  const shippedFifth = must(["ship", "T-0005"], { AZFLOW_SHIM_HEAD_SHA: fifthHead, AZFLOW_SHIM_PR: "12" });
+  const shippedFifth = must(["ship", "T-0005", "--keep-branch"], { AZFLOW_SHIM_HEAD_SHA: fifthHead, AZFLOW_SHIM_PR: "12" });
   assert.match(shippedFifth.stderr, /opened pull request #12 for T-0005/, "ship announces the open on stderr");
   assert.match(shippedFifth.stdout, /Merged and synced main/);
   const fifthLog = await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8");
@@ -689,13 +727,24 @@ async function main(): Promise<void> {
   assert.match(fifthLog, /Closes #13/, "the automatic pull request closes the linked issue");
   const fifthCreate = fifthLog.split("\n").find((line) => line.includes("pr create --title feat(token)")) ?? "";
   assert.ok(fifthCreate !== "" && !fifthCreate.includes("--draft"), "the automatic pull request is ready, not a draft");
-  assert.match(fifthLog, /pr merge 12 --squash --delete-branch/);
+  assert.match(fifthLog, /pr merge 12 --squash/);
+  assert.doesNotMatch(fifthLog, /pr merge 12 --squash --delete-branch/);
   const fifthState = JSON.parse(await readFile(stateFile(project), "utf8")) as {
     tasks: { id: string; pr: number | null; status: string }[];
   };
   const fifthTask = fifthState.tasks.find((item) => item.id === "T-0005");
   assert.equal(fifthTask?.pr, 12, "ship records the pull request it opened");
   assert.equal(fifthTask?.status, "merged");
+  assert.equal(existsSync(fifth.worktree), false, "keep-branch still removes the worktree");
+  assert.notEqual(git(project, ["branch", "--list", fifth.branch]), "", "keep-branch preserves the local branch");
+  assert.notEqual(git(remote, ["for-each-ref", "--format=%(refname:short)", "refs/heads/" + fifth.branch]), "", "keep-branch preserves the remote branch");
+  const changedCleanup = cli(["cleanup", "T-0005"], { AZFLOW_SHIM_HEAD_SHA: headSha, AZFLOW_SHIM_PR: "12" });
+  assert.equal(changedCleanup.status, 1, "cleanup retains a branch whose head differs from the merged head");
+  assert.match(changedCleanup.stderr, /branch changed after merge; retained/);
+  assert.match(must(["next", "T-0005"]).stdout, /azflow cleanup T-0005/);
+  must(["cleanup", "T-0005"], { AZFLOW_SHIM_HEAD_SHA: fifthHead, AZFLOW_SHIM_PR: "12" });
+  assert.equal(git(project, ["branch", "--list", fifth.branch]), "", "explicit retry deletes the retained local branch");
+  assert.equal(git(remote, ["for-each-ref", "--format=%(refname:short)", "refs/heads/" + fifth.branch]), "", "explicit retry deletes the retained remote branch");
 
   // Uploads and review comments are automatic, not opt-in. This task proves a
   // commit and PR upload themselves, a review posts its fixed report by default,
@@ -813,7 +862,6 @@ async function main(): Promise<void> {
   assert.equal(repaired.length, 1, "ship reposted exactly one templated report");
   assert.match(repaired[0]?.body ?? "", /Autonomous Code Review Report \(Round 2\)/);
 
-  // The ledger keeps the implementer and one scored stage per commit.
   const finalState = JSON.parse(await readFile(stateFile(project), "utf8")) as {
     tasks: {
       id: string;
@@ -823,8 +871,8 @@ async function main(): Promise<void> {
   };
   const firstTask = finalState.tasks.find((item) => item.id === "T-0001");
   assert.equal(firstTask?.owner, "primary", "claim records the implementer");
-  assert.deepEqual(Object.keys(firstTask?.stageReviews ?? {}), [headSha], "each commit carries one stage record");
-  assert.equal(Object.values(firstTask?.stageReviews ?? {})[0]?.reviewer, "reviewer-5");
+  assert.deepEqual(firstTask?.stageReviews, {}, "merged delivery removes local review history");
+  assert.equal(existsSync(path.join(project, ".azflow", "reviews", "T-0001-r1.json")), false, "merged delivery removes local review reports");
 
   // A machine-checkable goal reports its verification, and the CLI stays the
   // single place where the model writes it down.
@@ -885,7 +933,6 @@ async function main(): Promise<void> {
   assert.match(badKey.stderr, /not editable/);
   assert.match(must(["config", "keys"]).stdout, /reviewThreshold/);
 
-  await rm(work, { recursive: true, force: true });
   console.log("cli.test.ts: all assertions passed");
 }
 

@@ -36,6 +36,8 @@ assert.equal(isTerminalDeliveryStatus("merged-issue-open"), false);
 
 assert.equal(nextDeliveryAction([]), null);
 assert.equal(nextDeliveryAction([task("T-1", { status: "merged" })]), null);
+assert.equal(nextDeliveryAction([task("T-1", { status: "merged", cleanupPending: true })])?.kind, "cleanup");
+assert.equal(nextDeliveryAction([task("T-1", { status: "merged-issue-open", cleanupPending: true })])?.kind, "cleanup");
 
 // Each task field selects exactly one command, in workflow order.
 const planned = nextDeliveryAction([task("T-1")]);
