@@ -335,6 +335,12 @@ async function main(): Promise<void> {
   const skippedFirstRound = cli(["review", "T-0001", "--input", firstRoundPath, "--reviewer", "reviewer-1"]);
   assert.equal(skippedFirstRound.status, 1, "the first review must be round 1");
   assert.match(skippedFirstRound.stderr, /must be round 1/);
+  const partialBase = cli(["review", "T-0001", "--input", inputPath, "--reviewer", "reviewer-1", "--base", "HEAD^"]);
+  assert.equal(partialBase.status, 1, "a review cannot exclude earlier branch commits");
+  assert.match(partialBase.stderr, /cumulative diff from the configured base/);
+  const emptyBase = cli(["review", "T-0001", "--input", inputPath, "--reviewer", "reviewer-1", "--base", "HEAD"]);
+  assert.equal(emptyBase.status, 1, "a review cannot use the head as its base");
+  assert.match(emptyBase.stderr, /cumulative diff from the configured base/);
 
   // Independent review runs behind a short-lived window. Opening it records the
   // current head, and the window is what lets the EGM reviewers spawn.

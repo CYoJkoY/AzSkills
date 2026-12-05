@@ -1240,7 +1240,11 @@ async function review(args: Args): Promise<void> {
   const task = findTask(state, id);
   const pr = lastValue(args, "pr");
   if (pr !== undefined) task.pr = Number(pr);
-  const base = lastValue(args, "base") ?? state.config.base;
+  const requestedBase = lastValue(args, "base");
+  if (requestedBase !== undefined) {
+    throw new Error("review always covers the cumulative diff from the configured base " + state.config.base + "; omit --base");
+  }
+  const base = state.config.base;
 
   // A review must be grounded in a real worktree and the mechanical scanner.
   // Trusting a model-supplied file list, or letting the scan be skipped, would

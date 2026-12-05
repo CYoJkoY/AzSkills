@@ -7,6 +7,8 @@ score into the report.
 Implementation and repair commits may accumulate before review. A branch merges
 only when its final head has a passing review covering the cumulative branch diff,
 so a later commit cannot inherit an earlier head's pass without being reviewed.
+The review command always derives this diff from the ledger's configured base;
+a caller-selected `--base` cannot exclude earlier commits.
 
 ## Input shape
 
