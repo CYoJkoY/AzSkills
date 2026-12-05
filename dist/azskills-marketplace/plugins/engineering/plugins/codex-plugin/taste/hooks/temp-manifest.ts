@@ -76,13 +76,23 @@ async function readOwner(file: string): Promise<Owner> {
 
 export async function cleanupSession(root: string, session: string, parent: string | null = null): Promise<number> {
   let count = 0;
+  const errors: unknown[] = [];
   const directory = ownerDirectory();
   const names = await readdir(directory);
   for (const name of names.filter((name) => name.startsWith(key(session) + '.child-') && name.endsWith('.json'))) {
-    const child = await readOwner(path.join(directory, name));
-    count += await cleanupSession(child.root, child.session, session);
+    try {
+      const child = await readOwner(path.join(directory, name));
+      count += await cleanupSession(child.root, child.session, session);
+    } catch (error) {
+      errors.push(error);
+    }
   }
-  count += await cleanup(root, session);
+  try {
+    count += await cleanup(root, session);
+  } catch (error) {
+    errors.push(error);
+  }
+  if (errors.length) throw new AggregateError(errors, errors.map((error) => error instanceof Error ? error.message : String(error)).join('; '));
   const file = ownerPath(session, parent);
   if (await status(file)) {
     try {
@@ -243,19 +253,25 @@ export async function cleanup(root: string, session: string): Promise<number> {
   let recovery: {file: string; text: string} | undefined;
   return withManifest(root, session, async (header, file) => {
     if (!await status(file)) return 0;
-    const manifest = await readManifest(file, header);
+    const manifest = await readManifest(file, header, false);
     recovery = {file, text: await readFile(file, 'utf8')};
     const entries = [...manifest.entries].sort((first, second) => second.path.split(/[\\/]/).length - first.path.split(/[\\/]/).length);
+    const errors: unknown[] = [];
     for (const entry of entries) {
-      const target = await targetPath(manifest, entry);
-      const info = await status(target);
-      if (!info) continue;
-      if (entry.kind === 'directory' ? !info.isDirectory() : !info.isFile()) {
-        throw new Error('Temporary artifact type changed; manifest retained: ' + entry.path);
+      try {
+        const target = await targetPath(manifest, entry);
+        const info = await status(target);
+        if (!info) continue;
+        if (entry.kind === 'directory' ? !info.isDirectory() : !info.isFile()) {
+          throw new Error('Temporary artifact type changed; manifest retained: ' + entry.path);
+        }
+        if (entry.kind === 'directory') await rmdir(target);
+        else await unlink(target);
+      } catch (error) {
+        errors.push(error);
       }
-      if (entry.kind === 'directory') await rmdir(target);
-      else await unlink(target);
     }
+    if (errors.length) throw new AggregateError(errors, errors.map((error) => error instanceof Error ? error.message : String(error)).join('; '));
     for (const entry of entries) {
       if (await status(await targetPath(manifest, entry))) throw new Error('Temporary artifact still exists: ' + entry.path);
     }

@@ -36,7 +36,7 @@ This module preserves GPT with Taste as an AzSkills capability. Codex plugin hoo
 3. SubagentStart and child prompts receive the Sub steer.
 4. A completed supported local-agent wait injects the agent steer into Main; timeouts, partial results, and child results are ignored.
 5. A `PreToolUse` guard in `plugins/codex-plugin/hooks/powershell-guard.ts` blocks shell tools that would run `cmd`, `bash`, `sh`, `wsl`, Git Bash, or Windows PowerShell 5.1 on Windows, so the PowerShell 7 rule holds even when a prompt or script assumes another interpreter.
-6. Every development flow uses a session temporary-file manifest; subagents receive isolated child manifests collected by the parent Stop. SessionStart, UserPromptSubmit, and SubagentStart initialize them, PreToolUse ensures they exist, and Stop removes only registered artifacts, verifies their absence, and deletes manifests last. Cleanup failures retain manifests and block completion. Follow [Temporary files](../../plugins/codex-plugin/taste/references/temporary-files.md) to register each new disposable path before creating it.
+6. Every development flow uses a session temporary-file manifest; subagents receive isolated child manifests collected by the parent Stop. SessionStart, UserPromptSubmit, and SubagentStart initialize them, PreToolUse ensures they exist, and Stop removes only registered artifacts, verifies their absence, and deletes manifests last. Maintenance failures preserve recovery records and warn without denying tools, blocking completion, or terminating the run. Follow [Temporary files](../../plugins/codex-plugin/taste/references/temporary-files.md) to register each new disposable path before creating it.
 7. Load a complete Sub or Independent recipe when a separate agent needs the full role contract.
 
 ## Role prompts
@@ -65,7 +65,7 @@ The Codex hook implementation is in `plugins/codex-plugin/taste/hooks`. It match
 
 ## Output contract
 
-Steering hooks emit Codex `hookSpecificOutput` with the originating `hookEventName` and `additionalContext`; unsupported or incomplete steering events continue without context. Temporary-file hooks require `cwd` and `session_id`, plus `agent_id` for SubagentStart. Initialization errors fail startup or deny ordinary tool use while allowing manifest recovery. Stop failure retains recovery data and blocks once; failure on Stop re-entry halts the run with an explicit incomplete-cleanup reason.
+Steering hooks emit Codex `hookSpecificOutput` with the originating `hookEventName` and `additionalContext`; unsupported or incomplete steering events continue without context. Temporary-file hooks require `cwd` and `session_id`, plus `agent_id` for SubagentStart. Initialization, tool-time maintenance, and Stop failures report a warning and continue. Cleanup failures retain recovery data and identify recovery commands without blocking development or ending the session.
 
 ## References
 

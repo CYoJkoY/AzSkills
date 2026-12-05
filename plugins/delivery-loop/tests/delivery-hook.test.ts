@@ -482,7 +482,43 @@ try {
     await rm(allowProject, { recursive: true, force: true });
   }
 
-  console.log("delivery-hook.test.ts: prompt recording, hygiene rule, dead-loop restart, blank loop restart, turn scoping, transcript detection, goal continuation, and allowlist auto-approval passed");
+  const reviewProject = path.join(state, "review-project");
+  await mkdir(reviewProject);
+  const reviewGit = (directory: string, arguments_: readonly string[]): string => {
+    const result = spawnSync("git", ["-c", "user.email=test@example.com", "-c", "user.name=Test", ...arguments_], {
+      cwd: directory, encoding: "utf8", windowsHide: true,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  reviewGit(reviewProject, ["init", "-b", "main"]);
+  reviewGit(reviewProject, ["commit", "--allow-empty", "-m", "init"]);
+  const reviewWorktree = path.join(reviewProject, ".azflow", "worktrees", "T-0001");
+  reviewGit(reviewProject, ["worktree", "add", "-b", "issue/review", reviewWorktree]);
+  reviewGit(reviewWorktree, ["commit", "--allow-empty", "-m", "review target"]);
+  const reviewHead = reviewGit(reviewWorktree, ["rev-parse", "HEAD"]);
+  assert.notEqual(reviewHead, reviewGit(reviewProject, ["rev-parse", "HEAD"]));
+  await writeLedger(reviewProject, {}, [{...deliveryTask, worktree: reviewWorktree}]);
+  const reviewWindowPath = path.join(reviewProject, ".azflow", "review-window.json");
+  const window = {taskId: deliveryTask.id, engine: "egm", headSha: reviewHead, expiresAt: new Date(Date.now() + 60_000).toISOString()};
+  await writeFile(reviewWindowPath, JSON.stringify(window));
+  const reviewerDecision = (directory: string): string | undefined => {
+    const output = JSON.parse(runIn(directory, guardHook, {
+      hook_event_name: "PreToolUse", session_id: "review-session", turn_id: "review-turn", tool_name: "spawn_agent",
+    })) as {hookSpecificOutput?: {permissionDecision?: string}};
+    return output.hookSpecificOutput?.permissionDecision;
+  };
+  assert.equal(reviewerDecision(reviewProject), undefined, "a root-hosted hook validates the task worktree head");
+  assert.equal(reviewerDecision(reviewWorktree), undefined);
+  reviewGit(reviewWorktree, ["commit", "--allow-empty", "-m", "changed target"]);
+  assert.equal(reviewerDecision(reviewProject), "deny", "a moved task head invalidates the review window");
+  await writeFile(reviewWindowPath, JSON.stringify({...window, taskId: "missing-task"}));
+  assert.equal(reviewerDecision(reviewProject), "deny");
+  await writeLedger(reviewProject, {}, [{...deliveryTask, worktree: path.join(reviewProject, "missing-worktree")}]);
+  await writeFile(reviewWindowPath, JSON.stringify(window));
+  assert.equal(reviewerDecision(reviewProject), "deny", "an unresolved worktree cannot authorize review");
+
+  console.log("delivery-hook.test.ts: prompt recording, hygiene rule, dead-loop restart, blank loop restart, turn scoping, transcript detection, goal continuation, review worktree targeting, and allowlist auto-approval passed");
 } finally {
   await rm(state, { recursive: true, force: true });
 }

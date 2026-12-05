@@ -34,6 +34,12 @@ const callHook = (event: string, extra: Record<string, unknown> = {}) => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
   return JSON.parse(result.stdout) as Record<string, unknown>;
 };
+const assertContinues = (output: Record<string, unknown>): void => {
+  assert.equal(output.continue, true);
+  assert.equal(output.decision, undefined);
+  assert.equal(output.stopReason, undefined);
+  assert.equal((output.hookSpecificOutput as Record<string, unknown> | undefined)?.permissionDecision, undefined);
+};
 const runHelper = (...arguments_: string[]): Promise<void> => new Promise((resolve, reject) => {
   const child = spawn(process.execPath, [helper, ...arguments_], {cwd: fixture, env: environment, stdio: ['ignore', 'ignore', 'pipe']});
   let errors = '';
@@ -50,11 +56,12 @@ const childSession = async (agent: string): Promise<string> => {
 };
 
 try {
-  for (const event of ['SessionStart', 'UserPromptSubmit', 'PreToolUse']) {
+  for (const event of ['SessionStart', 'UserPromptSubmit']) {
     const output = callHook(event);
     assert.match(JSON.stringify(output), /register its exact path/);
     assert.equal(await exists(manifestPath(fixture, session)), true);
   }
+  assert.deepEqual(callHook('PreToolUse'), {continue: true});
   await register(fixture, session, {path: 'render', kind: 'directory'});
   await register(fixture, session, {path: 'render/probe.txt', kind: 'file'});
   await register(fixture, session, {path: 'already-absent.txt', kind: 'file'});
@@ -70,13 +77,15 @@ try {
   await register(fixture, session, {path: 'unfinished', kind: 'directory'});
   await mkdir(temporary('unfinished'));
   await writeFile(temporary('unfinished/unregistered.txt'), 'keep');
+  await register(fixture, session, {path: 'independent.txt', kind: 'file'});
+  await writeFile(temporary('independent.txt'), 'remove despite directory failure');
   const stopped = callHook('Stop');
-  assert.equal(stopped.decision, 'block');
+  assertContinues(stopped);
+  assert.equal(await exists(temporary('independent.txt')), false);
   assert.equal(await exists(file), true);
   assert.equal(await exists(temporary('unfinished/unregistered.txt')), true);
   const repeated = callHook('Stop', {stop_hook_active: true});
-  assert.equal(repeated.continue, false);
-  assert.match(String(repeated.stopReason), /incomplete/);
+  assertContinues(repeated);
   assert.equal(await exists(file), true);
   await unlink(temporary('unfinished/unregistered.txt'));
   assert.equal(callHook('Stop').decision, undefined);
@@ -85,7 +94,7 @@ try {
   await initialize(fixture, session);
   await register(fixture, session, {path: 'changed-type', kind: 'file'});
   await mkdir(temporary('changed-type'));
-  assert.equal(callHook('Stop').decision, 'block');
+  assertContinues(callHook('Stop'));
   assert.equal(await exists(file), true);
   await rm(temporary('changed-type'), {recursive: true});
   await cleanup(fixture, session);
@@ -120,6 +129,24 @@ try {
   assert.equal(await exists(temporary('deferred.txt', deferredChild)), false);
   assert.equal(await exists(manifestPath(fixture, deferredChild)), false);
 
+  callHook('SessionStart');
+  const brokenChild = await childSession('broken-child');
+  const healthyChild = await childSession('healthy-child');
+  for (const owner of [session, brokenChild, healthyChild]) {
+    await register(fixture, owner, {path: 'isolation.txt', kind: 'file'});
+    await writeFile(temporary('isolation.txt', owner), owner);
+  }
+  const brokenManifest = manifestPath(fixture, brokenChild);
+  const validChildManifest = await readFile(brokenManifest, 'utf8');
+  await writeFile(brokenManifest, validChildManifest + 'broken json\n');
+  assertContinues(callHook('Stop'));
+  assert.equal(await exists(temporary('isolation.txt', session)), false);
+  assert.equal(await exists(temporary('isolation.txt', healthyChild)), false);
+  assert.equal(await exists(temporary('isolation.txt', brokenChild)), true);
+  await writeFile(brokenManifest, validChildManifest);
+  assertContinues(callHook('Stop'));
+  assert.equal(await exists(temporary('isolation.txt', brokenChild)), false);
+
   const nested = path.join(fixture, 'nested');
   await mkdir(nested);
   callHook('SessionStart');
@@ -150,10 +177,10 @@ try {
   await unlink(temporary('link'));
   await register(fixture, session, {path: 'swapped', kind: 'directory'});
   await symlink(outside, temporary('swapped'), process.platform === 'win32' ? 'junction' : 'dir');
-  assert.equal(callHook('Stop').decision, 'block');
+  assertContinues(callHook('Stop'));
   const linkCommand = "Remove-Item -LiteralPath '" + temporary('swapped').replaceAll("'", "''") + "'";
   const linkRepair = callHook('PreToolUse', {tool_name: 'exec_command', tool_input: {cmd: linkCommand}});
-  assert.equal((linkRepair.hookSpecificOutput as Record<string, unknown>).permissionDecision, undefined);
+  assertContinues(linkRepair);
   assert.equal(await exists(file), true);
   const removedLink = spawnSync('pwsh', ['-NoLogo', '-NoProfile', '-Command', linkCommand], {cwd: fixture, env: environment, encoding: 'utf8'});
   assert.equal(removedLink.status, 0, removedLink.stderr);
@@ -164,26 +191,34 @@ try {
   await register(fixture, session, {path: 'must-remain.txt', kind: 'file'});
   await writeFile(temporary('must-remain.txt'), 'temporary');
   await writeFile(file, (await readFile(file, 'utf8')) + 'broken json\n');
-  assert.equal(callHook('Stop').decision, 'block');
+  const warning = spawnSync(process.execPath, [hook], {
+    input: JSON.stringify({hook_event_name: 'Stop', cwd: fixture, session_id: session, stop_hook_active: true}),
+    cwd: root,
+    env: environment,
+    encoding: 'utf8',
+  });
+  assert.equal(warning.status, 0, warning.stderr);
+  assert.match(warning.stderr, /maintenance incomplete/);
+  assertContinues(JSON.parse(warning.stdout) as Record<string, unknown>);
+  assertContinues(callHook('Stop'));
   assert.equal(await exists(temporary('must-remain.txt')), true, 'Validate the full manifest before deletion');
-  const denied = callHook('PreToolUse', {tool_name: 'exec_command', tool_input: {cmd: 'New-Item untracked.txt'}});
-  assert.match(JSON.stringify(denied), /repair the manifest/);
-  assert.equal((denied.hookSpecificOutput as Record<string, unknown>).permissionDecision, 'deny');
+  const continued = callHook('PreToolUse', {tool_name: 'exec_command', tool_input: {cmd: 'git status --short'}});
+  assertContinues(continued);
+  for (const event of ['SessionStart', 'UserPromptSubmit', 'SubagentStart']) {
+    assertContinues(callHook(event, event === 'SubagentStart' ? {agent_id: session, session_id: 'parent-session'} : {}));
+  }
   const repair = callHook('PreToolUse', {tool_name: 'exec_command', tool_input: {cmd: helperCommand('clean')}});
-  assert.equal((repair.hookSpecificOutput as Record<string, unknown>).permissionDecision, 'allow');
-  const reason = String((denied.hookSpecificOutput as Record<string, unknown>).permissionDecisionReason);
-  const inspectCommand = reason.split('\n').find((line) => line.startsWith('node ') && line.includes(' inspect '));
-  assert.ok(inspectCommand);
+  assertContinues(repair);
+  const inspectCommand = helperCommand('inspect');
   const inspection = callHook('PreToolUse', {tool_name: 'exec_command', tool_input: {cmd: inspectCommand}});
-  assert.equal((inspection.hookSpecificOutput as Record<string, unknown>).permissionDecision, 'allow');
+  assertContinues(inspection);
   const inspected = spawnSync('pwsh', ['-NoLogo', '-NoProfile', '-Command', inspectCommand], {cwd: fixture, env: environment, encoding: 'utf8'});
   assert.equal(inspected.status, 0, inspected.stderr);
   assert.equal(inspected.stdout, await readFile(file, 'utf8'));
   const manifestRepair = callHook('PreToolUse', {tool_name: 'apply_patch', tool_input: {input: '*** Begin Patch\n*** Update File: ' + file.replaceAll('\\', '/') + '\n@@\n-broken json\n*** End Patch\n'}});
-  assert.equal((manifestRepair.hookSpecificOutput as Record<string, unknown>).permissionDecision, 'allow');
+  assertContinues(manifestRepair);
   await writeFile(file, inspected.stdout.replace('broken json\n', ''));
-  const cleanCommand = reason.split('\n').find((line) => line.startsWith('node ') && line.includes(' clean '));
-  assert.ok(cleanCommand);
+  const cleanCommand = helperCommand('clean');
   const cleaned = spawnSync('pwsh', ['-NoLogo', '-NoProfile', '-Command', cleanCommand], {cwd: fixture, env: environment, encoding: 'utf8'});
   assert.equal(cleaned.status, 0, cleaned.stderr);
   assert.equal(await exists(temporary('must-remain.txt')), false);
@@ -193,7 +228,7 @@ try {
   const lock = await open(file + '.lock', 'wx');
   try {
     await assert.rejects(register(fixture, session, {path: 'busy.txt', kind: 'file'}), /busy/);
-    assert.equal(callHook('Stop').decision, 'block');
+    assertContinues(callHook('Stop'));
     assert.equal(await exists(file), true);
   } finally {
     await lock.close();
@@ -222,7 +257,7 @@ try {
   assert.equal(exited.status, 0);
   await writeFile(file + '.lock', JSON.stringify({pid: exited.pid}));
   const recover = callHook('PreToolUse', {tool_name: 'exec_command', tool_input: {cmd: helperCommand('recover-lock')}});
-  assert.equal((recover.hookSpecificOutput as Record<string, unknown>).permissionDecision, 'allow');
+  assertContinues(recover);
   await runHelper('recover-lock', session);
   assert.equal(await exists(file + '.lock'), false);
   assert.equal(await exists(file), true);

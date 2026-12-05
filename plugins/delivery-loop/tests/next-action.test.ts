@@ -103,7 +103,7 @@ const pending = task("T-1", {
   status: "review", issue: 42, branch: "issue/t-0001", worktree: ".azflow/worktrees/T-0001", pr: 7,
   review: { ...review("PASS", 5), cleanStreak: 1 },
 });
-assert.equal(nextDeliveryAction([pending])?.kind, "review");
+assert.equal(nextDeliveryAction([pending])?.kind, "ship");
 assert.equal(nextDeliveryAction([pending], 1)?.kind, "ship");
 assert.equal(nextDeliveryAction([pending], 2)?.kind, "review");
 

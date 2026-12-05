@@ -36,7 +36,7 @@ the precedence and the repository names its own tools.
 | `azflow issue` | Create the issue from a deterministic body, or `--body`/`--body-file`. |
 | `azflow commit` | Run the recorded static checks, validate a Conventional Commit message against the staged stage, commit it, then push the task branch automatically. Refuses to add a stage until the current head has a stage record. |
 | `azflow push` | Push the task branch after a commit whose upload failed, or when automatic pushes were turned off. Never moves a commit, so a rejected push only needs a retry. |
-| `azflow pr` | Push the task branch, open the pull request as a draft with a derived title and a five-section body, linked to the issue, and publish the recorded review as the first comment. Refuses any unscored branch commit. |
+| `azflow pr` | Push the task branch, open the pull request as a draft with a derived title and a five-section body, linked to the issue, and publish the recorded review as the first comment. Requires a review of the final head's cumulative branch diff. |
 | `azflow ready` | Mark the pull request ready for review after local checks pass. |
 | `azflow plan` | Print admission waves, blocked tasks, and scope overlaps. |
 | `azflow claim` | Create the branch and worktree, then issue a lease. |
@@ -71,8 +71,8 @@ The agent runs this path without asking for permission at any step:
    commit. The command refuses an empty index, refuses a ledger that records no
    static check, runs the recorded checks on the worktree, refuses a message that
    breaks the standard below, and commits through stdin so the body keeps LF
-   endings. It also refuses to record a new stage while the current head has no
-   stage record, so every commit is scored before the next one lands.
+   endings. Implementation and repair commits may accumulate before review;
+   the final head must have a passing review covering the cumulative branch diff.
    A successful commit then pushes the task branch on its own, so the shared
    record backs up each stage without waiting for a separate instruction to
    upload. A rejected push keeps the local commit and exits 1 with the retry
@@ -192,8 +192,8 @@ required structure.
 
 - Review verdict is PASS.
 - The pull request body carries `Closes #<issue>` for the task issue (`issue-linked`).
-- Every branch commit has a stage record, and the head stage is PASS with a score
-  strictly above 4.80 (`stage-reviews`).
+- The final pull request head has a stage record covering the cumulative branch
+  diff and is PASS with a score strictly above 4.80 (`stage-reviews`).
 - The review is EGM-attested and names a reviewer that differs from the
   implementer (`reviewer-independent`).
 - Review score is strictly above the threshold; an exact 4.80 fails
@@ -349,8 +349,9 @@ Editable keys are `autonomy`, `mergeStrategy`, `maxParallel`, `reviewThreshold`,
 behaves, so they stay in `azflow init`. Lists (`checks`, `allowFrameworks`) are
 comma-separated on the command line.
 
-`requiredCleanReviews` defaults to 5 and accepts integers from 1 through 5 for
-explicit earlier acceptance. Only completely clean EGM rounds at the same head
+`requiredCleanReviews` defaults to 1 and accepts integers from 1 through 5 for
+additional consecutive reviews. Existing explicit settings are preserved.
+Only completely clean EGM rounds at the same head
 count. A finding, failed gate, self review, or changed head resets the streak.
 After convergence, review commands stop and `next` advances to delivery; `ship`
 checks the streak against the PR head.

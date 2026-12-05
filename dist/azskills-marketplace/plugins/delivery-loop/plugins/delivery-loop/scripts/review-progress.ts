@@ -11,7 +11,7 @@ export function cleanReviewStreak(previous: ReviewRecord | null, headSha: string
   return Math.min(MAX_CLEAN_REVIEWS, prior + 1);
 }
 
-export function reviewConverged(review: ReviewRecord | null, headSha: string, required = MAX_CLEAN_REVIEWS): boolean {
+export function reviewConverged(review: ReviewRecord | null, headSha: string, required = 1): boolean {
   return review !== null && review.headSha === headSha && review.verdict === "PASS" && review.score === 5 &&
     review.engine === "egm" && (review.cleanStreak ?? 0) >= required;
 }

@@ -188,6 +188,7 @@ async function main(): Promise<void> {
   };
 
   must(["init"]);
+  must(["config", "set", "requiredCleanReviews", "5"]);
   must(["add", "Add checkout helper", "--touch", "src/cart/**"]);
   must(["add", "Add cart badge", "--touch", "src/badge/**", "--dep", "T-0001"]);
 
@@ -249,15 +250,10 @@ async function main(): Promise<void> {
     "the commit is already on the remote",
   );
 
-  // Every commit is scored before the next one is recorded, so a branch
-  // cannot grow past a stage that no review ever saw.
   await writeFile(path.join(claimed.worktree, "src", "cart", "empty.ts"), "export const empty: readonly number[] = [];\n", "utf8");
   git(claimed.worktree, ["add", "src/cart/empty.ts"]);
   const unscoredHead = cli(["commit", "T-0001", "--type", "feat", "--scope", "cart", "--subject", "add empty list"]);
-  assert.equal(unscoredHead.status, 2, "a stage before the head is scored must be refused");
-  assert.match(unscoredHead.stderr, /has no review record/);
-  git(claimed.worktree, ["restore", "--staged", "src/cart/empty.ts"]);
-  await rm(path.join(claimed.worktree, "src", "cart", "empty.ts"), { force: true });
+  assert.equal(unscoredHead.status, 0, "repair commits can precede review of the cumulative branch diff");
 
   // A pull request cannot be opened before its reviewed head is recorded. It
   // still uploads the task branch first, so a retry only needs the review.
@@ -281,7 +277,7 @@ async function main(): Promise<void> {
     headSha: "",
     round: 1,
     diffFiles: [],
-    reviewedFiles: ["src/cart/total.ts"],
+    reviewedFiles: ["src/cart/total.ts", "src/cart/empty.ts"],
     findings: [],
     carryOver: [],
     probes: [
@@ -339,6 +335,12 @@ async function main(): Promise<void> {
   const skippedFirstRound = cli(["review", "T-0001", "--input", firstRoundPath, "--reviewer", "reviewer-1"]);
   assert.equal(skippedFirstRound.status, 1, "the first review must be round 1");
   assert.match(skippedFirstRound.stderr, /must be round 1/);
+  const partialBase = cli(["review", "T-0001", "--input", inputPath, "--reviewer", "reviewer-1", "--base", "HEAD^"]);
+  assert.equal(partialBase.status, 1, "a review cannot exclude earlier branch commits");
+  assert.match(partialBase.stderr, /cumulative diff from the configured base/);
+  const emptyBase = cli(["review", "T-0001", "--input", inputPath, "--reviewer", "reviewer-1", "--base", "HEAD"]);
+  assert.equal(emptyBase.status, 1, "a review cannot use the head as its base");
+  assert.match(emptyBase.stderr, /cumulative diff from the configured base/);
 
   // Independent review runs behind a short-lived window. Opening it records the
   // current head, and the window is what lets the EGM reviewers spawn.

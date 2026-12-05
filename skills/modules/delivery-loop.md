@@ -94,9 +94,9 @@ check that costs more than the failure it prevents is dropped and named. See
 5. Implement inside the worktree and commit in small, reviewable stages.
 6. Commit each stage with `azflow commit <task> --type <type> --scope <scope>
    --subject "<subject>"`. It refuses an empty index or a ledger with no recorded
-   check, runs the checks, enforces the standard below, and refuses a new stage
-   while the current head has no stage record, so a red tree never gets a message
-   and each commit is scored before the next lands. A successful commit also pushes
+   check, runs the checks, and enforces the standard below. Repair commits may
+   precede review; the final head is reviewed against the base as one cumulative
+   diff before delivery. A successful commit also pushes
    the branch immediately, so the remote backup never waits; a push failure keeps
    the commit and exits 1, and `azflow push <task>` retries idempotently.
    `--no-push` and `AZFLOW_NO_AUTO_PUSH=1` are the visible escapes.
@@ -186,8 +186,8 @@ The reviewer supplies findings, probe results, dimension results, and real verif
 - Base score is 5.00. Deductions are P0 2.50, P1 1.50, P2 0.50, P3 0.20, P4 0.10.
 - Hard caps: any P0 caps at 2.00, any P1 at 3.50, and any P2 at 4.50. P3 and P4 rely on their weight: one P3 lands on 4.80 and one P4 at 4.90, so only a single P4 clears the strict bar; 4.80 is a repair, not a merge.
 - A round passes with zero P0/P1/P2 and a score strictly above 4.80. Total review rounds have no fixed cap.
-- Delivery requires five consecutive completely clean EGM rounds at the same head by default. Set `azflow config set requiredCleanReviews <1-5>` to explicitly accept fewer clean rounds. Any finding, failed gate, self review, or head change resets the streak; legacy records without a streak start at zero. Once the target is reached, stop reviewing that head and continue delivery. The goal runner's separate bounded repair and no-progress guards still apply.
-- Every commit is scored as its own stage before the next stage lands; the pull request merges only when every branch commit has a record and the head stage is PASS above 4.80, scored by a `--reviewer` distinct from the implementer in a fresh context; a self-review, or an EGM round with no attested fresh-context reviewer, is rejected.
+- Delivery requires one completely clean EGM round at the final head by default. Set `azflow config set requiredCleanReviews <1-5>` when a repository needs more consecutive clean rounds; existing explicit settings are preserved. Any finding, failed gate, self review, or head change resets the streak; legacy records without a streak start at zero. Once the target is reached, stop reviewing that head and continue delivery. The goal runner's separate bounded repair and no-progress guards still apply.
+- Implementation and repair commits may accumulate before review. The pull request merges only when its final head has a review covering the cumulative branch diff and is PASS above 4.80, scored by a `--reviewer` distinct from the implementer in a fresh context; a self-review, or an EGM round with no attested fresh-context reviewer, is rejected.
 - An unreviewed diff file, a missing or failed verification command, an incomplete probe set, a dimension marked failing, or an unevidenced finding each caps the report and adds a blocking finding, and the score may rise only as fast as the resolved findings justify, so a weak round cannot jump to a pass.
 - Review records are grounded in a claimed worktree and the current head. The real diff is scanned on every review, and rounds cannot be replayed, skipped, or omit the previous recorded score.
 - A mechanical scanner injects secrets, conflict markers, `any`, empty catches, framework imports, tab indentation, debug logs, loose equality, and TODO markers before scoring, so the model cannot hide them.
@@ -206,7 +206,7 @@ A self review, or an EGM round with no attested reviewer, injects a P2 that caps
 
 1. A recorded review exists and its verdict is PASS (`review-pass`).
 2. The body links the task issue with `Closes #<issue>` (`issue-linked`).
-3. Every branch commit has a stage record and the head stage is PASS above 4.80 (`stage-reviews`).
+3. The final pull request head has a stage record covering the cumulative branch diff and is PASS above 4.80 (`stage-reviews`).
 4. The review is EGM-attested and names a reviewer distinct from the implementer (`reviewer-independent`).
 5. The review score is strictly above 4.80; an exact 4.80 fails (`review-score`).
 6. The reviewed head SHA equals the pull request head SHA (`review-head`).

@@ -68,7 +68,7 @@ time. The full per-round record lives in `reviews/`.
 refuses a `reviewer` that equals `owner`, and `ship` re-checks that the recorded
 reviewer still differs from it.
 
-`stageReviews` is keyed by full commit SHA, one entry per branch commit:
+`stageReviews` is keyed by the full commit SHA of each reviewed branch head:
 
 ```json
 "stageReviews": {
@@ -83,10 +83,11 @@ reviewer still differs from it.
 }
 ```
 
-Each record is the score that stage received. A commit with no record is
-unreviewed, so `azflow review` refuses to move on while an earlier commit is
-missing one, `azflow pr` refuses to open, and `azflow ship` refuses to merge. The
-head stage must be `PASS` with a score strictly above `reviewThreshold`.
+Each record covers the cumulative diff from the base to that head. Earlier
+commits may lack individual records, so repair commits can proceed before review.
+The final head stage must be `PASS` with a score strictly above `reviewThreshold`;
+`azflow pr` and `azflow ship` require that current head record. Existing historical
+records are preserved without inventing scores for intermediate commits.
 
 An upgraded ledger keeps commits written before the task existed as
 `verdict: "LEGACY"` stages with `round: 0`, so an older branch stays shippable

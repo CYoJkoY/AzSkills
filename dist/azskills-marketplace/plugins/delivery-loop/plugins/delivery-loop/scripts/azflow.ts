@@ -268,7 +268,7 @@ function issueBody(task: Task): string {
     "",
     "- Every changed file stays inside the declared touch scopes.",
     "- The project verification command exits 0 and its output is recorded in the review.",
-    "- Every branch commit carries a scored stage record and the pull request head scores strictly above the configured threshold.",
+    "- The final pull request head has a scored review covering the cumulative branch diff and scores strictly above the configured threshold.",
   ].join("\n");
 }
 
@@ -456,7 +456,7 @@ async function pullRequestContent(
     blocking: facts.verdict === "PASS" ? [] : ["The latest review record does not pass yet; re-run `azflow review`."],
     round: facts.round,
     cleanStreak: task.review?.cleanStreak ?? 0,
-    requiredCleanReviews: state.config.requiredCleanReviews ?? 5,
+    requiredCleanReviews: state.config.requiredCleanReviews ?? 1,
     stackedOn: null,
     permission: DEFAULT_PERMISSION_NOTICE,
   });
@@ -498,18 +498,6 @@ function bodyFromArgs(args: Args, project: string, fallback: string): Promise<st
 /** The implementer of a task: the identity recorded when it was claimed. */
 function implementerOf(task: Task): string | null {
   return task.owner ?? task.lease?.owner ?? null;
-}
-
-/**
- * Commits on the branch with no stage record. A stage that was never scored
- * is a stage nobody checked, so it blocks the pull request and the merge.
- * Shas are normalised to full ids, because a record written from a worktree
- * has to match the same commit listed from the project root.
- */
-function unscoredCommits(cwd: string, base: string, head: string, task: Task): string[] {
-  return branchCommits(cwd, base, head)
-    .map((commit) => revParse(cwd, commit.sha))
-    .filter((sha) => task.stageReviews[sha] === undefined);
 }
 
 /**
@@ -599,19 +587,6 @@ async function commit(args: Args): Promise<void> {
         "static check failed: " + command + " (exit " + String(result.status) + ")\n" +
           (tail === "" ? "" : tail + "\n") +
           "no commit message is produced from a red tree; fix the check, or pass --skip-check to record why it is skipped\n",
-      );
-      process.exitCode = 2;
-      return;
-    }
-  }
-  // The loop scores every commit it records. Refusing the next stage while
-  // the current head is unscored keeps the branch from growing past review.
-  if (branchCommits(task.worktree, state.config.base, "HEAD").length > 0) {
-    const headSha = revParse(task.worktree, "HEAD");
-    if (task.stageReviews[headSha] === undefined) {
-      process.stderr.write(
-        "head " + headSha + " has no review record; run 'azflow review " + id +
-          " --input <review.json> --reviewer <fresh id>' on this stage before recording the next one\n",
       );
       process.exitCode = 2;
       return;
@@ -957,13 +932,11 @@ async function createPullRequest(
       1,
     );
   }
-  // A pull request exposes the whole branch, so every commit it carries must
-  // already have a scored record, not only the head.
-  const unscored = unscoredCommits(worktree, state.config.base, task.branch, task);
-  if (unscored.length > 0) {
+  const reviewedHead = revParse(worktree, task.branch);
+  if (task.stageReviews[reviewedHead] === undefined) {
     throw prepFailure(
-      "branch commits without a review record: " + unscored.join(", ") +
-        "\nscore each stage with 'azflow review " + id +
+      "branch head has no review record: " + reviewedHead +
+        "\nreview the cumulative diff with 'azflow review " + id +
         " --input <review.json> --reviewer <fresh id>' before opening the pull request\n",
       2,
     );
@@ -1108,7 +1081,7 @@ async function next(args: Args): Promise<void> {
   const state = await requireState(project);
   const id = args.positionals[0];
   const tasks = id === undefined ? state.tasks : [findTask(state, id)];
-  const action = nextDeliveryAction(tasks, state.config.requiredCleanReviews ?? 5);
+  const action = nextDeliveryAction(tasks, state.config.requiredCleanReviews ?? 1);
   if (args.flags.has("json")) {
     printJson({ next: action });
     return;
@@ -1222,7 +1195,7 @@ async function reviewOpen(args: Args): Promise<void> {
   }
   const headSha = revParse(task.worktree, "HEAD");
   const at = new Date();
-  if (reviewConverged(task.review, headSha, state.config.requiredCleanReviews ?? 5)) {
+  if (reviewConverged(task.review, headSha, state.config.requiredCleanReviews ?? 1)) {
     throw new Error("Review already converged at this head; run 'azflow next " + id + "' to continue delivery.");
   }
   const window: ReviewWindow = {
@@ -1267,7 +1240,11 @@ async function review(args: Args): Promise<void> {
   const task = findTask(state, id);
   const pr = lastValue(args, "pr");
   if (pr !== undefined) task.pr = Number(pr);
-  const base = lastValue(args, "base") ?? state.config.base;
+  const requestedBase = lastValue(args, "base");
+  if (requestedBase !== undefined) {
+    throw new Error("review always covers the cumulative diff from the configured base " + state.config.base + "; omit --base");
+  }
+  const base = state.config.base;
 
   // A review must be grounded in a real worktree and the mechanical scanner.
   // Trusting a model-supplied file list, or letting the scan be skipped, would
@@ -1339,27 +1316,8 @@ async function review(args: Args): Promise<void> {
     }
   }
   const headSha = actualHead;
-  if (reviewConverged(task.review, headSha, state.config.requiredCleanReviews ?? 5)) {
+  if (reviewConverged(task.review, headSha, state.config.requiredCleanReviews ?? 1)) {
     throw new Error("Review already converged at this head; run 'azflow next " + id + "' to continue delivery.");
-  }
-  const reviewRoot: string = task.worktree;
-  const earlier = branchCommits(reviewRoot, base, headSha)
-    .map((commit) => ({ sha: revParse(reviewRoot, commit.sha), committedAt: commit.committedAt }))
-    .filter((commit) => commit.sha !== headSha);
-  const missingEarlier = earlier.filter((commit) => task.stageReviews[commit.sha] === undefined);
-  // Commits written before the task existed predate per-commit scoring, so an
-  // upgraded branch keeps them as LEGACY stages instead of becoming unshippable.
-  // Every commit written while the task is open still needs its own scored stage.
-  const claimedAt = Date.parse(task.createdAt);
-  const legacy = missingEarlier.filter(
-    (commit) => Number.isFinite(claimedAt) && commit.committedAt * 1000 < claimedAt,
-  );
-  const unscored = missingEarlier.filter((commit) => !legacy.includes(commit));
-  if (unscored.length > 0) {
-    throw new Error(
-      "earlier branch commits are unscored: " + unscored.map((commit) => commit.sha).join(", ") +
-        "; score each stage in order so no commit enters the branch unreviewed",
-    );
   }
   // Independent review is enforced here, not inside the scorer, so the
   // deterministic scorer stays free of policy. A self-review, or an EGM run that
@@ -1424,7 +1382,7 @@ async function review(args: Args): Promise<void> {
     reviewer,
     engine: engine === "self" ? ("self" as const) : ("egm" as const),
     cleanStreak: record.cleanStreak,
-    requiredCleanReviews: state.config.requiredCleanReviews ?? 5,
+    requiredCleanReviews: state.config.requiredCleanReviews ?? 1,
   };
   const report = renderReport(result, meta);
   await writeFile(
@@ -1437,17 +1395,6 @@ async function review(args: Args): Promise<void> {
     const stored = findTask(fresh, task.id);
     if (task.pr !== null) stored.pr = task.pr;
     stored.review = record;
-    for (const commit of legacy) {
-      if (stored.stageReviews[commit.sha] !== undefined) continue;
-      stored.stageReviews[commit.sha] = {
-        headSha: commit.sha,
-        round: 0,
-        score: 0,
-        verdict: "LEGACY",
-        reviewer: "pre-gate",
-        at: record.at,
-      };
-    }
     stored.stageReviews[record.headSha] = {
       headSha: record.headSha,
       round: record.round,
@@ -1680,8 +1627,8 @@ async function ship(args: Args): Promise<void> {
   const review = task.review;
   gates.push({
     gate: "review-convergence",
-    pass: reviewConverged(review, pr.headRefOid, state.config.requiredCleanReviews ?? 5),
-    detail: String(review?.cleanStreak ?? 0) + " of " + String(state.config.requiredCleanReviews ?? 5) + " consecutive clean reviews at PR head",
+    pass: reviewConverged(review, pr.headRefOid, state.config.requiredCleanReviews ?? 1),
+    detail: String(review?.cleanStreak ?? 0) + " of " + String(state.config.requiredCleanReviews ?? 1) + " consecutive clean reviews at PR head",
   });
   gates.push({
     gate: "review-pass",
@@ -1702,21 +1649,18 @@ async function ship(args: Args): Promise<void> {
   const stageHead = pr.headRefOid !== "" ? pr.headRefOid : task.branch ?? "";
   const stageCommits = stageHead === "" ? [] : branchCommits(project, state.config.base, stageHead)
     .map((commit) => revParse(project, commit.sha));
-  const stageUnscored = stageCommits.filter((sha) => task.stageReviews[sha] === undefined);
   const headStage = pr.headRefOid === "" ? null : task.stageReviews[pr.headRefOid] ?? null;
   gates.push({
     gate: "stage-reviews",
     pass:
-      stageCommits.length > 0 && stageUnscored.length === 0 && headStage !== null &&
+      stageCommits.length > 0 && headStage !== null &&
       headStage.verdict === "PASS" && headStage.score > state.config.reviewThreshold,
     detail:
       stageCommits.length === 0
         ? "no branch commits resolved"
-        : stageUnscored.length > 0
-          ? "unscored: " + stageUnscored.join(",")
-          : headStage === null
+        : headStage === null
             ? "head has no stage record"
-            : String(stageCommits.length) + " scored, head " + headStage.verdict + " " + headStage.score.toFixed(2),
+            : String(stageCommits.length) + " commits covered by head review, " + headStage.verdict + " " + headStage.score.toFixed(2),
   });
   const implementer = implementerOf(task);
   gates.push({
