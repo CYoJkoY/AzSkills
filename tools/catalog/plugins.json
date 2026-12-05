@@ -47,7 +47,7 @@
     {
       "id": "godot-3-dev",
       "kind": "standalone",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "source": "plugins/godot-3-dev",
       "skills": [
         "godot-3-dev"
@@ -77,7 +77,7 @@
     {
       "id": "windhawk-mod-dev",
       "kind": "standalone",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "source": "plugins/windhawk-mod-dev",
       "skills": [
         "windhawk-mod-dev"
@@ -196,7 +196,7 @@
     {
       "id": "raea-visual",
       "kind": "standalone",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "source": "plugins/raea-visual",
       "skills": [
         "raea-visual"
@@ -286,7 +286,7 @@
     {
       "id": "scriptcat-mod-dev",
       "kind": "standalone",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "source": "plugins/scriptcat-mod-dev",
       "skills": [
         "scriptcat-userscript"
@@ -314,7 +314,7 @@
     {
       "id": "julia-dev",
       "kind": "standalone",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "source": "plugins/julia-dev",
       "skills": [
         "julia-dev"
@@ -338,7 +338,7 @@
     {
       "id": "brotato-wiki",
       "kind": "standalone",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "source": "plugins/brotato-wiki",
       "skills": ["brotato-wiki"],
       "parent": "writing",

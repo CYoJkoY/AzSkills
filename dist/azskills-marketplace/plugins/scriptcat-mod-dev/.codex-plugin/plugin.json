@@ -1,6 +1,6 @@
 {
   "name": "scriptcat-mod-dev",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Author, review, test, and debug ScriptCat userscripts - page scripts, background scripts, and scheduled scripts - with one integrated skill and a routing hook.",
   "author": {
     "name": "ScriptCat",

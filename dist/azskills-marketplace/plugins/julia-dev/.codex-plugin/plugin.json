@@ -1,6 +1,6 @@
 {
   "name": "julia-dev",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Write, optimize, and review Julia packages and scientific simulations for reproducible research, type-stable performance, fast edit-test cycles, and mature package structure.",
   "author": {
     "name": "AzSkills",

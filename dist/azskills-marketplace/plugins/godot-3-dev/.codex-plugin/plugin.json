@@ -1,6 +1,6 @@
 {
   "name": "godot-3-dev",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Write, review, and down-port Godot 3.x (3.6) GDScript and scenes with bundled mechanical checks and hooks.",
   "author": {
     "name": "AzSkills",
