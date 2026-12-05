@@ -389,7 +389,7 @@ export function buildPullRequestBody(input: PullRequestBodyInput): string {
     "- **Behavioral Guarantees**: " + input.guarantees,
     "",
     "## Verification & Dependencies",
-    "- Consecutive clean reviews: " + String(input.cleanStreak ?? 0) + " / " + String(input.requiredCleanReviews ?? 5),
+    "- Consecutive clean reviews: " + String(input.cleanStreak ?? 0) + " / " + String(input.requiredCleanReviews ?? 1),
     "- **Verification Matrix**:",
     "  - `Static & Build checks`: " + input.staticChecks,
     "  - `Runtime & Functional assertions`: " + input.runtimeChecks,

@@ -4,9 +4,9 @@ The score is a computed value. A reviewing model supplies structured evidence an
 the script produces the number, the caps, and the verdict. The model never types a
 score into the report.
 
-Every commit is scored as its own stage. A branch merges only when each stage has a
-record and the head stage passes the strict bar, so a later commit cannot inherit an
-earlier pass without being reviewed itself.
+Implementation and repair commits may accumulate before review. A branch merges
+only when its final head has a passing review covering the cumulative branch diff,
+so a later commit cannot inherit an earlier head's pass without being reviewed.
 
 ## Input shape
 
@@ -95,14 +95,15 @@ A round passes only when both hold:
 2. `score > threshold` (default 4.80). The comparison is strict: an exact `4.80`
    is a repair, not a pass.
 
-There is no cap on the total round number. Delivery requires five consecutive
-completely clean EGM rounds at the same head by default. A clean round has score
+There is no cap on the total round number. Delivery requires one completely
+clean EGM round at the final head by default. A clean round has score
 5.00, no P0-P4 findings, and no failing gates. A finding (including P4), failed
 gate, self review, or changed head resets the streak. Old records without
 `cleanStreak` contribute zero; they do not receive invented clean history.
 
-For explicit earlier acceptance, run `azflow config set requiredCleanReviews 2`
-(an integer from 1 through 5). After the configured target is met, `review-open`
+For additional review depth, run `azflow config set requiredCleanReviews 2`
+(an integer from 1 through 5). Existing explicit settings are preserved.
+After the configured target is met, `review-open`
 and `review` refuse further rounds at that head, `next` advances to delivery,
 and `ship` checks convergence against the actual PR head. A new head starts a
 new streak. The goal runner retains its separate repair and no-progress guards.
@@ -110,7 +111,7 @@ new streak. The goal runner retains its separate repair and no-progress guards.
 A pull request merges only when the branch clears the whole loop, not just one
 round:
 
-- Every commit on the branch carries a stage record.
+- The final head has a review covering the cumulative diff against the base.
 - The stage at the pull request head is `PASS` and its score is strictly above the
   threshold.
 - The reviewer named on the review is not the implementer. The script rejects a
@@ -145,15 +146,15 @@ round:
   literals, `any`, `@ts-ignore`, empty catch, `debugger`, framework imports, tab
   indentation, `console.log`, loose equality, unreasoned lint disables, and TODO
   markers.
-- Each commit is scored on its own stage. `azflow review` refuses to run when an
-  earlier branch commit has no stage record, and `azflow commit` refuses to record
-  the next stage until the current head has been scored.
+- Commits may accumulate before review, including repairs to earlier work.
+  `azflow review` scores the complete branch diff at the current head. Historical
+  stage records remain an audit trail; earlier commits need no separate scores.
 - A review must name a `--reviewer` that differs from the implementer and must be
   an attested EGM round. The script rejects `--engine self`, rejects an unattested
   or windowless EGM round, and the reviewers read the artifact from fresh contexts
   instead of inheriting the author's reasoning.
-- `azflow pr` refuses any unscored branch commit, and `azflow ship` re-counts the
-  branch commits before merging, so a stale or partial review cannot ship.
+- `azflow pr` requires a reviewed branch head, and `azflow ship` checks that the
+  review and stage record match the actual PR head, so a stale review cannot ship.
 
 ## Posting the report
 

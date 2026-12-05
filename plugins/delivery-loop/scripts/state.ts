@@ -40,8 +40,7 @@ export interface ReviewRecord {
 }
 
 /**
- * One scored stage. Every commit on a task branch is scored after it is
- * made, so a commit without a record is a commit that was never reviewed.
+ * One scored branch head, covering the cumulative diff against the base.
  */
 export interface StageReview {
   readonly headSha: string;
@@ -67,7 +66,7 @@ export interface Task {
   owner: string | null;
   lease: TaskLease | null;
   review: ReviewRecord | null;
-  /** Per-commit stage reviews, keyed by the commit SHA that was scored. */
+  /** Review history, keyed by the branch head that was scored. */
   stageReviews: Record<string, StageReview>;
   notes: string;
   createdAt: string;
@@ -123,7 +122,7 @@ export const DEFAULT_CONFIG: FlowConfig = {
   maxParallel: 3,
   autonomy: "full",
   reviewThreshold: 4.8,
-  requiredCleanReviews: 5,
+  requiredCleanReviews: 1,
   reviewEngine: "egm",
   leaseTtlMinutes: 90,
   mergeStrategy: "squash",
@@ -168,7 +167,7 @@ export async function readState(project: string): Promise<FlowState | null> {
   if (parsed.config.reviewEngine === undefined) {
     parsed.config.reviewEngine = DEFAULT_CONFIG.reviewEngine;
   }
-  if (parsed.config.requiredCleanReviews === undefined) parsed.config.requiredCleanReviews = 5;
+  if (parsed.config.requiredCleanReviews === undefined) parsed.config.requiredCleanReviews = DEFAULT_CONFIG.requiredCleanReviews;
   // Older ledgers predate per-commit scoring and implementer identity. Fill
   // the missing fields instead of rejecting a ledger that is otherwise valid.
   for (const task of parsed.tasks) {

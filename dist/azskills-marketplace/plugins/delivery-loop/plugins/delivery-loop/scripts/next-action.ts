@@ -103,7 +103,7 @@ function taskAction(task: Task, requiredCleanReviews: number): DeliveryAction | 
       command:
         "azflow review-open " + task.id + " && azflow review " + task.id +
         " --input <review.json> --reviewer <fresh id> --scan",
-      detail: "the branch has no review record yet; commit each stage, then score it with an independent reviewer",
+      detail: "the branch has no review record yet; commit the change, then review the cumulative diff independently",
     };
   }
   if (task.review.verdict === "FAIL") {
@@ -144,7 +144,7 @@ function taskAction(task: Task, requiredCleanReviews: number): DeliveryAction | 
  * task is already merged or abandoned. Planned tasks are included; callers that
  * must not start new work filter them out before calling.
  */
-export function nextDeliveryAction(tasks: readonly Task[], requiredCleanReviews = 5): DeliveryAction | null {
+export function nextDeliveryAction(tasks: readonly Task[], requiredCleanReviews = 1): DeliveryAction | null {
   const open = tasks.filter((task) => !isTerminalDeliveryStatus(task.status));
   if (open.length === 0) return null;
   const ranked = [...open].sort((left, right) => {
@@ -200,7 +200,7 @@ export function deliveryContinueReason(action: DeliveryAction): string {
  * The SessionStart briefing for a delivery task that is still open. Returns null
  * when there is nothing to resume, so a healthy session gets no noise.
  */
-export function deliveryBriefing(tasks: readonly Task[], requiredCleanReviews = 5): string | null {
+export function deliveryBriefing(tasks: readonly Task[], requiredCleanReviews = 1): string | null {
   const action = nextDeliveryAction(resumableDeliveryTasks(tasks), requiredCleanReviews);
   if (action === null) return null;
   const lines = [

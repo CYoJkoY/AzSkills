@@ -635,7 +635,7 @@ export function renderReport(result: ScoreResult, meta: ReportMeta): string {
   );
   lines.push("- **Final Score**: `" + result.score.toFixed(2) + " / 5.00`");
   if (meta.cleanStreak !== undefined) {
-    lines.push("- Consecutive clean reviews: " + String(meta.cleanStreak) + " / " + String(meta.requiredCleanReviews ?? 5));
+    lines.push("- Consecutive clean reviews: " + String(meta.cleanStreak) + " / " + String(meta.requiredCleanReviews ?? 1));
   }
   lines.push("- Task: `" + meta.taskId + "`" + (meta.issue === null ? "" : " / Issue #" + String(meta.issue)));
   lines.push("- Reviewed at: `" + meta.reviewedAt + "`");

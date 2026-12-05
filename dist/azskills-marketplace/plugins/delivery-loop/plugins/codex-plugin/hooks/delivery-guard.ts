@@ -152,7 +152,7 @@ function branchResolver(project: string, cwd: string, branch: string | null): (d
  * way a sub-agent spawn is allowed inside a delivery loop, and it is checked
  * again by the guard; a malformed or missing file simply means no window.
  */
-async function readReviewWindow(cwd: string): Promise<ReviewWindowCheck | null> {
+async function readReviewWindow(cwd: string): Promise<{window: ReviewWindowCheck; head: string | null} | null> {
   try {
     const text = await readFile(path.join(cwd, ".azflow", "review-window.json"), "utf8");
     const parsed: unknown = JSON.parse(text);
@@ -160,12 +160,19 @@ async function readReviewWindow(cwd: string): Promise<ReviewWindowCheck | null> 
     const record = parsed as Record<string, unknown>;
     if (
       typeof record.engine !== "string" ||
-      typeof record.expiresAt !== "string"
+      typeof record.expiresAt !== "string" ||
+      typeof record.taskId !== "string" ||
+      typeof record.headSha !== "string" || record.headSha === ""
     ) {
       return null;
     }
-    const headSha = typeof record.headSha === "string" && record.headSha !== "" ? record.headSha : undefined;
-    return { engine: record.engine, expiresAt: record.expiresAt, headSha };
+    const state: unknown = JSON.parse(await readFile(path.join(cwd, ".azflow", "state.json"), "utf8"));
+    if (state === null || typeof state !== "object" || !("tasks" in state) || !Array.isArray(state.tasks)) return null;
+    const task: unknown = state.tasks.find((entry: unknown) => entry !== null && typeof entry === "object" && "id" in entry && entry.id === record.taskId);
+    if (task === null || typeof task !== "object" || !("worktree" in task) || typeof task.worktree !== "string" || task.worktree === "") return null;
+    const head = currentHead(path.resolve(cwd, task.worktree));
+    if (head === null) return null;
+    return {window: {engine: record.engine, expiresAt: record.expiresAt, headSha: record.headSha}, head};
   } catch {
     return null;
   }
@@ -225,6 +232,7 @@ async function main(): Promise<void> {
   // so an edit does not pay for the extra `git` probe.
   const shell = isShellTool(toolName);
   const branch = shell ? currentBranch(cwd) : null;
+  const review = await readReviewWindow(project);
   const decision = guardDeliveryCall({
     toolName,
     toolInput: event.tool_input,
@@ -232,8 +240,8 @@ async function main(): Promise<void> {
     base,
     cwd,
     branch,
-    head: currentHead(cwd),
-    reviewWindow: await readReviewWindow(project),
+    head: review?.head ?? null,
+    reviewWindow: review?.window ?? null,
     goalCommands: await readGoal(project),
     branchFor: shell ? branchResolver(project, cwd, branch) : undefined,
     now: Date.now(),

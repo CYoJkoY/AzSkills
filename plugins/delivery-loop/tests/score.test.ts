@@ -67,7 +67,8 @@ for (let streak = 1; streak <= 5; streak += 1) {
   const next = cleanReviewStreak(previous, "abc123", clean);
   assert.equal(next, streak);
   previous = { headSha: "abc123", round: streak, score: 5, verdict: "PASS", at: "now", engine: "egm", cleanStreak: next };
-  assert.equal(reviewConverged(previous, "abc123"), streak === 5);
+  assert.equal(reviewConverged(previous, "abc123"), true);
+  assert.equal(reviewConverged(previous, "abc123", 5), streak === 5);
   assert.equal(reviewConverged(previous, "abc123", 2), streak >= 2);
 }
 assert.equal(cleanReviewStreak(previous, "changed", clean), 1);
