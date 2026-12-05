@@ -256,32 +256,45 @@ async function openLock(lock: string) {
   }
 }
 
-async function withLockGate<T>(lock: string, operation: () => Promise<T>): Promise<T> {
-  const gate = lock + '.gate';
+async function createLockGate(gate: string): Promise<boolean> {
+  try {
+    await mkdir(gate, {mode: 0o700});
+    return true;
+  } catch (error) {
+    if (code(error) === 'EEXIST') return false;
+    throw error;
+  }
+}
+
+async function acquireLockGate(gate: string): Promise<void> {
   for (let attempt = 0; attempt < 400; attempt += 1) {
-    try {
-      await mkdir(gate, {mode: 0o700});
-    } catch (error) {
-      if (code(error) !== 'EEXIST') throw error;
-      await delay(25);
-      continue;
-    }
-    let failure: unknown;
-    try {
-      return await operation();
-    } catch (error) {
-      failure = error;
-      throw error;
-    } finally {
-      try {
-        await rmdir(gate);
-      } catch (error) {
-        if (failure === undefined) throw error;
-        throw new AggregateError([failure, error], 'Lock arbitration and release failed', {cause: failure});
-      }
-    }
+    if (await createLockGate(gate)) return;
+    await delay(25);
   }
   throw new Error('Temporary manifest lock arbitration requires inspection; stop all manifest users before repairing: ' + gate);
+}
+
+async function releaseLockGate(gate: string, failure: unknown): Promise<void> {
+  try {
+    await rmdir(gate);
+  } catch (error) {
+    if (failure === undefined) throw error;
+    throw new AggregateError([failure, error], 'Lock arbitration and release failed', {cause: failure});
+  }
+}
+
+async function withLockGate<T>(lock: string, operation: () => Promise<T>): Promise<T> {
+  const gate = lock + '.gate';
+  await acquireLockGate(gate);
+  let failure: unknown;
+  try {
+    return await operation();
+  } catch (error) {
+    failure = error;
+    throw error;
+  } finally {
+    await releaseLockGate(gate, failure);
+  }
 }
 
 async function acquireLock(lock: string) {
