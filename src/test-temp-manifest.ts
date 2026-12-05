@@ -285,6 +285,8 @@ try {
   assert.equal(await exists(file), true);
   assert.equal(callHook('Stop').decision, undefined);
 
+  await assertConcurrentLockRecovery(exited.pid);
+
   for (const target of [file, file + '.lock']) {
     await initialize(fixture, session);
     await register(fixture, session, {path: 'release-probe.txt', kind: 'file'});
@@ -451,6 +453,7 @@ async function assertInterruptedStateWrite(): Promise<void> {
     if (String(arguments_[0]) !== file || arguments_[1] !== 'a') return handle;
     const originalWrite = handle.writeFile.bind(handle);
     mock.method(handle, 'writeFile', async (data: Parameters<typeof handle.writeFile>[0]) => {
+      if (!String(data).includes('"state":"absent"')) return originalWrite(data);
       await originalWrite(String(data).slice(0, 15));
       throw new Error('interrupted state append');
     });
@@ -465,8 +468,109 @@ async function assertInterruptedStateWrite(): Promise<void> {
     interrupted.mock.restore();
     syncBuiltinESMExports();
   }
+  await writeFile(temporary('first.txt'), 'new occupant after interrupted deletion');
   await initialize(fixture, session);
-  assert.equal(await readFile(file, 'utf8'), committed);
-  await cleanup(fixture, session);
+  assert.equal(await readFile(file, 'utf8'), committed + JSON.stringify({path: relative('first.txt'), kind: 'file', state: 'removing'}) + '\n');
+  const originalLstat = filesystem.lstat;
+  const guarded = mock.method(filesystem, 'lstat', async (location: Parameters<typeof filesystem.lstat>[0]) => {
+    assert.notEqual(String(location), temporary('first.txt'), 'Uncertain removals must not be inspected on resume');
+    return originalLstat(location);
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(cleanup(fixture, session), /removing entries were skipped/);
+  } finally {
+    guarded.mock.restore();
+    syncBuiltinESMExports();
+  }
+  assert.equal(await readFile(temporary('first.txt'), 'utf8'), 'new occupant after interrupted deletion');
+  assert.equal(await exists(file), true);
   assert.equal(await exists(temporary('later.txt')), false);
+  await assert.rejects(register(fixture, session, {path: 'first.txt', kind: 'file'}), /before creating/);
+  await unlink(temporary('first.txt'));
+  await register(fixture, session, {path: 'first.txt', kind: 'file'});
+  await writeFile(temporary('first.txt'), 'explicit new lifecycle');
+  await cleanup(fixture, session);
+  assert.equal(await exists(temporary('first.txt')), false);
+
+  await assertInterruptedRemovalIntent();
+}
+
+async function assertInterruptedRemovalIntent(): Promise<void> {
+  const file = await initialize(fixture, session);
+  await register(fixture, session, {path: 'intent.txt', kind: 'file'});
+  await writeFile(temporary('intent.txt'), 'must survive uncommitted intent');
+  const originalOpen = filesystem.open;
+  const interrupted = mock.method(filesystem, 'open', async (...arguments_: Parameters<typeof filesystem.open>) => {
+    const handle = await originalOpen(...arguments_);
+    if (String(arguments_[0]) !== file || arguments_[1] !== 'a') return handle;
+    const originalWrite = handle.writeFile.bind(handle);
+    mock.method(handle, 'writeFile', async (data: Parameters<typeof handle.writeFile>[0]) => {
+      await originalWrite(String(data).slice(0, 15));
+      throw new Error('interrupted removal intent');
+    });
+    return handle;
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(cleanup(fixture, session), /state could not be committed/);
+    assert.equal(await exists(temporary('intent.txt')), true);
+  } finally {
+    interrupted.mock.restore();
+    syncBuiltinESMExports();
+  }
+  await initialize(fixture, session);
+  assert.equal((await entryStates(file)).get(relative('intent.txt')), 'present');
+  await writeFile(file, (await readFile(file, 'utf8')) + JSON.stringify({path: relative('intent.txt'), kind: 'file', state: 'removing'}) + '\n');
+  await initialize(fixture, session);
+  await assert.rejects(cleanup(fixture, session), /removing entries were skipped/);
+  assert.equal(await readFile(temporary('intent.txt'), 'utf8'), 'must survive uncommitted intent');
+  await unlink(temporary('intent.txt'));
+  await register(fixture, session, {path: 'intent.txt', kind: 'file'});
+  await cleanup(fixture, session);
+}
+
+async function assertConcurrentLockRecovery(exitedPid: number): Promise<void> {
+  const file = await initialize(fixture, session);
+  const lock = file + '.lock';
+  await writeFile(lock, JSON.stringify({pid: exitedPid}));
+  let announceRemoval!: () => void;
+  let releaseRecovery!: () => void;
+  const removed = new Promise<void>((resolve) => { announceRemoval = resolve; });
+  const resumed = new Promise<void>((resolve) => { releaseRecovery = resolve; });
+  const originalUnlink = filesystem.unlink;
+  const originalOpen = filesystem.open;
+  let paused = false;
+  let openedDuringRecovery = false;
+  const interceptedUnlink = mock.method(filesystem, 'unlink', async (location: Parameters<typeof filesystem.unlink>[0]) => {
+    await originalUnlink(location);
+    if (String(location) !== lock || paused) return;
+    paused = true;
+    announceRemoval();
+    await resumed;
+  });
+  const interceptedOpen = mock.method(filesystem, 'open', async (...arguments_: Parameters<typeof filesystem.open>) => {
+    if (String(arguments_[0]) === lock && paused) openedDuringRecovery = true;
+    return originalOpen(...arguments_);
+  });
+  syncBuiltinESMExports();
+  const first = recoverLock(fixture, session);
+  await removed;
+  const second = recoverLock(fixture, session).then(() => null, (error: unknown) => error);
+  const acquisition = initialize(fixture, session);
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(openedDuringRecovery, false, 'New owners must honor the recovery gate');
+    assert.equal(await exists(lock), false);
+  } finally {
+    paused = false;
+    releaseRecovery();
+    await Promise.all([first, second, acquisition]);
+    interceptedUnlink.mock.restore();
+    interceptedOpen.mock.restore();
+    syncBuiltinESMExports();
+  }
+  assert.equal(await exists(lock), false);
+  assert.equal(await exists(lock + '.gate'), false);
+  await cleanup(fixture, session);
 }

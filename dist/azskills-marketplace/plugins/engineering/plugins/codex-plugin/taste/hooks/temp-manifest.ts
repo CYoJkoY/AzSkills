@@ -8,7 +8,7 @@ import process from 'node:process';
 import {pathToFileURL} from 'node:url';
 
 export type Entry = {path: string; kind: 'file' | 'directory'};
-type TrackedEntry = Entry & {state: 'present' | 'absent'};
+type TrackedEntry = Entry & {state: 'present' | 'removing' | 'absent'};
 type Header = {version: 1; root: string; session: string};
 type Manifest = {file: string; header: Header; entries: TrackedEntry[]};
 type Owner = {version: 1; root: string; session: string; parent: string | null};
@@ -190,7 +190,7 @@ async function readManifest(file: string, header: Header, inspectLinks = true): 
   const manifest: Manifest = {file, header, entries: []};
   for (const value of values) {
     if (!record(value) || typeof value.path !== 'string' || (value.kind !== 'file' && value.kind !== 'directory')
-        || (value.state !== undefined && value.state !== 'present' && value.state !== 'absent')) {
+        || (value.state !== undefined && value.state !== 'present' && value.state !== 'removing' && value.state !== 'absent')) {
       throw new Error('Invalid temporary-file entry in ' + file);
     }
     const entry: TrackedEntry = {path: value.path, kind: value.kind, state: value.state ?? 'present'};
@@ -256,11 +256,47 @@ async function openLock(lock: string) {
   }
 }
 
+async function withLockGate<T>(lock: string, operation: () => Promise<T>): Promise<T> {
+  const gate = lock + '.gate';
+  for (let attempt = 0; attempt < 400; attempt += 1) {
+    try {
+      await mkdir(gate, {mode: 0o700});
+    } catch (error) {
+      if (code(error) !== 'EEXIST') throw error;
+      await delay(25);
+      continue;
+    }
+    let failure: unknown;
+    try {
+      return await operation();
+    } catch (error) {
+      failure = error;
+      throw error;
+    } finally {
+      try {
+        await rmdir(gate);
+      } catch (error) {
+        if (failure === undefined) throw error;
+        throw new AggregateError([failure, error], 'Lock arbitration and release failed', {cause: failure});
+      }
+    }
+  }
+  throw new Error('Temporary manifest lock arbitration requires inspection; stop all manifest users before repairing: ' + gate);
+}
+
 async function acquireLock(lock: string) {
   for (let attempt = 0; attempt < 400; attempt += 1) {
-    const handle = await openLock(lock);
-    if (handle) return handle;
-    if (attempt === 199) await recoverDeadLock(lock);
+    const acquired: {handle: Awaited<ReturnType<typeof openLock>>} = {handle: null};
+    try {
+      await withLockGate(lock, async () => {
+        if (attempt === 199) await recoverDeadLock(lock);
+        acquired.handle = await openLock(lock);
+      });
+    } catch (error) {
+      await acquired.handle?.close();
+      throw error;
+    }
+    if (acquired.handle) return acquired.handle;
     await delay(25);
   }
   throw new Error('Temporary manifest is busy; retry after its owner finishes: ' + lock);
@@ -333,10 +369,16 @@ async function cleanEntry(manifest: Manifest, entry: TrackedEntry): Promise<void
   if (info && (entry.kind === 'directory' ? !info.isDirectory() : !info.isFile())) {
     throw new Error('Temporary artifact type changed; manifest retained: ' + entry.path);
   }
+  await appendEntry(manifest.file, {...entry, state: 'removing'});
+  entry.state = 'removing';
   try {
     if (info && entry.kind === 'directory') await rmdir(target);
     else if (info) await unlink(target);
   } catch (error) {
+    if (['ENOTEMPTY', 'EEXIST', 'EACCES', 'EPERM', 'EBUSY'].includes(String(code(error)))) {
+      await appendEntry(manifest.file, {...entry, state: 'present'});
+      entry.state = 'present';
+    }
     if (code(error) !== 'ENOENT') throw error;
   }
   if (await status(await targetPath(manifest, entry))) throw new Error('Temporary artifact still exists: ' + entry.path);
@@ -360,6 +402,9 @@ export async function cleanup(root: string, session: string): Promise<number> {
         if (error instanceof JournalError) break;
       }
     }
+    if (manifest.entries.some((entry) => entry.state === 'removing')) {
+      errors.push(new Error('Interrupted temporary removal requires inspection; removing entries were skipped. Register the path again while absent to authorize a new cleanup: ' + file));
+    }
     if (errors.length) throw new AggregateError(errors, errors.map((error) => error instanceof Error ? error.message : String(error)).join('; '));
     await unlink(file);
     return entries.length;
@@ -370,7 +415,7 @@ export async function cleanup(root: string, session: string): Promise<number> {
 
 export async function recoverLock(root: string, session: string): Promise<void> {
   const file = manifestPath(await realpath(root), session) + '.lock';
-  await recoverLockFile(file);
+  await withLockGate(file, () => recoverLockFile(file));
 }
 
 async function recoverLockFile(file: string): Promise<void> {

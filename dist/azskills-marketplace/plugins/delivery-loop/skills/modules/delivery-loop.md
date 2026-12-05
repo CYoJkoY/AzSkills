@@ -242,9 +242,9 @@ The loop therefore treats a repeating step as a failure of the same weight as a 
   only a local file, and that no review comment was written by hand.
 - Confirm sub-agents spawned only inside an open review window, that the EGM
   review is attested, and that no commit touched the base branch.
-- Confirm the task branch was pushed without asking, and that the merge was
-  followed by a local branch delete and a fast-forwarded base, again without
-  asking. Cleanup is part of the loop, not a question for the user.
+- Confirm the task branch was pushed and the base fast-forwarded after merge.
+  With `--keep-branch`, confirm the task branch remains; otherwise confirm
+  branch deletion was authorized and completed.
 - Confirm a delete inside the project ran without a prompt and that only a
   whole-volume or home-directory delete was refused, so policy never cripples
   cleanup.
