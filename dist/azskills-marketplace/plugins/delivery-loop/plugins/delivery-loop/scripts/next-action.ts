@@ -21,6 +21,7 @@ export type DeliveryActionKind =
   | "review"
   | "pr"
   | "ship"
+  | "cleanup"
   | "verify-issue";
 
 export interface DeliveryAction {
@@ -60,6 +61,9 @@ function progressRank(task: Task): number {
 
 function taskAction(task: Task, requiredCleanReviews: number): DeliveryAction | null {
   const base = { taskId: task.id, title: task.title, status: task.status, issue: task.issue };
+  if ((task.status === "merged" || task.status === "merged-issue-open") && task.cleanupPending === true) {
+    return { ...base, kind: "cleanup", command: "azflow cleanup " + task.id, detail: "the merge completed but task artifacts still need cleanup" };
+  }
   if (task.status === "merged-issue-open") {
     return {
       ...base,
@@ -145,7 +149,7 @@ function taskAction(task: Task, requiredCleanReviews: number): DeliveryAction | 
  * must not start new work filter them out before calling.
  */
 export function nextDeliveryAction(tasks: readonly Task[], requiredCleanReviews = 1): DeliveryAction | null {
-  const open = tasks.filter((task) => !isTerminalDeliveryStatus(task.status));
+  const open = tasks.filter((task) => !isTerminalDeliveryStatus(task.status) || task.cleanupPending === true);
   if (open.length === 0) return null;
   const ranked = [...open].sort((left, right) => {
     const byProgress = progressRank(right) - progressRank(left);
@@ -161,7 +165,7 @@ export function nextDeliveryAction(tasks: readonly Task[], requiredCleanReviews 
 
 /** Open tasks a Stop hook may resume: everything except not-yet-started work. */
 export function resumableDeliveryTasks(tasks: readonly Task[]): Task[] {
-  return tasks.filter((task) => task.status !== "planned" && !isTerminalDeliveryStatus(task.status));
+  return tasks.filter((task) => task.status !== "planned" && (!isTerminalDeliveryStatus(task.status) || task.cleanupPending === true));
 }
 
 /**

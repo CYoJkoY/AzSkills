@@ -1,6 +1,6 @@
 {
   "name": "brotato-wiki",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Write, translate, and audit Brotato Wiki pages as MediaWiki wikitext, tracing shared game data, templates, patch versions, DLC, and mod scope.",
   "author": {
     "name": "AzSkills",

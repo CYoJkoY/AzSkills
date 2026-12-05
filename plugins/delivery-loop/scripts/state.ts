@@ -69,6 +69,7 @@ export interface Task {
   /** Review history, keyed by the branch head that was scored. */
   stageReviews: Record<string, StageReview>;
   notes: string;
+  cleanupPending?: boolean;
   createdAt: string;
   updatedAt: string;
 }

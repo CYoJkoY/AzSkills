@@ -54,9 +54,10 @@ export function git(args: readonly string[], options: RunOptions = {}): CommandR
  * The command comes from the agent or the operator, never from repository data.
  */
 export function runShell(command: string, cwd: string): CommandResult {
-  const result = spawnSync(command, {
+  const result = spawnSync(process.platform === "win32" ? "pwsh" : "/bin/sh", process.platform === "win32"
+    ? ["-NoLogo", "-NoProfile", "-Command", command + "; if (-not $?) { exit 1 }"]
+    : ["-c", command], {
     cwd,
-    shell: true,
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
     windowsHide: true,
