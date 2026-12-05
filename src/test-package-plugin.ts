@@ -194,6 +194,20 @@ try {
   assert.equal(await exists(path.join(production.directory, charterPath)), true);
   assert.equal(await exists(path.join(production.directory, "skills/raea-visual")), false, "RAEA must stay a separately installed specialist");
 
+  const brotato = built.plugins.find((plugin) => plugin.id === "brotato-wiki");
+  assert.ok(brotato);
+  assert.equal(brotato.kind, "standalone");
+  assert.equal(catalog.plugins.find((entry) => entry.id === brotato.id)?.parent, "writing");
+  assert.equal(registry.modules.some((module) => module.id === brotato.id), false);
+  for (const file of [
+    "references/editing.md",
+    "references/sources.md",
+    "THIRD_PARTY_NOTICES.md",
+    "assets/brotato-wiki.png",
+    "assets/brotato-official.ico",
+  ]) {
+    assert.equal(await exists(path.join(brotato.directory, file)), true, "Brotato companion must be self-contained: " + file);
+  }
   const raea = built.plugins.find((plugin) => plugin.id === "raea-visual");
   assert.ok(raea);
   assert.equal(raea.kind, "standalone");
