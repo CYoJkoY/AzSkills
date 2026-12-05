@@ -1,6 +1,6 @@
 {
   "name": "raea-visual",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Produce professional video in RAEA, the Render Anything Engine, with frame-pure React/TypeScript compositions, GPU 3D, word-timed footage, and mastered sound, under the visual-production umbrella.",
   "author": {
     "name": "AzSkills",
