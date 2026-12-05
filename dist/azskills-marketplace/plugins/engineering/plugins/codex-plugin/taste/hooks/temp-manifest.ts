@@ -15,6 +15,16 @@ type Owner = {version: 1; root: string; session: string; parent: string | null};
 const delay = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 class JournalError extends Error {}
 
+const messages = {
+  stateCommitFailed: 'Temporary manifest state could not be committed: ',
+  recoveryInspection: 'Temporary manifest is busy; recovery requires inspection: ',
+  gateInspection: 'Temporary manifest lock arbitration requires inspection; stop all manifest users before repairing: ',
+  gateReleaseFailed: 'Lock arbitration and release failed',
+  interruptedRemoval: 'Interrupted temporary removal requires inspection; removing entries were skipped. Register the path again while absent to authorize a new cleanup: ',
+  liveOwner: 'Temporary manifest is busy; the lock owner is still running; do not remove its lock.',
+  cleanupCompleted: (count: number): string => 'Completed cleanup for ' + count + ' temporary entries.\n',
+} as const;
+
 function code(error: unknown): unknown {
   return error !== null && typeof error === 'object' && 'code' in error ? error.code : null;
 }
@@ -231,7 +241,7 @@ async function appendEntry(file: string, entry: TrackedEntry): Promise<void> {
   try {
     await appendText(file, JSON.stringify(entry) + '\n');
   } catch (error) {
-    throw new JournalError('Temporary manifest state could not be committed: ' + file, {cause: error});
+    throw new JournalError(messages.stateCommitFailed + file, {cause: error});
   }
 }
 
@@ -243,7 +253,7 @@ async function recoverDeadLock(file: string): Promise<void> {
   try {
     await recoverLockFile(file);
   } catch (error) {
-    if (code(error) !== 'ENOENT') throw new Error('Temporary manifest is busy; recovery requires inspection: ' + file + ': ' + (error instanceof Error ? error.message : String(error)), {cause: error});
+    if (code(error) !== 'ENOENT') throw new Error(messages.recoveryInspection + file + ': ' + (error instanceof Error ? error.message : String(error)), {cause: error});
   }
 }
 
@@ -271,7 +281,7 @@ async function acquireLockGate(gate: string): Promise<void> {
     if (await createLockGate(gate)) return;
     await delay(25);
   }
-  throw new Error('Temporary manifest lock arbitration requires inspection; stop all manifest users before repairing: ' + gate);
+  throw new Error(messages.gateInspection + gate);
 }
 
 async function releaseLockGate(gate: string, failure: unknown): Promise<void> {
@@ -279,7 +289,7 @@ async function releaseLockGate(gate: string, failure: unknown): Promise<void> {
     await rmdir(gate);
   } catch (error) {
     if (failure === undefined) throw error;
-    throw new AggregateError([failure, error], 'Lock arbitration and release failed', {cause: failure});
+    throw new AggregateError([failure, error], messages.gateReleaseFailed, {cause: failure});
   }
 }
 
@@ -397,7 +407,7 @@ async function cleanEntry(manifest: Manifest, entry: TrackedEntry): Promise<void
   entry.state = 'removing';
   try {
     if (info && entry.kind === 'directory') await rmdir(target);
-    else if (info) await unlink(target);
+    if (info && entry.kind === 'file') await unlink(target);
   } catch (error) {
     if (['ENOTEMPTY', 'EEXIST', 'EACCES', 'EPERM', 'EBUSY'].includes(String(code(error)))) {
       await appendEntry(manifest.file, {...entry, state: 'present'});
@@ -410,6 +420,15 @@ async function cleanEntry(manifest: Manifest, entry: TrackedEntry): Promise<void
   entry.state = 'absent';
 }
 
+async function attemptCleanup(manifest: Manifest, entry: TrackedEntry): Promise<{error: unknown} | null> {
+  try {
+    await cleanEntry(manifest, entry);
+    return null;
+  } catch (error) {
+    return {error};
+  }
+}
+
 export async function cleanup(root: string, session: string): Promise<number> {
   let recovery: Manifest | undefined;
   return withManifest(root, session, async (header, file) => {
@@ -419,15 +438,13 @@ export async function cleanup(root: string, session: string): Promise<number> {
     const entries = manifest.entries.filter((entry) => entry.state === 'present').sort((first, second) => second.path.split(/[\\/]/).length - first.path.split(/[\\/]/).length);
     const errors: unknown[] = [];
     for (const entry of entries) {
-      try {
-        await cleanEntry(manifest, entry);
-      } catch (error) {
-        errors.push(error);
-        if (error instanceof JournalError) break;
-      }
+      const failure = await attemptCleanup(manifest, entry);
+      if (!failure) continue;
+      errors.push(failure.error);
+      if (failure.error instanceof JournalError) break;
     }
     if (manifest.entries.some((entry) => entry.state === 'removing')) {
-      errors.push(new Error('Interrupted temporary removal requires inspection; removing entries were skipped. Register the path again while absent to authorize a new cleanup: ' + file));
+      errors.push(new Error(messages.interruptedRemoval + file));
     }
     if (errors.length) throw new AggregateError(errors, errors.map((error) => error instanceof Error ? error.message : String(error)).join('; '));
     await unlink(file);
@@ -456,7 +473,7 @@ async function recoverLockFile(file: string): Promise<void> {
     await unlink(file);
     return;
   }
-  throw new Error('Temporary manifest is busy; the lock owner is still running; do not remove its lock.');
+  throw new Error(messages.liveOwner);
 }
 
 async function main(): Promise<void> {
@@ -472,7 +489,7 @@ async function main(): Promise<void> {
     if (!info?.isFile() || info.isSymbolicLink()) throw new Error('The manifest must be a regular file: ' + file);
     process.stdout.write(await readFile(file, 'utf8'));
   }
-  else if (command === 'clean' && !target) process.stdout.write('Completed cleanup for ' + await cleanupSession(owner.root, session, owner.parent) + ' temporary entries.\n');
+  else if (command === 'clean' && !target) process.stdout.write(messages.cleanupCompleted(await cleanupSession(owner.root, session, owner.parent)));
   else if (command === 'recover-lock' && !target) await recoverLock(owner.root, session);
   else if (command === 'add' && target) await register(owner.root, session, {path: target, kind});
   else throw new Error('Expected init|inspect|clean|recover-lock <session> OR add <session> <relative-path> [file|directory].');
