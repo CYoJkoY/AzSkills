@@ -139,8 +139,6 @@ turns scene JSON into editable SVG and checks the result.
 | `sci-figure` | [`scientific-figures`](skills/modules/scientific-figures.md) | author |
 <!-- SKILL-ALIASES:END -->
 
-```
-
 The terminal preview is a contributor view of the contract catalog; it is not the client plugin panel.
 
 Report bugs or propose plugin improvements through the repository issue templates. Keep each plugin self-contained, version changed contracts, and verify portable links and migration behavior before submitting changes.
