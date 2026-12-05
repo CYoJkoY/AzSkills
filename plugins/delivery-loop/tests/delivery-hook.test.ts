@@ -326,9 +326,11 @@ try {
   // Outside a delivery project there is nothing for a restart to repair: three
   // identical replies are ordinary work, not a dead loop, and voiding the turn
   // there would cut a long task short.
+  const plainProject = path.join(state, "plain-project");
+  await mkdir(plainProject);
   const plainRepeated = "The same paragraph, read three times on purpose. ";
   for (let round = 0; round < 3; round += 1) {
-    const plain = runIn(root, stopHook, {
+    const plain = runIn(plainProject, stopHook, {
       hook_event_name: "Stop",
       session_id: "session-plain",
       turn_id: "turn-plain",

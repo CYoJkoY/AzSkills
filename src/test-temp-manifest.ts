@@ -24,6 +24,13 @@ const exists = async (file: string) => lstat(file).then(() => true).catch((error
   if (error !== null && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') return false;
   throw error;
 });
+const entryStates = async (file: string): Promise<Map<string, string | undefined>> => {
+  const rows = (await readFile(file, 'utf8')).trimEnd().split('\n').slice(1);
+  return new Map(rows.map((row) => {
+    const entry = JSON.parse(row) as {path: string; state?: string};
+    return [entry.path, entry.state];
+  }));
+};
 const callHook = (event: string, extra: Record<string, unknown> = {}) => {
   const result = spawnSync(process.execPath, [hook], {
     input: JSON.stringify({hook_event_name: event, cwd: fixture, session_id: session, ...extra}),
@@ -40,6 +47,10 @@ const assertContinues = (output: Record<string, unknown>): void => {
   assert.equal(output.stopReason, undefined);
   assert.equal((output.hookSpecificOutput as Record<string, unknown> | undefined)?.permissionDecision, undefined);
 };
+const resumeWithDeadLock = () => spawnSync(process.execPath, [hook], {
+  input: JSON.stringify({hook_event_name: 'PreToolUse', cwd: fixture, session_id: session}),
+  encoding: 'utf8', cwd: root, env: environment, timeout: 20000,
+});
 const runHelper = (...arguments_: string[]): Promise<void> => new Promise((resolve, reject) => {
   const child = spawn(process.execPath, [helper, ...arguments_], {cwd: fixture, env: environment, stdio: ['ignore', 'ignore', 'pipe']});
   let errors = '';
@@ -168,6 +179,8 @@ try {
   await assert.rejects(register(fixture, session, {path: 'new.txt', kind: 'directory'}), /different type/);
   assert.equal((await readFile(file, 'utf8')).trim().split('\n').length, 2);
   await cleanup(fixture, session);
+  await assertResumableStates();
+  await assertInterruptedJournal();
 
   const outside = path.join(fixture, 'outside');
   await mkdir(outside);
@@ -250,11 +263,20 @@ try {
 
   await initialize(fixture, session);
   await writeFile(file + '.lock', JSON.stringify({pid: process.pid}));
+  await assert.rejects(register(fixture, session, {path: 'busy.txt', kind: 'file'}), /busy/);
+  await unlink(file + '.lock');
+  const exited = spawnSync(process.execPath, ['-e', ''], {encoding: 'utf8'});
+  await writeFile(file + '.lock', JSON.stringify({pid: exited.pid}));
+  const resumed = resumeWithDeadLock();
+  assert.equal(resumed.status, 0, resumed.stderr);
+  assert.equal(await exists(file + '.lock'), false);
+  await cleanup(fixture, session);
+
+  await initialize(fixture, session);
+  await writeFile(file + '.lock', JSON.stringify({pid: process.pid}));
   await assert.rejects(recoverLock(fixture, session), /still running/);
   assert.equal(await exists(file + '.lock'), true);
   await unlink(file + '.lock');
-  const exited = spawnSync(process.execPath, ['-e', ''], {encoding: 'utf8'});
-  assert.equal(exited.status, 0);
   await writeFile(file + '.lock', JSON.stringify({pid: exited.pid}));
   const recover = callHook('PreToolUse', {tool_name: 'exec_command', tool_input: {cmd: helperCommand('recover-lock')}});
   assertContinues(recover);
@@ -342,4 +364,109 @@ try {
 } finally {
   await rm(fixture, {recursive: true, force: true});
   await rm(pluginData, {recursive: true, force: true});
+}
+
+async function assertResumableStates(): Promise<void> {
+  const file = await initialize(fixture, session);
+  await register(fixture, session, {path: 'blocked', kind: 'directory'});
+  await mkdir(temporary('blocked'));
+  await writeFile(temporary('blocked/unregistered.txt'), 'keep');
+  await register(fixture, session, {path: 'never-created.txt', kind: 'file'});
+  await register(fixture, session, {path: 'removed.txt', kind: 'file'});
+  await writeFile(temporary('removed.txt'), 'remove');
+  await register(fixture, session, {path: 'removed.txt', kind: 'file'});
+  assert.equal((await entryStates(file)).get(relative('never-created.txt')), 'present');
+  assertContinues(callHook('Stop'));
+  const states = await entryStates(file);
+  assert.equal(states.get(relative('blocked')), 'present');
+  assert.equal(states.get(relative('never-created.txt')), 'absent');
+  assert.equal(states.get(relative('removed.txt')), 'absent');
+  assert.doesNotMatch(await readFile(file, 'utf8'), /deleted/);
+  await writeFile(temporary('never-created.txt'), 'new occupant');
+  await writeFile(temporary('removed.txt'), 'new occupant');
+  const originalLstat = filesystem.lstat;
+  const guarded = mock.method(filesystem, 'lstat', async (location: Parameters<typeof filesystem.lstat>[0]) => {
+    assert.notEqual(String(location), temporary('never-created.txt'), 'Absent entries must not be inspected');
+    assert.notEqual(String(location), temporary('removed.txt'), 'Absent entries must not be inspected');
+    return originalLstat(location);
+  });
+  syncBuiltinESMExports();
+  try {
+    await initialize(fixture, session);
+    await assert.rejects(cleanup(fixture, session), /ENOTEMPTY|EEXIST/);
+  } finally {
+    guarded.mock.restore();
+    syncBuiltinESMExports();
+  }
+  await assert.rejects(register(fixture, session, {path: 'never-created.txt', kind: 'file'}), /before creating/);
+  await unlink(temporary('never-created.txt'));
+  await register(fixture, session, {path: 'never-created.txt', kind: 'file'});
+  assert.equal((await entryStates(file)).get(relative('never-created.txt')), 'present');
+  await writeFile(temporary('never-created.txt'), 'explicitly registered again');
+  await unlink(temporary('blocked/unregistered.txt'));
+  await cleanup(fixture, session);
+  assert.equal(await exists(temporary('never-created.txt')), false);
+  assert.equal(await readFile(temporary('removed.txt'), 'utf8'), 'new occupant');
+  await unlink(temporary('removed.txt'));
+}
+
+async function assertInterruptedJournal(): Promise<void> {
+  const file = await initialize(fixture, session);
+  const header = (await readFile(file, 'utf8')).split('\n')[0]!;
+  await writeFile(file, header.slice(0, 12));
+  await initialize(fixture, session);
+  assert.equal(await readFile(file, 'utf8'), header + '\n');
+  await register(fixture, session, {path: 'interrupted.txt', kind: 'file'});
+  const registered = await readFile(file, 'utf8');
+  await writeFile(temporary('interrupted.txt'), 'retain committed registration');
+  await writeFile(file, registered + '{"path":"partial');
+  await initialize(fixture, session);
+  assert.equal(await readFile(file, 'utf8'), registered);
+  await register(fixture, session, {path: 'interrupted.txt', kind: 'file'});
+  await writeFile(file, registered.trimEnd());
+  await initialize(fixture, session);
+  assert.equal(await readFile(file, 'utf8'), registered);
+  await cleanup(fixture, session);
+
+  await initialize(fixture, session);
+  const legacy = {path: relative('legacy.txt'), kind: 'file'};
+  await writeFile(file, header + '\n' + JSON.stringify(legacy) + '\n');
+  await writeFile(temporary('legacy.txt'), 'legacy registration');
+  await cleanup(fixture, session);
+  assert.equal(await exists(temporary('legacy.txt')), false);
+
+  await assertInterruptedStateWrite();
+}
+
+async function assertInterruptedStateWrite(): Promise<void> {
+  const file = await initialize(fixture, session);
+  for (const name of ['first.txt', 'later.txt']) {
+    await register(fixture, session, {path: name, kind: 'file'});
+    await writeFile(temporary(name), 'registered');
+  }
+  const committed = await readFile(file, 'utf8');
+  const originalOpen = filesystem.open;
+  const interrupted = mock.method(filesystem, 'open', async (...arguments_: Parameters<typeof filesystem.open>) => {
+    const handle = await originalOpen(...arguments_);
+    if (String(arguments_[0]) !== file || arguments_[1] !== 'a') return handle;
+    const originalWrite = handle.writeFile.bind(handle);
+    mock.method(handle, 'writeFile', async (data: Parameters<typeof handle.writeFile>[0]) => {
+      await originalWrite(String(data).slice(0, 15));
+      throw new Error('interrupted state append');
+    });
+    return handle;
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(cleanup(fixture, session), /state could not be committed/);
+    assert.equal(await exists(temporary('first.txt')), false);
+    assert.equal(await exists(temporary('later.txt')), true);
+  } finally {
+    interrupted.mock.restore();
+    syncBuiltinESMExports();
+  }
+  await initialize(fixture, session);
+  assert.equal(await readFile(file, 'utf8'), committed);
+  await cleanup(fixture, session);
+  assert.equal(await exists(temporary('later.txt')), false);
 }

@@ -123,7 +123,7 @@ check that costs more than the failure it prevents is dropped and named. See
    pass. It opens the pull request itself when the task has none, because `gh pr
    create` is refused inside the project. It closes the issue and exits 1 if it is
    not CLOSED, leaving status `merged-issue-open`; `ship <task> --verify-issue`
-   finishes that repair. Then delete the local branch and return to base.
+   finishes that repair. Use `--keep-branch` when deletion is not authorized; all merge gates still apply. Then return to base.
 10. Run `azflow recover` after an interrupted task to release its lease and return
     it to `planned`; add `--force` to remove orphan worktree directories.
 

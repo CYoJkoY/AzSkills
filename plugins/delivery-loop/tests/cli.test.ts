@@ -475,11 +475,12 @@ async function main(): Promise<void> {
   assert.ok((JSON.parse(unscoredShip.stdout) as { failed: string[] }).failed.includes("stage-reviews"));
   git(claimed.worktree, ["reset", "--hard", headSha]);
 
-  const shipped = must(["ship", "T-0001"], { AZFLOW_SHIM_HEAD_SHA: headSha });
+  const shipped = must(["ship", "T-0001", "--keep-branch"], { AZFLOW_SHIM_HEAD_SHA: headSha });
   assert.match(shipped.stdout, /Merged and synced main/);
   must(["config", "set", "requiredCleanReviews", "1"]);
   const log = await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8");
-  assert.match(log, /pr merge 9 --squash --delete-branch/);
+  assert.match(log, /pr merge 9 --squash/);
+  assert.doesNotMatch(log, /pr merge 9 --squash --delete-branch/);
   assert.match(log, /issue close 7/);
   assert.match(log, /issue view 7 --json state/, "ship proves the issue closed after merging");
   assert.match(log, /pr edit 9 --body ## Linked Issue/, "ship refreshes the body before merging");
