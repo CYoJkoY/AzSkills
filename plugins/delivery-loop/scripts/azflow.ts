@@ -2220,7 +2220,7 @@ function help(): void {
       "  azflow review-open <task> [--reviewer <id>] [--ttl 20] [--max-agents 3] [--json]",
       "  azflow review <task> --input <review.json> --reviewer <fresh id> [--engine egm|self] [--scan] [--no-post] [--pr N] [--json]",
       "  azflow review-post <task> [--round N] [--pr N] [--json]",
-    "  azflow ship <task>|--pr <n> [--dry-run] [--keep-branch] [--verify-issue] [--json]",
+      "  azflow ship <task>|--pr <n> [--dry-run] [--keep-branch] [--verify-issue] [--json]",
       "  azflow next [<task>] [--json]",
       "  azflow recover [--force]",
       "  azflow goal start|status|next|note|next-step|pause|resume|extend|verify|complete|reopen|abandon",

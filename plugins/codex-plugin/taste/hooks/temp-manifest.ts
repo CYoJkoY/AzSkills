@@ -315,6 +315,20 @@ async function acquireLock(lock: string) {
   throw new Error('Temporary manifest is busy; retry after its owner finishes: ' + lock);
 }
 
+async function releaseManifestLock(
+  handle: Awaited<ReturnType<typeof open>>,
+  lock: string,
+  onReleaseFailure: (error: unknown) => Promise<unknown[]>,
+): Promise<void> {
+  try {
+    await handle.close();
+    await unlink(lock);
+  } catch (error) {
+    const errors = await onReleaseFailure(error);
+    throw new AggregateError(errors, errors.map((item) => item instanceof Error ? item.message : String(item)).join('; '));
+  }
+}
+
 async function withManifest<T>(root: string, session: string, operation: (header: Header, file: string) => Promise<T>, releaseFailure?: () => Promise<void>): Promise<T> {
   const canonical = await realpath(root);
   const file = manifestPath(canonical, session);
@@ -328,18 +342,15 @@ async function withManifest<T>(root: string, session: string, operation: (header
     failure = error;
     throw error;
   } finally {
-    try {
-      await handle.close();
-      await unlink(lock);
-    } catch (error) {
+    await releaseManifestLock(handle, lock, async (error) => {
       const errors = failure === undefined ? [error] : [failure, error];
       try {
         await releaseFailure?.();
       } catch (restoreError) {
         errors.push(restoreError);
       }
-      throw new AggregateError(errors, errors.map((item) => item instanceof Error ? item.message : String(item)).join('; '));
-    }
+      return errors;
+    });
   }
 }
 
