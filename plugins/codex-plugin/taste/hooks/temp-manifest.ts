@@ -1,17 +1,29 @@
 #!/usr/bin/env node
 
 import {createHash} from 'node:crypto';
-import {appendFile, lstat, mkdir, open, readdir, readFile, realpath, rmdir, unlink, writeFile} from 'node:fs/promises';
+import {lstat, mkdir, open, readdir, readFile, realpath, rmdir, truncate, unlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import {pathToFileURL} from 'node:url';
 
 export type Entry = {path: string; kind: 'file' | 'directory'};
+type TrackedEntry = Entry & {state: 'present' | 'removing' | 'absent'};
 type Header = {version: 1; root: string; session: string};
-type Manifest = {file: string; header: Header; entries: Entry[]};
+type Manifest = {file: string; header: Header; entries: TrackedEntry[]};
 type Owner = {version: 1; root: string; session: string; parent: string | null};
 const delay = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+class JournalError extends Error {}
+
+const messages = {
+  stateCommitFailed: 'Temporary manifest state could not be committed: ',
+  recoveryInspection: 'Temporary manifest is busy; recovery requires inspection: ',
+  gateInspection: 'Temporary manifest lock arbitration requires inspection; stop all manifest users before repairing: ',
+  gateReleaseFailed: 'Lock arbitration and release failed',
+  interruptedRemoval: 'Interrupted temporary removal requires inspection; removing entries were skipped. Register the path again while absent to authorize a new cleanup: ',
+  liveOwner: 'Temporary manifest is busy; the lock owner is still running; do not remove its lock.',
+  cleanupCompleted: (count: number): string => 'Completed cleanup for ' + count + ' temporary entries.\n',
+} as const;
 
 function code(error: unknown): unknown {
   return error !== null && typeof error === 'object' && 'code' in error ? error.code : null;
@@ -174,38 +186,164 @@ function record(value: unknown): value is Record<string, unknown> {
 async function readManifest(file: string, header: Header, inspectLinks = true): Promise<Manifest> {
   const info = await status(file);
   if (!info?.isFile() || info.isSymbolicLink()) throw new Error('The manifest must be a regular file: ' + file);
-  const values: unknown[] = (await readFile(file, 'utf8')).trimEnd().split('\n').map((line) => JSON.parse(line));
+  const text = await readFile(file, 'utf8');
+  const end = text.lastIndexOf('\n') + 1;
+  const values: unknown[] = text.slice(0, end).trimEnd().split('\n').map((line) => JSON.parse(line));
+  const tail = text.slice(end);
+  const last = parseTail(tail);
+  if (last !== undefined) values.push(last);
   const first = values.shift();
   if (!record(first) || first.version !== 1 || first.root !== header.root || first.session !== header.session) {
     throw new Error('The manifest belongs to a different root or session: ' + file);
   }
-  const entries = values.map((value): Entry => {
-    if (!record(value) || typeof value.path !== 'string' || (value.kind !== 'file' && value.kind !== 'directory')) {
+  const entries = new Map<string, TrackedEntry>();
+  const manifest: Manifest = {file, header, entries: []};
+  for (const value of values) {
+    if (!record(value) || typeof value.path !== 'string' || (value.kind !== 'file' && value.kind !== 'directory')
+        || (value.state !== undefined && value.state !== 'present' && value.state !== 'removing' && value.state !== 'absent')) {
       throw new Error('Invalid temporary-file entry in ' + file);
     }
-    return {path: value.path, kind: value.kind};
-  });
-  const manifest: Manifest = {file, header, entries};
-  for (const entry of entries) await targetPath(manifest, entry, inspectLinks);
+    const entry: TrackedEntry = {path: value.path, kind: value.kind, state: value.state ?? 'present'};
+    const target = await targetPath(manifest, entry, false);
+    const identity = process.platform === 'win32' ? target.toLowerCase() : target;
+    const previous = entries.get(identity);
+    if (previous && previous.kind !== entry.kind) throw new Error('The temporary path is already registered with a different type: ' + entry.path);
+    entries.set(identity, entry);
+  }
+  manifest.entries = [...entries.values()];
+  for (const entry of manifest.entries.filter((entry) => entry.state === 'present')) await targetPath(manifest, entry, inspectLinks);
+  if (tail && last === undefined) await truncate(file, Buffer.byteLength(text.slice(0, end)));
+  else if (tail) await appendText(file, '\n');
   return manifest;
+}
+
+function parseTail(text: string): unknown {
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    if (error instanceof SyntaxError) return undefined;
+    throw error;
+  }
+}
+
+async function appendText(file: string, text: string): Promise<void> {
+  const handle = await open(file, 'a');
+  try {
+    await handle.writeFile(text);
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+}
+
+async function appendEntry(file: string, entry: TrackedEntry): Promise<void> {
+  try {
+    await appendText(file, JSON.stringify(entry) + '\n');
+  } catch (error) {
+    throw new JournalError(messages.stateCommitFailed + file, {cause: error});
+  }
+}
+
+function manifestText(manifest: Manifest): string {
+  return [manifest.header, ...manifest.entries].map((value) => JSON.stringify(value)).join('\n') + '\n';
+}
+
+async function recoverDeadLock(file: string): Promise<void> {
+  try {
+    await recoverLockFile(file);
+  } catch (error) {
+    if (code(error) !== 'ENOENT') throw new Error(messages.recoveryInspection + file + ': ' + (error instanceof Error ? error.message : String(error)), {cause: error});
+  }
+}
+
+async function openLock(lock: string) {
+  try {
+    return await open(lock, 'wx', 0o600);
+  } catch (error) {
+    if (code(error) === 'EEXIST') return null;
+    throw error;
+  }
+}
+
+async function createLockGate(gate: string): Promise<boolean> {
+  try {
+    await mkdir(gate, {mode: 0o700});
+    return true;
+  } catch (error) {
+    if (code(error) === 'EEXIST') return false;
+    throw error;
+  }
+}
+
+async function acquireLockGate(gate: string): Promise<void> {
+  for (let attempt = 0; attempt < 400; attempt += 1) {
+    if (await createLockGate(gate)) return;
+    await delay(25);
+  }
+  throw new Error(messages.gateInspection + gate);
+}
+
+async function releaseLockGate(gate: string, failure: unknown): Promise<void> {
+  try {
+    await rmdir(gate);
+  } catch (error) {
+    if (failure === undefined) throw error;
+    throw new AggregateError([failure, error], messages.gateReleaseFailed, {cause: failure});
+  }
+}
+
+async function withLockGate<T>(lock: string, operation: () => Promise<T>): Promise<T> {
+  const gate = lock + '.gate';
+  await acquireLockGate(gate);
+  let failure: unknown;
+  try {
+    return await operation();
+  } catch (error) {
+    failure = error;
+    throw error;
+  } finally {
+    await releaseLockGate(gate, failure);
+  }
+}
+
+async function acquireLock(lock: string) {
+  for (let attempt = 0; attempt < 400; attempt += 1) {
+    const acquired: {handle: Awaited<ReturnType<typeof openLock>>} = {handle: null};
+    try {
+      await withLockGate(lock, async () => {
+        if (attempt === 199) await recoverDeadLock(lock);
+        acquired.handle = await openLock(lock);
+      });
+    } catch (error) {
+      await acquired.handle?.close();
+      throw error;
+    }
+    if (acquired.handle) return acquired.handle;
+    await delay(25);
+  }
+  throw new Error('Temporary manifest is busy; retry after its owner finishes: ' + lock);
+}
+
+async function releaseManifestLock(
+  handle: Awaited<ReturnType<typeof open>>,
+  lock: string,
+  onReleaseFailure: (error: unknown) => Promise<unknown[]>,
+): Promise<void> {
+  try {
+    await handle.close();
+    await unlink(lock);
+  } catch (error) {
+    const errors = await onReleaseFailure(error);
+    throw new AggregateError(errors, errors.map((item) => item instanceof Error ? item.message : String(item)).join('; '));
+  }
 }
 
 async function withManifest<T>(root: string, session: string, operation: (header: Header, file: string) => Promise<T>, releaseFailure?: () => Promise<void>): Promise<T> {
   const canonical = await realpath(root);
   const file = manifestPath(canonical, session);
   const lock = file + '.lock';
-  let handle;
-  for (let attempt = 0; attempt < 200; attempt += 1) {
-    try {
-      handle = await open(lock, 'wx', 0o600);
-      break;
-    } catch (error) {
-      if (code(error) !== 'EEXIST') throw error;
-      if (attempt === 199) throw new Error('Temporary manifest is busy; retry after its owner finishes: ' + lock);
-      await delay(25);
-    }
-  }
-  if (!handle) throw new Error('Unable to open the temporary-manifest lock.');
+  const handle = await acquireLock(lock);
   let failure: unknown;
   try {
     await handle.writeFile(JSON.stringify({pid: process.pid}));
@@ -214,76 +352,114 @@ async function withManifest<T>(root: string, session: string, operation: (header
     failure = error;
     throw error;
   } finally {
-    try {
-      await handle.close();
-      await unlink(lock);
-    } catch (error) {
+    await releaseManifestLock(handle, lock, async (error) => {
       const errors = failure === undefined ? [error] : [failure, error];
       try {
         await releaseFailure?.();
       } catch (restoreError) {
         errors.push(restoreError);
       }
-      throw new AggregateError(errors, errors.map((item) => item instanceof Error ? item.message : String(item)).join('; '));
-    }
+      return errors;
+    });
   }
 }
 
 export async function initialize(root: string, session: string): Promise<string> {
   return withManifest(root, session, async (header, file) => {
-    if (await status(file)) await readManifest(file, header, false);
-    else await writeFile(file, JSON.stringify(header) + '\n', {flag: 'wx', mode: 0o600});
+    const info = await status(file);
+    if (!info) await writeFile(file, JSON.stringify(header) + '\n', {flag: 'wx', mode: 0o600});
+    else await resumeManifest(file, header);
     return file;
   });
+}
+
+async function resumeManifest(file: string, header: Header): Promise<void> {
+  const info = await status(file);
+  if (!info?.isFile() || info.isSymbolicLink()) throw new Error('The manifest must be a regular file: ' + file);
+  const text = await readFile(file, 'utf8');
+  const initial = JSON.stringify(header) + '\n';
+  if (!text.includes('\n') && initial.startsWith(text)) {
+    await writeFile(file, initial);
+    return;
+  }
+  await readManifest(file, header, false);
 }
 
 export async function register(root: string, session: string, entry: Entry): Promise<void> {
   await withManifest(root, session, async (header, file) => {
     const manifest = await readManifest(file, header);
     const target = await targetPath(manifest, entry);
-    if (await status(target)) throw new Error('Register a new temporary path before creating it: ' + entry.path);
     const previous = manifest.entries.find((item) => path.relative(path.resolve(header.root, item.path), target) === '');
-    if (previous?.kind === entry.kind) return;
-    if (previous) throw new Error('The temporary path is already registered with a different type: ' + entry.path);
-    await appendFile(file, JSON.stringify({path: path.relative(header.root, target), kind: entry.kind}) + '\n');
+    if (previous && previous.kind !== entry.kind) throw new Error('The temporary path is already registered with a different type: ' + entry.path);
+    if (previous?.state === 'present') return;
+    if (await status(target)) throw new Error('Register a new temporary path before creating it: ' + entry.path);
+    await appendEntry(file, {path: path.relative(header.root, target), kind: entry.kind, state: 'present'});
   });
 }
 
+async function cleanEntry(manifest: Manifest, entry: TrackedEntry): Promise<void> {
+  const target = await targetPath(manifest, entry);
+  const info = await status(target);
+  if (info && (entry.kind === 'directory' ? !info.isDirectory() : !info.isFile())) {
+    throw new Error('Temporary artifact type changed; manifest retained: ' + entry.path);
+  }
+  await appendEntry(manifest.file, {...entry, state: 'removing'});
+  entry.state = 'removing';
+  try {
+    if (info && entry.kind === 'directory') await rmdir(target);
+    if (info && entry.kind === 'file') await unlink(target);
+  } catch (error) {
+    if (['ENOTEMPTY', 'EEXIST', 'EACCES', 'EPERM', 'EBUSY'].includes(String(code(error)))) {
+      await appendEntry(manifest.file, {...entry, state: 'present'});
+      entry.state = 'present';
+    }
+    if (code(error) !== 'ENOENT') throw error;
+  }
+  if (await status(await targetPath(manifest, entry))) throw new Error('Temporary artifact still exists: ' + entry.path);
+  await appendEntry(manifest.file, {...entry, state: 'absent'});
+  entry.state = 'absent';
+}
+
+async function attemptCleanup(manifest: Manifest, entry: TrackedEntry): Promise<{error: unknown} | null> {
+  try {
+    await cleanEntry(manifest, entry);
+    return null;
+  } catch (error) {
+    return {error};
+  }
+}
+
 export async function cleanup(root: string, session: string): Promise<number> {
-  let recovery: {file: string; text: string} | undefined;
+  let recovery: Manifest | undefined;
   return withManifest(root, session, async (header, file) => {
     if (!await status(file)) return 0;
     const manifest = await readManifest(file, header, false);
-    recovery = {file, text: await readFile(file, 'utf8')};
-    const entries = [...manifest.entries].sort((first, second) => second.path.split(/[\\/]/).length - first.path.split(/[\\/]/).length);
+    recovery = manifest;
+    const entries = manifest.entries.filter((entry) => entry.state === 'present').sort((first, second) => second.path.split(/[\\/]/).length - first.path.split(/[\\/]/).length);
     const errors: unknown[] = [];
     for (const entry of entries) {
-      try {
-        const target = await targetPath(manifest, entry);
-        const info = await status(target);
-        if (!info) continue;
-        if (entry.kind === 'directory' ? !info.isDirectory() : !info.isFile()) {
-          throw new Error('Temporary artifact type changed; manifest retained: ' + entry.path);
-        }
-        if (entry.kind === 'directory') await rmdir(target);
-        else await unlink(target);
-      } catch (error) {
-        errors.push(error);
-      }
+      const failure = await attemptCleanup(manifest, entry);
+      if (!failure) continue;
+      errors.push(failure.error);
+      if (failure.error instanceof JournalError) break;
+    }
+    if (manifest.entries.some((entry) => entry.state === 'removing')) {
+      errors.push(new Error(messages.interruptedRemoval + file));
     }
     if (errors.length) throw new AggregateError(errors, errors.map((error) => error instanceof Error ? error.message : String(error)).join('; '));
-    for (const entry of entries) {
-      if (await status(await targetPath(manifest, entry))) throw new Error('Temporary artifact still exists: ' + entry.path);
-    }
     await unlink(file);
     return entries.length;
   }, async () => {
-    if (recovery && !await status(recovery.file)) await writeFile(recovery.file, recovery.text, {flag: 'wx', mode: 0o600});
+    if (recovery && !await status(recovery.file)) await writeFile(recovery.file, manifestText(recovery), {flag: 'wx', mode: 0o600});
   });
 }
 
 export async function recoverLock(root: string, session: string): Promise<void> {
   const file = manifestPath(await realpath(root), session) + '.lock';
+  await withLockGate(file, () => recoverLockFile(file));
+}
+
+async function recoverLockFile(file: string): Promise<void> {
   if (!await status(file)) return;
   if ((await lstat(file)).isSymbolicLink()) throw new Error('The lock must be a regular file.');
   const text = await readFile(file, 'utf8');
@@ -297,7 +473,7 @@ export async function recoverLock(root: string, session: string): Promise<void> 
     await unlink(file);
     return;
   }
-  throw new Error('The lock owner is still running; do not remove its lock.');
+  throw new Error(messages.liveOwner);
 }
 
 async function main(): Promise<void> {
@@ -313,7 +489,7 @@ async function main(): Promise<void> {
     if (!info?.isFile() || info.isSymbolicLink()) throw new Error('The manifest must be a regular file: ' + file);
     process.stdout.write(await readFile(file, 'utf8'));
   }
-  else if (command === 'clean' && !target) process.stdout.write('Verified and removed ' + await cleanupSession(owner.root, session, owner.parent) + ' temporary entries.\n');
+  else if (command === 'clean' && !target) process.stdout.write(messages.cleanupCompleted(await cleanupSession(owner.root, session, owner.parent)));
   else if (command === 'recover-lock' && !target) await recoverLock(owner.root, session);
   else if (command === 'add' && target) await register(owner.root, session, {path: target, kind});
   else throw new Error('Expected init|inspect|clean|recover-lock <session> OR add <session> <relative-path> [file|directory].');

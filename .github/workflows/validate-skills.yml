@@ -73,6 +73,9 @@ jobs:
       - name: Test editable resume copy behavior
         run: node plugins/resume-evidence-workflow/tests/copy-description.test.ts
 
+      - name: Test temporary manifest recovery and cleanup
+        run: node src/test-temp-manifest.ts
+
       - name: Validate style presets and loader layer
         run: node src/check-style-presets.ts
 
