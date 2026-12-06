@@ -73,6 +73,26 @@ try {
   assert.deepEqual(proseLines("````\n```\n## hidden\n````\n## visible"), ["## visible"]);
   await writeFile(noteFile, valid + "\n[missing](missing.md)\n");
   assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /missing relative link/);
+  for (const target of ["2026-12-07-target(with-parentheses).md", "2026-12-07-target with spaces.md", "2026-12-07-100%coverage.md"]) {
+    await writeFile(path.join(path.dirname(noteFile), target), valid);
+  }
+  await writeFile(noteFile, valid + '\n[balanced](2026-12-07-target(with-parentheses).md "Title")\n[angle](<2026-12-07-target with spaces.md>)\n[percent](2026-12-07-100%coverage.md)\n[reference][decision]\n\n[decision]: <2026-12-07-target with spaces.md> "Title"\n');
+  assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
+  await writeFile(noteFile, valid + "\n[related][missing]\n\n[missing]: missing-reference.md\n[percent](100%coverage.md)\n");
+  const invalidLinks = (await inspectNotes(noteRoot)).errors.join("\n");
+  assert.match(invalidLinks, /missing-reference.md/);
+  assert.match(invalidLinks, /100%coverage.md/);
+  for (const target of ["2026-12-07-target(with-parentheses).md", "2026-12-07-target with spaces.md", "2026-12-07-100%coverage.md"]) {
+    await rm(path.join(path.dirname(noteFile), target));
+  }
+  await writeFile(noteFile, valid);
+  runHook(event("UserPromptSubmit", "parent-with-child"));
+  await writeFile(noteFile, valid.replace("## Decision", "## Proposal"));
+  const childPrompt = runHook({ ...event("UserPromptSubmit", "parent-with-child"), agent_id: "child" });
+  assert.match(childPrompt.output.hookSpecificOutput?.additionalContext ?? "", /do not create or replace/);
+  assert.doesNotMatch(childPrompt.output.hookSpecificOutput?.additionalContext ?? "", /AUTOMATIC GOAL SELECTION/);
+  assert.equal(runHook({ ...event("Stop", "parent-with-child"), agent_id: "child" }).output.decision, undefined);
+  assert.equal(runHook(event("Stop", "parent-with-child")).output.decision, "block");
   await writeFile(noteFile, valid);
   await writeFile(path.join(noteRoot, "INDEX.md"), "Index");
   assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /expected <lifecycle>/);
@@ -123,6 +143,8 @@ try {
   await assert.rejects(archiveNote(noteRoot, relative), /inbound link/);
   await writeFile(linked, valid + '\n[related](2026-12-07-engineering.md "Decision")\n');
   await assert.rejects(archiveNote(noteRoot, relative), /inbound link/);
+  await writeFile(linked, valid + '\n[related][decision]\n\n[decision]: <2026-12-07-engineering.md> "Decision"\n');
+  await assert.rejects(archiveNote(noteRoot, relative), /inbound link/);
   assert.equal(await readFile(noteFile, "utf8"), valid);
   await writeFile(linked, valid);
   await writeFile(noteFile, valid + "\n[related](2026-12-07-linked.md)\n");
@@ -132,12 +154,19 @@ try {
   await archiveNote(noteRoot, relative);
   assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
   const archived = path.join(noteRoot, relative.replace("implemented/", "archived/"));
+  assert.equal(await readFile(noteFile, "utf8"), valid + "\n[related](../../implemented/process/2026-12-07-linked.md)\n");
+  await rm(noteFile);
+  await assert.rejects(archiveNote(noteRoot, "implemented/process/2026-12-07-linked.md"), /inbound link.*archived/);
+  await rm(linked);
+  assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /archived\/.*missing relative link/);
+  await writeFile(linked, valid);
   await rm(archived);
   await rm(path.join(noteRoot, "archived/.seals.json"));
   await writeFile(noteFile, valid);
   await rm(linked);
   await assert.rejects(archiveNote(noteRoot, "rejected/process/2026-12-07-example.md"), /Only implemented/);
   await writeFile(linked, valid);
+  await writeFile(noteFile, valid.replace(/\r?\n/g, "\r\n"));
   const simultaneous = await Promise.allSettled([archiveNote(noteRoot, relative), archiveNote(noteRoot, "implemented/process/2026-12-07-linked.md")]);
   assert.equal(simultaneous.filter((result) => result.status === "fulfilled").length, 1);
   const refused = simultaneous.find((result) => result.status === "rejected");
@@ -147,6 +176,9 @@ try {
   const concurrentSeals = JSON.parse(await readFile(path.join(noteRoot, "archived/.seals.json"), "utf8")) as Record<string, string>;
   assert.equal(Object.keys(concurrentSeals).length, 2);
   assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
+  assert.equal(await readFile(noteFile, "utf8"), valid.replace(/\r?\n/g, "\r\n"));
+  await writeFile(noteFile, valid + "concurrent editor save retained\n");
+  assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
   await writeFile(archived, valid + "changed\n");
   assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /content changed/);
   await writeFile(archived, valid);
@@ -155,8 +187,14 @@ try {
     assert.equal(result.status, 0, result.stderr);
   };
   git("init");
+  git("config", "core.autocrlf", "true");
+  await writeFile(archived, valid.replace(/\r?\n/g, "\r\n"));
   git("add", ".agents/notes");
   git("-c", "user.name=Engineering Test", "-c", "user.email=engineering@example.invalid", "commit", "--no-gpg-sign", "-m", "test: seal archived notes");
+  git("config", "core.autocrlf", "false");
+  git("checkout-index", "--force", "--all");
+  assert.equal(await readFile(archived, "utf8"), valid.replace(/\r\n?/g, "\n"));
+  assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
   const sealFile = path.join(noteRoot, "archived/.seals.json");
   const originalSeals = await readFile(sealFile, "utf8");
   await writeFile(sealFile, "{}\n");

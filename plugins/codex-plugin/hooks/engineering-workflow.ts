@@ -19,8 +19,7 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function workflowContext(event: string, automaticGoal: boolean, bundledNotes = true): string {
-  const child = event === "SubagentStart";
+export function workflowContext(event: string, automaticGoal: boolean, bundledNotes = true, child = event === "SubagentStart"): string {
   return [
     "ENGINEERING WORKFLOW: Read " + JSON.stringify(workflow) + " before substantive engineering work.",
     "Decision notes are adapted from https://github.com/czm15053/write-notes-like-deepseek (source details ship with the workflow).",
@@ -70,8 +69,8 @@ export async function runWorkflowHook(input: unknown): Promise<void> {
   if (!record(input) || typeof input.hook_event_name !== "string") return;
   const event = input.hook_event_name;
   if (!["SessionStart", "UserPromptSubmit", "SubagentStart", "Stop"].includes(event)) return;
-  if (event === "SubagentStart") {
-    context(event, workflowContext(event, false, process.env.AZSKILLS_NOTE_VALIDATION !== "external"));
+  if (event === "SubagentStart" || Boolean(input.agent_id)) {
+    if (event !== "Stop") context(event, workflowContext(event, false, process.env.AZSKILLS_NOTE_VALIDATION !== "external", true));
     return;
   }
   if (event !== "Stop") context(event, workflowContext(event, process.env.AZSKILLS_AUTO_GOAL !== "0", process.env.AZSKILLS_NOTE_VALIDATION !== "external"));

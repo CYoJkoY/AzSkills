@@ -70,8 +70,12 @@ creating only the directories actually needed.
   after migrating unique reasoning and repairing inbound links. Outgoing relative
   links must resolve to the same target from both lifecycle directories; rewrite
   a sibling link as `../../implemented/<class>/<note>.md` before archiving.
-  The command rejects links whose meaning would change before moving anything. Archived bytes
-  are frozen and sealed by the bundled archive command. Do not archive rejected
+  The command rejects links whose meaning would change, including references from
+  existing archives. It seals a snapshot and retains the implemented source so a
+  concurrent editor save cannot be deleted. Compare both versions, finish any
+  edits, recheck inbound links, and remove the source in the same reviewed change.
+  Archive content is frozen; seals normalize CRLF and CR to LF so Git newline
+  conversion preserves validity. Do not archive rejected
   proposals or keep valueless records just to fill an archive.
 
 Use the [templates](../templates) for a new record. Notes use Simplified Chinese
@@ -85,8 +89,8 @@ After changing notes, run from the project root using the installed plugin's
 absolute helper path:
 
 ```powershell
-node <plugin-root>/plugins/engineering/scripts/notes.ts verify
-node <plugin-root>/plugins/engineering/scripts/notes.ts archive implemented/process/YYYY-MM-DD-topic.md
+node "<plugin-root>/plugins/engineering/scripts/notes.ts" verify
+node "<plugin-root>/plugins/engineering/scripts/notes.ts" archive implemented/process/YYYY-MM-DD-topic.md
 ```
 
 `AGENT_NOTE_ROOT` selects an alternative root using this same schema. For an
@@ -110,7 +114,9 @@ required by this workflow.
 - SessionStart and UserPromptSubmit load this workflow, establish a note
   validation baseline, and instruct automatic native goal assessment before
   substantive work. SessionStart alone does not start a goal without a task.
-- SubagentStart loads the note discipline and preserves the parent's goal.
+- SubagentStart and events carrying `agent_id` load the note discipline and
+  preserve the parent's goal and validation baseline. Child Stop events do not
+  consume the parent's repair interruption.
 - Stop checks note changes against the baseline. Newly introduced validation
   errors receive one repair interruption per user request. Repeated failures
   warn without holding the session indefinitely. Existing errors and read-only

@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { constants } from "node:fs";
-import { copyFile, lstat, mkdir, readFile, readdir, realpath, rename, unlink, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, readdir, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,7 +23,7 @@ function inside(root: string, target: string): boolean {
 }
 
 function digest(content: Uint8Array): string {
-  return createHash("sha256").update(content).digest("hex");
+  return createHash("sha256").update(Buffer.from(content).toString("utf8").replace(/\r\n?/g, "\n")).digest("hex");
 }
 
 export function proseLines(content: string): string[] {
@@ -125,17 +124,56 @@ async function committedSeals(root: string): Promise<Record<string, string>> {
   return result;
 }
 
-function relativeLinks(content: string): string[] {
-  const links: string[] = [];
-  for (const match of proseLines(content).join("\n").replace(/`[^`\n]*`/g, "").matchAll(/\[[^\]]*\]\(([^\s)]+)(?:\s+"[^"]*")?\)/g)) {
-    const target = match[1]!;
-    if (!/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(target)) links.push(target);
+function destination(text: string): string {
+  const input = text.trimStart();
+  let target = "";
+  let depth = 0;
+  const angle = input.startsWith("<");
+  for (let offset = angle ? 1 : 0; offset < input.length; offset++) {
+    const character = input[offset]!;
+    if (character === "\\" && offset + 1 < input.length) {
+      target += input[++offset];
+    } else if (angle && character === ">") {
+      return target;
+    } else if (!angle && (/\s/.test(character) || (character === ")" && depth === 0))) {
+      if (depth !== 0) throw new Error("Unbalanced Markdown link destination");
+      return target;
+    } else {
+      if (!angle && character === "(") depth++;
+      if (!angle && character === ")") depth--;
+      target += character;
+    }
   }
-  return links;
+  if (angle || depth !== 0) throw new Error("Unterminated Markdown link destination");
+  return target;
+}
+
+function relativeLinks(content: string): string[] {
+  const text = proseLines(content).join("\n").replace(/`[^`\n]*`/g, "");
+  const targets: string[] = [];
+  const definitions = new Set<string>();
+  const label = (value: string): string => value.trim().replace(/\s+/g, " ").toLowerCase();
+  for (const match of text.matchAll(/^ {0,3}\[([^\]]+)\]:[ \t]*(.+)$/gm)) {
+    definitions.add(label(match[1]!));
+    targets.push(destination(match[2]!));
+  }
+  for (const match of text.matchAll(/\[[^\]\n]*\]\(/g)) {
+    targets.push(destination(text.slice(match.index! + match[0].length)));
+  }
+  for (const match of text.matchAll(/\[([^\]\n]+)\]\[([^\]\n]*)\]/g)) {
+    if (!definitions.has(label(match[2] || match[1]!))) throw new Error("Undefined Markdown reference: " + (match[2] || match[1]));
+  }
+  return targets.filter((target) => target !== "" && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(target));
 }
 
 function linkPath(file: string, target: string): string {
-  return path.resolve(path.dirname(file), decodeURIComponent(target.split(/[?#]/)[0]!));
+  let pathname = target.split(/[?#]/)[0]!;
+  try {
+    pathname = decodeURIComponent(pathname);
+  } catch (error) {
+    if (!(error instanceof URIError)) throw error;
+  }
+  return path.resolve(path.dirname(file), pathname);
 }
 
 export async function inspectNotes(root: string): Promise<NoteSnapshot> {
@@ -184,6 +222,16 @@ export async function inspectNotes(root: string): Promise<NoteSnapshot> {
       fail("expected <lifecycle>/<class>/YYYY-MM-DD-topic.md");
       continue;
     }
+    try {
+      for (const target of relativeLinks(content)) {
+        const resolved = linkPath(path.join(root, relative), target);
+        const existing = await realpath(resolved).catch(() => null);
+        if (existing === null) fail("missing relative link: " + target);
+        else if (!inside(rootReal, existing)) fail("relative link escapes note root: " + target);
+      }
+    } catch (error) {
+      fail(error instanceof Error ? error.message : String(error));
+    }
     if (lifecycle === "archived") {
       if (archiveSeals[relative] !== files[relative]) fail("archive seal missing or content changed");
       continue;
@@ -205,12 +253,6 @@ export async function inspectNotes(root: string): Promise<NoteSnapshot> {
     }
     if (lifecycle === "implemented" && headings.some((heading) => /^## (?:proposal|plan|migration plan|acceptance criteria|提议|提案|方案|计划|规划|迁移计划|验收标准|验收条件)$/i.test(heading))) {
       fail("implemented note still contains proposal sections");
-    }
-    for (const target of relativeLinks(content)) {
-      const resolved = linkPath(path.join(root, relative), target);
-      const existing = await realpath(resolved).catch(() => null);
-      if (existing === null) fail("missing relative link: " + target);
-      else if (!inside(rootReal, existing)) fail("relative link escapes note root: " + target);
     }
   }
   for (const relative of Object.keys(archiveSeals)) {
@@ -253,7 +295,7 @@ async function archiveLocked(root: string, normalized: string): Promise<void> {
   if (snapshot.errors.length > 0) throw new Error(snapshot.errors.join("\n"));
   if (!(normalized in snapshot.files)) throw new Error("Note does not exist: " + normalized);
   const source = path.join(root, normalized);
-  for (const name of Object.keys(snapshot.files).filter((name) => !name.startsWith("archived/") && name !== normalized)) {
+  for (const name of Object.keys(snapshot.files).filter((name) => name !== normalized)) {
     const content = await readFile(path.join(root, name), "utf8");
     for (const target of relativeLinks(content)) {
       if (linkPath(path.join(root, name), target) === source) {
@@ -262,7 +304,9 @@ async function archiveLocked(root: string, normalized: string): Promise<void> {
     }
   }
   const destination = normalized.replace(/^implemented\//, "archived/");
-  for (const target of relativeLinks(await readFile(source, "utf8"))) {
+  const bytes = await readFile(source);
+  if (digest(bytes) !== snapshot.files[normalized]) throw new Error("Source changed during archive inspection; retry after reviewing the edit");
+  for (const target of relativeLinks(bytes.toString("utf8"))) {
     if (linkPath(source, target) !== linkPath(path.join(root, destination), target)) {
       throw new Error("Repair outbound relative link before archiving: " + target + "; use a path that resolves to the same target from both lifecycle directories");
     }
@@ -270,14 +314,10 @@ async function archiveLocked(root: string, normalized: string): Promise<void> {
   const currentSeals = await seals(root);
   if (destination in currentSeals) throw new Error("Archive seal already exists: " + destination);
   await mkdir(path.dirname(path.join(root, destination)), { recursive: true });
-  await copyFile(source, path.join(root, destination), constants.COPYFILE_EXCL);
-  let sealed = false;
+  await writeFile(path.join(root, destination), bytes, { flag: "wx" });
   try {
-    await writeSeals(root, { ...currentSeals, [destination]: snapshot.files[normalized]! });
-    sealed = true;
-    await unlink(source);
+    await writeSeals(root, { ...currentSeals, [destination]: digest(bytes) });
   } catch (error) {
-    if (sealed) await writeSeals(root, currentSeals);
     await unlink(path.join(root, destination));
     throw error;
   }
@@ -287,7 +327,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     const root = notesRoot(process.cwd());
     const command = process.argv[2] ?? "verify";
-    if (command === "archive") await archiveNote(root, process.argv[3] ?? "");
+    if (command === "archive") {
+      await archiveNote(root, process.argv[3] ?? "");
+      process.stdout.write("Archive snapshot sealed; implemented source retained. Review both versions and inbound links before removing the source in the same change.\n");
+    }
     else if (command !== "verify") throw new Error("Usage: notes.ts verify | archive implemented/<class>/<note>.md");
     const snapshot = await inspectNotes(root);
     if (snapshot.errors.length > 0) throw new Error(snapshot.errors.join("\n"));
