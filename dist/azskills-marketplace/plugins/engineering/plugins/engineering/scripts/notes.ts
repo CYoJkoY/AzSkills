@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { constants } from "node:fs";
-import { copyFile, lstat, mkdir, readFile, readdir, realpath, unlink, writeFile } from "node:fs/promises";
+import { copyFile, lstat, mkdir, readFile, readdir, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -86,19 +86,56 @@ async function seals(root: string): Promise<Record<string, string>> {
   return result;
 }
 
-function committedSeals(root: string): Record<string, string> {
-  const repository = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: root, encoding: "utf8", timeout: 5000 });
-  if (repository.status !== 0) return {};
-  const relative = path.relative(repository.stdout.trim(), path.join(root, sealName)).split(path.sep).join("/");
-  if (relative.startsWith("../")) return {};
-  const previous = spawnSync("git", ["show", "HEAD:" + relative], { cwd: root, encoding: "utf8", timeout: 5000 });
-  if (previous.status !== 0) return {};
-  const value: unknown = JSON.parse(previous.stdout);
-  if (typeof value !== "object" || value === null || Array.isArray(value)
-    || !Object.values(value).every((hash) => typeof hash === "string" && /^[a-f0-9]{64}$/.test(hash))) {
-    throw new Error("Invalid committed archive seals");
+async function committedSeals(root: string): Promise<Record<string, string>> {
+  let directory = root;
+  while (await lstat(directory).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }) === null) {
+    const parent = path.dirname(directory);
+    if (parent === directory) return {};
+    directory = parent;
   }
-  return value as Record<string, string>;
+  const repository = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: directory, encoding: "utf8", timeout: 5000 });
+  if (repository.status !== 0) return {};
+  directory = repository.stdout.trim();
+  const head = spawnSync("git", ["rev-parse", "--verify", "HEAD"], { cwd: directory, encoding: "utf8", timeout: 5000 });
+  if (head.status !== 0) return {};
+  const relative = path.relative(directory, path.join(root, sealName)).split(path.sep).join("/");
+  if (relative.startsWith("../")) return {};
+  const history = spawnSync("git", ["log", "--reverse", "--format=%H", "--", relative], { cwd: directory, encoding: "utf8", timeout: 5000 });
+  if (history.status !== 0) throw new Error("Cannot read archive seal history");
+  const result: Record<string, string> = {};
+  for (const revision of history.stdout.trim().split(/\r?\n/).filter(Boolean)) {
+    const previous = spawnSync("git", ["show", revision + ":" + relative], { cwd: directory, encoding: "utf8", timeout: 5000 });
+    if (previous.status !== 0) {
+      const tree = spawnSync("git", ["ls-tree", revision, "--", relative], { cwd: directory, encoding: "utf8", timeout: 5000 });
+      if (tree.status === 0 && tree.stdout.trim() === "") continue;
+      throw new Error("Cannot read committed archive seals at " + revision);
+    }
+    const value: unknown = JSON.parse(previous.stdout);
+    if (typeof value !== "object" || value === null || Array.isArray(value)
+      || !Object.entries(value).every(([name, hash]) => /^archived\/[^/]+\/[^/]+\.md$/.test(name) && typeof hash === "string" && /^[a-f0-9]{64}$/.test(hash))) {
+      throw new Error("Invalid committed archive seals");
+    }
+    for (const [name, hash] of Object.entries(value)) {
+      if (!(name in result)) result[name] = hash as string;
+    }
+  }
+  return result;
+}
+
+function relativeLinks(content: string): string[] {
+  const links: string[] = [];
+  for (const match of proseLines(content).join("\n").replace(/`[^`\n]*`/g, "").matchAll(/\[[^\]]*\]\(([^\s)]+)(?:\s+"[^"]*")?\)/g)) {
+    const target = match[1]!;
+    if (!/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(target)) links.push(target);
+  }
+  return links;
+}
+
+function linkPath(file: string, target: string): string {
+  return path.resolve(path.dirname(file), decodeURIComponent(target.split(/[?#]/)[0]!));
 }
 
 export async function inspectNotes(root: string): Promise<NoteSnapshot> {
@@ -109,7 +146,11 @@ export async function inspectNotes(root: string): Promise<NoteSnapshot> {
     if (error.code === "ENOENT") return null;
     throw error;
   });
-  if (rootInfo === null) return { files, errors };
+  const historicalSeals = await committedSeals(root);
+  if (rootInfo === null) {
+    for (const relative of Object.keys(historicalSeals)) errors.push(relative + ": committed archive is immutable (notes root missing)");
+    return { files, errors: errors.sort() };
+  }
   if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) throw new Error("Notes root must be a real directory");
   const rootReal = await realpath(root);
   async function walk(directory: string): Promise<void> {
@@ -133,7 +174,7 @@ export async function inspectNotes(root: string): Promise<NoteSnapshot> {
   }
   await walk(root);
   const archiveSeals = await seals(root);
-  for (const [relative, hash] of Object.entries(committedSeals(root))) {
+  for (const [relative, hash] of Object.entries(historicalSeals)) {
     if (archiveSeals[relative] !== hash || files[relative] !== hash) errors.push(relative + ": committed archive is immutable");
   }
   for (const [relative, content] of contents) {
@@ -165,10 +206,8 @@ export async function inspectNotes(root: string): Promise<NoteSnapshot> {
     if (lifecycle === "implemented" && headings.some((heading) => /^## (?:proposal|plan|migration plan|acceptance criteria|提议|提案|方案|计划|规划|迁移计划|验收标准|验收条件)$/i.test(heading))) {
       fail("implemented note still contains proposal sections");
     }
-    for (const match of prose.join("\n").replace(/`[^`\n]*`/g, "").matchAll(/\[[^\]]*\]\(([^\s)]+)(?:\s+"[^"]*")?\)/g)) {
-      const target = match[1]!;
-      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(target)) continue;
-      const resolved = path.resolve(path.dirname(path.join(root, relative)), decodeURIComponent(target.split(/[?#]/)[0]!));
+    for (const target of relativeLinks(content)) {
+      const resolved = linkPath(path.join(root, relative), target);
       const existing = await realpath(resolved).catch(() => null);
       if (existing === null) fail("missing relative link: " + target);
       else if (!inside(rootReal, existing)) fail("relative link escapes note root: " + target);
@@ -183,27 +222,65 @@ export async function inspectNotes(root: string): Promise<NoteSnapshot> {
 export async function archiveNote(root: string, relative: string): Promise<void> {
   const normalized = relative.split(path.sep).join("/");
   if (!/^implemented\/[^/]+\/\d{4}-\d{2}-\d{2}-.+\.md$/.test(normalized)) throw new Error("Only implemented notes may be archived");
+  const rootInfo = await lstat(root);
+  if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) throw new Error("Notes root must be a real directory");
+  const lock = path.join(root, ".archive.lock");
+  await writeFile(lock, String(process.pid), { flag: "wx", mode: 0o600 }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "EEXIST") throw new Error("Archive operation already in progress; retry after it finishes. After a crash, inspect .archive.lock before removing it.");
+    throw error;
+  });
+  try {
+    await archiveLocked(root, normalized);
+  } finally {
+    await unlink(lock);
+  }
+}
+
+async function writeSeals(root: string, value: Record<string, string>): Promise<void> {
+  const temporary = path.join(root, "archived/.seals." + randomUUID() + ".tmp");
+  try {
+    await writeFile(temporary, JSON.stringify(value, null, 2) + "\n", { flag: "wx", mode: 0o600 });
+    await rename(temporary, path.join(root, sealName));
+  } finally {
+    await unlink(temporary).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error;
+    });
+  }
+}
+
+async function archiveLocked(root: string, normalized: string): Promise<void> {
   const snapshot = await inspectNotes(root);
   if (snapshot.errors.length > 0) throw new Error(snapshot.errors.join("\n"));
   if (!(normalized in snapshot.files)) throw new Error("Note does not exist: " + normalized);
   const source = path.join(root, normalized);
   for (const name of Object.keys(snapshot.files).filter((name) => !name.startsWith("archived/") && name !== normalized)) {
-    const content = proseLines(await readFile(path.join(root, name), "utf8")).join("\n");
-    for (const match of content.matchAll(/\[[^\]]*\]\(([^\s)]+)\)/g)) {
-      const target = match[1]!.split(/[?#]/)[0]!;
-      if (path.resolve(path.dirname(path.join(root, name)), decodeURIComponent(target)) === source) {
+    const content = await readFile(path.join(root, name), "utf8");
+    for (const target of relativeLinks(content)) {
+      if (linkPath(path.join(root, name), target) === source) {
         throw new Error("Repair inbound link before archiving: " + name);
       }
     }
   }
   const destination = normalized.replace(/^implemented\//, "archived/");
+  for (const target of relativeLinks(await readFile(source, "utf8"))) {
+    if (linkPath(source, target) !== linkPath(path.join(root, destination), target)) {
+      throw new Error("Repair outbound relative link before archiving: " + target + "; use a path that resolves to the same target from both lifecycle directories");
+    }
+  }
   const currentSeals = await seals(root);
   if (destination in currentSeals) throw new Error("Archive seal already exists: " + destination);
   await mkdir(path.dirname(path.join(root, destination)), { recursive: true });
   await copyFile(source, path.join(root, destination), constants.COPYFILE_EXCL);
-  currentSeals[destination] = snapshot.files[normalized]!;
-  await writeFile(path.join(root, sealName), JSON.stringify(currentSeals, null, 2) + "\n", "utf8");
-  await unlink(source);
+  let sealed = false;
+  try {
+    await writeSeals(root, { ...currentSeals, [destination]: snapshot.files[normalized]! });
+    sealed = true;
+    await unlink(source);
+  } catch (error) {
+    if (sealed) await writeSeals(root, currentSeals);
+    await unlink(path.join(root, destination));
+    throw error;
+  }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

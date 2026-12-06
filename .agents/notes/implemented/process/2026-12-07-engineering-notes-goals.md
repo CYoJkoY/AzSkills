@@ -21,6 +21,9 @@ SessionStart、UserPromptSubmit、SubagentStart 与 Stop 钩子参与执行。
 
 笔记钩子以请求开始时的错误集为基线，仅对新增错误提供一次修复中断。
 它不根据文件数量推断决策，也不因旧笔记错误而阻止无关任务结束。
+其他 ADR 格式通过 AZSKILLS_NOTE_VALIDATION=external 沿用仓库校验器，不受内置格式拦截。
+归档使用独占锁与原子元数据替换，迁移前检查入链及出链语义，并依据本地 Git
+历史中的首次封印检测已经提交的改写和整个笔记目录的删除。
 
 ## Alternatives considered
 

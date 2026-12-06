@@ -67,7 +67,10 @@ creating only the directories actually needed.
   its original date, change Proposal to a present-tense Decision, and fold the
   acceptance criteria and risks into Consequences or Testing.
 - Archive only implemented records that no longer carry an active constraint,
-  after migrating unique reasoning and repairing inbound links. Archived bytes
+  after migrating unique reasoning and repairing inbound links. Outgoing relative
+  links must resolve to the same target from both lifecycle directories; rewrite
+  a sibling link as `../../implemented/<class>/<note>.md` before archiving.
+  The command rejects links whose meaning would change before moving anything. Archived bytes
   are frozen and sealed by the bundled archive command. Do not archive rejected
   proposals or keep valueless records just to fill an archive.
 
@@ -87,9 +90,18 @@ node <plugin-root>/plugins/engineering/scripts/notes.ts archive implemented/proc
 ```
 
 `AGENT_NOTE_ROOT` selects an alternative root using this same schema. For an
-existing ADR convention with another schema, use its own validator; do not force
-this layout onto it. The bundled verifier checks structure, status, sections,
-relative links, and archive seals. Human review still checks whether the reasons,
+existing ADR convention with another schema, set `AZSKILLS_NOTE_VALIDATION=external`
+in the host environment before the request, then use the repository's own validator.
+This disables bundled baseline/Stop checks while keeping note and goal guidance;
+hooks do not execute an arbitrary replacement command. The bundled verifier checks
+structure, status, sections, relative links, and archive seals. In Git repositories,
+it preserves the first seal for each path across locally available history,
+including already committed rewrites and deletion of the whole notes root.
+Shallow history can only protect the revisions available locally; fetch earlier
+history before checking older archives. Archive transitions use an exclusive lock
+and atomic seal replacement. A concurrent command reports busy; retry it after
+the first finishes. After a crash, inspect `.archive.lock` and any source/archive
+pair before removing the lock. Human review still checks whether the reasons,
 alternatives, and evidence are true. The optional upstream visual board is not
 required by this workflow.
 

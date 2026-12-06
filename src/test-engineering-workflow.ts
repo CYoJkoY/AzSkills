@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,7 +30,7 @@ function runHook(event: unknown, executable = hook, extraEnv: Record<string, str
     input: typeof event === "string" ? event : JSON.stringify(event),
     encoding: "utf8",
     timeout: 30000,
-    env: { ...process.env, AGENT_NOTE_ROOT: "", AZSKILLS_AUTO_GOAL: "1", PLUGIN_DATA: path.join(temporary, "hook data"), ...extraEnv },
+    env: { ...process.env, AGENT_NOTE_ROOT: "", AZSKILLS_AUTO_GOAL: "1", AZSKILLS_NOTE_VALIDATION: "", PLUGIN_DATA: path.join(temporary, "hook data"), ...extraEnv },
   });
   if (result.error) throw result.error;
   assert.equal(result.status, 0, result.stderr);
@@ -108,14 +109,44 @@ try {
   assert.equal(runHook({ hook_event_name: "UserPromptSubmit" }).output.hookSpecificOutput?.hookEventName, "UserPromptSubmit");
   await writeFile(noteFile, valid);
 
+  const conventional = path.join(noteRoot, "0001-conventional-adr.md");
+  const externalEnv = { AZSKILLS_NOTE_VALIDATION: "external" };
+  const externalStart = runHook(event("UserPromptSubmit", "external"), hook, externalEnv);
+  assert.match(externalStart.output.hookSpecificOutput?.additionalContext ?? "", /bundled-schema checks are disabled/);
+  assert.match(externalStart.output.hookSpecificOutput?.additionalContext ?? "", /AUTOMATIC GOAL SELECTION/);
+  await writeFile(conventional, "# Accepted ADR\n\nRepository-specific format.\n");
+  assert.equal(runHook(event("Stop", "external"), hook, externalEnv).output.decision, undefined);
+  await rm(conventional);
+
   const linked = path.join(noteRoot, "implemented/process/2026-12-07-linked.md");
   await writeFile(linked, valid + "\n[related](2026-12-07-engineering.md)\n");
   await assert.rejects(archiveNote(noteRoot, relative), /inbound link/);
-  await rm(linked);
-  await assert.rejects(archiveNote(noteRoot, "rejected/process/2026-12-07-example.md"), /Only implemented/);
+  await writeFile(linked, valid + '\n[related](2026-12-07-engineering.md "Decision")\n');
+  await assert.rejects(archiveNote(noteRoot, relative), /inbound link/);
+  assert.equal(await readFile(noteFile, "utf8"), valid);
+  await writeFile(linked, valid);
+  await writeFile(noteFile, valid + "\n[related](2026-12-07-linked.md)\n");
+  await assert.rejects(archiveNote(noteRoot, relative), /outbound relative link/);
+  assert.equal(await readFile(noteFile, "utf8"), valid + "\n[related](2026-12-07-linked.md)\n");
+  await writeFile(noteFile, valid + "\n[related](../../implemented/process/2026-12-07-linked.md)\n");
   await archiveNote(noteRoot, relative);
   assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
   const archived = path.join(noteRoot, relative.replace("implemented/", "archived/"));
+  await rm(archived);
+  await rm(path.join(noteRoot, "archived/.seals.json"));
+  await writeFile(noteFile, valid);
+  await rm(linked);
+  await assert.rejects(archiveNote(noteRoot, "rejected/process/2026-12-07-example.md"), /Only implemented/);
+  await writeFile(linked, valid);
+  const simultaneous = await Promise.allSettled([archiveNote(noteRoot, relative), archiveNote(noteRoot, "implemented/process/2026-12-07-linked.md")]);
+  assert.equal(simultaneous.filter((result) => result.status === "fulfilled").length, 1);
+  const refused = simultaneous.find((result) => result.status === "rejected");
+  assert.ok(refused?.status === "rejected" && /already in progress/.test(String(refused.reason)));
+  if (simultaneous[0]?.status === "rejected") await archiveNote(noteRoot, relative);
+  else await archiveNote(noteRoot, "implemented/process/2026-12-07-linked.md");
+  const concurrentSeals = JSON.parse(await readFile(path.join(noteRoot, "archived/.seals.json"), "utf8")) as Record<string, string>;
+  assert.equal(Object.keys(concurrentSeals).length, 2);
+  assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
   await writeFile(archived, valid + "changed\n");
   assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /content changed/);
   await writeFile(archived, valid);
@@ -131,6 +162,26 @@ try {
   await writeFile(sealFile, "{}\n");
   assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /committed archive is immutable/);
   await writeFile(sealFile, originalSeals);
+  const rewritten = valid + "committed rewrite\n";
+  await writeFile(archived, rewritten);
+  const alteredSeals = JSON.parse(originalSeals) as Record<string, string>;
+  alteredSeals[relative.replace("implemented/", "archived/")] = createHash("sha256").update(rewritten).digest("hex");
+  await writeFile(sealFile, JSON.stringify(alteredSeals));
+  git("add", ".agents/notes");
+  git("-c", "user.name=Engineering Test", "-c", "user.email=engineering@example.invalid", "commit", "--no-gpg-sign", "-m", "test: committed archive rewrite");
+  assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /committed archive is immutable/);
+  await writeFile(archived, valid);
+  await writeFile(sealFile, originalSeals);
+  assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
+  const movedRoot = path.join(project, ".agents/notes-saved");
+  await rename(noteRoot, movedRoot);
+  assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /notes root missing/);
+  runHook(event("UserPromptSubmit", "root-delete"));
+  await rename(movedRoot, noteRoot);
+  runHook(event("UserPromptSubmit", "root-delete"));
+  await rename(noteRoot, movedRoot);
+  assert.equal(runHook(event("Stop", "root-delete")).output.decision, "block");
+  await rename(movedRoot, noteRoot);
   await rm(archived);
   assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /sealed archive missing/);
 

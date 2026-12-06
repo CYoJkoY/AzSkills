@@ -19,13 +19,15 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function workflowContext(event: string, automaticGoal: boolean): string {
+export function workflowContext(event: string, automaticGoal: boolean, bundledNotes = true): string {
   const child = event === "SubagentStart";
   return [
     "ENGINEERING WORKFLOW: Read " + JSON.stringify(workflow) + " before substantive engineering work.",
     "Decision notes are adapted from https://github.com/czm15053/write-notes-like-deepseek (source details ship with the workflow).",
     "For a nontrivial decision, first search existing active notes/ADRs, then update the owning note or record the real decision, alternatives, consequences, and evidence. Skip mechanical edits; respect repository conventions and existing authority.",
-    "After changing notes, run node " + JSON.stringify(helper) + " verify from the project root (or the existing ADR validator).",
+    bundledNotes
+      ? "After changing bundled-schema notes, run node " + JSON.stringify(helper) + " verify from the project root. For a different ADR schema, set AZSKILLS_NOTE_VALIDATION=external and use its existing validator."
+      : "AZSKILLS_NOTE_VALIDATION=external: bundled-schema checks are disabled. Preserve the repository ADR convention and run its existing validator after changing notes.",
     child
       ? "You are a delegated agent: contribute to the parent's goal; do not create or replace a native goal."
       : automaticGoal
@@ -69,10 +71,11 @@ export async function runWorkflowHook(input: unknown): Promise<void> {
   const event = input.hook_event_name;
   if (!["SessionStart", "UserPromptSubmit", "SubagentStart", "Stop"].includes(event)) return;
   if (event === "SubagentStart") {
-    context(event, workflowContext(event, false));
+    context(event, workflowContext(event, false, process.env.AZSKILLS_NOTE_VALIDATION !== "external"));
     return;
   }
-  if (event !== "Stop") context(event, workflowContext(event, process.env.AZSKILLS_AUTO_GOAL !== "0"));
+  if (event !== "Stop") context(event, workflowContext(event, process.env.AZSKILLS_AUTO_GOAL !== "0", process.env.AZSKILLS_NOTE_VALIDATION !== "external"));
+  if (process.env.AZSKILLS_NOTE_VALIDATION === "external") return;
   if (typeof input.cwd !== "string" || !path.isAbsolute(input.cwd) || typeof input.session_id !== "string" || !input.session_id.trim()) return;
   const cwd = path.resolve(input.cwd);
   const file = statePath(cwd, input.session_id);

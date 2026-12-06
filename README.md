@@ -77,7 +77,9 @@ with [pinned provenance and adaptation details](plugins/engineering/references/s
 Startup/request hooks load the discipline and a validation baseline, subagent
 hooks preserve parent ownership, and Stop offers one repair interruption for
 new note errors. Notes follow existing repository ADR conventions or the bundled
-lifecycle/class templates. This is separate from delivery-loop's local azflow
+lifecycle/class templates. Set `AZSKILLS_NOTE_VALIDATION=external` before a request
+to preserve another ADR schema and use its validator without bundled-schema Stop
+interruptions. This is separate from delivery-loop's local azflow
 goal runner, which is not native Codex Goal mode.
 
 Ask naturally, for example:
