@@ -1,0 +1,107 @@
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { inspectNotes, notesRoot } from "../../engineering/scripts/notes.ts";
+import type { NoteSnapshot } from "../../engineering/scripts/notes.ts";
+
+const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+const workflow = path.join(pluginRoot, "plugins/engineering/references/workflow.md");
+const helper = path.join(pluginRoot, "plugins/engineering/scripts/notes.ts");
+
+interface Baseline {
+  readonly snapshot: NoteSnapshot;
+  readonly repairOffered: boolean;
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function workflowContext(event: string, automaticGoal: boolean): string {
+  const child = event === "SubagentStart";
+  return [
+    "ENGINEERING WORKFLOW: Read " + JSON.stringify(workflow) + " before substantive engineering work.",
+    "Decision notes are adapted from https://github.com/czm15053/write-notes-like-deepseek (source details ship with the workflow).",
+    "For a nontrivial decision, first search existing active notes/ADRs, then update the owning note or record the real decision, alternatives, consequences, and evidence. Skip mechanical edits; respect repository conventions and existing authority.",
+    "After changing notes, run node " + JSON.stringify(helper) + " verify from the project root (or the existing ADR validator).",
+    child
+      ? "You are a delegated agent: contribute to the parent's goal; do not create or replace a native goal."
+      : automaticGoal
+        ? "AUTOMATIC GOAL SELECTION: Before substantive work on the current request, assess whether its dependent stages, migration scope, investigation/repair, or cross-turn duration warrant a native Codex goal. A simple answer, read-only spot check, or small local edit does not. Reassess if discovered scope grows. When warranted, call get_goal, then directly call create_goal if no unfinished goal exists; do not ask the user to manually enable Goal mode. Reuse a matching active goal; never overwrite another unfinished goal or silently resume a paused one. Put the concrete outcome and verifiable completion conditions in the objective; omit token_budget unless explicitly requested. Only actual successful native tool results establish Goal mode. Follow higher-priority tool restrictions; if native tools are unavailable or disallowed, use a normal plan and disclose material continuity limits. Honor explicit opt-outs, pause, stop, and cancellation; delegated agents never create competing goals. SessionStart without a task does not authorize an empty goal."
+        : "Automatic goal selection is disabled by AZSKILLS_AUTO_GOAL=0. Do not start a goal automatically; preserve explicit user control of existing goals.",
+  ].join("\n");
+}
+
+function statePath(cwd: string, session: string): string {
+  const key = createHash("sha256").update(cwd + "\0" + session).digest("hex");
+  return path.join(process.env.PLUGIN_DATA || tmpdir(), "azskills-engineering", key + ".json");
+}
+
+async function save(file: string, baseline: Baseline): Promise<void> {
+  await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
+  const temporary = file + "." + randomUUID() + ".tmp";
+  await writeFile(temporary, JSON.stringify(baseline), { mode: 0o600 });
+  await rename(temporary, file);
+}
+
+async function load(file: string): Promise<Baseline | null> {
+  const text = await readFile(file, "utf8").catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+  if (text === null) return null;
+  const value: unknown = JSON.parse(text);
+  if (!record(value) || !record(value.snapshot) || !record(value.snapshot.files)
+    || !Object.values(value.snapshot.files).every((hash) => typeof hash === "string")
+    || !Array.isArray(value.snapshot.errors) || !value.snapshot.errors.every((error) => typeof error === "string")
+    || typeof value.repairOffered !== "boolean") throw new Error("Invalid engineering note baseline");
+  return value as unknown as Baseline;
+}
+
+function context(event: string, text: string): void {
+  process.stdout.write(JSON.stringify({ continue: true, hookSpecificOutput: { hookEventName: event, additionalContext: text } }) + "\n");
+}
+
+export async function runWorkflowHook(input: unknown): Promise<void> {
+  if (!record(input) || typeof input.hook_event_name !== "string") return;
+  const event = input.hook_event_name;
+  if (!["SessionStart", "UserPromptSubmit", "SubagentStart", "Stop"].includes(event)) return;
+  if (event === "SubagentStart") {
+    context(event, workflowContext(event, false));
+    return;
+  }
+  if (event !== "Stop") context(event, workflowContext(event, process.env.AZSKILLS_AUTO_GOAL !== "0"));
+  if (typeof input.cwd !== "string" || !path.isAbsolute(input.cwd) || typeof input.session_id !== "string" || !input.session_id.trim()) return;
+  const cwd = path.resolve(input.cwd);
+  const file = statePath(cwd, input.session_id);
+  if (event !== "Stop") {
+    await save(file, { snapshot: await inspectNotes(notesRoot(cwd)), repairOffered: false });
+    return;
+  }
+  const baseline = await load(file);
+  if (baseline === null) return;
+  const current = await inspectNotes(notesRoot(cwd));
+  const previous = new Set(baseline.snapshot.errors);
+  const introduced = current.errors.filter((error) => !previous.has(error));
+  if (introduced.length === 0) return;
+  const diagnostic = "Engineering decision-note validation found new errors:\n" + introduced.slice(0, 20).join("\n")
+    + "\nRepair the affected notes, then run node " + JSON.stringify(helper) + " verify. Do not create a note for a mechanical edit.";
+  if (baseline.repairOffered || input.stop_hook_active === true) {
+    process.stderr.write(diagnostic + "\nRepair interruption already used; report unresolved note validation instead of looping.\n");
+    return;
+  }
+  await save(file, { ...baseline, repairOffered: true });
+  process.stdout.write(JSON.stringify({ decision: "block", reason: diagnostic }) + "\n");
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const chunks: Buffer[] = [];
+    for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
+    await runWorkflowHook(JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown);
+  } catch (error) {
+    process.stderr.write("Engineering workflow hook warning: " + (error instanceof Error ? error.message : String(error)) + "\n");
+  }
+}

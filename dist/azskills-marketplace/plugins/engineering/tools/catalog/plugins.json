@@ -9,14 +9,14 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.20.10",
+      "version": "7.21.0",
       "modules": [
         "architecture",
         "az-clean-code",
         "tool-integration",
         "taste"
       ],
-      "description": "Choose runtime, frontend stack, persistence, and process boundaries; write explicit, flat, reusable code with consistent style; connect AI clients with verified setup; and steer judgment, collaboration, and execution behavior.",
+      "description": "Choose architecture and write explicit code; connect AI clients with verified setup; preserve source-attributed engineering decisions; automatically select native Codex goals for long tasks; and steer judgment, collaboration, and execution through hooks.",
       "icon": "plugins/codex-plugin/assets/icons/engineering.svg",
       "brandColor": "#1F4E79",
       "category": "Productivity",
@@ -35,6 +35,10 @@
         "plugins/codex-plugin/taste/hooks/temporary-files.ts",
         "plugins/codex-plugin/taste/references/temporary-files.md",
         "plugins/codex-plugin/hooks/engineering-hooks.json",
+        "plugins/codex-plugin/hooks/engineering-workflow.ts",
+        "plugins/engineering/references",
+        "plugins/engineering/templates",
+        "plugins/engineering/scripts",
         "plugins/codex-plugin/hooks/powershell-guard.ts",
         "src/guards/powershell.ts",
         "src/guards/steer.ts",
