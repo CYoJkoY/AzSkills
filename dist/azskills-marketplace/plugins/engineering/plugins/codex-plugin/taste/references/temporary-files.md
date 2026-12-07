@@ -20,6 +20,24 @@ The JSON Lines manifest is `.tmp_azskills-<encoded-session-id>.jsonl` in the tas
 
 Register new task-owned paths only. Every top-level artifact name must begin with the supplied `.tmp_azskills-work-<session-hash>-` prefix. This disjoint namespace prevents two sessions from registering the same absent path. Existing files, absolute paths, parent traversal out of the task root, symbolic links and junctions are rejected. Keep deliverables out of the manifest. Register every directory child separately; a directory entry authorizes removing the directory only after it becomes empty. Keep temporary artifacts directly under the pinned task root using that prefix, including when developing in a nested worktree.
 
+## Mandatory delivery gate
+
+Treat every task-created file used only for verification as disposable,
+including one-off validation scripts, test scripts, harnesses, probes,
+screenshots, and generated outputs, even outside a scratch directory. Register
+each path before creation. After final verification or build, stop writers
+and run `clean`; require a successful exit. The cleaner verifies removal or
+observed absence of each present entry, skips retired entries, and removes the
+manifest last. Separately audit task changes and untracked files, including
+ignored paths, for unregistered disposable artifacts the manifest cannot see.
+Confirm that every task-owned disposable path is absent. Retain a reusable
+tool only as an intentional maintained deliverable with tests. Any remaining
+disposable path or unresolved cleanup blocks commit, pull request, merge, and
+final delivery. Preserve the manifest and recovery records on failure.
+Lifecycle-hook warnings allow continued development without waiving this
+gate. Stop is the safety net, not the cleanup plan. This gate never authorizes
+wildcard or recursive cleanup.
+
 ## Automatic cleanup and retry
 
 Stop attempts cleanup when the assistant finishes. Stop any processes writing temporary artifacts first. The cleaner validates the entire manifest's structure and namespace before deleting anything, removes registered children before their parents, and considers only `present` entries. Before removal or recording observed absence, it commits `removing` to retire that entry's deletion permission. A path already absent is recorded `absent`, never deleted. A path removed by this cleanup is also recorded `absent` once its verified removal is complete. Subsequent cleanup skips `absent` and `removing` entries without inspecting or deleting their paths, even if a new file later occupies one. An interrupted `removing` entry retains the manifest with an inspection warning: it does not claim verified absence and cannot automatically authorize another deletion. Inspect and resolve the exact path, then explicitly register it while absent to authorize a new creation and cleanup cycle. The cleaner uses file deletion and empty-directory removal; it never recursively deletes a directory. After all entries are `absent`, it deletes the manifest last. An empty manifest follows the same verification and removal path.

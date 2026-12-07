@@ -235,6 +235,29 @@ try {
 
   const engineering = built.plugins.find((plugin) => plugin.id === "engineering");
   assert.ok(engineering);
+  const cleanupContracts = [
+    "plugins/engineering/references/workflow.md",
+    "plugins/codex-plugin/taste/references/temporary-files.md",
+    "plugins/codex-plugin/taste/prompts/user-steer.md",
+    "plugins/codex-plugin/taste/recipe/main.md",
+    "plugins/codex-plugin/taste/recipe/independent.md",
+    "plugins/codex-plugin/taste/recipe/sub.md",
+    "skills/modules/taste.md",
+  ];
+  for (const contractPath of cleanupContracts) {
+    const contract = await readFile(path.join(root, contractPath), "utf8");
+    const packaged: string = await readFile(path.join(engineering.directory, contractPath), "utf8");
+    assert.equal(packaged, contract, "packaged cleanup contract must match source: " + contractPath);
+    const normalized = contract.replace(/\s+/g, " ");
+    assert.match(normalized, /one-off .*?(?:validation|verification) scripts?/i, "delivery guidance must classify one-off verification scripts as disposable: " + contractPath);
+    assert.match(normalized, /`clean`.*?(?:success|successful)/i, "delivery guidance must require successful manifest cleanup: " + contractPath);
+    assert.match(normalized, /unregistered disposable/i, "delivery guidance must audit artifacts outside the manifest: " + contractPath);
+    assert.match(normalized, /including ignored paths/i, "delivery audit must include ignored artifacts: " + contractPath);
+    assert.match(normalized, /blocks? (?:delivery|commit)|do not commit/i, "unresolved cleanup must block delivery: " + contractPath);
+    assert.match(normalized, /commit.*?pull request.*?merge/i, "cleanup gate must cover each delivery boundary: " + contractPath);
+    const cleanupParagraphs = contract.split(/\r?\n\s*\r?\n/).filter((paragraph) => /manifest|disposable/i.test(paragraph)).join(" ");
+    assert.doesNotMatch(cleanupParagraphs, /(?:must not|without)[^.]*block(?:ing)? completion/i, "hook warnings must not waive delivery cleanup: " + contractPath);
+  }
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/hooks/engineering-hooks.json")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/steer.ts")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/local-tools.ts")), true);
