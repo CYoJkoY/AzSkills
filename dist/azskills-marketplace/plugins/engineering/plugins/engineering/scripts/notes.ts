@@ -214,10 +214,10 @@ function relativeLinks(content: string): string[] {
     definitions.add(label(match[1]!));
     targets.push(destination(match[2]!));
   }
-  for (const match of text.matchAll(/\[[^\]\n]*\]\(/g)) {
+  for (const match of text.matchAll(/\[[^\]]*\]\(/g)) {
     targets.push(destination(text.slice(match.index! + match[0].length)));
   }
-  for (const match of text.matchAll(/\[([^\]\n]+)\]\[([^\]\n]*)\]/g)) {
+  for (const match of text.matchAll(/\[([^\]]+)\]\[([^\]]*)\]/g)) {
     if (!definitions.has(label(match[2] || match[1]!))) throw new Error("Undefined Markdown reference: " + (match[2] || match[1]));
   }
   return targets.filter((target) => target !== "" && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(target));

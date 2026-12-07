@@ -75,6 +75,10 @@ try {
   assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
   await writeFile(noteFile, valid + "\n[missing](missing.md)\n");
   assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /missing relative link/);
+  await writeFile(noteFile, valid + "\n[Missing\nreference](missing-wrapped.md)\n");
+  assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /missing-wrapped.md/);
+  await writeFile(noteFile, valid + "\n[Missing](\nmissing-destination-line.md\n)\n");
+  assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /missing-destination-line.md/);
   await writeFile(noteFile, valid + "\n> [missing](missing.md)\n");
   assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /missing relative link/);
   await writeFile(noteFile, valid + "\n    [sample](missing.md)\n\n> ```markdown\n> [sample](missing.md)\n> ```\n");
@@ -174,6 +178,8 @@ try {
   await assert.rejects(archiveNote(noteRoot, relative), /inbound link/);
   await writeFile(linked, valid + '\n> [related](2026-12-07-engineering.md)\n');
   await assert.rejects(archiveNote(noteRoot, relative), /inbound link/);
+  await writeFile(linked, valid + '\n[Related\ndecision](2026-12-07-engineering.md)\n');
+  await assert.rejects(archiveNote(noteRoot, relative), /inbound link/);
   const alias = "2026-12-07-ENGINEERING.md";
   if (await realpath(path.join(path.dirname(noteFile), alias)).catch(() => null) === await realpath(noteFile)) {
     await writeFile(linked, valid + "\n[related](" + alias + ")\n");
@@ -201,6 +207,8 @@ try {
     await rm(metadata);
   }
   await writeFile(noteFile, valid + "\n> [related](2026-12-07-linked.md)\n");
+  await assert.rejects(archiveNote(noteRoot, relative), /outbound relative link/);
+  await writeFile(noteFile, valid + "\n[Related\ndecision](2026-12-07-linked.md)\n");
   await assert.rejects(archiveNote(noteRoot, relative), /outbound relative link/);
   await writeFile(noteFile, valid + "\n[related](2026-12-07-linked.md)\n");
   await assert.rejects(archiveNote(noteRoot, relative), /outbound relative link/);
