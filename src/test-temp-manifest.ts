@@ -71,9 +71,10 @@ try {
     const output = callHook(event);
     assert.match(JSON.stringify(output), /register its exact path/);
     assert.match(JSON.stringify(output), /before delivery/);
-    assert.equal(await exists(manifestPath(fixture, session)), true);
+    assert.equal(await exists(manifestPath(fixture, session)), false, 'Startup guidance must not create an empty manifest');
   }
   assert.deepEqual(callHook('PreToolUse'), {continue: true});
+  assert.equal(await exists(manifestPath(fixture, session)), false, 'Tools must not create an empty manifest');
   await register(fixture, session, {path: 'render', kind: 'directory'});
   await register(fixture, session, {path: 'render/probe.txt', kind: 'file'});
   await register(fixture, session, {path: 'already-absent.txt', kind: 'file'});
@@ -84,6 +85,27 @@ try {
   assert.equal(await exists(temporary('render')), false);
   assert.equal(await exists(manifestPath(fixture, session)), false);
   assert.equal(await readFile(path.join(fixture, 'keep.txt'), 'utf8'), 'deliverable');
+
+  await runHelper('add', session, relative('after-clean.txt'));
+  await writeFile(temporary('after-clean.txt'), 'temporary');
+  await runHelper('clean', session);
+  assert.equal(await exists(temporary('after-clean.txt')), false);
+  for (const event of ['PreToolUse', 'SessionStart', 'UserPromptSubmit', 'PreToolUse', 'Stop', 'Stop']) {
+    assertContinues(callHook(event));
+    assert.equal(await exists(manifestPath(fixture, session)), false, event + ' must not recreate a cleaned manifest');
+    assert.equal(await exists(manifestPath(fixture, session) + '.lock'), false);
+  }
+  const idleChild = await childSession('idle-child');
+  assert.equal(await exists(manifestPath(fixture, idleChild)), false, 'An idle child needs no cleanup manifest');
+  assertContinues(callHook('PreToolUse', {session_id: idleChild}));
+  assertContinues(callHook('Stop'));
+  assert.equal(await exists(manifestPath(fixture, idleChild)), false);
+  await runHelper('add', session, relative('registered-again.txt'));
+  assert.equal(await exists(manifestPath(fixture, session)), true, 'New registration must recreate the manifest');
+  await writeFile(temporary('registered-again.txt'), 'temporary');
+  await runHelper('clean', session);
+  assert.equal(await exists(temporary('registered-again.txt')), false);
+  assert.equal(await exists(manifestPath(fixture, session)), false);
 
   const file = await initialize(fixture, session);
   await register(fixture, session, {path: 'unfinished', kind: 'directory'});
@@ -96,6 +118,11 @@ try {
   assert.equal(await exists(temporary('independent.txt')), false);
   assert.equal(await exists(file), true);
   assert.equal(await exists(temporary('unfinished/unregistered.txt')), true);
+  const failedCleanup = await readFile(file, 'utf8');
+  for (const event of ['PreToolUse', 'SessionStart', 'UserPromptSubmit']) {
+    assertContinues(callHook(event));
+    assert.equal(await readFile(file, 'utf8'), failedCleanup, 'Lifecycle hooks must preserve failed cleanup records');
+  }
   const repeated = callHook('Stop', {stop_hook_active: true});
   assertContinues(repeated);
   assert.equal(await exists(file), true);

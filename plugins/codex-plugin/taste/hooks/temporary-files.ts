@@ -38,7 +38,7 @@ async function main(): Promise<void> {
     process.stdout.write(JSON.stringify({continue: true}) + '\n');
     return;
   }
-  const manifest = await initialize(root, session);
+  const manifest = await initialize(root, session, false);
   if (eventName === 'PreToolUse') {
     process.stdout.write(JSON.stringify({continue: true}) + '\n');
     return;
