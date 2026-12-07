@@ -23,16 +23,20 @@ Register new task-owned paths only. Every top-level artifact name must begin wit
 ## Mandatory delivery gate
 
 Treat every task-created file used only for verification as disposable,
-including one-off test scripts, validation scripts, harnesses, probes,
-screenshots, and generated outputs, even when created outside a scratch
-directory. Register each path before creation. Before committing or opening a
-pull request, stop writers and run`clean`; require a successful exit, which
-confirms all registered paths absent and removes the manifest last. Then audit
-task changes and untracked files for unregistered disposable artifacts the manifest cannot see.
-Remove them, or retain a reusable tool only as an intentional maintained
-deliverable with tests. Any remaining disposable path or failed cleanup blocks
-commit, pull request, and merge. Preserve the manifest recovery record when
-cleanup fails. This gate never authorizes wildcard or recursive cleanup.
+including one-off validation scripts, test scripts, harnesses, probes,
+screenshots, and generated outputs, even outside a scratch directory. Register
+each path before creation. After final verification or build, stop writers
+and run `clean`; require a successful exit. The cleaner verifies removal or
+observed absence of each present entry, skips retired entries, and removes the
+manifest last. Separately audit task changes and untracked files, including
+ignored paths, for unregistered disposable artifacts the manifest cannot see.
+Confirm that every task-owned disposable path is absent. Retain a reusable
+tool only as an intentional maintained deliverable with tests. Any remaining
+disposable path or unresolved cleanup blocks commit, pull request, merge, and
+final delivery. Preserve the manifest and recovery records on failure.
+Lifecycle-hook warnings allow continued development without waiving this
+gate. Stop is the safety net, not the cleanup plan. This gate never authorizes
+wildcard or recursive cleanup.
 
 ## Automatic cleanup and retry
 

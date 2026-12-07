@@ -117,28 +117,27 @@ alternatives, and evidence are true. The optional upstream visual board is not
 required by this workflow.
 
 ## Temporary scaffolding
-Disposable verification scripts, one-off validation scripts, harnesses, probes, screenshots, and generated
-outputs stay out of the delivered tree. Register each new path in the session
-temporary-file manifest before creating it, following the Taste
-temporary-files reference. Keep the scaffolding only while the final
-verification or build still needs it. After the last run, delete the artifacts
-or run the manifest's `clean` command, confirm every path is absent, and only
-then treat the task as complete or open the delivery pull request. Never commit
-scaffolding. When cleanup fails, keep the manifest and recovery record, resolve
-the exact reported path, and report what remains and why; do not claim a clean
-tree or delete by wildcard.
 
 Treat every file created only to run this task's checks as disposable,
-including one-off test or validation scripts, harnesses, probes, screenshots,
-and generated outputs wherever they are created. Cleanup is a hard delivery
-gate: after the final check, stop artifact writers and run the manifest's
-`clean` command. Require successful exit and verified absence of every
-registered path, then inspect task changes and untracked files for unregistered
-disposable artifacts. Remove them or convert a justified reusable tool into
-an intentional maintained deliverable with its own tests. Do not commit, open
-a pull request, or merge while any task-created disposable artifact remains or
-cleanup is unresolved. When cleanup fails, keep the manifest recovery record,
-resolve the exact path, and report what remains; never use wildcard deletion.
+including one-off validation scripts, harnesses, probes, screenshots, and
+generated outputs wherever they are created. Register each new path before
+creation in the session temporary-file manifest, following the Taste
+temporary-files reference; register directory children individually. Keep
+deliverables and existing user files out of the manifest. Keep scaffolding
+only while verification or a build still needs it.
+
+Cleanup is a hard delivery gate. After the final verification or build, stop
+artifact writers and run the manifest's `clean` command. Require a successful
+exit, then audit task changes and untracked files, including ignored paths,
+for unregistered disposable artifacts. Confirm every task-owned disposable
+path is absent; the cleaner skips retired entries and cannot discover
+unregistered files. Retain a reusable tool only as an intentional maintained
+deliverable with its own tests. Do not commit, open a pull request, merge, or
+declare delivery complete while cleanup is unresolved. Preserve the manifest
+and recovery records on failure, resolve the exact reported path, and report
+what remains. Hook warnings allow independent development to continue; they
+do not waive the delivery gate. Stop is the safety net, not the cleanup plan.
+Never use wildcard or whole-directory deletion in place of this cleanup.
 
 ## Hook participation
 

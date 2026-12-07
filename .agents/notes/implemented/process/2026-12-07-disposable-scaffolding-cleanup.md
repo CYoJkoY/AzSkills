@@ -8,26 +8,19 @@ Status: implemented
 
 ## Decision
 
-一次性脚手架必须先登记再创建，并在最后一次验证或构建之后、交付之前主动清理：删除已登记的文件与空目录，或运行 manifest 的 `clean` 命令，然后确认每个路径都不存在。Stop 只作为安全网，不承担主要清理职责。脚手架不得进入提交或拉取请求。
+一次性脚手架必须先登记再创建，包括放在临时目录之外的一次性校验、验证脚本。最后一次验证或构建之后，先停止写入进程，再运行 manifest 的 `clean` 命令并要求成功退出。清理器只处理仍有删除授权的已登记路径，因此还必须审计本任务改动、未跟踪文件及被忽略的路径，删除未登记的一次性产物，并确认本任务的每个临时路径都已不存在。Stop 只作为安全网，不承担主要清理职责。
 
-清理失败时保留 manifest 与恢复记录，向代理暴露具体错误和 `inspect`、`clean`、`recover-lock` 命令；代理必须解决报告中的确切路径，并在最终结果里说明遗留内容和原因，不能声称目录已干净，也不能用通配符删除整个临时目录。
+清理未解决时禁止提交、创建拉取请求、合并或宣告交付完成。生命周期 hook 仍可报告警告并允许独立开发继续，但不豁免交付门禁。失败时保留 manifest 与恢复记录，通过 `inspect`、`clean`、`recover-lock` 定位确切路径，解决后再交付；不能声称目录已干净，也不能用通配符删除整个临时目录。可复用工具只有作为明确维护且自带测试的正式交付物才能保留。
 
-该要求写入 Engineering 必读工作流和 Taste 的角色提示，并由临时 manifest 回归测试验证“交付前清理”的提示和失败恢复信息。
+该要求写入 Engineering 必读工作流、临时文件指南、Taste 用户提示、主角色、独立角色、子角色及技能模块，并验证打包副本与源文件一致。
 
 ## Alternatives considered
 
 - 只依赖 Stop 清理：改动最少，但清理发生在会话结束时，任务中途交付的目录仍会残留脚手架，也容易在继续工作时被忽视。
 - 自动识别并删除工作目录中的 JS 或临时目录：无需代理配合，但无法可靠区分脚手架与正式交付物，误删风险不可接受。
 - 用通配符清空临时目录：简单，但会越过已登记的精确路径，破坏并发会话和其他任务的文件。
-
-## Follow-up decision: verification artifacts block delivery
-
-**Decision.** Treat every file created only for verification as disposable, including one-off validation scripts outside scratch directories. Before delivery, require successful manifest cleanup and audit task-created and untracked paths for unregistered disposable files. Keep a verification tool only as an intentional, tested, maintained deliverable.
-
-**Alternatives.** Rely on the Stop hook alone; it runs at session end and deliberately fails open. Make manifest cleanup discover and delete unregistered files; ownership cannot be established safely and unrelated work could be removed. Adopt an explicit clean-plus-audit delivery gate and protect its instructions with regression tests.
-
-**Consequences and evidence.** Delivery now stops before commit, pull request, and merge when cleanup fails or any task-created disposable artifact remains. Registered-only cleanup and its recovery safeguards stay unchanged. `src/test-package-plugin.ts` checks the workflow, manifest guide, user steering, and independent-agent instructions for the script classification, unregistered-path audit, and delivery block.
+- 采用显式清理加所有权审计：保持清理器仅删除已登记路径，以规范和回归测试强制交付前检查；需代理执行审计，但不会扩张删除授权，因此采用此方案。
 
 ## Consequences
 
-交付前的目录更干净，清理责任和失败报告更明确；代理需要多执行一次清理与核验，未登记的文件仍无法被清理器安全识别，因此“创建前登记”仍是硬性前提。验证证据来自 `src/test-temp-manifest.ts` 的回归断言以及 Engineering 工作流的类型检查和测试。
+交付前的目录更干净，清理责任和失败报告更明确；代理需要主动清理和审计，未登记文件仍无法被清理器安全识别，因此“创建前登记”仍是硬性前提。`src/test-package-plugin.ts` 覆盖七个规范入口及打包副本，检查脚本分类、成功清理、包含忽略路径的审计、提交到合并的阻断规则及失败豁免冲突。`src/test-temp-manifest.ts` 继续验证清理生命周期、已登记路径边界和失败恢复行为；本次不改变清理器的删除权限。
