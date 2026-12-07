@@ -194,20 +194,27 @@ try {
   assert.equal(await exists(path.join(production.directory, charterPath)), true);
   assert.equal(await exists(path.join(production.directory, "skills/raea-visual")), false, "RAEA must stay a separately installed specialist");
 
-  const brotato = built.plugins.find((plugin) => plugin.id === "brotato-wiki");
-  assert.ok(brotato);
-  assert.equal(brotato.kind, "standalone");
-  assert.equal(catalog.plugins.find((entry) => entry.id === brotato.id)?.parent, "writing");
-  assert.equal(registry.modules.some((module) => module.id === brotato.id), false);
-  for (const file of [
-    "references/editing.md",
-    "references/sources.md",
-    "THIRD_PARTY_NOTICES.md",
-    "assets/brotato-wiki.png",
-    "assets/brotato-official.ico",
-  ]) {
-    assert.equal(await exists(path.join(brotato.directory, file)), true, "Brotato companion must be self-contained: " + file);
+  assert.equal(built.plugins.some((plugin) => plugin.id === "brotato-wiki"), false);
+  const writing = built.plugins.find((plugin) => plugin.id === "writing");
+  assert.ok(writing);
+  const writingRouter = await readFile(writing.skillEntry, "utf8");
+  assert.match(writingRouter, /Brotato Wiki/);
+  const documentContract = await readFile(path.join(writing.directory, "skills/modules/document-writing.md"), "utf8");
+  assert.match(documentContract, /\[Brotato Wiki workflow\]\(brotato-wiki\.md\)/);
+  for (const mode of ["wiki-write", "wiki-translate", "wiki-audit"]) {
+    assert.ok(registry.modules.find((module) => module.id === "document-writing")?.modes.includes(mode));
+    assert.ok(documentContract.includes(mode));
   }
+  for (const file of [
+    "skills/modules/brotato-wiki.md",
+    "plugins/writing/references/brotato-wiki/editing.md",
+    "plugins/writing/references/brotato-wiki/sources.md",
+  ]) {
+    assert.equal(await exists(path.join(writing.directory, file)), true, "Writing must bundle wiki content: " + file);
+  }
+  assert.equal(await exists(path.join(root, "plugins/brotato-wiki")), false, "The standalone source must be removed");
+  assert.equal(await exists(path.join(writing.directory, "skills/brotato-wiki")), false, "Wiki must use the Writing router");
+  assert.equal(await exists(path.join(writing.directory, "plugins/brotato-wiki")), false, "The standalone plugin must not be bundled");
   const raea = built.plugins.find((plugin) => plugin.id === "raea-visual");
   assert.ok(raea);
   assert.equal(raea.kind, "standalone");

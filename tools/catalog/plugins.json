@@ -225,13 +225,13 @@
     {
       "id": "writing",
       "kind": "module",
-      "version": "7.15.2",
+      "version": "7.16.0",
       "modules": [
         "document-writing",
         "localization",
         "resume-evidence-workflow"
       ],
-      "description": "Write and audit GitHub documentation, Steam Workshop pages, game localization tables, and evidence-backed resumes.",
+      "description": "Write and audit GitHub documentation, Steam Workshop pages, Brotato Wiki MediaWiki pages, game localization tables, and evidence-backed resumes.",
       "icon": "plugins/codex-plugin/assets/icons/writing.svg",
       "brandColor": "#6B4F2A",
       "category": "Productivity",
@@ -243,6 +243,7 @@
         "plugins/readme-craft/references",
         "plugins/readme-craft/LICENSE",
         "plugins/steam-mod-page/references",
+        "plugins/writing/references",
         "plugins/resume-evidence-workflow/references",
         "plugins/resume-evidence-workflow/assets",
         "plugins/resume-evidence-workflow/LICENSE",
@@ -336,25 +337,6 @@
         "plugins/julia-dev/references",
         "plugins/julia-dev/scripts/julia-doctor.ts",
         "plugins/julia-dev/assets/julia-dev.png"
-      ],
-      "hooks": null
-    },
-    {
-      "id": "brotato-wiki",
-      "kind": "standalone",
-      "version": "1.0.2",
-      "source": "plugins/brotato-wiki",
-      "skills": ["brotato-wiki"],
-      "parent": "writing",
-      "description": "Write, translate, and audit Brotato Wiki pages as MediaWiki wikitext, tracing shared game data, templates, patch versions, DLC, and mod scope.",
-      "icon": "plugins/brotato-wiki/assets/brotato-wiki.png",
-      "brandColor": "#67513A",
-      "category": "Productivity",
-      "capabilities": ["Read", "Write"],
-      "extra": [
-        "plugins/brotato-wiki/references",
-        "plugins/brotato-wiki/THIRD_PARTY_NOTICES.md",
-        "plugins/brotato-wiki/assets"
       ],
       "hooks": null
     }

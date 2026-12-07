@@ -1,4 +1,4 @@
-# Editing map
+# Brotato Wiki editing map
 
 Use the [live editing guide](https://brotato.wiki.spellsandguns.com/Wiki_Editing)
 and raw source of the target and its templates. This map was checked against

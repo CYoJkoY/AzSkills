@@ -3,13 +3,12 @@
 Issue: #85. This document supersedes the single-entry packaging described in the
 former single-entry migration record.
 
-## Brotato Wiki 1.0.0: a self-contained Writing affiliate
+## Writing 7.16.0: Brotato Wiki joins document writing
 
-`brotato-wiki` is a standalone marketplace plugin with `parent: writing` in the
-catalog. It packages its own MediaWiki workflow, editing and source references,
-and official Brotato game icon with a lower-right Doc badge. Writing remains
-optional and keeps its version and bundle unchanged. The new plugin requires
-no hooks, account, or external server and does not publish edits by default.
+Brotato Wiki editing is a branch of `document-writing` inside `writing`. The
+Writing bundle includes its MediaWiki contract and editing/source references.
+Install or update `writing` for wiki drafts, translations, and audits; the
+separate marketplace entry, skill, game artwork, and artwork notice are removed.
 
 ## 7.20.4: the bucket job reuses the open update branch as it stands
 
