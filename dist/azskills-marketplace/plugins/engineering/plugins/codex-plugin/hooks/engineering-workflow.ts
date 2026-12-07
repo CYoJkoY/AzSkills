@@ -69,17 +69,31 @@ export async function runWorkflowHook(input: unknown): Promise<void> {
   if (!record(input) || typeof input.hook_event_name !== "string") return;
   const event = input.hook_event_name;
   if (!["SessionStart", "UserPromptSubmit", "SubagentStart", "Stop"].includes(event)) return;
-  if (event === "SubagentStart" || Boolean(input.agent_id)) {
+  const cwd = typeof input.cwd === "string" && path.isAbsolute(input.cwd) ? path.resolve(input.cwd) : null;
+  const session = typeof input.session_id === "string" && input.session_id.trim() ? input.session_id : null;
+  const childId = typeof input.agent_id === "string" && input.agent_id.trim() ? input.agent_id : null;
+  if (cwd !== null && childId !== null) {
+    const marker = statePath(cwd, childId) + ".child";
+    await mkdir(path.dirname(marker), { recursive: true, mode: 0o700 });
+    await writeFile(marker, "child", { mode: 0o600 });
+  }
+  const persistedChild = cwd !== null && session !== null
+    && await readFile(statePath(cwd, session) + ".child", "utf8").catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    }) === "child";
+  if (event === "SubagentStart" || Boolean(input.agent_id) || persistedChild) {
     if (event !== "Stop") context(event, workflowContext(event, false, process.env.AZSKILLS_NOTE_VALIDATION !== "external", true));
     return;
   }
   if (event !== "Stop") context(event, workflowContext(event, process.env.AZSKILLS_AUTO_GOAL !== "0", process.env.AZSKILLS_NOTE_VALIDATION !== "external"));
   if (process.env.AZSKILLS_NOTE_VALIDATION === "external") return;
-  if (typeof input.cwd !== "string" || !path.isAbsolute(input.cwd) || typeof input.session_id !== "string" || !input.session_id.trim()) return;
-  const cwd = path.resolve(input.cwd);
-  const file = statePath(cwd, input.session_id);
+  if (cwd === null || session === null) return;
+  const file = statePath(cwd, session);
   if (event !== "Stop") {
-    await save(file, { snapshot: await inspectNotes(notesRoot(cwd)), repairOffered: false });
+    if (event === "UserPromptSubmit" || await load(file) === null) {
+      await save(file, { snapshot: await inspectNotes(notesRoot(cwd)), repairOffered: false });
+    }
     return;
   }
   const baseline = await load(file);

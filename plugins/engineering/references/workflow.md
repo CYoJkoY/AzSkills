@@ -111,16 +111,19 @@ required by this workflow.
 
 ## Hook participation
 
-- SessionStart and UserPromptSubmit load this workflow, establish a note
-  validation baseline, and instruct automatic native goal assessment before
+- SessionStart and UserPromptSubmit load this workflow and instruct automatic
+  native goal assessment before
   substantive work. SessionStart alone does not start a goal without a task.
-- SubagentStart and events carrying `agent_id` load the note discipline and
+  UserPromptSubmit establishes the request's note validation baseline;
+  SessionStart initializes a missing baseline and preserves an existing one.
+- SubagentStart, events carrying `agent_id`, and their recorded child sessions load the note discipline and
   preserve the parent's goal and validation baseline. Child Stop events do not
   consume the parent's repair interruption.
 - Stop checks note changes against the baseline. Newly introduced validation
   errors receive one repair interruption per user request. Repeated failures
-  warn without holding the session indefinitely. Existing errors and read-only
-  requests do not create a new repair obligation.
+  warn without holding the session indefinitely. Existing errors do not create
+  a new repair obligation. The check covers errors introduced in the shared
+  working tree since the request baseline, including edits by concurrent writers.
 
 Hooks emit host `additionalContext`; only the agent can execute native goal
 tools. They do not call a hidden API, grant approvals, or guarantee a model will

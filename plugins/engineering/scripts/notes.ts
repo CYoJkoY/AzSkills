@@ -27,11 +27,20 @@ function digest(content: Uint8Array): string {
 }
 
 export function proseLines(content: string): string[] {
+  return renderedLines(content, true);
+}
+
+function renderedLines(content: string, structural: boolean): string[] {
   let fence = "";
   let fenceLength = 0;
   let comment = false;
+  let previousBlank = true;
+  let indentedCode = false;
+  let listIndent = 0;
   const lines: string[] = [];
-  for (const original of content.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n")) {
+  for (const raw of content.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n")) {
+    const quoted = /^ {0,3}>/.test(raw);
+    const original = raw.replace(/^(?: {0,3}>[ \t]?)+/, "").replace(/\t/g, "    ");
     if (fence !== "") {
       const closing = /^ {0,3}(`+|~+)\s*$/.exec(original)?.[1];
       if (closing?.[0] === fence && closing.length >= fenceLength) fence = "";
@@ -56,11 +65,24 @@ export function proseLines(content: string): string[] {
         comment = true;
       }
     }
+    const indentation = /^ */.exec(line)![0].length;
+    const list = /^ {0,3}(?:[-+*]|\d+[.)])\s+/.exec(line.slice(Math.min(listIndent, indentation)));
+    if (list) listIndent = Math.min(listIndent, indentation) + list[0].length;
+    else if (line.trim() && indentation < listIndent) listIndent = 0;
+    const codeIndent = listIndent + 4;
+    if (line.trim() && indentation >= codeIndent && (previousBlank || indentedCode)) {
+      indentedCode = true;
+      continue;
+    }
+    if (line.trim()) indentedCode = false;
+    previousBlank = line.trim() === "";
     const opening = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
     if (opening) {
       fence = opening[0]!;
       fenceLength = opening.length;
-    } else if (!/^\s*>/.test(line)) lines.push(line);
+    } else if (!structural || !quoted) {
+      lines.push(line);
+    }
   }
   return lines;
 }
@@ -105,14 +127,24 @@ async function committedSeals(root: string): Promise<Record<string, string>> {
   const history = spawnSync("git", ["log", "--reverse", "--format=%H", "--", relative], { cwd: directory, encoding: "utf8", timeout: 5000 });
   if (history.status !== 0) throw new Error("Cannot read archive seal history");
   const result: Record<string, string> = {};
-  for (const revision of history.stdout.trim().split(/\r?\n/).filter(Boolean)) {
-    const previous = spawnSync("git", ["show", revision + ":" + relative], { cwd: directory, encoding: "utf8", timeout: 5000 });
-    if (previous.status !== 0) {
-      const tree = spawnSync("git", ["ls-tree", revision, "--", relative], { cwd: directory, encoding: "utf8", timeout: 5000 });
-      if (tree.status === 0 && tree.stdout.trim() === "") continue;
-      throw new Error("Cannot read committed archive seals at " + revision);
-    }
-    const value: unknown = JSON.parse(previous.stdout);
+  const revisions = history.stdout.trim().split(/\r?\n/).filter(Boolean);
+  if (revisions.length === 0) return result;
+  const blobs = spawnSync("git", ["cat-file", "--batch"], { cwd: directory, input: revisions.map((revision) => revision + ":" + relative + "\n").join(""), maxBuffer: 64 * 1024 * 1024, timeout: 5000 });
+  if (blobs.status !== 0) throw new Error("Cannot read committed archive seal history");
+  let offset = 0;
+  for (const revision of revisions) {
+    const end = blobs.stdout.indexOf(10, offset);
+    if (end < 0) throw new Error("Incomplete archive seal history");
+    const header = blobs.stdout.subarray(offset, end).toString("utf8");
+    offset = end + 1;
+    if (header.endsWith(" missing")) continue;
+    const match = /^[a-f0-9]+ blob (\d+)$/.exec(header);
+    if (match === null) throw new Error("Cannot read committed archive seals at " + revision);
+    const length = Number(match[1]);
+    if (offset + length >= blobs.stdout.length || blobs.stdout[offset + length] !== 10) throw new Error("Incomplete archive seal blob at " + revision);
+    const text = blobs.stdout.subarray(offset, offset + length).toString("utf8");
+    offset += length + 1;
+    const value: unknown = JSON.parse(text);
     if (typeof value !== "object" || value === null || Array.isArray(value)
       || !Object.entries(value).every(([name, hash]) => /^archived\/[^/]+\/[^/]+\.md$/.test(name) && typeof hash === "string" && /^[a-f0-9]{64}$/.test(hash))) {
       throw new Error("Invalid committed archive seals");
@@ -149,7 +181,7 @@ function destination(text: string): string {
 }
 
 function relativeLinks(content: string): string[] {
-  const text = proseLines(content).join("\n").replace(/`[^`\n]*`/g, "");
+  const text = renderedLines(content, false).join("\n").replace(/`[^`\n]*`/g, "");
   const targets: string[] = [];
   const definitions = new Set<string>();
   const label = (value: string): string => value.trim().replace(/\s+/g, " ").toLowerCase();
@@ -184,7 +216,12 @@ export async function inspectNotes(root: string): Promise<NoteSnapshot> {
     if (error.code === "ENOENT") return null;
     throw error;
   });
-  const historicalSeals = await committedSeals(root);
+  let historicalSeals: Record<string, string> = {};
+  try {
+    historicalSeals = await committedSeals(root);
+  } catch (error) {
+    errors.push(sealName + ": " + (error instanceof Error ? error.message : String(error)));
+  }
   if (rootInfo === null) {
     for (const relative of Object.keys(historicalSeals)) errors.push(relative + ": committed archive is immutable (notes root missing)");
     return { files, errors: errors.sort() };
@@ -211,7 +248,12 @@ export async function inspectNotes(root: string): Promise<NoteSnapshot> {
     }
   }
   await walk(root);
-  const archiveSeals = await seals(root);
+  let archiveSeals: Record<string, string> = {};
+  try {
+    archiveSeals = await seals(root);
+  } catch (error) {
+    errors.push(sealName + ": " + (error instanceof Error ? error.message : String(error)));
+  }
   for (const [relative, hash] of Object.entries(historicalSeals)) {
     if (archiveSeals[relative] !== hash || files[relative] !== hash) errors.push(relative + ": committed archive is immutable");
   }
@@ -295,10 +337,12 @@ async function archiveLocked(root: string, normalized: string): Promise<void> {
   if (snapshot.errors.length > 0) throw new Error(snapshot.errors.join("\n"));
   if (!(normalized in snapshot.files)) throw new Error("Note does not exist: " + normalized);
   const source = path.join(root, normalized);
+  const sourceIdentity = await realpath(source);
   for (const name of Object.keys(snapshot.files).filter((name) => name !== normalized)) {
     const content = await readFile(path.join(root, name), "utf8");
     for (const target of relativeLinks(content)) {
-      if (linkPath(path.join(root, name), target) === source) {
+      const resolved = await realpath(linkPath(path.join(root, name), target)).catch(() => null);
+      if (resolved === sourceIdentity) {
         throw new Error("Repair inbound link before archiving: " + name);
       }
     }

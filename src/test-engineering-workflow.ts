@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -73,6 +73,14 @@ try {
   assert.deepEqual(proseLines("````\n```\n## hidden\n````\n## visible"), ["## visible"]);
   await writeFile(noteFile, valid + "\n[missing](missing.md)\n");
   assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /missing relative link/);
+  await writeFile(noteFile, valid + "\n> [missing](missing.md)\n");
+  assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /missing relative link/);
+  await writeFile(noteFile, valid + "\n    [sample](missing.md)\n\n> ```markdown\n> [sample](missing.md)\n> ```\n");
+  assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
+  await writeFile(noteFile, valid + "\n- Rendered list\n\n    [missing](missing.md)\n");
+  assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /missing relative link/);
+  await writeFile(noteFile, valid + "\nParagraph continues\n    [missing](missing.md)\n");
+  assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /missing relative link/);
   for (const target of ["2026-12-07-target(with-parentheses).md", "2026-12-07-target with spaces.md", "2026-12-07-100%coverage.md"]) {
     await writeFile(path.join(path.dirname(noteFile), target), valid);
   }
@@ -93,6 +101,12 @@ try {
   assert.doesNotMatch(childPrompt.output.hookSpecificOutput?.additionalContext ?? "", /AUTOMATIC GOAL SELECTION/);
   assert.equal(runHook({ ...event("Stop", "parent-with-child"), agent_id: "child" }).output.decision, undefined);
   assert.equal(runHook(event("Stop", "parent-with-child")).output.decision, "block");
+  runHook({ ...event("SubagentStart", "parent-with-child"), agent_id: "persisted-child" });
+  const persistedChild = runHook(event("UserPromptSubmit", "persisted-child"));
+  assert.match(persistedChild.output.hookSpecificOutput?.additionalContext ?? "", /do not create or replace/);
+  assert.doesNotMatch(persistedChild.output.hookSpecificOutput?.additionalContext ?? "", /AUTOMATIC GOAL SELECTION/);
+  assert.equal(runHook(event("Stop", "persisted-child")).output.decision, undefined);
+  assert.match(runHook(event("Stop", "parent-with-child")).stderr, /already used/);
   await writeFile(noteFile, valid);
   await writeFile(path.join(noteRoot, "INDEX.md"), "Index");
   assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /expected <lifecycle>/);
@@ -103,13 +117,24 @@ try {
   assert.match(start.output.hookSpecificOutput?.additionalContext ?? "", /AUTOMATIC GOAL SELECTION/);
   assert.equal(runHook(event("Stop")).output.decision, undefined);
   await writeFile(noteFile, valid.replace("## Decision", "## Proposal"));
+  runHook(event("SessionStart"));
   const interrupted = runHook(event("Stop"));
   assert.equal(interrupted.output.decision, "block");
   assert.match(interrupted.output.reason ?? "", /missing section: Decision/);
+  runHook(event("SessionStart"));
   const bounded = runHook(event("Stop"));
   assert.equal(bounded.output.decision, undefined);
   assert.match(bounded.stderr, /already used/);
   await writeFile(noteFile, valid);
+  const metadata = path.join(noteRoot, "archived/.seals.json");
+  await mkdir(path.dirname(metadata), { recursive: true });
+  for (const invalid of ["not JSON", "[]", '{"invalid":"hash"}']) {
+    runHook(event("UserPromptSubmit", "malformed-seals"));
+    await writeFile(metadata, invalid);
+    assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /\.seals\.json/);
+    assert.equal(runHook(event("Stop", "malformed-seals")).output.decision, "block");
+    await rm(metadata);
+  }
   assert.equal(runHook(event("Stop")).output.decision, undefined);
 
   await writeFile(noteFile, valid.replace("## Decision", "## Proposal"));
@@ -145,8 +170,22 @@ try {
   await assert.rejects(archiveNote(noteRoot, relative), /inbound link/);
   await writeFile(linked, valid + '\n[related][decision]\n\n[decision]: <2026-12-07-engineering.md> "Decision"\n');
   await assert.rejects(archiveNote(noteRoot, relative), /inbound link/);
+  await writeFile(linked, valid + '\n> [related](2026-12-07-engineering.md)\n');
+  await assert.rejects(archiveNote(noteRoot, relative), /inbound link/);
+  const alias = "2026-12-07-ENGINEERING.md";
+  if (await realpath(path.join(path.dirname(noteFile), alias)).catch(() => null) === await realpath(noteFile)) {
+    await writeFile(linked, valid + "\n[related](" + alias + ")\n");
+    await assert.rejects(archiveNote(noteRoot, relative), /inbound link/);
+    await writeFile(linked, valid + "\n[related](../../implemented/process/" + alias + ")\n");
+    await archiveNote(noteRoot, "implemented/process/2026-12-07-linked.md");
+    await assert.rejects(archiveNote(noteRoot, relative), /inbound link.*archived/);
+    await rm(path.join(noteRoot, "archived/process/2026-12-07-linked.md"));
+    await rm(metadata);
+  }
   assert.equal(await readFile(noteFile, "utf8"), valid);
   await writeFile(linked, valid);
+  await writeFile(noteFile, valid + "\n> [related](2026-12-07-linked.md)\n");
+  await assert.rejects(archiveNote(noteRoot, relative), /outbound relative link/);
   await writeFile(noteFile, valid + "\n[related](2026-12-07-linked.md)\n");
   await assert.rejects(archiveNote(noteRoot, relative), /outbound relative link/);
   assert.equal(await readFile(noteFile, "utf8"), valid + "\n[related](2026-12-07-linked.md)\n");
