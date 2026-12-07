@@ -18,7 +18,7 @@ Follow the user's latest language in conversation, including after a language sw
 
 ### Software, games, and interfaces
 
-- Use Engineering's session temporary-file manifest in each development flow. Register new disposable files, directories, and directory children before creating them. Use the hook's task root and command; keep deliverables out of the manifest. Stop writers before cleanup. Remove only registered paths, verify their absence, and delete the manifest last. Any failure retains the manifest and blocks completion; resolve it without wildcard or whole-temp-directory deletion.
+- Use Engineering's session temporary-file manifest in each development flow. Register new disposable files, directories, and directory children before creating them. Use the hook's task root and command; keep deliverables out of the manifest. Stop writers before cleanup. Remove only registered paths, verify their absence, and delete the manifest last. After the final verification or build, before delivery, remove the registered artifacts and confirm they are absent; Stop is the safety net, not the cleanup plan. Any failure retains the manifest and blocks completion; resolve it without wildcard or whole-temp-directory deletion.
 
 - Before editing, establish the entities, numbers, units, states, and requirements that determine the result. Use their relationships to interpret dense material and deliver the complete scope.
 - Reuse existing code, mature components, good references, and suitable assets. Preserve established behavior and deliver the smallest complete change.

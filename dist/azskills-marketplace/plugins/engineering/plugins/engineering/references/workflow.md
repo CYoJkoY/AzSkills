@@ -116,6 +116,18 @@ pair before removing the lock. Human review still checks whether the reasons,
 alternatives, and evidence are true. The optional upstream visual board is not
 required by this workflow.
 
+## Temporary scaffolding
+Disposable verification scripts, harnesses, probes, screenshots, and generated
+outputs stay out of the delivered tree. Register each new path in the session
+temporary-file manifest before creating it, following the Taste
+temporary-files reference. Keep the scaffolding only while the final
+verification or build still needs it. After the last run, delete the artifacts
+or run the manifest's `clean` command, confirm every path is absent, and only
+then treat the task as complete or open the delivery pull request. Never commit
+scaffolding. When cleanup fails, keep the manifest and recovery record, resolve
+the exact reported path, and report what remains and why; do not claim a clean
+tree or delete by wildcard.
+
 ## Hook participation
 
 - SessionStart and UserPromptSubmit load this workflow and instruct automatic

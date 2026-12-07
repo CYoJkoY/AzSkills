@@ -70,6 +70,7 @@ try {
   for (const event of ['SessionStart', 'UserPromptSubmit']) {
     const output = callHook(event);
     assert.match(JSON.stringify(output), /register its exact path/);
+    assert.match(JSON.stringify(output), /before delivery/);
     assert.equal(await exists(manifestPath(fixture, session)), true);
   }
   assert.deepEqual(callHook('PreToolUse'), {continue: true});
@@ -212,6 +213,8 @@ try {
   });
   assert.equal(warning.status, 0, warning.stderr);
   assert.match(warning.stderr, /maintenance incomplete/);
+  assert.match(warning.stderr, /inspect/);
+  assert.match(warning.stderr, /clean/);
   assertContinues(JSON.parse(warning.stdout) as Record<string, unknown>);
   assertContinues(callHook('Stop'));
   assert.equal(await exists(temporary('must-remain.txt')), true, 'Validate the full manifest before deletion');
