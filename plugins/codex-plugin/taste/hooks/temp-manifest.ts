@@ -364,11 +364,11 @@ async function withManifest<T>(root: string, session: string, operation: (header
   }
 }
 
-export async function initialize(root: string, session: string): Promise<string> {
+export async function initialize(root: string, session: string, create = true): Promise<string> {
   return withManifest(root, session, async (header, file) => {
     const info = await status(file);
-    if (!info) await writeFile(file, JSON.stringify(header) + '\n', {flag: 'wx', mode: 0o600});
-    else await resumeManifest(file, header);
+    if (info) await resumeManifest(file, header);
+    else if (create) await writeFile(file, JSON.stringify(header) + '\n', {flag: 'wx', mode: 0o600});
     return file;
   });
 }
@@ -387,6 +387,7 @@ async function resumeManifest(file: string, header: Header): Promise<void> {
 
 export async function register(root: string, session: string, entry: Entry): Promise<void> {
   await withManifest(root, session, async (header, file) => {
+    if (!await status(file)) await writeFile(file, JSON.stringify(header) + '\n', {flag: 'wx', mode: 0o600});
     const manifest = await readManifest(file, header);
     const target = await targetPath(manifest, entry);
     const previous = manifest.entries.find((item) => path.relative(path.resolve(header.root, item.path), target) === '');
