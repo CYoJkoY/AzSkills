@@ -39,6 +39,8 @@ This module preserves GPT with Taste as an AzSkills capability. Codex plugin hoo
 6. Every development flow uses a session temporary-file manifest; subagents receive isolated child manifests collected by the parent Stop. SessionStart, UserPromptSubmit, and SubagentStart initialize them, PreToolUse ensures they exist, and Stop removes only registered artifacts, verifies their absence, and deletes manifests last. Before delivery, after the final verification or build, remove registered artifacts and confirm they are absent; Stop is the safety net, not the cleanup plan. Maintenance failures preserve recovery records and warn without denying tools, blocking completion, or terminating the run. Follow [Temporary files](../../plugins/codex-plugin/taste/references/temporary-files.md) to register each new disposable path before creating it.
 7. Load a complete Sub or Independent recipe when a separate agent needs the full role contract.
 
+Disposable verification artifacts block delivery until writers stop, manifest`clean` succeeds, and an audit removes unregistered task-created paths. This includes one-off validation scripts wherever placed; only tested reusable tools qualify as maintained deliverables.
+
 ## Role prompts
 
 - [Main behavior](../../plugins/codex-plugin/taste/recipe/main.md) defines the primary assistant role.

@@ -235,6 +235,18 @@ try {
 
   const engineering = built.plugins.find((plugin) => plugin.id === "engineering");
   assert.ok(engineering);
+const cleanupContracts = await Promise.all([
+  readFile(path.join(root, "plugins/engineering/references/workflow.md"), "utf8"),
+  readFile(path.join(root, "plugins/codex-plugin/taste/references/temporary-files.md"), "utf8"),
+  readFile(path.join(root, "plugins/codex-plugin/taste/prompts/user-steer.md"), "utf8"),
+  readFile(path.join(root, "plugins/codex-plugin/taste/recipe/independent.md"), "utf8"),
+]);
+for (const contract of cleanupContracts) {
+  const normalized = contract.replace(/\s+/g, " ");
+  assert.match(normalized, /one-off .*?(?:validation|verification) scripts?/i, "delivery guidance must classify one-off verification scripts as disposable");
+  assert.match(normalized, /unregistered disposable/i, "delivery guidance must audit artifacts outside the manifest");
+  assert.match(normalized, /blocks? (?:delivery|commit)|do not commit/i, "unresolved cleanup must block delivery");
+}
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/hooks/engineering-hooks.json")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/steer.ts")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/hooks/local-tools.ts")), true);

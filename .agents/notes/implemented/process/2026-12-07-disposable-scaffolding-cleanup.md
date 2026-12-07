@@ -20,6 +20,14 @@ Status: implemented
 - 自动识别并删除工作目录中的 JS 或临时目录：无需代理配合，但无法可靠区分脚手架与正式交付物，误删风险不可接受。
 - 用通配符清空临时目录：简单，但会越过已登记的精确路径，破坏并发会话和其他任务的文件。
 
+## Follow-up decision: verification artifacts block delivery
+
+**Decision.** Treat every file created only for verification as disposable, including one-off validation scripts outside scratch directories. Before delivery, require successful manifest cleanup and audit task-created and untracked paths for unregistered disposable files. Keep a verification tool only as an intentional, tested, maintained deliverable.
+
+**Alternatives.** Rely on the Stop hook alone; it runs at session end and deliberately fails open. Make manifest cleanup discover and delete unregistered files; ownership cannot be established safely and unrelated work could be removed. Adopt an explicit clean-plus-audit delivery gate and protect its instructions with regression tests.
+
+**Consequences and evidence.** Delivery now stops before commit, pull request, and merge when cleanup fails or any task-created disposable artifact remains. Registered-only cleanup and its recovery safeguards stay unchanged. `src/test-package-plugin.ts` checks the workflow, manifest guide, user steering, and independent-agent instructions for the script classification, unregistered-path audit, and delivery block.
+
 ## Consequences
 
 交付前的目录更干净，清理责任和失败报告更明确；代理需要多执行一次清理与核验，未登记的文件仍无法被清理器安全识别，因此“创建前登记”仍是硬性前提。验证证据来自 `src/test-temp-manifest.ts` 的回归断言以及 Engineering 工作流的类型检查和测试。
