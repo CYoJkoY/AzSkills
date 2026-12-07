@@ -67,7 +67,12 @@ creating only the directories actually needed.
   its original date, change Proposal to a present-tense Decision, and fold the
   acceptance criteria and risks into Consequences or Testing.
 - Archive only implemented records that no longer carry an active constraint,
-  after migrating unique reasoning and repairing inbound links. Outgoing relative
+  after migrating unique reasoning. For an active note with inbound links,
+  temporarily remove those links, create the archive snapshot, then restore the
+  links targeting `archived/<class>/<note>.md`, remove the implemented source,
+  and verify all notes in the same change. An existing archived note cannot be
+  retargeted; keep its linked target available instead of archiving that target.
+  Outgoing relative
   links must resolve to the same target from both lifecycle directories; rewrite
   a sibling link as `../../implemented/<class>/<note>.md` before archiving.
   The command rejects links whose meaning would change, including references from
@@ -98,7 +103,9 @@ existing ADR convention with another schema, set `AZSKILLS_NOTE_VALIDATION=exter
 in the host environment before the request, then use the repository's own validator.
 This disables bundled baseline/Stop checks while keeping note and goal guidance;
 hooks do not execute an arbitrary replacement command. The bundled verifier checks
-structure, status, sections, relative links, and archive seals. In Git repositories,
+structure, status, sections, relative links, and archive seals. Relative evidence
+links may point to existing files elsewhere in the same Git repository; outside
+Git, destinations stay inside the note root. In Git repositories,
 it preserves the first seal for each path across locally available history,
 including already committed rewrites and deletion of the whole notes root.
 Shallow history can only protect the revisions available locally; fetch earlier

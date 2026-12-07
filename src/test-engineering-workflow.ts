@@ -71,6 +71,8 @@ try {
   await writeFile(noteFile, valid + "\n~~~text\n## Proposal\nStatus: implemented\n~~~\n<!--\n## Plan\n-->\n> ## Proposal\n");
   assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
   assert.deepEqual(proseLines("````\n```\n## hidden\n````\n## visible"), ["## visible"]);
+  await writeFile(noteFile, valid + "\n``[sample](missing.md)``\n\n`multiline\n[sample](missing.md)\ncode`\n");
+  assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
   await writeFile(noteFile, valid + "\n[missing](missing.md)\n");
   assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /missing relative link/);
   await writeFile(noteFile, valid + "\n> [missing](missing.md)\n");
@@ -184,6 +186,20 @@ try {
   }
   assert.equal(await readFile(noteFile, "utf8"), valid);
   await writeFile(linked, valid);
+  await archiveNote(noteRoot, relative);
+  await writeFile(linked, valid + "\n[related](../../archived/process/2026-12-07-engineering.md)\n");
+  await rm(noteFile);
+  assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
+  await writeFile(linked, valid);
+  await rm(path.join(noteRoot, relative.replace("implemented/", "archived/")));
+  await rm(metadata);
+  await writeFile(noteFile, valid);
+  if (await realpath(path.join(path.dirname(noteFile), alias)).catch(() => null) === await realpath(noteFile)) {
+    await archiveNote(noteRoot, relative.replace("engineering.md", "ENGINEERING.md"));
+    assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
+    await rm(path.join(noteRoot, relative.replace("implemented/", "archived/")));
+    await rm(metadata);
+  }
   await writeFile(noteFile, valid + "\n> [related](2026-12-07-linked.md)\n");
   await assert.rejects(archiveNote(noteRoot, relative), /outbound relative link/);
   await writeFile(noteFile, valid + "\n[related](2026-12-07-linked.md)\n");
@@ -226,6 +242,13 @@ try {
     assert.equal(result.status, 0, result.stderr);
   };
   git("init");
+  await writeFile(path.join(project, "evidence.ts"), "export const evidence = true;\n");
+  await writeFile(noteFile, valid + "\n[evidence](../../../../evidence.ts)\n");
+  assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
+  await writeFile(path.join(temporary, "outside-project.md"), "outside\n");
+  await writeFile(noteFile, valid + "\n[outside](../../../../../outside-project.md)\n");
+  assert.match((await inspectNotes(noteRoot)).errors.join("\n"), /escapes project root/);
+  await writeFile(noteFile, valid);
   git("config", "core.autocrlf", "true");
   await writeFile(archived, valid.replace(/\r?\n/g, "\r\n"));
   git("add", ".agents/notes");

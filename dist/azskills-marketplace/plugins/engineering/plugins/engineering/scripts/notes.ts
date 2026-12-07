@@ -180,8 +180,33 @@ function destination(text: string): string {
   return target;
 }
 
+function withoutInlineCode(text: string): string {
+  const runs = [...text.matchAll(/`+/g)];
+  const next = new Map<number, number>();
+  const closing = new Map<number, number>();
+  for (let index = runs.length - 1; index >= 0; index--) {
+    const length = runs[index]![0].length;
+    const target = next.get(length);
+    if (target !== undefined) closing.set(index, target);
+    next.set(length, index);
+  }
+  const output: string[] = [];
+  let offset = 0;
+  for (let index = 0; index < runs.length; index++) {
+    const target = closing.get(index);
+    if (target === undefined) continue;
+    const start = runs[index]!.index!;
+    const end = runs[target]!.index! + runs[target]![0].length;
+    output.push(text.slice(offset, start), text.slice(start, end).replace(/[^\n]/g, " "));
+    offset = end;
+    index = target;
+  }
+  output.push(text.slice(offset));
+  return output.join("");
+}
+
 function relativeLinks(content: string): string[] {
-  const text = renderedLines(content, false).join("\n").replace(/`[^`\n]*`/g, "");
+  const text = withoutInlineCode(renderedLines(content, false).join("\n"));
   const targets: string[] = [];
   const definitions = new Set<string>();
   const label = (value: string): string => value.trim().replace(/\s+/g, " ").toLowerCase();
@@ -228,6 +253,8 @@ export async function inspectNotes(root: string): Promise<NoteSnapshot> {
   }
   if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) throw new Error("Notes root must be a real directory");
   const rootReal = await realpath(root);
+  const repository = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: root, encoding: "utf8", timeout: 5000 });
+  const projectReal = repository.status === 0 ? await realpath(repository.stdout.trim()).catch(() => rootReal) : rootReal;
   async function walk(directory: string): Promise<void> {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const absolute = path.join(directory, entry.name);
@@ -269,7 +296,7 @@ export async function inspectNotes(root: string): Promise<NoteSnapshot> {
         const resolved = linkPath(path.join(root, relative), target);
         const existing = await realpath(resolved).catch(() => null);
         if (existing === null) fail("missing relative link: " + target);
-        else if (!inside(rootReal, existing)) fail("relative link escapes note root: " + target);
+        else if (!inside(rootReal, existing) && !inside(projectReal, existing)) fail("relative link escapes project root: " + target);
       }
     } catch (error) {
       fail(error instanceof Error ? error.message : String(error));
@@ -335,6 +362,11 @@ async function writeSeals(root: string, value: Record<string, string>): Promise<
 async function archiveLocked(root: string, normalized: string): Promise<void> {
   const snapshot = await inspectNotes(root);
   if (snapshot.errors.length > 0) throw new Error(snapshot.errors.join("\n"));
+  const requestedIdentity = await realpath(path.join(root, normalized)).catch(() => null);
+  if (requestedIdentity !== null) {
+    const canonical = await Promise.all(Object.keys(snapshot.files).map(async (name) => [name, await realpath(path.join(root, name))] as const));
+    normalized = canonical.find(([, identity]) => identity === requestedIdentity)?.[0] ?? normalized;
+  }
   if (!(normalized in snapshot.files)) throw new Error("Note does not exist: " + normalized);
   const source = path.join(root, normalized);
   const sourceIdentity = await realpath(source);
