@@ -30,13 +30,13 @@ directly without building first:
 codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
 ```
 
-The marketplace lists 12 independent plugins, each with its own skill entry and
+The marketplace lists 11 independent plugins, each with its own skill entry and
 reference closure:
 
 - Workflow plugins: `engineering`, `design`, `visual-assets`,
   `visual-production`, `writing`, `delivery-loop`.
 - Standalone plugins: `godot-3-dev`, `windhawk-mod-dev`, `scriptcat-mod-dev`,
-  `julia-dev`, `raea-visual`, `brotato-wiki`.
+  `julia-dev`, `raea-visual`.
   These carry focused skills and references, with tooling or hooks where needed,
   and install through the marketplace.
 
@@ -45,8 +45,8 @@ affiliate. The former governs the brief, story, quality, and delivery across
 presentation/video engines; the latter implements the work in RAEA and returns
 renders and check evidence. The plugins do not install the RAEA CLI.
 
-For Brotato Wiki editing, install `brotato-wiki`. This self-contained Writing
-affiliate bundles its own skill and references; installing `writing` is optional.
+Brotato Wiki editing is a document-writing branch inside `writing`; install
+`writing` for MediaWiki drafts, translations, and audits.
 
 `delivery-loop` also carries a dead-loop restart hook, a goal-run continuation
 hook, and a short-lived review window that admits reviewer sub-agents so an
@@ -95,9 +95,8 @@ codex plugin marketplace upgrade azskills
 Then confirm each installed plugin reports its own catalog version from
 `tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-3-dev@1.0.2`,
 `windhawk-mod-dev@0.1.3`, `design@7.15.2`, `visual-assets@7.15.2`,
-`visual-production@7.15.2`, `raea-visual@0.1.0`, `writing@7.15.2`,
-`delivery-loop@7.15.2`, `scriptcat-mod-dev@0.3.2`, `julia-dev@1.0.1`,
-`brotato-wiki@1.0.0`).
+`visual-production@7.15.2`, `raea-visual@0.1.0`, `writing@7.16.0`,
+`delivery-loop@7.15.2`, `scriptcat-mod-dev@0.3.2`, `julia-dev@1.0.1`).
 
 If a cached installation keeps an older version of one plugin while others
 move, bump that plugin with

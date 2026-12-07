@@ -13,7 +13,7 @@ Every plugin ships with its own manifest, skill entry, trigger description, refe
 | Kind | Plugins | Count |
 | :--- | :--- | :--- |
 | Workflow | engineering, design, visual-assets, visual-production, writing, delivery-loop | 6 |
-| Standalone | scriptcat-mod-dev, julia-dev, godot-3-dev, windhawk-mod-dev, raea-visual, brotato-wiki | 6 |
+| Standalone | scriptcat-mod-dev, julia-dev, godot-3-dev, windhawk-mod-dev, raea-visual | 5 |
 
 Each workflow plugin bundles the related contracts that a single job needs, and ships one router skill so selecting the plugin exposes every member contract:
 
@@ -23,17 +23,10 @@ Each workflow plugin bundles the related contracts that a single job needs, and 
 | `design` | design-system, ui-design, style-presets | Design systems, interface hierarchy, states, responsive behavior, motion, visual QA, and named presets. |
 | `visual-assets` | logo-generator, photo-abstract-editorial, scientific-figures | Logos, editorial image treatments, and verified scientific or medical figures. |
 | `visual-production` | frontend-slides, remotion-production | Presentation and video quality umbrella: narrative, visual direction, rendered QA, and delivery; HTML decks, Remotion video, and handoff to `raea-visual`. |
-| `writing` | document-writing, localization, resume-evidence-workflow | GitHub READMEs, Steam Workshop pages, game CSV localization, and evidence-backed resumes. |
+| `writing` | document-writing, localization, resume-evidence-workflow | GitHub READMEs, Steam Workshop pages, Brotato Wiki MediaWiki pages, game CSV localization, and evidence-backed resumes. |
 | `delivery-loop` | delivery-loop | Unattended issue-to-merge delivery with touch-scope leases, worktree isolation, enforced commit and PR standards, independent Elephant-Goldfish review, gated auto-merge, a plugin-native long-horizon goal run that works without Goal mode, and a locked configuration command. |
 
 The standalone plugins each package a focused, non-workflow capability with their own repository icon. `scriptcat-mod-dev` bundles `scriptcat-userscript` to author, review, test, and debug ScriptCat userscripts for page, background, and scheduled scripts; `julia-dev` keeps Julia package structure, type-stable performance, benchmarks, and reproducible research environments in one focused skill; `godot-3-dev` and `windhawk-mod-dev` keep their engine- and platform-specific write guidance out of the generic workflow plugins. None ships a skill-folder view, so install them from the marketplace. `scriptcat-mod-dev`, `julia-dev`, `godot-3-dev`, and `windhawk-mod-dev` are affiliates of the `engineering` plugin.
-
-`brotato-wiki` is a self-contained Writing affiliate for the community
-[Brotato Wiki](https://brotato.wiki.spellsandguns.com/Brotato_Wiki). It writes,
-translates, and audits MediaWiki source while tracing shared game data,
-templates, patch versions, DLC, and mod scope. Install it from the marketplace;
-Writing is optional. Its official game artwork carries a lower-right `Doc`
-badge; attribution is in the plugin's third-party notices.
 
 `raea-visual` is a standalone specialist affiliated with `visual-production`.
 Install both for RAEA work: `visual-production` sets the brief, story, visual
@@ -126,7 +119,7 @@ turns scene JSON into editable SVG and checks the result.
 | Visual | [`photo-abstract-editorial`](skills/modules/photo-abstract-editorial.md) | treatment, audit | Photograph-preserving abstract editorial diptychs. |
 | Production | [`frontend-slides`](skills/modules/frontend-slides.md) | new, convert, enhance, report | Responsive HTML reports, fixed-stage presentations, and rendered QA. |
 | Production | [`remotion-production`](skills/modules/remotion-production.md) | video, data, 3d, ui-showcase, motion, av | Deterministic programmatic video and render delivery. |
-| Publishing | [`document-writing`](skills/modules/document-writing.md) | readme, readme-rewrite, readme-audit, steam-player, steam-developer, steam-audit | GitHub README architecture, visuals, links, QA, Steam Workshop BBCode pages, and bilingual delivery. |
+| Publishing | [`document-writing`](skills/modules/document-writing.md) | readme, readme-rewrite, readme-audit, steam-player, steam-developer, steam-audit, wiki-write, wiki-translate, wiki-audit | GitHub README architecture, visuals, links, QA, Steam Workshop BBCode, Brotato Wiki MediaWiki pages, and bilingual delivery. |
 | Publishing | [`localization`](skills/modules/localization.md) | translate, audit | Game CSV localization with locale completeness and markup safety. |
 | Career | [`resume-evidence-workflow`](skills/modules/resume-evidence-workflow.md) | evidence, tailor, review | Career evidence, requirement alignment, and editable resume delivery. |
 | Operations | [`tool-integration`](skills/modules/tool-integration.md) | install, verify, troubleshoot, remove | Connect AzSkills to the Codex marketplace with verified setup and version workflows. |

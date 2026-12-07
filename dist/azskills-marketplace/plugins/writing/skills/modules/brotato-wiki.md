@@ -1,13 +1,22 @@
 ---
-name: brotato-wiki
-description: Write, update, translate, or audit pages for the community Brotato Wiki at brotato.wiki.spellsandguns.com. Use for Brotato characters, weapons, items, stats, enemies, mechanics, strategies, patches, DLC, and mod documentation that must follow its MediaWiki templates and shared data. A self-contained Writing companion.
+name: brotato-wiki-branch
+description: Write, update, translate, and audit Brotato Wiki pages as MediaWiki wikitext, tracing shared game data, templates, patch versions, DLC, and mod scope. Use for Brotato characters, weapons, items, stats, enemies, mechanics, strategies, patches, and mod documentation.
+version: 1.0.0
+status: reference
+family: publishing
+modes: [write, translate, audit]
 ---
 
-# Brotato Wiki
+# Brotato Wiki Branch Reference
+
+This is the Brotato Wiki branch of `document-writing` inside Writing. Use it
+for `wiki-write`, `wiki-translate`, and `wiki-audit` after loading the
+[document contract](document-writing.md).
 
 Deliver edits that fit the existing community wiki, with native MediaWiki
-wikitext and traceable game facts. This is a separately installable affiliate
-of Writing; no parent plugin, account, or publishing integration is required.
+wikitext and traceable game facts.
+
+Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md).
 
 ## Read before drafting
 
@@ -15,16 +24,17 @@ of Writing; no parent plugin, account, or publishing integration is required.
    diff; otherwise retrieve its current raw wikitext and revision. For a new
    page, inspect a current page of the same kind and the wiki's
    [editing guide](https://brotato.wiki.spellsandguns.com/Wiki_Editing).
-2. Read [the editing reference](../../references/editing.md) for page families,
-   shared-data owners, template compatibility, and syntax checks. The reference
-   is a starting map: live template source and the current guide settle names
-   and parameters. A rendered page alone cannot reveal all transclusions.
+2. Read [the editing reference](../../plugins/writing/references/brotato-wiki/editing.md)
+   for page families, shared-data owners, template compatibility, and syntax
+   checks. The reference is a starting map: live template source and the
+   current guide settle names and parameters. A rendered page alone cannot
+   reveal all transclusions.
 3. Establish the affected game version, platform, DLC, and vanilla or mod
    scope. Ask only when ambiguity would change the edit. Otherwise state the
    inferred scope and avoid claiming it covers unverified versions.
-4. Consult [sources and verification](../../references/sources.md). Separate
-   documented mechanics from strategy advice, community observations, and
-   unresolved claims. Do not invent stats, formulas, unlocks, template
+4. Consult [sources and verification](../../plugins/writing/references/brotato-wiki/sources.md).
+   Separate documented mechanics from strategy advice, community observations,
+   and unresolved claims. Do not invent stats, formulas, unlocks, template
    parameters, image filenames, patch dates, or citations.
 
 ## Make the edit
