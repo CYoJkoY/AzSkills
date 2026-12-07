@@ -93,7 +93,7 @@ visual extensions are in [design-intelligence.md](../../docs/design-intelligence
 4. Preview the final source and affected consumers when tooling is available.
 5. Deliver page titles, source patches, an edit summary, and revision evidence.
    Publish only when the user requests it and a permitted authenticated tool
-   confirms the saved revision.
+   is available; report success only after the tool confirms the saved revision.
 
 ## Workflow
 
