@@ -5,6 +5,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/engineering-workflow.ts\"",
+            "statusMessage": "Loading engineering decision notes and automatic goal selection"
+          },
+          {
+            "type": "command",
             "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/steer.ts\"",
             "statusMessage": "Loading GPT with Taste main guidance"
           },
@@ -21,6 +26,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/engineering-workflow.ts\"",
+            "statusMessage": "Assessing engineering goal needs and decision-note obligations"
+          },
+          {
+            "type": "command",
             "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/steer.ts\"",
             "statusMessage": "Applying GPT with Taste request guidance"
           },
@@ -35,6 +45,11 @@
     "SubagentStart": [
       {
         "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/engineering-workflow.ts\"",
+            "statusMessage": "Preserving the parent goal and decision-note discipline"
+          },
           {
             "type": "command",
             "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/steer.ts\"",
@@ -73,6 +88,11 @@
     "Stop": [
       {
         "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/engineering-workflow.ts\"",
+            "statusMessage": "Checking changed engineering decision notes"
+          },
           {
             "type": "command",
             "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/temporary-files.ts\"",

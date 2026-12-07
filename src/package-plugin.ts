@@ -82,6 +82,12 @@ function pointer(contracts: readonly ContractPointer[], title: string, descripti
     "",
     "# " + displayName(title),
     "",
+    ...(title === "engineering" ? [
+      "First read the [engineering workflow](" + prefix + "plugins/engineering/references/workflow.md).",
+      "It integrates source-attributed decision notes and automatic native Codex goal selection,",
+      "with lifecycle hooks; no manual goal invocation is required for a task that warrants one.",
+      "",
+    ] : []),
     ...(title === "visual-production" ? [
       "This is the quality umbrella for all presentation and video work. First read",
       "the [production charter](" + prefix + "plugins/visual-production/references/production-charter.md):",

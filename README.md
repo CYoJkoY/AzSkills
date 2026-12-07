@@ -19,7 +19,7 @@ Each workflow plugin bundles the related contracts that a single job needs, and 
 
 | Plugin | Workflows | Focus |
 | :--- | :--- | :--- |
-| `engineering` | architecture, az-clean-code, tool-integration, taste | Runtime, frontend stack, persistence, process boundaries, explicit code, code style consistency, marketplace setup and versioning, and judgment and collaboration behavior. |
+| `engineering` | architecture, az-clean-code, tool-integration, taste | Architecture, explicit code, verified setup, source-attributed decision notes, automatic native Codex goal selection, and judgment and collaboration hooks. |
 | `design` | design-system, ui-design, style-presets | Design systems, interface hierarchy, states, responsive behavior, motion, visual QA, and named presets. |
 | `visual-assets` | logo-generator, photo-abstract-editorial, scientific-figures | Logos, editorial image treatments, and verified scientific or medical figures. |
 | `visual-production` | frontend-slides, remotion-production | Presentation and video quality umbrella: narrative, visual direction, rendered QA, and delivery; HTML decks, Remotion video, and handoff to `raea-visual`. |
@@ -61,6 +61,26 @@ codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
 The Git repository is a ready-to-use marketplace: it publishes the built catalog at `dist/azskills-marketplace/`, with a root manifest that points to it. The build writes `azskills-marketplace/.agents/plugins/marketplace.json` plus one self-contained directory per plugin under `plugins/<id>/`, and deterministic archives under `zips/<id>.zip`. Install the plugins you need from the marketplace; each plugin carries a narrow description and is matched on its own. These plugins ship hooks: `engineering` (GPT with Taste steering on session start, request, subagents, and agent results, plus a `PreToolUse` guard that keeps Windows terminal work on PowerShell 7 by blocking `cmd`, `bash`, `sh`, `wsl`, Git Bash, and Windows PowerShell 5.1), `godot-3-dev` (the standalone Godot 3.x write guard and verifier), `delivery-loop` (delivery-state guard that permits reviewer sub-agents only inside a review window, auto-approves repeated reads, tests, and a goal's own `--allow` patterns, restarts a dead loop, and continues an active goal), `scriptcat-mod-dev` (a `UserPromptSubmit` pointer to its `scriptcat-userscript` skill), and `design`, `visual-assets`, and `visual-production` (a `UserPromptSubmit` pointer to their router skill when an English or Chinese prompt looks visual). Review and trust the hooks when prompted. Hooks require Node.js 22.18 or newer on PATH (23.6+ on Node 23) and support installation paths containing spaces. The `delivery-loop` hooks replay the original prompt when a tool call or final reply repeats, and keep an active goal in `.azflow/goal.json` running through transient retries, budget extensions, and bounded review repairs until it finishes or stalls. See [marketplace setup, upgrades, and hook trust](#independent-plugin-versions).
 
 ## Use
+
+Engineering's [built-in workflow](plugins/engineering/references/workflow.md)
+assesses each request before substantive work. For a genuinely multi-stage or
+long-running task it instructs Codex to query and directly activate its native
+goal tools, without requiring the user to invoke Goal mode manually. Small edits
+and simple questions skip goals; existing goals, explicit opt-outs, pause, and
+host restrictions remain authoritative. Set `AZSKILLS_AUTO_GOAL=0` to disable new
+automatic selections. Hooks inject instructions; they do not themselves call
+native goal APIs or prove that Goal mode has started.
+
+The same workflow integrates decision notes adapted from
+[czm15053/write-notes-like-deepseek](https://github.com/czm15053/write-notes-like-deepseek),
+with [pinned provenance and adaptation details](plugins/engineering/references/source.md).
+Startup/request hooks load the discipline and a validation baseline, subagent
+hooks preserve parent ownership, and Stop offers one repair interruption for
+new note errors. Notes follow existing repository ADR conventions or the bundled
+lifecycle/class templates. Set `AZSKILLS_NOTE_VALIDATION=external` before a request
+to preserve another ADR schema and use its validator without bundled-schema Stop
+interruptions. This is separate from delivery-loop's local azflow
+goal runner, which is not native Codex Goal mode.
 
 Ask naturally, for example:
 

@@ -1,9 +1,13 @@
 ---
 name: engineering
-description: Choose runtime, frontend stack, persistence, and process boundaries; write explicit, flat, reusable code with consistent style; connect AI clients with verified setup; and steer judgment, collaboration, and execution behavior.
+description: Choose architecture and write explicit code; connect AI clients with verified setup; preserve source-attributed engineering decisions; automatically select native Codex goals for long tasks; and steer judgment, collaboration, and execution through hooks.
 ---
 
 # Engineering
+
+First read the [engineering workflow](../../plugins/engineering/references/workflow.md).
+It integrates source-attributed decision notes and automatic native Codex goal selection,
+with lifecycle hooks; no manual goal invocation is required for a task that warrants one.
 
 This plugin groups related workflows under one installation. Open the matching
 contract before acting; do not answer from this index alone.

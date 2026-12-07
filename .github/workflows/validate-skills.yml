@@ -76,6 +76,10 @@ jobs:
       - name: Test temporary manifest recovery and cleanup
         run: node src/test-temp-manifest.ts
 
+      - name: Test engineering notes and automatic goal steering
+        shell: pwsh
+        run: npm run test:engineering
+
       - name: Validate style presets and loader layer
         run: node src/check-style-presets.ts
 
