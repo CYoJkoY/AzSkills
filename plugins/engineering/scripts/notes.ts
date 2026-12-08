@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
 import { lstat, mkdir, readFile, readdir, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +15,23 @@ export interface NoteSnapshot {
 }
 
 export function notesRoot(project: string): string {
-  return path.resolve(project, process.env.AGENT_NOTE_ROOT || ".agents/notes");
+  if (process.env.AGENT_NOTE_ROOT) return path.resolve(project, process.env.AGENT_NOTE_ROOT);
+  const preferred = path.resolve(project, "docs/decisions");
+  const legacy = path.resolve(project, ".agents/notes");
+  if (hasNoteFiles(legacy)) {
+    if (hasNoteFiles(preferred)) throw new Error("Both docs/decisions and .agents/notes exist; consolidate the records or select AGENT_NOTE_ROOT explicitly");
+    return legacy;
+  }
+  return preferred;
+}
+
+function hasNoteFiles(root: string): boolean {
+  if (!existsSync(root)) return false;
+  try {
+    return readdirSync(root, { recursive: true, withFileTypes: true }).some((entry) => entry.isFile());
+  } catch {
+    return true;
+  }
 }
 
 function inside(root: string, target: string): boolean {
@@ -108,6 +125,13 @@ async function seals(root: string): Promise<Record<string, string>> {
 }
 
 async function committedSeals(root: string): Promise<Record<string, string>> {
+  const current = await committedSealsAt(root);
+  if (path.basename(root) !== "decisions" || path.basename(path.dirname(root)) !== "docs") return current;
+  const legacy = await committedSealsAt(path.resolve(root, "../../.agents/notes"));
+  return { ...current, ...legacy };
+}
+
+async function committedSealsAt(root: string): Promise<Record<string, string>> {
   let directory = root;
   while (await lstat(directory).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return null;

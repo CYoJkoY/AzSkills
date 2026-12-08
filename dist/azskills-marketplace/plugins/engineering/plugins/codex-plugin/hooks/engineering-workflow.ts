@@ -23,7 +23,7 @@ export function workflowContext(event: string, automaticGoal: boolean, bundledNo
   return [
     "ENGINEERING WORKFLOW: Read " + JSON.stringify(workflow) + " before substantive engineering work.",
     "Decision notes are adapted from https://github.com/czm15053/write-notes-like-deepseek (source details ship with the workflow).",
-    "For a nontrivial decision, first search existing active notes/ADRs, then update the owning note or record the real decision, alternatives, consequences, and evidence. Skip mechanical edits; respect repository conventions and existing authority.",
+    "For a nontrivial decision, first search existing active decision records/ADRs and relevant docs. Update the authoritative document; add a decision record only for durable rationale not already maintained there. Usage docs own current behavior; decision records own why and tradeoffs. Link instead of duplicating content; neither is a mandatory output of every change. Default new records to docs/decisions; preserve existing conventions, legacy .agents/notes, and explicit AGENT_NOTE_ROOT. Skip mechanical edits.",
     bundledNotes
       ? "After changing bundled-schema notes, run node " + JSON.stringify(helper) + " verify from the project root. For a different ADR schema, set AZSKILLS_NOTE_VALIDATION=external and use its existing validator."
       : "AZSKILLS_NOTE_VALIDATION=external: bundled-schema checks are disabled. Preserve the repository ADR convention and run its existing validator after changing notes.",

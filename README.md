@@ -69,8 +69,12 @@ The same workflow integrates decision notes adapted from
 with [pinned provenance and adaptation details](plugins/engineering/references/source.md).
 Startup/request hooks load the discipline and a validation baseline, subagent
 hooks preserve parent ownership, and Stop offers one repair interruption for
-new note errors. Notes follow existing repository ADR conventions or the bundled
-lifecycle/class templates. Set `AZSKILLS_NOTE_VALIDATION=external` before a request
+new note errors. Usage docs explain current behavior and how to use it; decision
+records preserve durable rationale and tradeoffs. Update the existing authoritative
+document and link related material instead of writing the same content twice.
+New decision records default to `docs/decisions` with the bundled lifecycle/class
+templates; existing ADR conventions, `.agents/notes`, and explicit `AGENT_NOTE_ROOT`
+settings remain supported. Set `AZSKILLS_NOTE_VALIDATION=external` before a request
 to preserve another ADR schema and use its validator without bundled-schema Stop
 interruptions. This is separate from delivery-loop's local azflow
 goal runner, which is not native Codex Goal mode.

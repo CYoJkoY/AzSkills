@@ -45,10 +45,39 @@ This capability is adapted from
 [czm15053/write-notes-like-deepseek](https://github.com/czm15053/write-notes-like-deepseek).
 See [source and adaptation details](source.md) before maintaining it.
 
-Before a nontrivial engineering change, inspect repository instructions and
-existing ADRs or decision records. Follow their convention instead of creating
-a second system. Otherwise use `.agents/notes/<lifecycle>/<class>/YYYY-MM-DD-topic.md`,
-creating only the directories actually needed.
+Before a nontrivial engineering change, inspect repository instructions,
+existing ADRs, decision records, and relevant documentation. Follow their
+convention instead of creating a second system. Decision records are project
+documentation: new projects use
+`docs/decisions/<lifecycle>/<class>/YYYY-MM-DD-topic.md`, creating only the
+directories actually needed.
+
+Choose the owning document before writing:
+
+- Usage guides and references explain how to use the current system and what
+  it does. Update them when the change affects their readers.
+- Decision records explain why a durable choice was made, the real alternatives,
+  and its consequences. Add one only when that reasoning is useful beyond the
+  diff and is not already maintained in an authoritative document.
+- When an existing design document or ADR already owns the decision and rationale,
+  update it and link to it. Do not create a matching note or a second design
+  document merely to satisfy a workflow step. Update both usage documentation
+  and a decision record only when each has distinct information to maintain;
+  link between them rather than copying explanations, examples, or check results.
+- Keep task progress and command logs in the task or pull request. Documentation
+  and decision records are not mandatory outputs of every engineering change.
+
+Existing `.agents/notes` projects keep using that root until deliberately
+migrated. The helper uses the legacy root when it exists alone, and refuses
+to choose silently when both roots exist. `AGENT_NOTE_ROOT` explicitly selects
+one root. To migrate the bundled schema, verify the old root, move the whole
+tree (including archive seals) to `docs/decisions`, remove the empty old root,
+update incoming relative links and path references, then verify again. The
+new location has the same depth, so links within the tree and to repository
+files retain their meaning. Historical archive seals remain enforced across
+this migration. Existing ADR conventions with another layout stay in place.
+An empty legacy directory left behind by a migration does not count as a
+second record set.
 
 - Lifecycles: `proposed`, `implemented`, `rejected`, `archived`.
 - Classes: `feature`, `bug-fix`, `simplification`, `architecture`, `process`, `testing`.
@@ -98,7 +127,8 @@ node "<plugin-root>/plugins/engineering/scripts/notes.ts" verify
 node "<plugin-root>/plugins/engineering/scripts/notes.ts" archive implemented/process/YYYY-MM-DD-topic.md
 ```
 
-`AGENT_NOTE_ROOT` selects an alternative root using this same schema. For an
+`AGENT_NOTE_ROOT` selects an explicit root using this same schema; it takes
+precedence over automatic root selection. For an
 existing ADR convention with another schema, set `AZSKILLS_NOTE_VALIDATION=external`
 in the host environment before the request, then use the repository's own validator.
 This disables bundled baseline/Stop checks while keeping note and goal guidance;

@@ -1,6 +1,6 @@
 {
   "name": "engineering",
-  "version": "7.21.1",
+  "version": "7.22.0",
   "description": "Choose architecture and write explicit code; connect AI clients with verified setup; preserve source-attributed engineering decisions; automatically select native Codex goals for long tasks; and steer judgment, collaboration, and execution through hooks.",
   "license": "MIT",
   "keywords": [
