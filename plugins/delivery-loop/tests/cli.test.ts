@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -742,9 +742,38 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   assert.equal(changedCleanup.status, 1, "cleanup retains a branch whose head differs from the merged head");
   assert.match(changedCleanup.stderr, /branch changed after merge; retained/);
   assert.match(must(["next", "T-0005"]).stdout, /azflow cleanup T-0005/);
+  const reviewsDirectory = path.join(project, ".azflow", "reviews");
+  await mkdir(reviewsDirectory, { recursive: true });
+  const leftoverReview = path.join(reviewsDirectory, "T-0005-r9.json");
+  const leftoverWindow = path.join(project, ".azflow", "review-window.json");
+  const staleStateTemp = path.join(project, ".azflow", "state.json.abcdef123456.tmp");
+  const staleGoalTemp = path.join(project, ".azflow", "goal.json.abcdef123456.tmp");
+  const freshStateTemp = path.join(project, ".azflow", "state.json.012345abcdef.tmp");
+  for (const temp of [staleStateTemp, staleGoalTemp, freshStateTemp]) await writeFile(temp, "partial\n", "utf8");
+  const old = new Date(Date.now() - 60_000);
+  await Promise.all([staleStateTemp, staleGoalTemp].map((temp) => utimes(temp, old, old)));
+  await writeFile(leftoverReview, "{}\n", "utf8");
+  await writeFile(leftoverWindow, JSON.stringify({ taskId: "T-0005" }) + "\n", "utf8");
+  const residueCleanup = cli(["cleanup", "T-0005"], { AZFLOW_SHIM_HEAD_SHA: fifthHead, AZFLOW_SHIM_PR: "12" });
+  assert.equal(residueCleanup.status, 1, "fresh atomic temp files keep cleanup pending");
+  assert.match(residueCleanup.stderr, /atomic temporary files remain/);
+  assert.match(residueCleanup.stderr, /retry: azflow cleanup T-0005/);
+  const pendingAfterResidue = JSON.parse(await readFile(stateFile(project), "utf8")) as {
+    tasks: { id: string; cleanupPending?: boolean; notes: string }[];
+  };
+  const pendingTask = pendingAfterResidue.tasks.find((item) => item.id === "T-0005");
+  assert.equal(pendingTask?.cleanupPending, true, "verified residue remains pending in the ledger");
+  assert.match(pendingTask?.notes ?? "", /state\.json\.012345abcdef\.tmp/);
+  assert.equal(existsSync(staleStateTemp), false, "stale ledger temp is safely removed");
+  assert.equal(existsSync(staleGoalTemp), false, "stale goal temp is safely removed");
+  await utimes(freshStateTemp, old, old);
   must(["cleanup", "T-0005"], { AZFLOW_SHIM_HEAD_SHA: fifthHead, AZFLOW_SHIM_PR: "12" });
   assert.equal(git(project, ["branch", "--list", fifth.branch]), "", "explicit retry deletes the retained local branch");
   assert.equal(git(remote, ["for-each-ref", "--format=%(refname:short)", "refs/heads/" + fifth.branch]), "", "explicit retry deletes the retained remote branch");
+  assert.equal(existsSync(path.join(project, ".azflow", "worktrees", "T-0005")), false);
+  assert.equal(existsSync(leftoverReview), false, "retry removes task review reports");
+  assert.equal(existsSync(leftoverWindow), false, "retry removes the matching review window");
+  assert.equal(existsSync(freshStateTemp), false, "retry removes the now-stale atomic temp");
 
   // Uploads and review comments are automatic, not opt-in. This task proves a
   // commit and PR upload themselves, a review posts its fixed report by default,
@@ -922,6 +951,32 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   assert.ok(continuity !== undefined, "doctor reports a continuity gate");
   assert.equal(continuity?.pass, false, "an interrupted task is reported as drift");
   assert.match(continuity?.detail ?? "", /interrupted-task/);
+  must(["goal", "abandon", "--reason", "open work remains"]);
+  assert.equal(existsSync(path.join(project, ".azflow", "goal.json")), true, "terminal goal stays while tasks remain open");
+  const abandonedGoalLock = path.join(project, ".azflow", "goal.lock");
+  assert.equal(existsSync(abandonedGoalLock), false, "goal mutation releases its lock");
+  const closedLoose = JSON.parse(await readFile(stateFile(project), "utf8")) as {
+    tasks: { id: string; status: string }[];
+  };
+  const closedLooseTask = closedLoose.tasks.find((entry) => entry.id === "T-0007");
+  assert.ok(closedLooseTask !== undefined);
+  for (const task of closedLoose.tasks) {
+    if (task.status !== "merged" && task.status !== "merged-issue-open") task.status = "abandoned";
+  }
+  await writeFile(stateFile(project), JSON.stringify(closedLoose, null, 2) + "\n", "utf8");
+  must(["goal", "reopen"]);
+  const completedGoal = must(["goal", "complete", "--summary", "All work is terminal"]);
+  assert.match(completedGoal.stdout, /Goal file and lock removed/);
+  assert.equal(existsSync(path.join(project, ".azflow", "goal.json")), false, "completed goal file is removed");
+  assert.equal(existsSync(abandonedGoalLock), false, "completed goal leaves no lock directory");
+  must(["goal", "start", "Discard this objective", "--done-when", "file README.md exists"]);
+  const goalTemp = path.join(project, ".azflow", "goal.json.abcdef123456.tmp");
+  await writeFile(goalTemp, "partial\n", "utf8");
+  const abandoned = must(["goal", "abandon", "--reason", "No longer needed"]);
+  assert.match(abandoned.stdout, /Goal file and lock removed/);
+  assert.equal(existsSync(path.join(project, ".azflow", "goal.json")), false, "abandoned goal file is removed");
+  assert.equal(existsSync(goalTemp), false, "abandon removes an atomic goal temp under its lock");
+  assert.equal(existsSync(abandonedGoalLock), false, "abandon leaves no goal lock directory");
 
   // `azflow config` validates every key it accepts, so a bad patch is refused
   // instead of stored as a value the loop cannot use.

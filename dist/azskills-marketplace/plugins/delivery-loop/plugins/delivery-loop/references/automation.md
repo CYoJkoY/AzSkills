@@ -253,12 +253,21 @@ to push or whether to tidy up.
   (including ignored dependencies and generated outputs), task-specific review
   reports and windows, and the task branch locally and remotely. It verifies the
   pull request is merged and that each branch head still matches the merged head;
-  it never sweeps unrelated branches or unmerged work.
+  it never sweeps unrelated branches or unmerged work. Before reporting success,
+  cleanup re-reads the task-owned paths and confirms the worktree, matching review
+  reports, and matching review window are gone. It removes empty shared artifact
+  directories and safely removes recognized atomic-write temp files only when
+  stale and not protected by their writer lock.
 - If cleanup fails, the ledger keeps `cleanupPending` and the error, and
   `azflow next` points to `azflow cleanup <task>` for a safe retry. The merged
-  task is not reported complete until cleanup succeeds. `--keep-branch` preserves
-  the branch but still removes other task artifacts; the branch stays recorded so
-  a later explicit `azflow cleanup <task>` can remove it.
+  task is not reported complete until the final residue check passes; any remaining
+  artifact path is recorded in the task notes with the retry command. `--keep-branch`
+  preserves the branch but still removes and verifies other task artifacts; the
+  branch stays recorded so a later explicit `azflow cleanup <task>` can remove it.
+- `azflow goal complete` and `azflow goal abandon` remove the local goal file and
+  release its lock when no ledger tasks remain open. If open tasks remain (including
+  after `--force`), the terminal goal file is retained so the outstanding work is
+  still visible; the goal lock is always released.
 - Recovery is a different path: `azflow recover` never deletes a branch, because
   an interrupted task may still be resumed. Only a successful merge authorizes
   deleting the task's own branch.

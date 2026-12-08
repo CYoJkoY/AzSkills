@@ -9,6 +9,8 @@ pull request. Losing `.azflow/` costs a plan, never history.
 .azflow/
   .gitignore        # contains "*", so the whole directory is local-only
   state.json        # the ledger
+  goal.json         # the active or retained terminal goal, when present
+  review-window.json # the current task's short-lived review context, when present
   worktrees/<id>/   # one git worktree per claimed task
   reviews/
     T-0001-r1.json  # the scored input and result
@@ -104,6 +106,15 @@ perfect `5.00` in silence.
 leaves the old ledger intact. Every mutation runs inside `withLock`, a directory
 lock with a 30 second stale threshold and a 15 second wait. Two `azflow` processes
 therefore cannot interleave a read-modify-write.
+
+Delivery cleanup verifies the task worktree, its review reports, and its matching
+review window after deletion. It removes empty `reviews/` and `worktrees/`
+directories and only removes recognized `state.json.<12 hex>.tmp` or
+`goal.json.<12 hex>.tmp` files when they are older than the stale threshold and
+their writer lock is absent. Any remaining task artifact or recognized temp file
+keeps `cleanupPending` set and records the path plus `azflow cleanup <task>` retry.
+Completing or abandoning a goal removes `goal.json` and its lock when no tasks are
+open; otherwise the terminal goal remains visible, while its lock is released.
 
 ## Status transitions
 
