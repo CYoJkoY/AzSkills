@@ -101,6 +101,7 @@ import {
   progressMarker,
   pushBlocker,
   readGoal,
+  removeTerminalGoal,
   updateGoal,
 } from "./goal.ts";
 import type { GoalState } from "./goal.ts";
@@ -2174,10 +2175,13 @@ async function goalCommand(args: Args): Promise<void> {
         updatedAt: at,
       }));
       if (updated === null) throw new Error("No goal at " + flowRoot(project) + ".");
+      if (open.length === 0) await removeTerminalGoal(project);
       print(
         "Goal complete." +
           (summary === "" ? "" : " " + summary) +
-          (open.length > 0 ? " Forced with " + open.length + " open task(s); they stay in the ledger." : ""),
+          (open.length > 0
+            ? " Forced with " + open.length + " open task(s); goal state is retained."
+            : " Goal file and lock removed."),
       );
       return;
     }
@@ -2204,6 +2208,8 @@ async function goalCommand(args: Args): Promise<void> {
     }
     case "abandon": {
       const reason = (lastValue(args, "reason") ?? text).trim();
+      const flow = await readState(project).catch(() => null);
+      const open = flow === null ? [] : openTasks({ goalStatus: "abandoned", tasks: flow.tasks });
       const updated = await updateGoal(project, (goal) => ({
         ...goal,
         status: "abandoned",
@@ -2211,7 +2217,12 @@ async function goalCommand(args: Args): Promise<void> {
         updatedAt: at,
       }));
       if (updated === null) throw new Error("No goal at " + flowRoot(project) + ".");
-      print("Goal abandoned." + (reason === "" ? "" : " " + reason));
+      if (open.length === 0) await removeTerminalGoal(project);
+      print(
+        "Goal abandoned." +
+          (reason === "" ? "" : " " + reason) +
+          (open.length > 0 ? " Goal state is retained while open tasks remain." : " Goal file and lock removed."),
+      );
       return;
     }
     default:

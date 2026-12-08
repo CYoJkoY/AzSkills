@@ -1,7 +1,76 @@
-import { readFile, readdir, rm, rmdir } from "node:fs/promises";
+import { readFile, readdir, rm, rmdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { branchExists, git, isClean, prView, revParse, worktreeRemove } from "./externals.ts";
 import { findTask, flowRoot, requireState, reviewsRoot, reviewWindowPath, withLock } from "./state.ts";
+
+const ATOMIC_TEMP_STALE_MS = 30_000;
+
+async function readDirectory(directory: string): Promise<string[]> {
+  return readdir(directory).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  });
+}
+
+async function directoryExists(directory: string): Promise<boolean> {
+  return stat(directory).then(() => true).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  });
+}
+
+async function cleanAtomicTemps(project: string, stateLockHeld: boolean): Promise<string[]> {
+  const root = flowRoot(project);
+  const names = await readDirectory(root);
+  const pending: string[] = [];
+  const now = Date.now();
+  for (const name of names) {
+    const match = /^(state|goal)\.json\.[a-f0-9]{12}\.tmp$/.exec(name);
+    if (match === null) continue;
+    const target = path.join(root, name);
+    const lock = path.join(root, match[1] + ".lock");
+    const age = await stat(target).then((info) => now - info.mtimeMs);
+    const lockPresent = match[1] === "state" && stateLockHeld ? false : await directoryExists(lock);
+    if (age > ATOMIC_TEMP_STALE_MS && !lockPresent) {
+      await rm(target).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT") throw error;
+      });
+    }
+    if (await directoryExists(target)) pending.push(target);
+  }
+  return pending;
+}
+
+async function removeEmptyDirectory(directory: string): Promise<void> {
+  await rmdir(directory).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT" && error.code !== "ENOTEMPTY" && error.code !== "EEXIST") throw error;
+  });
+}
+
+async function taskResiduals(project: string, taskId: string): Promise<string[]> {
+  const root = flowRoot(project);
+  const worktree = path.join(root, "worktrees", taskId);
+  const existingWorktree = await directoryExists(worktree) ? [worktree] : [];
+  const reports = await readDirectory(reviewsRoot(project));
+  const taskReports = reports
+    .filter((name) => name.startsWith(taskId + "-r") && /^T-\d+-r\d+\.(json|md)$/.test(name))
+    .map((name) => path.join(reviewsRoot(project), name));
+  const window = await readFile(reviewWindowPath(project), "utf8")
+    .then((text) => JSON.parse(text) as { taskId?: string })
+    .catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    });
+  const residuals = [...existingWorktree, ...taskReports];
+  if (window?.taskId === taskId) residuals.push(reviewWindowPath(project));
+  for (const directory of [reviewsRoot(project), path.join(root, "worktrees")]) {
+    if (await directoryExists(directory) && await readDirectory(directory).then((names) => names.length === 0)) {
+      residuals.push(directory);
+    }
+  }
+  residuals.push(...await cleanAtomicTemps(project, false));
+  return residuals;
+}
 
 export async function cleanupDelivery(project: string, id?: string, keepBranch = false): Promise<string[]> {
   const state = await requireState(project);
@@ -75,7 +144,16 @@ export async function cleanupDelivery(project: string, id?: string, keepBranch =
         stored.stageReviews = {};
         stored.notes = "";
         stored.cleanupPending = false;
+        const temporaryFiles = await cleanAtomicTemps(project, true);
+        if (temporaryFiles.length > 0) {
+          throw new Error("atomic temporary files remain: " + temporaryFiles.join(", "));
+        }
       });
+      for (const directory of [reviewsRoot(project), path.join(flowRoot(project), "worktrees")]) {
+        await removeEmptyDirectory(directory);
+      }
+      const residuals = await taskResiduals(project, task.id);
+      if (residuals.length > 0) throw new Error("cleanup residue remains: " + residuals.join(", "));
     } catch (error) {
       await withLock(project, async (fresh) => {
         const stored = findTask(fresh, task.id);
@@ -84,11 +162,6 @@ export async function cleanupDelivery(project: string, id?: string, keepBranch =
       });
       warnings.push(task.id + ": " + (error instanceof Error ? error.message : String(error)) + "; retry: azflow cleanup " + task.id);
     }
-  }
-  for (const directory of [reviewsRoot(project), path.join(flowRoot(project), "worktrees")]) {
-    await rmdir(directory).catch((error: NodeJS.ErrnoException) => {
-      if (error.code !== "ENOENT" && error.code !== "ENOTEMPTY" && error.code !== "EEXIST") warnings.push(directory + ": " + error.message);
-    });
   }
   return warnings;
 }

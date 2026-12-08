@@ -337,6 +337,34 @@ export async function updateGoal(
   });
 }
 
+/** Removes a terminal goal and its abandoned atomic writes under the goal lock. */
+export async function removeTerminalGoal(project: string): Promise<void> {
+  await withGoalLock(project, async (goal) => {
+    if (goal === null) return;
+    if (goal.status !== "complete" && goal.status !== "abandoned") {
+      throw new Error("Cannot remove a non-terminal goal.");
+    }
+    await rm(goalPath(project), { force: true });
+    const names = await readdir(flowRoot(project));
+    for (const name of names) {
+      if (/^goal\.json\.[a-f0-9]{12}\.tmp$/.test(name)) {
+        await rm(path.join(flowRoot(project), name), { force: true });
+      }
+    }
+  });
+  const remainingGoal = await stat(goalPath(project)).then(() => true).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  });
+  if (remainingGoal) throw new Error("Goal file remains after removal: " + goalPath(project));
+  const lock = path.join(flowRoot(project), "goal.lock");
+  const remainingLock = await stat(lock).then(() => true).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  });
+  if (remainingLock) throw new Error("Goal lock remains after removal: " + lock);
+}
+
 /** One git answer, and whether git could be run at all. */
 interface GitAnswer {
   readonly output: string;
