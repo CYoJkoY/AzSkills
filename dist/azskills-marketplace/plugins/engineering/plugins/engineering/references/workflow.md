@@ -70,7 +70,11 @@ Choose the owning document before writing:
 Existing `.agents/notes` projects keep using that root until deliberately
 migrated. The helper uses the legacy root when it exists alone, and refuses
 to choose silently when both roots exist. `AGENT_NOTE_ROOT` explicitly selects
-one root. Before migrating the bundled schema, verify the old root and audit
+one root. An archive that has never belonged to the selected root may remain
+in the other root while its original sealed bytes are intact. Once an archive
+belongs to the selected root, its earliest seal from either location remains
+binding, even if another copy exists. Before migrating the bundled schema,
+verify the old root and audit
 incoming and outgoing links against their intended destinations. Links wholly
 within the moved tree retain their meaning; equal directory depth does not
 guarantee that links outside it do. Update active records and incoming path

@@ -152,13 +152,14 @@ async function committedSeals(root: string): Promise<Record<string, string>> {
   const history = spawnSync("git", ["log", "--reverse", "--topo-order", "--format=%H", "--", ...relatives], { cwd: directory, encoding: "utf8", timeout: 5000 });
   if (history.status !== 0) throw new Error("Cannot read archive seal history");
   const result: Record<string, string> = {};
+  const selected = new Set(Object.keys(await seals(root)));
   const revisions = history.stdout.trim().split(/\r?\n/).filter(Boolean);
   if (revisions.length === 0) return result;
   const entries = revisions.flatMap((revision) => relatives.map((relative) => ({ revision, relative })));
   const blobs = spawnSync("git", ["cat-file", "--batch"], { cwd: directory, input: entries.map(({ revision, relative }) => revision + ":" + relative + "\n").join(""), maxBuffer: 64 * 1024 * 1024, timeout: 5000 });
   if (blobs.status !== 0) throw new Error("Cannot read committed archive seal history");
   let offset = 0;
-  for (const { revision } of entries) {
+  for (const { revision, relative } of entries) {
     const end = blobs.stdout.indexOf(10, offset);
     if (end < 0) throw new Error("Incomplete archive seal history");
     const header = blobs.stdout.subarray(offset, end).toString("utf8");
@@ -176,7 +177,21 @@ async function committedSeals(root: string): Promise<Record<string, string>> {
       throw new Error("Invalid committed archive seals");
     }
     for (const [name, hash] of Object.entries(value)) {
+      if (relative === relatives[0]) selected.add(name);
       if (!(name in result)) result[name] = hash as string;
+    }
+  }
+  const alternate = roots[1];
+  if (alternate !== undefined) {
+    const retained = await seals(alternate);
+    for (const [name, hash] of Object.entries(result)) {
+      if (selected.has(name) || retained[name] !== hash) continue;
+      const archive = path.join(alternate, name);
+      const info = await lstat(archive).catch((error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT") return null;
+        throw error;
+      });
+      if (info?.isFile() && !info.isSymbolicLink() && digest(await readFile(archive)) === hash) delete result[name];
     }
   }
   return result;

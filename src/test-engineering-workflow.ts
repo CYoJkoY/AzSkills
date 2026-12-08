@@ -337,6 +337,43 @@ try {
     await writeFile(path.join(initialRoot, sealPath), originalSeal);
     assert.deepEqual((await inspectNotes(initialRoot)).errors, []);
   }
+  const splitProject = path.join(temporary, "independent archive roots");
+  const splitRoots = [path.join(splitProject, "docs/decisions"), path.join(splitProject, ".agents/notes")];
+  const splitGit = (...args: string[]): void => {
+    const result = spawnSync("git", args, { cwd: splitProject, encoding: "utf8", timeout: 30000 });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  for (const [index, splitRoot] of splitRoots.entries()) {
+    const splitRelative = relative.replace("engineering.md", "independent-" + index + ".md");
+    await mkdir(path.dirname(path.join(splitRoot, splitRelative)), { recursive: true });
+    await writeFile(path.join(splitRoot, splitRelative), valid);
+    await archiveNote(splitRoot, splitRelative);
+    await rm(path.join(splitRoot, splitRelative));
+  }
+  splitGit("init");
+  splitGit("add", ".");
+  splitGit("-c", "user.name=Engineering Test", "-c", "user.email=engineering@example.invalid", "commit", "--no-gpg-sign", "-m", "test: independent archive sets");
+  for (const splitRoot of splitRoots) {
+    process.env.AGENT_NOTE_ROOT = path.relative(splitProject, splitRoot);
+    assert.equal(notesRoot(splitProject), splitRoot);
+    assert.deepEqual((await inspectNotes(notesRoot(splitProject))).errors, []);
+  }
+  delete process.env.AGENT_NOTE_ROOT;
+  const splitPreferred = splitRoots[0]!;
+  const splitLegacy = splitRoots[1]!;
+  const splitArchive = archiveLinkRelative.replace("engineering.md", "independent-1.md");
+  const splitSealPath = "archived/.seals.json";
+  const splitPreferredSeals = JSON.parse(await readFile(path.join(splitPreferred, splitSealPath), "utf8")) as Record<string, string>;
+  const splitLegacySeals = JSON.parse(await readFile(path.join(splitLegacy, splitSealPath), "utf8")) as Record<string, string>;
+  await rm(path.join(splitLegacy, splitArchive));
+  assert.match((await inspectNotes(splitPreferred)).errors.join("\n"), /committed archive is immutable/);
+  await writeFile(path.join(splitPreferred, splitArchive), valid + "changed during consolidation\n");
+  await writeFile(path.join(splitPreferred, splitSealPath), JSON.stringify({ ...splitPreferredSeals, [splitArchive]: createHash("sha256").update(valid + "changed during consolidation\n").digest("hex") }));
+  assert.match((await inspectNotes(splitPreferred)).errors.join("\n"), /committed archive is immutable/);
+  await writeFile(path.join(splitPreferred, splitArchive), valid);
+  await writeFile(path.join(splitPreferred, splitSealPath), JSON.stringify({ ...splitPreferredSeals, ...splitLegacySeals }));
+  await rm(splitLegacy, { recursive: true });
+  assert.deepEqual((await inspectNotes(splitPreferred)).errors, []);
   await writeFile(path.join(project, "evidence.ts"), "export const evidence = true;\n");
   await writeFile(noteFile, valid + "\n[evidence](../../../../evidence.ts)\n");
   assert.deepEqual((await inspectNotes(noteRoot)).errors, []);
