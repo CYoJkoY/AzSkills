@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
 import { lstat, mkdir, readFile, readdir, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +15,25 @@ export interface NoteSnapshot {
 }
 
 export function notesRoot(project: string): string {
-  return path.resolve(project, process.env.AGENT_NOTE_ROOT || ".agents/notes");
+  if (process.env.AGENT_NOTE_ROOT) return path.resolve(project, process.env.AGENT_NOTE_ROOT);
+  const preferred = path.resolve(project, "docs/decisions");
+  const legacy = path.resolve(project, ".agents/notes");
+  if (hasNoteFiles(legacy)) {
+    if (hasNoteFiles(preferred)) throw new Error("Both docs/decisions and .agents/notes exist; consolidate the records or select AGENT_NOTE_ROOT explicitly");
+    return legacy;
+  }
+  return preferred;
+}
+
+function hasNoteFiles(root: string): boolean {
+  if (!existsSync(root)) return false;
+  try {
+    return readdirSync(root, { recursive: true, withFileTypes: true }).some(
+      (entry) => entry.isFile() || entry.isSymbolicLink(),
+    );
+  } catch {
+    return true;
+  }
 }
 
 function inside(root: string, target: string): boolean {
@@ -108,6 +127,12 @@ async function seals(root: string): Promise<Record<string, string>> {
 }
 
 async function committedSeals(root: string): Promise<Record<string, string>> {
+  const roots = [root];
+  if (path.basename(root) === "decisions" && path.basename(path.dirname(root)) === "docs") {
+    roots.push(path.resolve(root, "../../.agents/notes"));
+  } else if (path.basename(root) === "notes" && path.basename(path.dirname(root)) === ".agents") {
+    roots.push(path.resolve(root, "../../docs/decisions"));
+  }
   let directory = root;
   while (await lstat(directory).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return null;
@@ -122,17 +147,19 @@ async function committedSeals(root: string): Promise<Record<string, string>> {
   directory = repository.stdout.trim();
   const head = spawnSync("git", ["rev-parse", "--verify", "HEAD"], { cwd: directory, encoding: "utf8", timeout: 5000 });
   if (head.status !== 0) return {};
-  const relative = path.relative(directory, path.join(root, sealName)).split(path.sep).join("/");
-  if (relative.startsWith("../")) return {};
-  const history = spawnSync("git", ["log", "--reverse", "--format=%H", "--", relative], { cwd: directory, encoding: "utf8", timeout: 5000 });
+  const relatives = roots.map((sealRoot) => path.relative(directory, path.join(sealRoot, sealName)).split(path.sep).join("/"));
+  if (relatives.some((relative) => relative.startsWith("../"))) return {};
+  const history = spawnSync("git", ["log", "--reverse", "--topo-order", "--format=%H", "--", ...relatives], { cwd: directory, encoding: "utf8", timeout: 5000 });
   if (history.status !== 0) throw new Error("Cannot read archive seal history");
   const result: Record<string, string> = {};
+  const selected = new Set(Object.keys(await seals(root)));
   const revisions = history.stdout.trim().split(/\r?\n/).filter(Boolean);
   if (revisions.length === 0) return result;
-  const blobs = spawnSync("git", ["cat-file", "--batch"], { cwd: directory, input: revisions.map((revision) => revision + ":" + relative + "\n").join(""), maxBuffer: 64 * 1024 * 1024, timeout: 5000 });
+  const entries = revisions.flatMap((revision) => relatives.map((relative) => ({ revision, relative })));
+  const blobs = spawnSync("git", ["cat-file", "--batch"], { cwd: directory, input: entries.map(({ revision, relative }) => revision + ":" + relative + "\n").join(""), maxBuffer: 64 * 1024 * 1024, timeout: 5000 });
   if (blobs.status !== 0) throw new Error("Cannot read committed archive seal history");
   let offset = 0;
-  for (const revision of revisions) {
+  for (const { revision, relative } of entries) {
     const end = blobs.stdout.indexOf(10, offset);
     if (end < 0) throw new Error("Incomplete archive seal history");
     const header = blobs.stdout.subarray(offset, end).toString("utf8");
@@ -150,7 +177,21 @@ async function committedSeals(root: string): Promise<Record<string, string>> {
       throw new Error("Invalid committed archive seals");
     }
     for (const [name, hash] of Object.entries(value)) {
+      if (relative === relatives[0]) selected.add(name);
       if (!(name in result)) result[name] = hash as string;
+    }
+  }
+  const alternate = roots[1];
+  if (alternate !== undefined) {
+    const retained = await seals(alternate);
+    for (const [name, hash] of Object.entries(result)) {
+      if (selected.has(name) || retained[name] !== hash) continue;
+      const archive = path.join(alternate, name);
+      const info = await lstat(archive).catch((error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT") return null;
+        throw error;
+      });
+      if (info?.isFile() && !info.isSymbolicLink() && digest(await readFile(archive)) === hash) delete result[name];
     }
   }
   return result;

@@ -13,6 +13,12 @@ use lifecycle/class paths; update facts in place; preserve reversed rationales;
 record real alternatives and consequences; promote proposals with the code;
 freeze archives; validate mechanically without pretending to validate meaning.
 
+Project adaptations: new decision records live under `docs/decisions`, with
+compatibility for existing `.agents/notes` trees and explicit roots. Existing
+design documents and ADRs retain authority; a separate note is unnecessary when
+they already maintain the rationale. Usage documentation and decision records
+link to each other when their readers need different information.
+
 AzSkills supplies independently implemented Node.js validators and Codex hooks,
 uses the host's supported native goal tools for automatic goal selection, and
 preserves repository conventions and existing implementation authorization.
