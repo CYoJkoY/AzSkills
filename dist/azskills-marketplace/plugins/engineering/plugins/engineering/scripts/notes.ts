@@ -28,7 +28,9 @@ export function notesRoot(project: string): string {
 function hasNoteFiles(root: string): boolean {
   if (!existsSync(root)) return false;
   try {
-    return readdirSync(root, { recursive: true, withFileTypes: true }).some((entry) => entry.isFile());
+    return readdirSync(root, { recursive: true, withFileTypes: true }).some(
+      (entry) => entry.isFile() || entry.isSymbolicLink(),
+    );
   } catch {
     return true;
   }
