@@ -306,6 +306,37 @@ try {
   assert.deepEqual((await inspectNotes(archiveLinkLegacyRoot)).errors, []);
   assert.deepEqual(await readFile(path.join(archiveLinkLegacyRoot, archiveLinkRelative)), archiveLinkBytes);
   assert.deepEqual(await readFile(path.join(archiveLinkLegacyRoot, "archived/.seals.json")), archiveLinkSeals);
+  for (const firstRoot of ["docs/decisions", ".agents/notes"]) {
+    const sealProject = path.join(temporary, "seal history " + firstRoot.replaceAll("/", "-"));
+    const initialRoot = path.join(sealProject, firstRoot);
+    const laterRoot = path.join(sealProject, firstRoot === "docs/decisions" ? ".agents/notes" : "docs/decisions");
+    const sealGit = (...args: string[]): void => {
+      const result = spawnSync("git", args, { cwd: sealProject, encoding: "utf8", timeout: 30000 });
+      assert.equal(result.status, 0, result.stderr);
+    };
+    await mkdir(path.dirname(path.join(initialRoot, relative)), { recursive: true });
+    await writeFile(path.join(initialRoot, relative), valid);
+    sealGit("init");
+    await archiveNote(initialRoot, relative);
+    await rm(path.join(initialRoot, relative));
+    const sealPath = "archived/.seals.json";
+    const originalSeal = await readFile(path.join(initialRoot, sealPath));
+    sealGit("add", ".");
+    sealGit("-c", "user.name=Engineering Test", "-c", "user.email=engineering@example.invalid", "commit", "--no-gpg-sign", "-m", "test: original seal");
+    await mkdir(path.dirname(laterRoot), { recursive: true });
+    await rename(initialRoot, laterRoot);
+    const changedArchive = valid + "rewritten during root migration\n";
+    await writeFile(path.join(laterRoot, archiveLinkRelative), changedArchive);
+    await writeFile(path.join(laterRoot, sealPath), JSON.stringify({ [archiveLinkRelative]: createHash("sha256").update(changedArchive).digest("hex") }));
+    sealGit("add", "-A");
+    sealGit("-c", "user.name=Engineering Test", "-c", "user.email=engineering@example.invalid", "commit", "--no-gpg-sign", "-m", "test: conflicting migrated seal");
+    assert.match((await inspectNotes(laterRoot)).errors.join("\n"), /committed archive is immutable/);
+    await rename(laterRoot, initialRoot);
+    assert.match((await inspectNotes(initialRoot)).errors.join("\n"), /committed archive is immutable/);
+    await writeFile(path.join(initialRoot, archiveLinkRelative), valid);
+    await writeFile(path.join(initialRoot, sealPath), originalSeal);
+    assert.deepEqual((await inspectNotes(initialRoot)).errors, []);
+  }
   await writeFile(path.join(project, "evidence.ts"), "export const evidence = true;\n");
   await writeFile(noteFile, valid + "\n[evidence](../../../../evidence.ts)\n");
   assert.deepEqual((await inspectNotes(noteRoot)).errors, []);

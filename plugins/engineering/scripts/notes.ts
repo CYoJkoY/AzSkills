@@ -127,13 +127,12 @@ async function seals(root: string): Promise<Record<string, string>> {
 }
 
 async function committedSeals(root: string): Promise<Record<string, string>> {
-  const current = await committedSealsAt(root);
-  if (path.basename(root) !== "decisions" || path.basename(path.dirname(root)) !== "docs") return current;
-  const legacy = await committedSealsAt(path.resolve(root, "../../.agents/notes"));
-  return { ...current, ...legacy };
-}
-
-async function committedSealsAt(root: string): Promise<Record<string, string>> {
+  const roots = [root];
+  if (path.basename(root) === "decisions" && path.basename(path.dirname(root)) === "docs") {
+    roots.push(path.resolve(root, "../../.agents/notes"));
+  } else if (path.basename(root) === "notes" && path.basename(path.dirname(root)) === ".agents") {
+    roots.push(path.resolve(root, "../../docs/decisions"));
+  }
   let directory = root;
   while (await lstat(directory).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return null;
@@ -148,17 +147,18 @@ async function committedSealsAt(root: string): Promise<Record<string, string>> {
   directory = repository.stdout.trim();
   const head = spawnSync("git", ["rev-parse", "--verify", "HEAD"], { cwd: directory, encoding: "utf8", timeout: 5000 });
   if (head.status !== 0) return {};
-  const relative = path.relative(directory, path.join(root, sealName)).split(path.sep).join("/");
-  if (relative.startsWith("../")) return {};
-  const history = spawnSync("git", ["log", "--reverse", "--format=%H", "--", relative], { cwd: directory, encoding: "utf8", timeout: 5000 });
+  const relatives = roots.map((sealRoot) => path.relative(directory, path.join(sealRoot, sealName)).split(path.sep).join("/"));
+  if (relatives.some((relative) => relative.startsWith("../"))) return {};
+  const history = spawnSync("git", ["log", "--reverse", "--topo-order", "--format=%H", "--", ...relatives], { cwd: directory, encoding: "utf8", timeout: 5000 });
   if (history.status !== 0) throw new Error("Cannot read archive seal history");
   const result: Record<string, string> = {};
   const revisions = history.stdout.trim().split(/\r?\n/).filter(Boolean);
   if (revisions.length === 0) return result;
-  const blobs = spawnSync("git", ["cat-file", "--batch"], { cwd: directory, input: revisions.map((revision) => revision + ":" + relative + "\n").join(""), maxBuffer: 64 * 1024 * 1024, timeout: 5000 });
+  const entries = revisions.flatMap((revision) => relatives.map((relative) => ({ revision, relative })));
+  const blobs = spawnSync("git", ["cat-file", "--batch"], { cwd: directory, input: entries.map(({ revision, relative }) => revision + ":" + relative + "\n").join(""), maxBuffer: 64 * 1024 * 1024, timeout: 5000 });
   if (blobs.status !== 0) throw new Error("Cannot read committed archive seal history");
   let offset = 0;
-  for (const revision of revisions) {
+  for (const { revision } of entries) {
     const end = blobs.stdout.indexOf(10, offset);
     if (end < 0) throw new Error("Incomplete archive seal history");
     const header = blobs.stdout.subarray(offset, end).toString("utf8");
