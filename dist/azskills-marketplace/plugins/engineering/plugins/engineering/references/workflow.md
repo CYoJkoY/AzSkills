@@ -70,12 +70,17 @@ Choose the owning document before writing:
 Existing `.agents/notes` projects keep using that root until deliberately
 migrated. The helper uses the legacy root when it exists alone, and refuses
 to choose silently when both roots exist. `AGENT_NOTE_ROOT` explicitly selects
-one root. To migrate the bundled schema, verify the old root, move the whole
+one root. Before migrating the bundled schema, verify the old root and audit
+incoming and outgoing links against their intended destinations. Links wholly
+within the moved tree retain their meaning; equal directory depth does not
+guarantee that links outside it do. Update active records and incoming path
+references as needed. Never rewrite a sealed archive to repair a link. If an
+archive's outgoing link would change destination, keep using the legacy root
+unless an explicitly reviewed arrangement preserves its original target and
+sealed bytes. When every link can retain its intended target, move the whole
 tree (including archive seals) to `docs/decisions`, remove the empty old root,
-update incoming relative links and path references, then verify again. The
-new location has the same depth, so links within the tree and to repository
-files retain their meaning. Historical archive seals remain enforced across
-this migration. Existing ADR conventions with another layout stay in place.
+and verify again. Historical archive seals remain enforced across this
+migration. Existing ADR conventions with another layout stay in place.
 An empty legacy directory left behind by a migration does not count as a
 second record set.
 
