@@ -15,6 +15,7 @@
     "render"
   ],
   "skills": "./skills",
+  "mcpServers": "./.codex-plugin/mcp.json",
   "interface": {
     "displayName": "RAEA Visual",
     "shortDescription": "Produce professional video in the RAEA engine",
