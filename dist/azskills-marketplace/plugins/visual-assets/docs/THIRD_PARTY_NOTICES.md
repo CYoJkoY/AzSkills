@@ -269,12 +269,9 @@ the ScriptCat project, licensed GPL-3.0 with the license text at
 
 AzSkills carries the Skill prose, reference guides, and test helpers only. It
 does not bundle the ScriptCat browser extension, daemon, installer, or any
-upstream source code. The hook in
-`plugins/scriptcat-mod-dev/codex-plugin/hooks/` (`scriptcat-intent.ts`) is
-original AzSkills code: a `UserPromptSubmit` pointer that routes userscript
-requests to that skill; it does not modify the upstream tool. ScriptCat is a
-project of ScriptCat (https://github.com/scriptscat); this plugin is not
-affiliated with or endorsed by the upstream project.
+upstream source code. ScriptCat is a project of ScriptCat
+(https://github.com/scriptscat); this plugin is not affiliated with or endorsed
+by the upstream project.
 
 ## Windhawk mod development
 

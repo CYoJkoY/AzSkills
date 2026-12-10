@@ -137,45 +137,27 @@ existence, not for the classes they define or the runtime state they produce.
 An unknown class may also be a project-defined class or an add-on class.
 Review warnings and use `--strict` when those warnings must block delivery.
 
-For Codex, file edits arrive as the canonical `apply_patch` tool with the patch
-text in `tool_input.command`; `Write` and `Edit` are matcher aliases, and
-synthetic `MultiEdit` events are accepted for portability. When the proposed
-content can be reconstructed unambiguously, the `PreToolUse` hook passes the
-real project as `--root` and the proposed files as `--overlay`, then runs this
-full checker before the write; `project.godot` joins the reported targets so a
-Godot 4.x manifest rejects even a clean-looking 3.x script. Any checker error
-denies the edit. For partial or ambiguous patches, the hook does not guess the
-final file; it falls back to the high-confidence lexical deny list and still
-reads `project.godot` from disk to reject 4.x projects.
+## When to run it
 
-`Bash` commands are inspected before execution. A command that combines a
-high-confidence write form (`>`, `>>`, `Set-Content`, `Add-Content`,
-`Out-File`, `Tee-Object`, `Copy-Item`, `Move-Item`, `cp`, `mv`, in-place
-`sed`/`perl`, Node or Python write APIs, `git apply`/`checkout`/`restore`, or
-`patch`) with a literal `.gd`, `.tscn`, `.escn`, or `project.godot` target is
-denied and asked to use `apply_patch`, because shell content cannot be
-reconstructed before execution. After a shell command that names a Godot
-target and shows a write form, or applies a patch, VCS rewrite, or Godot-file
-glob, the `PostToolUse` hook runs the checker and blocks while errors remain.
-Writes to unrelated files are skipped, so pre-existing Godot errors do not
-block them. Read-only commands that only mention Godot files do not trigger a
-check. Quoted interpreter payloads such as `powershell -Command "..."`,
-`cmd /c "..."`, or `node -e "..."` are treated as executable code; quoted prose
-such as a commit message is not. A shell command can still write Godot content
-from inside a generated program, a build tool, or a path assembled at runtime;
-static command inspection cannot see that content.
+No Codex hook runs this checker for you. Treat it as part of every Godot 3.x
+edit workflow:
 
-The `PostToolUse` hook reruns the checker on written files, reports warnings,
-and returns a blocking reason when errors remain, so the agent must fix them
-before continuing; it cannot undo the write. Removing a Godot file reruns the
-whole project and blocks on missing-path findings that the removal can cause
-(`*_PATH`, such as `MISSING_EXTENDS_PATH`) and findings whose message names the
-removed file. Unrelated pre-existing findings stay as notes. If the checker is
-missing, times out, or exits with status `2`, the pre-write hook does not deny
-on that basis alone: it keeps the lexical deny list and tells the agent to run
-the checker manually. `PostToolUse` falls back to the lexical rules on the
-written files in the same situation. Hooks are prevention and feedback, not
-proof that the project runs; the final gate below remains mandatory.
+- Run it after a coherent group of edits, not after each individual patch, so
+  the overlay or working tree reflects a complete change.
+- Run it project-wide after deleting, renaming, or moving scripts, scenes, or
+  resources, because missing-path findings (`*_PATH`, such as
+  `MISSING_EXTENDS_PATH` or `MISSING_AUTOLOAD_PATH`) only appear when the whole
+  project is indexed.
+- Run it again on the final revision before delivery, with `--strict` when
+  warnings must block.
+- Fix errors before continuing. A passing check is not proof that the project
+  runs; the final gate below remains mandatory.
+
+When writing Godot files through the shell, still prefer `apply_patch` for
+edits so the diff is reviewable. A shell command can write Godot content from
+inside a generated program, a build tool, or a path assembled at runtime, and
+no static inspection can see that content; the explicit check is what catches
+it.
 
 ## Final gate
 

@@ -29,7 +29,7 @@ workflow; retain the brief and identify the missing umbrella review.
 - Inputs: the brief and its goals, brand kit and assets, footage and transcripts, the RAEA version, the target shape and platform, and any taste file the person maintains.
 - Outputs: RAEA composition files, renders under `out/`, check reports, and a short evidence note naming the stills and export that were inspected.
 - Compose with: load `visual-production` for narrative, story, and delivery policy; use its bundled slide/Remotion workflows when appropriate, and the installed `design` or `visual-assets` workflows for interfaces and real brand marks.
-- Gates: frame-pure animation; clamped interpolation unless deliberately extrapolated; cues timed to words or a song map; `raea check` on the newest render and `raea goal check` for the project; inspected stills and full export; a mix meeting the floor; umbrella acceptance criteria met.
+- Gates: frame-pure animation; clamped interpolation unless deliberately extrapolated; cues timed to words or a song map; `raea check` on the newest render and `raea check --at done` for the brief's goals; inspected stills and full export; a mix meeting the floor; umbrella acceptance criteria met.
 
 ## Modes
 
@@ -51,10 +51,8 @@ workflow; retain the brief and identify the missing umbrella review.
    and existing RAEA projects, including 2D/data video. When the engine is open,
    choose it with the umbrella before implementation.
 2. Resolve the installed version and workspace/project first. Enter the project
-   folder, read its context (`raea_context` when the local MCP server is
-   connected, else `raea context .`), and read the returned taste, brief, brand/look,
-   floor, and mode guides. Read the craft guide (`raea_guide` with `craft`, else
-   `raea guide craft`) before composition edits.
+   folder, run `raea context .`, and read the returned taste, brief, brand/look,
+   floor, and mode guides. Read `raea guide craft` before composition edits.
    If context fails, report it and read the brief and taste files directly.
 3. Choose the mode from the table. New work is `compose`; an existing render
    with defects is `review`; footage work is `edit`; and so on.
@@ -64,19 +62,31 @@ workflow; retain the brief and identify the missing umbrella review.
 5. Render the moments that matter as stills, look at them together, fix what
    they show, and only then render the moving piece.
 6. Run the checks against the newest render and the project's goals
-   (`raea_check`, then `raea_goal` with `tasks`, when the MCP server is
-   connected; otherwise `raea check` and `raea goal check`). Return
+   (`raea check out/piece.mp4`, then `raea check --at done`). Read
+   `raea goal tasks` to reconcile the plan with completed work; listing tasks
+   does not check the render or the brief's goals. Return
    source, export, stills/timestamps, check evidence, and unresolved defects to
    the umbrella for review against the shared brief before calling it done.
 
-## Local service
+## Local execution
 
-When the `raea-local` MCP server is available, prefer its tools over typed shell
-commands: `raea_context`, `raea_guide`, `raea_check`, `raea_goal`, `raea_show`,
-and `raea_render`. They run the installed `raea` CLI in this project, keep paths
-inside it, and return the exit code with the output. The MCP server needs the
-same local `raea` installation as the CLI; when it is absent or disconnected,
-use the CLI commands written in this skill.
+Call the installed `raea` executable directly from the intended project directory.
+This plugin requires no MCP server or background service. In PowerShell, use
+`Get-Command raea` to locate it, then `raea --version` to verify execution.
+Use the project's directory as the working directory for every command; shell
+directory changes belong in the same command as the `raea` invocation.
+
+Use `raea context .`, `raea guide NAME`, `raea render`, `raea check`,
+`raea goal tasks`, and `raea show` as documented by the installed CLI.
+Check each command's exit code and report its actual failure before retrying.
+If `raea` is missing from PATH but its installation is known, invoke that
+executable by absolute path; do not reinstall a working engine to repair PATH.
+If the engine fails, use `raea doctor` and `raea fix "ERROR TEXT"` for diagnosis
+before changing the installation or project format.
+
+When upgrading from 0.1.x, update the installed plugin and start a new Codex
+session so the retired `raea-local` registration is unloaded. A stale MCP
+startup error does not prevent direct CLI execution.
 
 ## Setup and version
 
@@ -117,8 +127,9 @@ the floor and goal checks read it.
   `WORKSPACE/ID`, not a title that another project may share.
 - Read the plan in `brief.ts` and keep its tasks current. Every RAEA composition,
   component, check, script, or story must be reached from `brief.ts` through an
-  import or a named deliverable/goal/rule. Use `raea goal check` to find orphaned
-  files and unmet goals; `raea check` alone does not establish project completion.
+  import or a named deliverable/goal/rule. Use `raea check --at done` to check
+  the brief's goals and inspect its findings, including orphaned files and
+  checks waiting for a render. An export-only check does not cover every goal.
 - `raea context PROJECT` lists what to read before working: taste, brief, look,
   the floor, and the mode guides. `raea guide [NAME]` opens a craft guide
   (the floor, the modes, motion, music, layout); `raea guide bevy/NAME` opens
@@ -130,7 +141,8 @@ the floor and goal checks read it.
 - `raea check` measures a composition or an exported video; `raea render`
   renders stills (`--at A,B`) or the whole piece (`--quality draft|high|master`).
   Confirm arguments in the [CLI reference](../../references/raea/reference/cli.md)
-  or installed help. `raea goal check` holds the project to its brief's goals.
+  or installed help. In 0.1.17, `raea check --at done` holds the project to its
+  brief's goals; `raea goal check` is an old command name.
 
 The core workflow is headless. Operations labeled HOST need the RAEA app;
 PAGE needs its feed open. Do not make app/feed availability a requirement for
@@ -202,7 +214,7 @@ silently switching a requested RAEA implementation to Remotion.
   when it says them, spelled as the brief has them.
 - Text fits and stays out of platform safe zones; nothing flashes past three
   times a second; the mix is about -14 LUFS with true peak at or below -1 dBTP.
-- `raea check` passes on the newest render and `raea goal check` passes for the
+- `raea check` passes on the newest render and `raea check --at done` passes for the
   project; stills at the moments that matter and the full export were inspected.
 - The umbrella's narrative, evidence, visual direction, and delivery criteria
   pass as well. Record blocked verification separately from passing checks.

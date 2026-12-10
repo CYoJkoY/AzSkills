@@ -9,6 +9,32 @@ ScriptCat runs Tampermonkey-style userscripts and adds two kinds of its own: bac
 scripts, which run in the extension's background sandbox instead of a web page. Most Tampermonkey knowledge
 carries over; the differences below are the ones that break scripts.
 
+## Agent workflow
+
+Discover this skill from the request and project files: `.user.js`, a
+`==UserScript==` header, `@match`/`@background`/`@crontab`, GM/CAT APIs,
+Tampermonkey, 油猴, or 脚本猫 are relevant signals. Read the existing script
+and its metadata before editing; a hook does not select the skill or run its checks.
+
+1. Identify page, background, or scheduled execution and the requested result.
+   Preserve an installed script's identity and type. Read the matching references
+   before using background, scheduling, user configuration, or unfamiliar APIs.
+2. Review each API's exact grant and every request host's `@connect` entry.
+   For page scripts, account for injection timing, SPA navigation, and repeated
+   initialization. For background scripts, keep the returned promise alive
+   through the final asynchronous operation and storage write.
+3. After a coherent change, run the bundled checker on every changed userscript
+   using its installed absolute path. Repeat after fixes and on the final files.
+   Fix errors and resolve each warning with a change or a concrete explanation.
+4. Exercise the requested behavior in ScriptCat when browser access is available:
+   initial load and route changes for page scripts; completion, failure/retry,
+   and logs for background or scheduled scripts. Report unavailable runtime
+   verification with the exact remaining user action.
+
+Completion evidence names the script type, changed files, checker command and
+exit code, resolved warnings, and the behavior actually observed. Static success
+does not establish successful browser execution.
+
 **Authority.** The API surface is `scriptcat.d.ts` — in this repository `src/types/scriptcat.d.ts`, otherwise
 <https://raw.githubusercontent.com/scriptscat/scriptcat/main/src/types/scriptcat.d.ts>. Working examples live in
 <https://github.com/scriptscat/scriptcat/tree/main/example>. The developer docs at <https://docs.scriptcat.org/docs/dev/>
@@ -169,11 +195,12 @@ background run with retry.
 
 Writing the file is half the job; the other half is seeing it run.
 
-First run the static check bundled with this skill (Node 18+, no dependencies; paths are relative to this
-skill's directory):
+First run the static check bundled with this skill (Node 18+, no dependencies).
+Resolve `<skill-directory>` from this skill's installed location and run it from
+the script's project directory:
 
 ```sh
-node scripts/check.mjs my-script.user.js   # exit 1 = errors that will break the script at runtime
+node "<skill-directory>/scripts/check.mjs" "my-script.user.js"
 ```
 
 It reports `error|warn <rule> <file>:<line> <message>`: APIs used without their `@grant`, GM APIs or

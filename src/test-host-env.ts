@@ -96,17 +96,6 @@ try {
     assert.ok(text.includes(path.join("skills", plugin, "SKILL.md")), plugin + " must fall back to the relative skill path");
   }
 
-  const members: Array<[string, string, string, string]> = [
-    ["scriptcat-mod-dev", "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-intent.ts", "scriptcat-userscript", "Write a Tampermonkey userscript for this site."],
-  ];
-  for (const [plugin, script, skill, prompt] of members) {
-    const text = context(run(script, [], {
-      hook_event_name: "UserPromptSubmit",
-      prompt,
-    }, withoutPluginVars()));
-    assert.ok(text.includes(path.join("skills", skill, "SKILL.md")), plugin + "/" + skill + " must fall back to the relative skill path");
-  }
-
   console.log("Hook environment tests passed: hooks resolve PLUGIN_ROOT/PLUGIN_DATA and fall back safely.");
 } finally {
   await Promise.all(scratch.map((dir) => rm(dir, { recursive: true, force: true })));

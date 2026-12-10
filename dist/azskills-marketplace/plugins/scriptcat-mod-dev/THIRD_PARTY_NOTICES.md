@@ -14,9 +14,5 @@ browser extension, daemon, or installer. The two test files in
 vitest to `node:assert` so they run in this repository's `npm test` without the
 ScriptCat monorepo or its dependencies.
 
-The hook in `plugins/scriptcat-mod-dev/codex-plugin/hooks/` (`scriptcat-intent.ts`)
-is original AzSkills code: a `UserPromptSubmit` pointer that routes userscript
-requests to that skill. It does not modify the upstream tool.
-
 ScriptCat is a project of ScriptCat (https://github.com/scriptscat). This plugin
 is not affiliated with or endorsed by the upstream project.
