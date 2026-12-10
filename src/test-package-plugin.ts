@@ -168,7 +168,7 @@ try {
       assert.ok(commands.length > 0, "Hook manifest must declare a command: " + entry.hooks);
       for (const command of commands) {
         const target = /\$\{PLUGIN_ROOT\}\/([^"]+)/.exec(command);
-        assert.ok(target, "Hook command must resolve through PLUGIN_ROOT: " + command);
+        if (target === null) continue;
         const targetPath = target[1];
         assert.ok(targetPath, "Hook command must name a target: " + command);
         assert.equal(await exists(path.join(pluginRoot, targetPath)), true, "Hook target must ship with its plugin: " + targetPath);
@@ -318,6 +318,19 @@ try {
   assert.equal(await exists(path.join(raeaPlugin.directory, ".codex-plugin/mcp.json")), false, "raea-visual drives the CLI directly and must not ship the retired MCP server");
   assert.equal(await exists(path.join(raeaPlugin.directory, "mcp/raea-server.ts")), false, "the retired RAEA MCP server must not ship");
   assert.equal(await exists(path.join(raeaPlugin.directory, "skills/raea-visual/SKILL.md")), true);
+  const raeaManifest = JSON.parse(await readFile(path.join(raeaPlugin.directory, ".codex-plugin/plugin.json"), "utf8")) as { hooks?: string };
+  assert.equal(raeaManifest.hooks, "./hooks/raea-hooks.json");
+  const raeaHooks = JSON.parse(await readFile(path.join(raeaPlugin.directory, "hooks/raea-hooks.json"), "utf8")) as {
+    hooks: Record<string, Array<{ hooks: Array<{ command: string; timeout: number }> }>>;
+  };
+  assert.deepEqual(Object.keys(raeaHooks.hooks), ["SessionStart", "UserPromptSubmit", "Stop"]);
+  for (const event of Object.keys(raeaHooks.hooks)) {
+    const [group] = raeaHooks.hooks[event] ?? [];
+    const [hook] = group?.hooks ?? [];
+    assert.equal(hook?.command, "raea hook codex", event + " must delegate to the installed RAEA CLI");
+    assert.ok((hook?.timeout ?? 0) > 0, event + " must have a finite timeout");
+  }
+  assert.equal(catalog.plugins.find((entry) => entry.id === "raea-visual")?.hooks, "hooks/raea-hooks.json");
 
   const zipRoot = path.join(temp, "zips");
   for (const plugin of built.plugins) {

@@ -112,6 +112,24 @@ server; use its help and the person's client configuration requirements before
 changing those integrations. Do not run it merely to install this plugin.
 Local rendering requires no optional cloud credentials.
 
+## Codex local CLI hooks
+
+When this plugin is enabled in local Codex, its bundled hooks call the installed
+`raea hook codex` executable at `SessionStart`, `UserPromptSubmit`, and `Stop`.
+The first two events deliver pending RAEA app notes; `Stop` runs RAEA's brief
+goal check and can ask Codex to continue when goals fail. These hooks are
+RAEA-owned lifecycle behavior, not a shell-command proxy or output compressor.
+They require `raea` on the hook process's `PATH`, and Codex requires the user to
+review and trust plugin hooks before execution.
+
+The upstream hook also has a `PreToolUse` media-viewer redirect, but it only
+applies when the RAEA Mac app is installed. The plugin does not enable that
+platform-specific behavior. Do not run `raea skills install --agent codex`
+alongside this plugin with its default hook installation: that would add a
+second set of RAEA hooks to user Codex configuration. If upstream skills are
+needed separately, use `--no-hooks --no-mcp` and keep the plugin as the sole
+Codex hook source. Outside local Codex, run the relevant CLI checks explicitly.
+
 ## RAEA project and command facts
 
 RAEA keeps a workspace of projects. A workspace is a git repo of projects under

@@ -1,0 +1,40 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "raea hook codex",
+            "timeout": 10,
+            "statusMessage": "Checking for RAEA project updates"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "raea hook codex",
+            "timeout": 10,
+            "statusMessage": "Checking for RAEA project updates"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "raea hook codex",
+            "timeout": 30,
+            "statusMessage": "Checking RAEA project goals"
+          }
+        ]
+      }
+    ]
+  }
+}
