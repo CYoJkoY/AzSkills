@@ -219,7 +219,7 @@
     {
       "id": "raea-visual",
       "kind": "standalone",
-      "version": "0.2.0",
+      "version": "0.3.1",
       "source": "plugins/raea-visual",
       "skills": [
         "raea-visual"
@@ -239,7 +239,7 @@
         "plugins/raea-visual/assets/raea-visual.png",
         "plugins/raea-visual/LICENSES/Apache-2.0.txt"
       ],
-      "hooks": null
+      "hooks": "hooks/raea-hooks.json"
     },
     {
       "id": "writing",
