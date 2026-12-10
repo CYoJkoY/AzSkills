@@ -13,7 +13,7 @@
   "interface": {
     "displayName": "Design",
     "shortDescription": "Design and refine interfaces, establish design systems, apply visual presets, and build accessible, responsive UI motion.",
-    "longDescription": "Design and refine interfaces, establish design systems, apply visual presets, and build accessible, responsive UI motion. Modes: design-system/ingest, design-system/author, design-system/migrate, design-system/audit, ui-design/build, ui-design/refine, ui-design/review, ui-design/system, ui-design/motion, ui-design/motion-review, ui-design/motion-audit, ui-design/motion-pattern, ui-design/svg, style-presets/catalog, style-presets/apply, style-presets/loaders, style-presets/audit.",
+    "longDescription": "Design and refine interfaces, establish design systems, apply visual presets, and build accessible, responsive UI motion. Modes: design-system/ingest, design-system/author, design-system/migrate, design-system/audit, ui-design/build, ui-design/refine, ui-design/review, ui-design/system, ui-design/motion, ui-design/motion-review, ui-design/motion-audit, ui-design/motion-pattern, ui-design/svg, diagrams/architecture, diagrams/workflow, diagrams/sequence, diagrams/dataflow, diagrams/lifecycle, diagrams/erd, diagrams/tree, diagrams/class, diagrams/timeline, diagrams/waterfall, diagrams/review, diagrams/codebase, style-presets/catalog, style-presets/apply, style-presets/loaders, style-presets/audit.",
     "developerName": "AzSkills",
     "category": "Productivity",
     "capabilities": [

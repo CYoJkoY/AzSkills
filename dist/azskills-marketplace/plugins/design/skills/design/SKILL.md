@@ -12,6 +12,8 @@ contract before acting; do not answer from this index alone.
   Consume, author, normalize, migrate, and audit DESIGN.md visual contracts with exact source evidence, semantic mapping, provenance, and executable QA. Use when a project has DESIGN.md, brand evidence must become rules, or an AzSkills surface needs contract validation.
 - [Ui Design](../../skills/modules/ui-design.md)
   Design, build, refine, review, and animate production interfaces with one visual thesis, a token-based system, complete states, responsive behavior, accessibility, purposeful motion, and rendered visual QA. Use for web apps, dashboards, tools, settings, forms, and component libraries.
+- [Diagrams](../../skills/modules/diagrams.md)
+  Author, repair, and review technical diagrams as native vector artifacts, choosing the type from the relationships, budgeting complexity, routing orthogonal connectors, and verifying the rendered result instead of trusting a generator's exit code.
 - [Style Presets](../../skills/modules/style-presets.md)
   Resolve a named visual style, a style keyword, or a loading indicator to one maintained AzSkills preset, then apply it through owned tokens. Use for style-name requests, BioRender-derived direction, loader and progress states, and preset audits.
 

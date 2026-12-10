@@ -201,6 +201,7 @@ Unverified items:
 ## References
 
 - [animation-standards.md](../../plugins/ui-motion/references/animation-standards.md) - exact easing, duration, spring, performance, and accessibility reference.
+- [motion-craft.md](../../plugins/ui-motion/references/motion-craft.md) - duration and easing by role, spring tuning, what to animate, performance, accessibility, and scroll-driven motion.
 - [animation-recipes.md](../../plugins/ui-motion/references/animation-recipes.md) - implementation recipes and component patterns.
 - [animation-vocabulary.md](../../plugins/ui-motion/references/animation-vocabulary.md) - motion terms and intent vocabulary.
 - [review.md](../../plugins/ui-motion/references/review.md) - detailed read-only review sequence and findings contract.

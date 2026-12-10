@@ -145,6 +145,13 @@ const MODULES: readonly SkillEntry[] = [
     contract: "One thesis. Token-only spacing. Every state. Rendered verification.",
   },
   {
+    name: "diagrams",
+    group: "INTERFACE",
+    purpose: "Author, repair, and review technical diagrams as native vector artifacts.",
+    when: "Use when a system, process, or repository must become one readable diagram.",
+    contract: "Type from relationships. Budgeted content. Orthogonal labels. Rendered verification.",
+  },
+  {
     name: "logo-generator",
     group: "VISUAL",
     purpose: "Develop logos, product marks, character marks, and identity systems.",

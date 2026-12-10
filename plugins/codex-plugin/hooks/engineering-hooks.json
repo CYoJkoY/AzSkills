@@ -5,18 +5,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/engineering-workflow.ts\"",
-            "statusMessage": "Loading engineering decision notes and automatic goal selection"
-          },
-          {
-            "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/steer.ts\"",
-            "statusMessage": "Loading GPT with Taste main guidance"
-          },
-          {
-            "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/temporary-files.ts\"",
-            "statusMessage": "Initializing the session temporary-file manifest"
+            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/dispatch.ts\"",
+            "statusMessage": "Loading engineering, delivery, taste, and temporary-file guidance"
           }
         ]
       }
@@ -26,18 +16,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/engineering-workflow.ts\"",
-            "statusMessage": "Assessing engineering goal needs and decision-note obligations"
-          },
-          {
-            "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/steer.ts\"",
-            "statusMessage": "Applying GPT with Taste request guidance"
-          },
-          {
-            "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/temporary-files.ts\"",
-            "statusMessage": "Checking the session temporary-file manifest"
+            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/dispatch.ts\"",
+            "statusMessage": "Applying engineering and delivery request guidance"
           }
         ]
       }
@@ -47,18 +27,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/engineering-workflow.ts\"",
-            "statusMessage": "Preserving the parent goal and decision-note discipline"
-          },
-          {
-            "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/steer.ts\"",
-            "statusMessage": "Applying GPT with Taste subagent guidance"
-          },
-          {
-            "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/temporary-files.ts\"",
-            "statusMessage": "Initializing the subagent temporary-file manifest"
+            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/dispatch.ts\"",
+            "statusMessage": "Preserving parent engineering and delivery controls"
           }
         ]
       }
@@ -69,18 +39,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/temporary-files.ts\"",
-            "statusMessage": "Ensuring temporary-file tracking before tool use"
-          }
-        ]
-      },
-      {
-        "matcher": "^(?:Bash|bash|Shell|shell|LocalShell|local_shell|exec_command|run_command|run_shell|Terminal|terminal|PowerShell|powershell|pwsh)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/powershell-guard.ts\"",
-            "statusMessage": "Enforcing PowerShell 7 terminal discipline"
+            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/dispatch.ts\"",
+            "statusMessage": "Checking engineering and delivery tool guards"
           }
         ]
       }
@@ -90,13 +50,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/engineering-workflow.ts\"",
-            "statusMessage": "Checking changed engineering decision notes"
-          },
-          {
-            "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/temporary-files.ts\"",
-            "statusMessage": "Cleaning and verifying registered temporary files"
+            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/dispatch.ts\"",
+            "statusMessage": "Checking engineering notes, delivery continuation, and cleanup"
           }
         ]
       }
@@ -107,7 +62,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/taste/hooks/steer.ts\"",
+            "command": "node \"${PLUGIN_ROOT}/plugins/codex-plugin/hooks/dispatch.ts\"",
             "statusMessage": "Applying GPT with Taste agent results guidance"
           }
         ]

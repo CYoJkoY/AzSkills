@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "raea-local": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/mcp/raea-server.ts"]
+    }
+  }
+}

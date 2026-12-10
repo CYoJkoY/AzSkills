@@ -195,5 +195,7 @@ Unverified items:
 
 - [Implementation details](../../plugins/ui-design/references/implementation-details.md) - detailed layout, typography, color, forms, motion handoff, performance, and review procedure.
 - [Aesthetics](../../plugins/ui-design/references/aesthetics.md) - composition-first visual critique and anti-generic quality gate.
+- [Craft details](../../plugins/ui-design/references/craft-details.md) - one-idea-per-screen, nested radii, exact spacing and motion values, real-browser gate, typography, color, surfaces, and icons.
+- [Art direction](../../plugins/ui-design/references/art-direction.md) - dealing a committed direction, texture and depth with constraint, editorial rhythm, and the distinctiveness check.
 - [UX overview](../../plugins/ui-design/references/ux/overview.md) - product-level UX analysis, platform patterns, and review workflow.
 - [Motion workflow](ui-motion.md) - motion construction, review, audit, pattern, and SVG procedures.

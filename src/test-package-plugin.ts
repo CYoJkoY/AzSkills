@@ -71,7 +71,7 @@ try {
   }
 
   assert.equal(built.plugins.length, catalog.plugins.length);
-  assert.equal(registry.modules.length, 16);
+  assert.equal(registry.modules.length, 17);
 
   const manifest = JSON.parse(await readFile(path.join(built.marketplace, ".agents/plugins/marketplace.json"), "utf8")) as {
     name: string;
@@ -282,14 +282,18 @@ try {
   const engineeringHooks = JSON.parse(
     await readFile(path.join(engineering.directory, "plugins/codex-plugin/hooks/engineering-hooks.json"), "utf8"),
   ) as { hooks: Record<string, Array<{ matcher?: string; hooks: Array<{ command: string }> }>> };
+  const dispatcher = await readFile(path.join(engineering.directory, "plugins/codex-plugin/hooks/dispatch.ts"), "utf8");
   for (const event of ["SessionStart", "UserPromptSubmit", "SubagentStart"]) {
-    assert.ok(engineeringHooks.hooks[event]?.some((group) => group.hooks.some((hook) => hook.command.includes("taste/hooks/steer.ts"))), "engineering must keep the taste " + event + " steer");
+    assert.ok(engineeringHooks.hooks[event]?.some((group) => group.hooks.some((hook) => hook.command.includes("hooks/dispatch.ts"))), "engineering must register the dispatcher for " + event);
+    assert.match(dispatcher, new RegExp('event === "' + event + '"[\\s\\S]*?steerStep\\('), "dispatcher must route " + event + " to the taste steer");
   }
   assert.equal(JSON.stringify(engineeringHooks).includes("godot3-guard.ts"), false, "engineering hooks must not mention godot3-guard.ts");
   for (const event of ["SessionStart", "UserPromptSubmit", "SubagentStart", "PreToolUse", "Stop"]) {
-    assert.ok(engineeringHooks.hooks[event]?.some((group) => group.hooks.some((hook) => hook.command.includes("taste/hooks/temporary-files.ts"))), "engineering must ship the temporary-file " + event + " hook");
+    assert.ok(engineeringHooks.hooks[event]?.some((group) => group.hooks.some((hook) => hook.command.includes("hooks/dispatch.ts"))), "engineering must register the dispatcher for " + event);
+    assert.match(dispatcher, new RegExp('event === "' + event + '"[\\s\\S]*?temporaryFilesStep\\('), "dispatcher must route " + event + " to the temporary-file hook");
   }
-  assert.ok(engineeringHooks.hooks.PostToolUse?.some((group) => group.matcher?.includes("wait_agent") && group.hooks.some((hook) => hook.command.includes("taste/hooks/steer.ts"))), "engineering must keep the taste agent-result steer");
+  assert.ok(engineeringHooks.hooks.PostToolUse?.some((group) => group.matcher?.includes("wait_agent") && group.hooks.some((hook) => hook.command.includes("hooks/dispatch.ts"))), "engineering must keep the taste agent-result steer through the dispatcher");
+  assert.match(dispatcher, /event === "PostToolUse"[\s\S]*?steerStep\(/, "dispatcher must route PostToolUse to the taste steer");
 
   const godot = built.plugins.find((plugin) => plugin.id === "godot-3-dev");
   assert.ok(godot);

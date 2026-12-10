@@ -250,6 +250,33 @@
       ]
     },
     {
+      "id": "diagrams",
+      "path": "skills/modules/diagrams.md",
+      "status": "module",
+      "family": "interface",
+      "modes": [
+        "architecture",
+        "workflow",
+        "sequence",
+        "dataflow",
+        "lifecycle",
+        "erd",
+        "tree",
+        "class",
+        "timeline",
+        "waterfall",
+        "review",
+        "codebase"
+      ],
+      "role": "Technical diagrams as native vector artifacts: type selection from relationships, complexity budget, orthogonal connector routing, label clearance, and rendered verification.",
+      "composes": [
+        "design-system",
+        "ui-design",
+        "scientific-figures",
+        "frontend-slides"
+      ]
+    },
+    {
       "id": "logo-generator",
       "path": "skills/modules/logo-generator.md",
       "status": "module",

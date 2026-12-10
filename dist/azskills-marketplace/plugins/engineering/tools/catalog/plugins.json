@@ -13,10 +13,11 @@
       "modules": [
         "architecture",
         "az-clean-code",
+        "delivery-loop",
         "tool-integration",
         "taste"
       ],
-      "description": "Choose architecture and write explicit code; connect AI clients with verified setup; preserve source-attributed engineering decisions; automatically select native Codex goals for long tasks; and steer judgment, collaboration, and execution through hooks.",
+      "description": "Choose architecture, write explicit code, and run unattended issue-to-merge delivery or long-horizon repository objectives; connect AI clients with verified setup; preserve source-attributed decisions; select native Codex goals for long tasks; and steer judgment through one consolidated hook dispatcher.",
       "icon": "plugins/codex-plugin/assets/icons/engineering.svg",
       "brandColor": "#1F4E79",
       "category": "Productivity",
@@ -29,21 +30,40 @@
         "plugins/az-clean-code/references",
         "plugins/az-clean-code/scripts",
         "plugins/az-clean-code/constraints.json",
+        "plugins/delivery-loop/references",
+        "plugins/delivery-loop/scripts",
         "plugins/codex-plugin/taste/hooks/local-tools.ts",
         "plugins/codex-plugin/taste/hooks/steer.ts",
         "plugins/codex-plugin/taste/hooks/temp-manifest.ts",
         "plugins/codex-plugin/taste/hooks/temporary-files.ts",
         "plugins/codex-plugin/taste/references/temporary-files.md",
+        "plugins/codex-plugin/hooks/dispatch.ts",
         "plugins/codex-plugin/hooks/engineering-hooks.json",
         "plugins/codex-plugin/hooks/engineering-workflow.ts",
+        "plugins/codex-plugin/hooks/hook-result.ts",
+        "plugins/codex-plugin/hooks/delivery-prompt.ts",
+        "plugins/codex-plugin/hooks/delivery-stop.ts",
+        "plugins/codex-plugin/hooks/delivery-session.ts",
+        "plugins/codex-plugin/hooks/guard.ts",
+        "plugins/codex-plugin/hooks/delivery-guard.ts",
+        "plugins/codex-plugin/hooks/loop-guard.ts",
+        "plugins/codex-plugin/hooks/output-hygiene.ts",
+        "plugins/codex-plugin/hooks/session-state.ts",
+        "plugins/codex-plugin/hooks/transcript.ts",
+        "plugins/codex-plugin/hooks/goal-allowlist.ts",
         "plugins/engineering/references",
         "plugins/engineering/templates",
         "plugins/engineering/scripts",
         "plugins/codex-plugin/hooks/powershell-guard.ts",
+        "src/guards/delivery-guard.ts",
+        "src/guards/delivery-prompt.ts",
+        "src/guards/delivery-session.ts",
+        "src/guards/delivery-stop.ts",
         "src/guards/powershell.ts",
         "src/guards/steer.ts",
         "src/runtime.ts",
         "src/types.ts",
+        "plugins/codex-plugin/assets/icons/delivery-loop.svg",
         "plugins/codex-plugin/assets/icons/engineering.svg"
       ],
       "hooks": "plugins/codex-plugin/hooks/engineering-hooks.json"
@@ -108,6 +128,7 @@
       "modules": [
         "design-system",
         "ui-design",
+        "diagrams",
         "style-presets"
       ],
       "description": "Design and refine interfaces, establish design systems, apply visual presets, and build accessible, responsive UI motion.",
@@ -121,6 +142,7 @@
       "extra": [
         "plugins/ui-design/references",
         "plugins/ui-motion/references",
+        "plugins/diagrams/references",
         "plugins/style-presets/references",
         "plugins/style-presets/assets",
         "plugins/design-system/references",
@@ -217,10 +239,12 @@
       ],
       "extra": [
         "plugins/raea-visual/references",
+        "plugins/raea-visual/mcp/raea-server.ts",
         "plugins/raea-visual/assets/raea-visual.png",
         "plugins/raea-visual/LICENSES/Apache-2.0.txt"
       ],
-      "hooks": null
+      "hooks": null,
+      "mcpServers": ".codex-plugin/mcp.json"
     },
     {
       "id": "writing",
@@ -250,43 +274,6 @@
         "plugins/codex-plugin/assets/icons/writing.svg"
       ],
       "hooks": null
-    },
-    {
-      "id": "delivery-loop",
-      "kind": "module",
-      "version": "7.15.4",
-      "modules": [
-        "delivery-loop"
-      ],
-      "description": "Run unattended issue-to-merge delivery or continue a long-horizon repository objective without Codex Goal mode. Uses isolated worktrees, touch-scope leases, independent Elephant-Goldfish review, computed scoring, gated auto-merge, durable checkpoints, and bounded dead-loop recovery.",
-      "icon": "plugins/codex-plugin/assets/icons/delivery-loop.svg",
-      "brandColor": "#3D4E8A",
-      "category": "Productivity",
-      "capabilities": [
-        "Read",
-        "Write"
-      ],
-      "extra": [
-        "plugins/delivery-loop/references",
-        "plugins/delivery-loop/scripts",
-        "plugins/codex-plugin/hooks/delivery-hooks.json",
-        "plugins/codex-plugin/hooks/delivery-prompt.ts",
-        "plugins/codex-plugin/hooks/delivery-stop.ts",
-        "plugins/codex-plugin/hooks/delivery-session.ts",
-        "plugins/codex-plugin/hooks/guard.ts",
-        "plugins/codex-plugin/hooks/delivery-guard.ts",
-        "plugins/codex-plugin/hooks/loop-guard.ts",
-        "plugins/codex-plugin/hooks/output-hygiene.ts",
-        "plugins/codex-plugin/hooks/session-state.ts",
-        "plugins/codex-plugin/hooks/transcript.ts",
-        "plugins/codex-plugin/hooks/goal-allowlist.ts",
-        "src/guards/delivery-guard.ts",
-        "src/guards/delivery-prompt.ts",
-        "src/guards/delivery-session.ts",
-        "src/guards/delivery-stop.ts",
-        "plugins/codex-plugin/assets/icons/delivery-loop.svg"
-      ],
-      "hooks": "plugins/codex-plugin/hooks/delivery-hooks.json"
     },
     {
       "id": "scriptcat-mod-dev",

@@ -30,11 +30,11 @@ directly without building first:
 codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
 ```
 
-The marketplace lists 11 independent plugins, each with its own skill entry and
+The marketplace lists 10 independent plugins, each with its own skill entry and
 reference closure:
 
 - Workflow plugins: `engineering`, `design`, `visual-assets`,
-  `visual-production`, `writing`, `delivery-loop`.
+  `visual-production`, `writing`.
 - Standalone plugins: `godot-3-dev`, `windhawk-mod-dev`, `scriptcat-mod-dev`,
   `julia-dev`, `raea-visual`.
   These carry focused skills and references, with tooling or hooks where needed,
@@ -48,20 +48,21 @@ renders and check evidence. The plugins do not install the RAEA CLI.
 Brotato Wiki editing is a document-writing branch inside `writing`; install
 `writing` for MediaWiki drafts, translations, and audits.
 
-`delivery-loop` also carries a dead-loop restart hook, a goal-run continuation
-hook, and a short-lived review window that admits reviewer sub-agents so an
-independent model scores the work instead of the session scoring itself.
+The `engineering` plugin also carries the delivery-loop hooks: a dead-loop
+restart, a goal-run continuation, and a short-lived review window that admits
+reviewer sub-agents so an independent model scores the work instead of the
+session scoring itself.
 
 Install the plugins the project needs. Each plugin is matched on its own
 description, so a capability no longer depends on one shared dispatcher entry.
 Hooks ship with:
 
-- `engineering`: GPT with Taste steering on session start, request, subagents,
-  and agent results, plus a `PreToolUse` guard that keeps Windows terminal work
-  on PowerShell 7.
+- `engineering`: one dispatcher process per event that runs GPT with Taste
+  steering on session start, request, subagents, and agent results, the
+  delivery-state guard that admits reviewer sub-agents only inside an open
+  review window and continues an active goal, plus a `PreToolUse` guard that
+  keeps Windows terminal work on PowerShell 7.
 - `godot-3-dev`: the standalone Godot 3.x write guard and verifier.
-- `delivery-loop`: delivery-state guard that admits reviewer sub-agents only
-  inside an open review window, dead-loop restart, and goal continuation.
 - `scriptcat-mod-dev`: a `UserPromptSubmit` pointer to its
   `scriptcat-userscript` skill.
 - `design`, `visual-assets`, `visual-production`: a `UserPromptSubmit` pointer
@@ -74,7 +75,7 @@ Hooks ship with:
 | `godot-3-dev` | Keep `PreToolUse` and `PostToolUse` | The deterministic checker catches Godot 4.x/3.x mismatches before patch writes and verifies shell edits afterward. |
 | `windhawk-mod-dev` | No AzSkills Codex hook | Its skill already targets Windhawk work; mod correctness depends on the target process, ABI, and runtime lifecycle, which a prompt or write hook cannot prove. Windhawk's in-mod function hooks remain part of the skill. |
 | `scriptcat-mod-dev` | Keep `UserPromptSubmit` | It routes userscript requests even when prompts identify work through metadata, GM/CAT APIs, or Chinese terms rather than naming ScriptCat. |
-| `raea-visual` | No AzSkills Codex hook | `visual-production` owns shared video routing and acceptance; RAEA checks need the selected project and installed CLI. Optional upstream hooks remain a separate user-controlled setup. |
+| `raea-visual` | No AzSkills Codex hook; ships an MCP server | `visual-production` owns shared video routing and acceptance. The bundled stdio MCP server exposes the local RAEA CLI (`context`, `check`, `goal`, `guide`, `show`, `render`) as tools, scoped to the current project, so the skill drives the app when `raea` is installed and falls back to its written guidance when it is not. Optional upstream hooks remain a separate user-controlled setup. |
 | `julia-dev` | No AzSkills Codex hook | The doctor audits a complete Julia project; running it on every edit would inspect transient trees and still could not verify type stability or measured performance. |
 
 Add a hook when a narrow Codex event can run reliable deterministic work that
@@ -96,7 +97,7 @@ Then confirm each installed plugin reports its own catalog version from
 `tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-3-dev@1.0.2`,
 `windhawk-mod-dev@0.1.3`, `design@7.15.2`, `visual-assets@7.15.2`,
 `visual-production@7.15.2`, `raea-visual@0.1.0`, `writing@7.16.0`,
-`delivery-loop@7.15.2`, `scriptcat-mod-dev@0.3.2`, `julia-dev@1.0.1`).
+`scriptcat-mod-dev@0.3.2`, `julia-dev@1.0.1`).
 
 If a cached installation keeps an older version of one plugin while others
 move, bump that plugin with
@@ -121,7 +122,7 @@ Confirm the marketplace lists every catalog plugin, install the ones the
 project needs, and refresh the Git snapshot with
 `codex plugin marketplace upgrade azskills` after a release. Check that each
 plugin reports the current release version, then review and trust hooks for
-`engineering`, `delivery-loop`, and the visual plugins. Confirm a new session
+`engineering` and the visual plugins. Confirm a new session
 selects an installed plugin by description without naming it, and that a
 delivery-loop review delegates scoring to an independent reviewer instead of
 scoring itself.
