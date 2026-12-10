@@ -171,6 +171,7 @@ not be preserved.
 - [html-report.md](../../plugins/frontend-slides/references/html-report.md) - report-only design, fonts, mobile layout and verification; overrides fixed-stage reference geometry.
 
 - [frontend-slides-guide.md](../../plugins/frontend-slides/references/frontend-slides-guide.md) - detailed mode workflows, layout rules, image pipeline, and editing guidance.
+- [template-selection.md](../../plugins/frontend-slides/references/template-selection.md) - choosing a template pack by tone, density, and energy, and adapting content to it.
 - [DESIGN_SYSTEM.md](../../plugins/frontend-slides/DESIGN_SYSTEM.md) - deck design system and quality gate.
 - [STYLE_PRESETS.md](../../plugins/frontend-slides/STYLE_PRESETS.md) - default art direction and token reference; resolves a maintained preset through `style-presets` before a one-off direction.
 - [html-template.md](../../plugins/frontend-slides/html-template.md) - stage shell and component markup.
