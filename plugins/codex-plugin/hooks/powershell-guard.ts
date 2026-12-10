@@ -13,25 +13,12 @@
  * the Windows rules are asserted on every CI runner, not only on Windows.
  */
 
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { guardShellCall } from "../../../src/guards/powershell.ts";
+import { allow, permission, readStdin, type HookResult } from "./hook-result.ts";
 
 const PLATFORM = process.env.AZSKILLS_POWERSHELL_GUARD_PLATFORM ?? process.platform;
-
-function allow(): void {
-  process.stdout.write(JSON.stringify({ continue: true }));
-}
-
-function deny(reason: string): void {
-  process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: reason,
-      },
-    }),
-  );
-}
 
 function parseEvent(raw: string): Record<string, unknown> {
   if (!raw.trim()) return {};
@@ -45,22 +32,20 @@ function parseEvent(raw: string): Record<string, unknown> {
   }
 }
 
-let raw = "";
-process.stdin.setEncoding("utf8");
-process.stdin.on("data", (chunk) => {
-  raw += String(chunk);
-});
-process.stdin.on("end", () => {
+export function powershellGuardStep(raw: string): HookResult {
   const event = parseEvent(raw);
   if (event.hook_event_name !== "PreToolUse") {
-    allow();
-    return;
+    return allow();
   }
   const decision = guardShellCall({
     toolName: typeof event.tool_name === "string" ? event.tool_name : "",
     input: (event.tool_input ?? null) as Record<string, unknown> | null,
     platform: PLATFORM,
   });
-  if (decision.kind === "deny") deny(decision.reason ?? "");
-  else allow();
-});
+  return decision.kind === "deny" ? permission("PreToolUse", "deny", decision.reason ?? "") : allow();
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const result = powershellGuardStep(await readStdin());
+  if (result.stdout !== undefined) process.stdout.write(JSON.stringify(result.stdout) + "\n");
+}

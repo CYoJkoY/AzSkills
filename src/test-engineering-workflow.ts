@@ -452,7 +452,7 @@ try {
     hooks: Record<string, { hooks: { command: string }[] }[]>;
   };
   for (const name of ["SessionStart", "UserPromptSubmit", "SubagentStart", "Stop"]) {
-    assert.ok(hooks.hooks[name]?.some((group) => group.hooks.some((item) => item.command.includes("engineering-workflow.ts"))), name + " must participate");
+    assert.ok(hooks.hooks[name]?.some((group) => group.hooks.some((item) => item.command.includes("dispatch.ts"))), name + " must participate");
   }
   const packagedHook = path.join(build.directory, "plugins/codex-plugin/hooks/engineering-workflow.ts");
   const packaged = runHook(event("UserPromptSubmit", "packaged"), packagedHook);

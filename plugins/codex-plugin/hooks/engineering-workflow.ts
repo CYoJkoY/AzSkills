@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspectNotes, notesRoot } from "../../engineering/scripts/notes.ts";
 import type { NoteSnapshot } from "../../engineering/scripts/notes.ts";
+import { context, isRecord, readStdin, type HookResult } from "./hook-result.ts";
 
 const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const workflow = path.join(pluginRoot, "plugins/engineering/references/workflow.md");
@@ -13,10 +14,6 @@ const helper = path.join(pluginRoot, "plugins/engineering/scripts/notes.ts");
 interface Baseline {
   readonly snapshot: NoteSnapshot;
   readonly repairOffered: boolean;
-}
-
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export function workflowContext(event: string, automaticGoal: boolean, bundledNotes = true, child = event === "SubagentStart"): string {
@@ -54,21 +51,17 @@ async function load(file: string): Promise<Baseline | null> {
   });
   if (text === null) return null;
   const value: unknown = JSON.parse(text);
-  if (!record(value) || !record(value.snapshot) || !record(value.snapshot.files)
+  if (!isRecord(value) || !isRecord(value.snapshot) || !isRecord(value.snapshot.files)
     || !Object.values(value.snapshot.files).every((hash) => typeof hash === "string")
     || !Array.isArray(value.snapshot.errors) || !value.snapshot.errors.every((error) => typeof error === "string")
     || typeof value.repairOffered !== "boolean") throw new Error("Invalid engineering note baseline");
   return value as unknown as Baseline;
 }
 
-function context(event: string, text: string): void {
-  process.stdout.write(JSON.stringify({ continue: true, hookSpecificOutput: { hookEventName: event, additionalContext: text } }) + "\n");
-}
-
-export async function runWorkflowHook(input: unknown): Promise<void> {
-  if (!record(input) || typeof input.hook_event_name !== "string") return;
+export async function runWorkflowHook(input: unknown): Promise<HookResult> {
+  if (!isRecord(input) || typeof input.hook_event_name !== "string") return {};
   const event = input.hook_event_name;
-  if (!["SessionStart", "UserPromptSubmit", "SubagentStart", "Stop"].includes(event)) return;
+  if (!["SessionStart", "UserPromptSubmit", "SubagentStart", "Stop"].includes(event)) return {};
   const cwd = typeof input.cwd === "string" && path.isAbsolute(input.cwd) ? path.resolve(input.cwd) : null;
   const session = typeof input.session_id === "string" && input.session_id.trim() ? input.session_id : null;
   const childId = typeof input.agent_id === "string" && input.agent_id.trim() ? input.agent_id : null;
@@ -83,40 +76,41 @@ export async function runWorkflowHook(input: unknown): Promise<void> {
       throw error;
     }) === "child";
   if (event === "SubagentStart" || Boolean(input.agent_id) || persistedChild) {
-    if (event !== "Stop") context(event, workflowContext(event, false, process.env.AZSKILLS_NOTE_VALIDATION !== "external", true));
-    return;
+    if (event !== "Stop") return context(event, workflowContext(event, false, process.env.AZSKILLS_NOTE_VALIDATION !== "external", true));
+    return {};
   }
-  if (event !== "Stop") context(event, workflowContext(event, process.env.AZSKILLS_AUTO_GOAL !== "0", process.env.AZSKILLS_NOTE_VALIDATION !== "external"));
-  if (process.env.AZSKILLS_NOTE_VALIDATION === "external") return;
-  if (cwd === null || session === null) return;
+  const contextResult = event !== "Stop"
+    ? context(event, workflowContext(event, process.env.AZSKILLS_AUTO_GOAL !== "0", process.env.AZSKILLS_NOTE_VALIDATION !== "external"))
+    : {};
+  if (process.env.AZSKILLS_NOTE_VALIDATION === "external") return contextResult;
+  if (cwd === null || session === null) return contextResult;
   const file = statePath(cwd, session);
   if (event !== "Stop") {
     if (event === "UserPromptSubmit" || await load(file) === null) {
       await save(file, { snapshot: await inspectNotes(notesRoot(cwd)), repairOffered: false });
     }
-    return;
+    return contextResult;
   }
   const baseline = await load(file);
-  if (baseline === null) return;
+  if (baseline === null) return contextResult;
   const current = await inspectNotes(notesRoot(cwd));
   const previous = new Set(baseline.snapshot.errors);
   const introduced = current.errors.filter((error) => !previous.has(error));
-  if (introduced.length === 0) return;
+  if (introduced.length === 0) return contextResult;
   const diagnostic = "Engineering decision-note validation found new errors:\n" + introduced.slice(0, 20).join("\n")
     + "\nRepair the affected notes, then run node " + JSON.stringify(helper) + " verify. Do not create a note for a mechanical edit.";
   if (baseline.repairOffered || input.stop_hook_active === true) {
-    process.stderr.write(diagnostic + "\nRepair interruption already used; report unresolved note validation instead of looping.\n");
-    return;
+    return { stderr: diagnostic + "\nRepair interruption already used; report unresolved note validation instead of looping." };
   }
   await save(file, { ...baseline, repairOffered: true });
-  process.stdout.write(JSON.stringify({ decision: "block", reason: diagnostic }) + "\n");
+  return { stdout: { decision: "block", reason: diagnostic } };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const chunks: Buffer[] = [];
-    for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
-    await runWorkflowHook(JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown);
+    const result = await runWorkflowHook(JSON.parse(await readStdin()) as unknown);
+    if (result.stdout !== undefined) process.stdout.write(JSON.stringify(result.stdout) + "\n");
+    if (result.stderr !== undefined) process.stderr.write(result.stderr + "\n");
   } catch (error) {
     process.stderr.write("Engineering workflow hook warning: " + (error instanceof Error ? error.message : String(error)) + "\n");
   }

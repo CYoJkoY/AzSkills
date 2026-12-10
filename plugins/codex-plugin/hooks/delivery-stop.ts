@@ -20,11 +20,13 @@
 import process from "node:process";
 import { stat } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { stopContinuationDecision, stopRestartDecision } from "../../../src/guards/delivery-stop.ts";
 import { isRecord, pruneState, withState } from "./session-state.ts";
 import { readTurnSnapshot } from "./transcript.ts";
 import { advanceGoal, findGoalProject } from "../../delivery-loop/scripts/goal.ts";
 import { readState } from "../../delivery-loop/scripts/state.ts";
+import { readStdin, type HookResult } from "./hook-result.ts";
 
 interface StopInput {
   readonly sessionId: string;
@@ -35,14 +37,6 @@ interface StopInput {
 }
 
 const env = (name: string): boolean => process.env[name] === "1" || process.env[name] === "true";
-
-function out(value: unknown): void {
-  process.stdout.write(JSON.stringify(value) + "\n");
-}
-
-function block(reason: string): void {
-  out({ decision: "block", reason });
-}
 
 function readInput(raw: unknown): StopInput | null {
   if (!isRecord(raw)) return null;
@@ -56,12 +50,6 @@ function readInput(raw: unknown): StopInput | null {
     message: typeof message === "string" ? message : null,
     transcriptPath: typeof raw.transcript_path === "string" ? raw.transcript_path : null,
   };
-}
-
-async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
-  return Buffer.concat(chunks).toString("utf8");
 }
 
 /**
@@ -88,16 +76,15 @@ async function findScopeProject(start: string): Promise<string | null> {
   }
 }
 
-async function main(): Promise<void> {
-  const raw = await readStdin();
+export async function deliveryStopStep(raw: string): Promise<HookResult> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return;
+    return {};
   }
   const input = readInput(parsed);
-  if (input === null || input.sessionId === "") return;
+  if (input === null || input.sessionId === "") return {};
 
   const snapshot = await readTurnSnapshot(input.transcriptPath, input.turnId).catch(() => null);
   const now = Date.now();
@@ -119,8 +106,7 @@ async function main(): Promise<void> {
   });
 
   if (outcome !== null && outcome.stored && outcome.result !== null) {
-    block(outcome.result);
-    return;
+    return { stdout: { decision: "block", reason: outcome.result } };
   }
 
   // A goal run is what gives the loop Goal-mode stamina without Goal mode: the
@@ -143,7 +129,11 @@ async function main(): Promise<void> {
     goalReason,
     flow: scope === null ? null : await readState(scope).catch(() => null),
   });
-  if (reason !== null) block(reason);
+  if (reason !== null) return { stdout: { decision: "block", reason } };
+  return {};
 }
 
-main().catch(() => undefined);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const result = await deliveryStopStep(await readStdin());
+  if (result.stdout !== undefined) process.stdout.write(JSON.stringify(result.stdout) + "\n");
+}

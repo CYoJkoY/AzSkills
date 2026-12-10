@@ -21,23 +21,17 @@ import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 import { guardDeliveryCall, loopBreakerDecision } from "../../../src/guards/delivery-guard.ts";
 import { bashCommand, isShellTool } from "./guard.ts";
 import type { ReviewWindowCheck } from "./guard.ts";
 import { normalizeCall } from "./loop-guard.ts";
 import { pruneState, withState } from "./session-state.ts";
 import { readGoalAllowlist } from "./goal-allowlist.ts";
+import { allow, permission, readStdin, type HookResult } from "./hook-result.ts";
 
 interface StateConfig {
   readonly base: string;
-}
-
-function out(value: unknown): void {
-  process.stdout.write(JSON.stringify(value));
-}
-
-function allow(): void {
-  out({ continue: true });
 }
 
 /**
@@ -45,29 +39,7 @@ function allow(): void {
  * bounded commands reach this, because a long run's repeated investigations are
  * the bulk of its approval prompts.
  */
-function approve(reason: string): void {
-  out({
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: "allow",
-      permissionDecisionReason: reason,
-    },
-  });
-}
-
-function deny(reason: string): void {
-  out({
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: "deny",
-      permissionDecisionReason: reason,
-    },
-  });
-}
-
-async function parseEvent(): Promise<Record<string, unknown>> {
-  let raw = "";
-  for await (const chunk of process.stdin) raw += String(chunk);
+function parseEvent(raw: string): Record<string, unknown> {
   if (!raw.trim()) return {};
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -209,22 +181,19 @@ async function breakerReason(
   return outcome.result;
 }
 
-async function main(): Promise<void> {
-  const event = await parseEvent();
+export async function deliveryGuardStep(raw: string): Promise<HookResult> {
+  const event = parseEvent(raw);
   if (event.hook_event_name !== "PreToolUse") {
-    allow();
-    return;
+    return allow();
   }
   const cwd = process.cwd();
   const project = await findProjectRoot(cwd);
   if (project === null) {
-    allow();
-    return;
+    return allow();
   }
   const base = await readBase(project);
   if (base === null) {
-    allow();
-    return;
+    return allow();
   }
 
   const toolName = typeof event.tool_name === "string" ? event.tool_name : "";
@@ -255,28 +224,30 @@ async function main(): Promise<void> {
     },
   });
   if (decision.kind === "deny") {
-    deny(decision.reason ?? "");
-    return;
+    return permission("PreToolUse", "deny", decision.reason ?? "");
   }
 
   if (shell) {
     const loop = await breakerReason(event, toolName, bashCommand(event.tool_input));
     if (loop !== null) {
-      deny(loop);
-      return;
+      return permission("PreToolUse", "deny", loop);
     }
   }
 
   if (decision.kind === "approve") {
-    approve(decision.reason ?? "");
-    return;
+    return permission("PreToolUse", "allow", decision.reason ?? "");
   }
 
-  allow();
+  return allow();
 }
 
-main().catch((error: unknown) => {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const result = await deliveryGuardStep(await readStdin());
+    if (result.stdout !== undefined) process.stdout.write(JSON.stringify(result.stdout) + "\n");
+  } catch (error: unknown) {
   // A guard failure must never block unrelated edits.
-  allow();
-  process.stderr.write((error instanceof Error ? error.message : String(error)) + "\n");
-});
+    process.stdout.write(JSON.stringify({ continue: true }) + "\n");
+    process.stderr.write((error instanceof Error ? error.message : String(error)) + "\n");
+  }
+}
