@@ -181,6 +181,7 @@ synchronization, assets, performance, and delivery.
 
 - [production-guide.md](../../plugins/remotion-production/references/production-guide.md) - full production workflow, specialized modes, and extended gates.
 - [timeline-composition-patterns.md](../../plugins/remotion-production/references/timeline-composition-patterns.md) - scene timing, sequences, transitions, and frame budgeting.
+- [motion-composition.md](../../plugins/remotion-production/references/motion-composition.md) - beat-to-frame planning, composition primitives, continuity, and the review pass.
 - [react-video-architecture.md](../../plugins/remotion-production/references/react-video-architecture.md) - project structure, composition boundaries, props, and metadata.
 - [animation-engine-selection.md](../../plugins/remotion-production/references/animation-engine-selection.md) - engine selection and rejection.
 - [asset-pipeline.md](../../plugins/remotion-production/references/asset-pipeline.md) - fonts, images, video, audio, SVG, 3D, and provenance.

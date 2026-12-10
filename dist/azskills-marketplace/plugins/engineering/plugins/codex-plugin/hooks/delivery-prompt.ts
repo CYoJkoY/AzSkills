@@ -15,8 +15,11 @@
  */
 
 import process from "node:process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { promptOutcome, promptRuleContext } from "../../../src/guards/delivery-prompt.ts";
 import { MAX_PROMPT_CHARS, withState } from "./session-state.ts";
+import { readStdin, type HookResult } from "./hook-result.ts";
 
 interface PromptInput {
   readonly sessionId: string;
@@ -38,33 +41,24 @@ function readInput(raw: unknown): PromptInput | null {
   return { sessionId: session, turnId: turn, prompt };
 }
 
-async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
-  return Buffer.concat(chunks).toString("utf8");
-}
-
-function emitting(): void {
-  process.stdout.write(
-    JSON.stringify({
+function emitting(): HookResult {
+  return { stdout: {
       continue: true,
       hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: promptRuleContext() },
-    }) + "\n",
-  );
+    } };
 }
 
-async function main(): Promise<void> {
-  const raw = await readStdin();
+export async function deliveryPromptStep(raw: string): Promise<HookResult> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return;
+    return {};
   }
   const input = readInput(parsed);
-  if (input === null) return;
+  if (input === null) return {};
   const outcome = promptOutcome(input, MAX_PROMPT_CHARS);
-  if (outcome.kind === "silent") return;
+  if (outcome.kind === "silent") return {};
   if (outcome.kind === "capture") {
     await withState(input.sessionId, (state) => ({
       next: {
@@ -78,7 +72,10 @@ async function main(): Promise<void> {
       result: undefined,
     }));
   }
-  emitting();
+  return emitting();
 }
 
-main().catch(() => undefined);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const result = await deliveryPromptStep(await readStdin());
+  if (result.stdout !== undefined) process.stdout.write(JSON.stringify(result.stdout) + "\n");
+}

@@ -28,6 +28,7 @@ import {
 } from '../../../../src/guards/steer.ts';
 import {errorCode, errorMessage} from '../../../../src/runtime.ts';
 import type {HookEvent} from '../../../../src/types.ts';
+import type {HookResult} from '../../hooks/hook-result.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -55,14 +56,12 @@ function audit(event: HookEvent | undefined, route: Route | null, fallback: bool
   catch (error) { process.stderr.write(`GPT with Taste Hook [AUDIT_WRITE_FAILED]: ${errorMessage(error)}\n`); }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+export function steerStep(input: string, argv: readonly string[] = []): HookResult {
   let event: HookEvent | undefined;
   let fallback = false;
   let route: Route | null = null;
   try {
-    let input = '';
-    for await (const chunk of process.stdin) input += String(chunk);
-    const fallbackName = fallbackRoute(process.argv.slice(2));
+    const fallbackName = fallbackRoute([...argv]);
     fallback = input.trim() === '';
     if (fallback && !fallbackName) fail('MISSING_METADATA', 'Expected a Codex hook event JSON object on stdin');
     event = fallback ? fallbackEvent(fallbackName) : parseEvent(input);
@@ -73,11 +72,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     const result = evaluateHook(event, options);
     route = result.route;
     audit(event, route, fallback, result.reason, Boolean(result.response.hookSpecificOutput));
-    process.stdout.write(JSON.stringify(result.response) + '\n');
+    return {stdout: result.response as unknown as Record<string, unknown>};
   } catch (error) {
     const code = errorCode(error) ?? 'HOOK_FAILED';
     audit(event, route, fallback, code, false);
-    process.stderr.write(`GPT with Taste Hook [${code}]: ${errorMessage(error)}\n`);
-    process.exitCode = 1;
+    return {stderr: `GPT with Taste Hook [${code}]: ${errorMessage(error)}`, exitCode: 1};
   }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  let input = '';
+  for await (const chunk of process.stdin) input += String(chunk);
+  const result = steerStep(input, process.argv.slice(2));
+  if (result.stdout !== undefined) process.stdout.write(JSON.stringify(result.stdout) + '\n');
+  if (result.stderr !== undefined) process.stderr.write(result.stderr + '\n');
+  if (result.exitCode !== undefined) process.exitCode = result.exitCode;
 }

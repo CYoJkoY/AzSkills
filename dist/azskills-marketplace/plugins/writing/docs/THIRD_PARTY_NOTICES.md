@@ -345,3 +345,29 @@ identify the software each plugin supports.
   in the Apache-2.0-licensed skill repository. AzSkills adds a `Vis` badge;
   the surrounding canvas stays transparent. Trademark rights remain with the
   mark's owner; this plugin is not affiliated with or endorsed by RAEA.
+
+## Ten upstream skill repositories (December 2026)
+
+Ten public skill repositories were studied for the December 2026 integration
+round. Each was read at a pinned commit; none is mechanically vendored. Their
+concepts were split, merged, and rewritten into the existing AzSkills modules,
+references, and hooks described in the table.
+
+| Repository | Pinned commit | License | Where the material landed |
+| :--- | :--- | :--- | :--- |
+| https://github.com/google-labs-code/stitch-skills | `7a82e1be1659aa5c1f3d99fdb5b4b34f4664e71a` | Apache-2.0 | `design-system` DESIGN.md authoring, `frontend-slides`, `remotion-production` motion composition, `ui-design` craft and art direction. |
+| https://github.com/JCodesMore/ai-website-cloner-template | `14085f8ba2a15b5e7f509c78dfc4017dbbfced6d` | MIT | `ui-design` craft details: observe before building, extract the rule not the sample, rebuild rather than screenshot. |
+| https://github.com/tt-a1i/archify | `ab5b2bc1db94ae3a49763f81b049f79a75f7298a` | Apache-2.0 | `diagrams`: native authoring types, finalize loop, and receipt semantics. |
+| https://github.com/cathrynlavery/diagram-design | `650f6f83ce6c3047c8823f8ea0e4aec343c28dd8` | MIT | `diagrams`: editorial craft, complexity budget, connector geometry, and anti-patterns. |
+| https://github.com/zarazhangrui/frontend-slides | `9906a34d640d2111f724544cbc50f7f130569ae1` | MIT | `frontend-slides`: template-pack selection discipline and deck structure. |
+| https://github.com/jakubkrehel/skills | `185cb53a3035d48212cb9b553770400c89e249f3` | MIT | `ui-design` craft details, `ui-motion` motion craft, `engineering` agent operations (AFK, ledger, upskill). |
+| https://github.com/oso95/scroll-world | `71cc36d3bb150248ae36a2c552f9cbf88802a79c` | MIT | `ui-motion` motion craft: scroll-driven motion, seamless sections, mobile chains, media priming. |
+| https://github.com/Leonxlnx/taste-skill | `952435f63acece7d2fcb4b4d3c1786c1c43603e0` | MIT | `ui-design` art direction and craft details: house rules and the real-browser gate. |
+| https://github.com/nextlevelbuilder/ui-ux-pro-max-skill | `7a2be2524d438f1b9518172cdefcafde63d8ef9a` | MIT | `ui-design` design intelligence, `design-system` token architecture, `frontend-slides` slides material. |
+| https://github.com/nutlope/hallmark | `04977e15f3dfd6ee4b74c887dac3eb52665d6c92` | MIT | `ui-design` art direction and craft details: one idea per screen, deal a direction, floor rules. |
+
+No upstream repository's full text, assets, or directory structure is included.
+AzSkills keeps its independently written module contracts and paraphrases the
+transferable methodology into its own references. Two repositories are
+Apache-2.0 and the rest are MIT; the upstream project is named here and in the
+owning module's References section wherever a concept is retained closely.

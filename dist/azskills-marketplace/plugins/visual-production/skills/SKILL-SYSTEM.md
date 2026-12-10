@@ -125,7 +125,7 @@ request
 | Family | Plugins | Purpose |
 | :--- | :--- | :--- |
 | architecture | `architecture`, `az-clean-code` | Runtime, frontend, storage, process boundaries, and code discipline. |
-| interface | `design-system`, `ui-design`, `style-presets` | Design contracts, interface execution including motion, and named style presets. |
+| interface | `design-system`, `ui-design`, `diagrams`, `style-presets` | Design contracts, interface execution including motion, technical diagrams, and named style presets. |
 | visual | `logo-generator`, `photo-abstract-editorial`, `scientific-figures` | Identity, image-led artifacts, and scientific figures. |
 | production | `frontend-slides`, `remotion-production` | Timed or staged visual production. |
 | publishing | `document-writing`, `localization` | Repository, storefront, and locale delivery. |

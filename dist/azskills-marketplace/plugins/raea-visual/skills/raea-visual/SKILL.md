@@ -51,8 +51,10 @@ workflow; retain the brief and identify the missing umbrella review.
    and existing RAEA projects, including 2D/data video. When the engine is open,
    choose it with the umbrella before implementation.
 2. Resolve the installed version and workspace/project first. Enter the project
-   folder, run `raea context .`, and read the returned taste, brief, brand/look,
-   floor, and mode guides. Read `raea guide craft` before composition edits.
+   folder, read its context (`raea_context` when the local MCP server is
+   connected, else `raea context .`), and read the returned taste, brief, brand/look,
+   floor, and mode guides. Read the craft guide (`raea_guide` with `craft`, else
+   `raea guide craft`) before composition edits.
    If context fails, report it and read the brief and taste files directly.
 3. Choose the mode from the table. New work is `compose`; an existing render
    with defects is `review`; footage work is `edit`; and so on.
@@ -61,9 +63,20 @@ workflow; retain the brief and identify the missing umbrella review.
    `useState`, `useEffect`, or wall-clock time to animate.
 5. Render the moments that matter as stills, look at them together, fix what
    they show, and only then render the moving piece.
-6. Run the checks against the newest render and the project's goals. Return
+6. Run the checks against the newest render and the project's goals
+   (`raea_check`, then `raea_goal` with `tasks`, when the MCP server is
+   connected; otherwise `raea check` and `raea goal check`). Return
    source, export, stills/timestamps, check evidence, and unresolved defects to
    the umbrella for review against the shared brief before calling it done.
+
+## Local service
+
+When the `raea-local` MCP server is available, prefer its tools over typed shell
+commands: `raea_context`, `raea_guide`, `raea_check`, `raea_goal`, `raea_show`,
+and `raea_render`. They run the installed `raea` CLI in this project, keep paths
+inside it, and return the exit code with the output. The MCP server needs the
+same local `raea` installation as the CLI; when it is absent or disconnected,
+use the CLI commands written in this skill.
 
 ## Setup and version
 

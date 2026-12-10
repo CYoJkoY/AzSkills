@@ -181,4 +181,6 @@ only the decisions that change the artifact.
 - [design-md-adapter.md](../../plugins/design-system/references/design-md-adapter.md) - source-to-contract adapter.
 - [design-md-schema.md](../../plugins/design-system/references/design-md-schema.md) - DESIGN.md schema reference.
 - [source-format-matrix.md](../../plugins/design-system/references/source-format-matrix.md) - source class matrix.
+- [stitch-design-md.md](../../plugins/design-system/references/stitch-design-md.md) - DESIGN.md authoring: source extraction, document structure, framework adaptation, and quality rules.
+- [token-architecture.md](../../plugins/design-system/references/token-architecture.md) - primitive, semantic, and component token layers, naming, states, and audit.
 - [`tui/preview.ts`](../../plugins/design-system/tui/preview.ts) - executable terminal preview and conformance gate.

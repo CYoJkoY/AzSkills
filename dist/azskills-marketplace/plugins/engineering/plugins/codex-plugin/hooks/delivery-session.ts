@@ -20,20 +20,12 @@
 import process from "node:process";
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { readGoal } from "../../delivery-loop/scripts/goal.ts";
 import { readState, worktreesRoot } from "../../delivery-loop/scripts/state.ts";
 import { sessionBriefing } from "../../../src/guards/delivery-session.ts";
 import { isRecord } from "./session-state.ts";
-
-function out(value: unknown): void {
-  process.stdout.write(JSON.stringify(value) + "\n");
-}
-
-async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
-  return Buffer.concat(chunks).toString("utf8");
-}
+import { readStdin, type HookResult } from "./hook-result.ts";
 
 /**
  * Finds the nearest ancestor that holds an azflow ledger or goal. A worktree
@@ -58,21 +50,20 @@ async function worktreeNames(project: string): Promise<string[]> {
   return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
 }
 
-async function main(): Promise<void> {
-  const raw = await readStdin();
+export async function deliverySessionStep(raw: string): Promise<HookResult> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return;
+    return {};
   }
-  if (!isRecord(parsed) || parsed.hook_event_name !== "SessionStart") return;
+  if (!isRecord(parsed) || parsed.hook_event_name !== "SessionStart") return {};
 
   const project = await findProject(process.cwd()).catch(() => null);
-  if (project === null) return;
+  if (project === null) return {};
   const goal = await readGoal(project).catch(() => null);
   const flow = await readState(project).catch(() => null);
-  if (goal === null && flow === null) return;
+  if (goal === null && flow === null) return {};
 
   const context = sessionBriefing({
     goal,
@@ -80,9 +71,12 @@ async function main(): Promise<void> {
     worktreeDirectories: await worktreeNames(project).catch(() => [] as string[]),
     now: Date.now(),
   });
-  if (context === null) return;
+  if (context === null) return {};
 
-  out({ continue: true, hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: context } });
+  return { stdout: { continue: true, hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: context } } };
 }
 
-main().catch(() => undefined);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const result = await deliverySessionStep(await readStdin());
+  if (result.stdout !== undefined) process.stdout.write(JSON.stringify(result.stdout) + "\n");
+}
