@@ -62,20 +62,20 @@ Hooks ship with:
   delivery-state guard that admits reviewer sub-agents only inside an open
   review window and continues an active goal, plus a `PreToolUse` guard that
   keeps Windows terminal work on PowerShell 7.
-- `godot-3-dev`: the standalone Godot 3.x write guard and verifier.
-- `scriptcat-mod-dev`: a `UserPromptSubmit` pointer to its
-  `scriptcat-userscript` skill.
 - `design`, `visual-assets`, `visual-production`: a `UserPromptSubmit` pointer
   to their router skill when an English or Chinese prompt looks visual.
+
+`godot-3-dev`, `scriptcat-mod-dev`, and `raea-visual` ship no Codex hook. Their
+skills carry the check and workflow steps the agent runs explicitly.
 
 ### Specialist hook decisions
 
 | Plugin | Decision | Reason |
 | :--- | :--- | :--- |
-| `godot-3-dev` | Keep `PreToolUse` and `PostToolUse` | The deterministic checker catches Godot 4.x/3.x mismatches before patch writes and verifies shell edits afterward. |
+| `godot-3-dev` | No AzSkills Codex hook | Agent discovery from `.gd`, `.tscn`, `project.godot`, and Godot 3.x terms is reliable, and the agent runs the deterministic checker itself after coherent edits and before delivery. A write hook cannot prove the project runs and adds a second, partial gate. |
 | `windhawk-mod-dev` | No AzSkills Codex hook | Its skill already targets Windhawk work; mod correctness depends on the target process, ABI, and runtime lifecycle, which a prompt or write hook cannot prove. Windhawk's in-mod function hooks remain part of the skill. |
-| `scriptcat-mod-dev` | Keep `UserPromptSubmit` | It routes userscript requests even when prompts identify work through metadata, GM/CAT APIs, or Chinese terms rather than naming ScriptCat. |
-| `raea-visual` | No AzSkills Codex hook; ships an MCP server | `visual-production` owns shared video routing and acceptance. The bundled stdio MCP server exposes the local RAEA CLI (`context`, `check`, `goal`, `guide`, `show`, `render`) as tools, scoped to the current project, so the skill drives the app when `raea` is installed and falls back to its written guidance when it is not. Optional upstream hooks remain a separate user-controlled setup. |
+| `scriptcat-mod-dev` | No AzSkills Codex hook | The skill is discovered from `.user.js` files, userscript metadata, GM/CAT APIs, and Chinese terms; the pointer hook added no routing the agent lacked. The agent runs the checker explicitly instead. |
+| `raea-visual` | No AzSkills Codex hook or MCP server | The agent calls the installed `raea` executable directly, so a forwarding MCP server only added a handshake failure mode when the CLI was already on PATH. `visual-production` owns shared video routing and acceptance. Optional upstream hooks remain a separate user-controlled setup. |
 | `julia-dev` | No AzSkills Codex hook | The doctor audits a complete Julia project; running it on every edit would inspect transient trees and still could not verify type stability or measured performance. |
 
 Add a hook when a narrow Codex event can run reliable deterministic work that
@@ -94,10 +94,10 @@ codex plugin marketplace upgrade azskills
 ```
 
 Then confirm each installed plugin reports its own catalog version from
-`tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-3-dev@1.0.2`,
+`tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-3-dev@1.1.0`,
 `windhawk-mod-dev@0.1.3`, `design@7.15.2`, `visual-assets@7.15.2`,
-`visual-production@7.15.2`, `raea-visual@0.1.0`, `writing@7.16.0`,
-`scriptcat-mod-dev@0.3.2`, `julia-dev@1.0.1`).
+`visual-production@7.15.2`, `raea-visual@0.2.0`, `writing@7.16.0`,
+`scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).
 
 If a cached installation keeps an older version of one plugin while others
 move, bump that plugin with

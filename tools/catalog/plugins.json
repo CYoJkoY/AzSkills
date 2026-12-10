@@ -71,7 +71,7 @@
     {
       "id": "godot-3-dev",
       "kind": "standalone",
-      "version": "1.0.4",
+      "version": "1.1.0",
       "source": "plugins/godot-3-dev",
       "skills": [
         "godot-3-dev"
@@ -91,12 +91,9 @@
         "plugins/godot-3-dev/scripts/godot3-lexical.ts",
         "plugins/godot-3-dev/scripts/runtime.ts",
         "plugins/godot-3-dev/scripts/types.ts",
-        "plugins/godot-3-dev/codex-plugin/hooks/godot-3-dev-hooks.json",
-        "plugins/godot-3-dev/codex-plugin/hooks/godot3-guard.ts",
-        "src/guards/godot3-guard.ts",
         "plugins/godot-3-dev/assets/godot-3-dev.png"
       ],
-      "hooks": "codex-plugin/hooks/godot-3-dev-hooks.json"
+      "hooks": null
     },
     {
       "id": "windhawk-mod-dev",
@@ -222,7 +219,7 @@
     {
       "id": "raea-visual",
       "kind": "standalone",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "source": "plugins/raea-visual",
       "skills": [
         "raea-visual"
@@ -239,12 +236,10 @@
       ],
       "extra": [
         "plugins/raea-visual/references",
-        "plugins/raea-visual/mcp/raea-server.ts",
         "plugins/raea-visual/assets/raea-visual.png",
         "plugins/raea-visual/LICENSES/Apache-2.0.txt"
       ],
-      "hooks": null,
-      "mcpServers": ".codex-plugin/mcp.json"
+      "hooks": null
     },
     {
       "id": "writing",
@@ -278,14 +273,14 @@
     {
       "id": "scriptcat-mod-dev",
       "kind": "standalone",
-      "version": "0.3.4",
+      "version": "0.4.0",
       "source": "plugins/scriptcat-mod-dev",
       "skills": [
         "scriptcat-userscript"
       ],
       "parent": "engineering",
       "license": "GPL-3.0",
-      "description": "Author, review, test, and debug ScriptCat userscripts: page scripts, background scripts, and scheduled scripts, with one integrated skill and a routing hook.",
+      "description": "Author, review, test, and debug ScriptCat userscripts: page scripts, background scripts, and scheduled scripts, with explicit metadata, API, and verification requirements.",
       "icon": "plugins/scriptcat-mod-dev/assets/scriptcat-icon.png",
       "brandColor": "#0F766E",
       "category": "Developer Tools",
@@ -296,12 +291,9 @@
       ],
       "extra": [
         "plugins/scriptcat-mod-dev/assets/scriptcat-icon.png",
-        "plugins/scriptcat-mod-dev/LICENSES/GPL-3.0.txt",
-        "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-hooks.json",
-        "plugins/scriptcat-mod-dev/codex-plugin/hooks/scriptcat-intent.ts",
-        "src/guards/scriptcat-intent.ts"
+        "plugins/scriptcat-mod-dev/LICENSES/GPL-3.0.txt"
       ],
-      "hooks": "codex-plugin/hooks/scriptcat-hooks.json"
+      "hooks": null
     },
     {
       "id": "julia-dev",

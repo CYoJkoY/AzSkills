@@ -36,7 +36,10 @@ store pages.
 
 ### 1. Pin the engine version first
 
-Establish Godot 3.x before writing a line:
+Discover this skill when a request or repository identifies Godot 3.x,
+GDScript 3.x, or a 3.x down-port. Inspect `project.godot`, nearby scripts and
+scenes, and repository instructions before editing. Establish Godot 3.x before
+writing a line:
 
 ```text
 project.godot        config_version=4 is a Godot 3.x project; 5 is Godot 4.x
@@ -152,25 +155,20 @@ checked against the real project. `--mod` and `--layout` gate scripts that carry
 no marker, and a marker always wins over a flag. Treat a nonzero exit code as
 blocking.
 
-In Codex, the canonical edit tool is `apply_patch`, which carries the patch
-text in `tool_input.command`; `Write` and `Edit` are matcher aliases, and
-synthetic `MultiEdit` events are still understood. The `PreToolUse` guard runs
-this checker on reconstructable patch content before the write and denies
-checker errors; `project.godot` also joins the checked targets, so a
-`config_version=5` project rejects even a clean-looking 3.x script. Partial or
-ambiguous patches fall back to the high-confidence lexical guard instead of
-guessing the final file, and an unavailable checker degrades to the lexical
-guard with a manual-check note rather than blocking every write. After write,
-the hook reruns the checker and blocks further progress while errors remain.
+The agent runs checks explicitly; no edit hook intercepts writes. Resolve the
+checker from this skill's installed plugin directory, not the target project.
+After each coherent group of script or scene edits, run it with the real project
+as `--root`. While iterating, `--files` may limit reported findings to changed
+files; include `project.godot` when the manifest changes. After a deletion,
+rename, inheritance, autoload, or resource-path change, run the whole project
+so remaining references are checked too. Generated files require the same check.
 
-`Bash` is guarded separately because shell tools expose no proposed content: a
-command that both names a Godot file and carries a high-confidence write form
-is denied and redirected to `apply_patch`; a command that both names Godot
-files and shows a write form, or rewrites them through a patch or VCS command,
-triggers a post-execution check. Read-only commands that merely mention Godot
-files do not. Shell content produced inside a generated program, a build tool,
-or a runtime-assembled path remains invisible to static command inspection;
-run the checker directly after such writes.
+Run the full project check again on the final revision before delivery. Record
+pre-existing findings separately from introduced ones; fix introduced errors
+and review warnings without weakening the checker or changing project metadata
+to hide a finding. A checker failure or unavailable executable is unverified
+evidence, not a pass. Then run the Godot 3.x parser or project with the version
+established in step 1, checking its output as well as its exit code.
 
 The checker is static evidence, not a runtime proof: call signatures, dynamic
 members, `tres`/shader resources, and runtime behavior still need the project
@@ -248,5 +246,5 @@ virtual and symbol audit.
 - [3.x and 4.x map](../../references/api-3x-vs-4x.md) - symbol, signature, and type differences with verified 3.6 forms.
 - [GDScript 3.x](../../references/gdscript-3x.md) - syntax, signals, node access, lifetimes, and common 3.x pitfalls.
 - [Script layout](../../references/script-layout.md) - the four sections, the exact divider format, classification by caller, the `moresc_`/`msc_`/`msc_on_` naming rules, prefix derivation, and the `# azskills-mod` and `# azskills-layout` marker lines.
-- [Mechanical check](../../references/mechanical-check.md) - bundled static checker, API snapshot, hook behavior, and limitations.
+- [Mechanical check](../../references/mechanical-check.md) - bundled static checker, API snapshot, explicit verification workflow, and limitations.
 - [Godot 3.6 API snapshot](../../references/api-3.6.json) - generated from the official 3.6-stable source tree.

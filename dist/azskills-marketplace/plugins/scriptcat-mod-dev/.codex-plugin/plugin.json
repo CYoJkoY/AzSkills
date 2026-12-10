@@ -1,7 +1,7 @@
 {
   "name": "scriptcat-mod-dev",
-  "version": "0.3.4",
-  "description": "Author, review, test, and debug ScriptCat userscripts - page scripts, background scripts, and scheduled scripts - with one integrated skill and a routing hook.",
+  "version": "0.4.0",
+  "description": "Author, review, test, and debug ScriptCat userscripts - page scripts, background scripts, and scheduled scripts - with explicit metadata, API, and verification requirements.",
   "author": {
     "name": "ScriptCat",
     "url": "https://github.com/scriptscat"
@@ -16,11 +16,10 @@
     "browser"
   ],
   "skills": "./skills",
-  "hooks": "./codex-plugin/hooks/scriptcat-hooks.json",
   "interface": {
     "displayName": "ScriptCat",
     "shortDescription": "Build ScriptCat userscripts",
-    "longDescription": "Use the scriptcat-userscript skill to author, review, test, and debug ScriptCat userscripts: page scripts that run on matching sites, background scripts, and scheduled scripts. It covers the metadata block, @grant and the GM_* / GM.* / CAT_* APIs, user configuration, logging, and retries, plus a bundled static checker. A UserPromptSubmit hook routes userscript work to that skill before the model acts.",
+    "longDescription": "Use the scriptcat-userscript skill to author, review, test, and debug ScriptCat userscripts: page scripts that run on matching sites, background scripts, and scheduled scripts. It requires script-type selection, metadata and API review, the bundled static checker on changed scripts, and browser or scheduler evidence for runtime claims.",
     "developerName": "ScriptCat",
     "category": "Developer Tools",
     "capabilities": [

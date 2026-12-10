@@ -1,6 +1,6 @@
 {
   "name": "raea-visual",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Produce professional video in RAEA, the Render Anything Engine, with frame-pure React/TypeScript compositions, GPU 3D, word-timed footage, and mastered sound, under the visual-production umbrella.",
   "author": {
     "name": "AzSkills",
@@ -15,7 +15,6 @@
     "render"
   ],
   "skills": "./skills",
-  "mcpServers": "./.codex-plugin/mcp.json",
   "interface": {
     "displayName": "RAEA Visual",
     "shortDescription": "Produce professional video in the RAEA engine",
