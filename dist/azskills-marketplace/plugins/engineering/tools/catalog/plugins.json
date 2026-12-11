@@ -69,16 +69,17 @@
       "hooks": "plugins/codex-plugin/hooks/engineering-hooks.json"
     },
     {
-      "id": "godot-3-dev",
+      "id": "godot-dev",
       "kind": "standalone",
-      "version": "1.1.0",
-      "source": "plugins/godot-3-dev",
+      "version": "2.0.0",
+      "source": "plugins/godot-dev",
       "skills": [
-        "godot-3-dev"
+        "godot-3-dev",
+        "godot-4-dev"
       ],
       "parent": "engineering",
-      "description": "Write, review, and down-port Godot 3.x (3.6) GDScript and scenes without re-calling engine-dispatched virtuals, without Godot 4.x symbols, and with the Extensions, Custom, Methods, and Signals layout.",
-      "icon": "plugins/godot-3-dev/assets/godot-3-dev.png",
+      "description": "Write, review, and port Godot GDScript and scenes across 3.x (3.6) and 4.x (4.7), with one engine-specific skill that keeps virtual-callback, typed-code, and script-layout guidance from mixing generations.",
+      "icon": "plugins/godot-dev/assets/godot-3-dev.png",
       "brandColor": "#478CBF",
       "category": "Productivity",
       "capabilities": [
@@ -86,38 +87,15 @@
         "Write"
       ],
       "extra": [
-        "plugins/godot-3-dev/references",
-        "plugins/godot-3-dev/scripts/check-godot-3x.ts",
-        "plugins/godot-3-dev/scripts/godot3-lexical.ts",
-        "plugins/godot-3-dev/scripts/runtime.ts",
-        "plugins/godot-3-dev/scripts/types.ts",
-        "plugins/godot-3-dev/assets/godot-3-dev.png"
-      ],
-      "hooks": null
-    },
-    {
-      "id": "godot-4-dev",
-      "kind": "standalone",
-      "version": "1.0.0",
-      "source": "plugins/godot-4-dev",
-      "skills": [
-        "godot-4-dev"
-      ],
-      "parent": "engineering",
-      "description": "Write, review, and port Godot 4.x (4.7) GDScript and scenes with super-call discipline on engine-dispatched virtuals, typed GDScript, annotations, await, Callable connections, and verified 4.7 symbols.",
-      "icon": "plugins/godot-4-dev/assets/godot-4-dev.png",
-      "brandColor": "#355C9A",
-      "category": "Productivity",
-      "capabilities": [
-        "Read",
-        "Write"
-      ],
-      "extra": [
-        "plugins/godot-4-dev/references",
-        "plugins/godot-4-dev/scripts/check-godot-4x.ts",
-        "plugins/godot-4-dev/scripts/build-api-index.ts",
-        "plugins/godot-4-dev/scripts/runtime.ts",
-        "plugins/godot-4-dev/assets/godot-4-dev.png"
+        "plugins/godot-dev/references",
+        "plugins/godot-dev/scripts/build-api-index-3x.ts",
+        "plugins/godot-dev/scripts/build-api-index-4x.ts",
+        "plugins/godot-dev/scripts/check-godot-3x.ts",
+        "plugins/godot-dev/scripts/check-godot-4x.ts",
+        "plugins/godot-dev/scripts/godot3-lexical.ts",
+        "plugins/godot-dev/scripts/runtime.ts",
+        "plugins/godot-dev/scripts/types.ts",
+        "plugins/godot-dev/assets/godot-3-dev.png"
       ],
       "hooks": null
     },

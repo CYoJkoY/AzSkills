@@ -558,7 +558,7 @@ The divider is `#`, one space, 42 U+2550 bars, one space, the label, one space,
 ```
 
 Copy the literal lines from
-[script layout](../plugins/godot-3-dev/references/script-layout.md); the labels are
+[script layout](../plugins/godot-dev/references/godot-3x/script-layout.md); the labels are
 plural, and both bars carry 42 characters. Declarations stay above the first
 divider, and a `Variables` or `Setters` divider may appear there. A section
 with no function is omitted with its divider.

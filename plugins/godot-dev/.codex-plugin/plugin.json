@@ -1,0 +1,33 @@
+{
+  "name": "godot-dev",
+  "version": "2.0.0",
+  "description": "Write, review, and port Godot GDScript and scenes across 3.x (3.6) and 4.x (4.7) with explicit mechanical and runtime verification.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "MIT",
+  "keywords": [
+    "godot",
+    "gdscript",
+    "godot-3",
+    "godot-4",
+    "game-development",
+    "static-analysis"
+  ],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Godot Dev",
+    "shortDescription": "Write and audit Godot 3.x and 4.x GDScript",
+    "longDescription": "Author, review, down-port, and upgrade GDScript and scenes for Godot 3.x (3.6) and 4.x (4.7), with one skill per engine generation so 3.x and 4.x guidance never mix. Each skill requires the agent to run its bundled static checks after coherent edits and verify the project with the matching engine. Checks catch re-called engine-dispatched virtuals, super calls without an ancestor definition, cross-generation syntax and symbols, scene drift, broken resource paths, untyped 4.x exports, and noncanonical mod script layout.",
+    "developerName": "AzSkills",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#478CBF",
+    "composerIcon": "./assets/godot-3-dev.png",
+    "logo": "./assets/godot-3-dev.png"
+  }
+}
