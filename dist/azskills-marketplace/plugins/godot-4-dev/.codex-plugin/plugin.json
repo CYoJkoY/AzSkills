@@ -1,0 +1,32 @@
+{
+  "name": "godot-4-dev",
+  "version": "1.0.0",
+  "description": "Write, review, and port Godot 4.x (4.7) GDScript and scenes with super-call discipline, typed GDScript, annotations, await, Callables, and explicit mechanical and runtime verification.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "MIT",
+  "keywords": [
+    "godot",
+    "gdscript",
+    "godot-4",
+    "game-development",
+    "static-analysis"
+  ],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Godot 4 Dev",
+    "shortDescription": "Write and audit Godot 4.x GDScript",
+    "longDescription": "Author, review, and port Godot 4.x (4.7) GDScript and scenes. The skill requires the agent to run bundled static checks after coherent edits and verify the project with Godot 4.x. Checks catch super calls on engine-dispatched virtuals, Godot 3.x syntax and symbols, untyped exports, non-Callable connections, annotation misuse, and broken resource paths.",
+    "developerName": "AzSkills",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#355C9A",
+    "composerIcon": "./assets/godot-4-dev.png",
+    "logo": "./assets/godot-4-dev.png"
+  }
+}
