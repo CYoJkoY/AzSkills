@@ -358,9 +358,12 @@
         "steam-audit",
         "wiki-write",
         "wiki-translate",
-        "wiki-audit"
+        "wiki-audit",
+        "manuscript-write",
+        "manuscript-audit",
+        "manuscript-revise"
       ],
-      "role": "GitHub README architecture, visuals, links, QA, Steam Workshop BBCode, Brotato Wiki MediaWiki pages, and bilingual delivery.",
+      "role": "GitHub README architecture, visuals, links, QA, Steam Workshop BBCode, Brotato Wiki MediaWiki pages, medical manuscripts, and bilingual delivery.",
       "composes": [
         "logo-generator",
         "ui-design"

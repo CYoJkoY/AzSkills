@@ -381,3 +381,24 @@ AzSkills keeps its independently written module contracts and paraphrases the
 transferable methodology into its own references. Two repositories are
 Apache-2.0 and the rest are MIT; the upstream project is named here and in the
 owning module's References section wherever a concept is retained closely.
+
+## Medical manuscript writing (December 2026)
+
+The medical manuscript branch of `document-writing` was informed by two public
+medical-writing skill repositories, each read at a pinned commit. Neither is
+mechanically vendored.
+
+| Repository | Pinned commit | License | Where the material landed |
+| :--- | :--- | :--- | :--- |
+| https://github.com/Aperivue/medsci-skills | `fc74a452884872b0e5fb975b4a4b505304cb39b3` | MIT | `skills/modules/medical-manuscript.md`; `plugins/writing/references/medical-manuscript/imrad.md`, `reporting-guidelines.md`, `peer-review.md`, `english-precision.md`. |
+| https://github.com/aipoch/medical-research-skills | `e12621d6a3bdc8ef2def65d467bcf0590cbf761a` | MIT | Methods PICO structure and reporting-guideline quick reference (`imrad.md`, `reporting-guidelines.md`); meaning-preserving English editing (`english-precision.md`); point-by-point response modes (`peer-review.md`). |
+
+AzSkills keeps one owner for the capability: the Writing plugin's
+`document-writing` module. The IMRAD ordering, intake and outline discipline,
+claim-boundary rules, citation-placeholder discipline, reviewer classification,
+and deterministic consistency checks are rewritten into the AzSkills contract
+and its references. No upstream skill directory, checklist text, journal
+profile, exemplar, or script is copied. Several official reporting checklists
+cited by the upstream material carry their own licenses, some non-commercial;
+the AzSkills reference summarizes items in its own words and points authors to
+the official sources.
