@@ -18,22 +18,10 @@
       "category": "Productivity"
     },
     {
-      "name": "godot-3-dev",
+      "name": "godot-dev",
       "source": {
         "source": "local",
-        "path": "./dist/azskills-marketplace/plugins/godot-3-dev"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Productivity"
-    },
-    {
-      "name": "godot-4-dev",
-      "source": {
-        "source": "local",
-        "path": "./dist/azskills-marketplace/plugins/godot-4-dev"
+        "path": "./dist/azskills-marketplace/plugins/godot-dev"
       },
       "policy": {
         "installation": "AVAILABLE",

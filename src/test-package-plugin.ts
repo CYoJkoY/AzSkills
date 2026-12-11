@@ -274,10 +274,10 @@ try {
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/prompts/user-steer.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/recipe/main.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "src/runtime.ts")), true);
-  // Godot 3.x is now its own plugin, so engineering must stop shipping it.
-  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/hooks/godot3-guard.ts")), false, "Godot guard must move to godot-3-dev");
-  assert.equal(await exists(path.join(engineering.directory, "godot-3-dev/scripts/check-godot-3x.ts")), false, "Godot checker must move to godot-3-dev");
-  assert.equal(await exists(path.join(engineering.directory, "godot-3-dev/references/api-3.6.json")), false, "Godot API snapshot must move to godot-3-dev");
+  // Godot support is its own plugin, so engineering must stop shipping it.
+  assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/hooks/godot3-guard.ts")), false, "Godot guard must move to godot-dev");
+  assert.equal(await exists(path.join(engineering.directory, "godot-3-dev/scripts/check-godot-3x.ts")), false, "Godot checker must move to godot-dev");
+  assert.equal(await exists(path.join(engineering.directory, "godot-3-dev/references/api-3.6.json")), false, "Godot API snapshot must move to godot-dev");
 
   const engineeringHooks = JSON.parse(
     await readFile(path.join(engineering.directory, "plugins/codex-plugin/hooks/engineering-hooks.json"), "utf8"),
@@ -295,12 +295,16 @@ try {
   assert.ok(engineeringHooks.hooks.PostToolUse?.some((group) => group.matcher?.includes("wait_agent") && group.hooks.some((hook) => hook.command.includes("hooks/dispatch.ts"))), "engineering must keep the taste agent-result steer through the dispatcher");
   assert.match(dispatcher, /event === "PostToolUse"[\s\S]*?steerStep\(/, "dispatcher must route PostToolUse to the taste steer");
 
-  const godot = built.plugins.find((plugin) => plugin.id === "godot-3-dev");
+  const godot = built.plugins.find((plugin) => plugin.id === "godot-dev");
   assert.ok(godot);
   assert.equal(await exists(path.join(godot.directory, "scripts/check-godot-3x.ts")), true);
+  assert.equal(await exists(path.join(godot.directory, "scripts/check-godot-4x.ts")), true);
   assert.equal(await exists(path.join(godot.directory, "scripts/godot3-lexical.ts")), true);
-  assert.equal(await exists(path.join(godot.directory, "references/api-3.6.json")), true);
-  assert.equal(await exists(path.join(godot.directory, "codex-plugin/hooks/godot-3-dev-hooks.json")), false, "godot-3-dev must not ship a hook manifest");
+  assert.equal(await exists(path.join(godot.directory, "references/godot-3x/api-3.6.json")), true);
+  assert.equal(await exists(path.join(godot.directory, "references/godot-4x/api-4.7.2.json")), true);
+  assert.equal(await exists(path.join(godot.directory, "skills/godot-3-dev/SKILL.md")), true);
+  assert.equal(await exists(path.join(godot.directory, "skills/godot-4-dev/SKILL.md")), true);
+  assert.equal(await exists(path.join(godot.directory, "codex-plugin/hooks/godot-3-dev-hooks.json")), false, "godot-dev must not ship a hook manifest");
   assert.equal(await exists(path.join(godot.directory, "codex-plugin/hooks/godot3-guard.ts")), false, "the Godot guard hook is retired");
 
   const scriptCat = built.plugins.find((plugin) => plugin.id === "scriptcat-mod-dev");

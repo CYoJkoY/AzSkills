@@ -13,8 +13,7 @@ body:
       label: Target Skill
       options:
         - engineering
-        - godot-3-dev
-        - godot-4-dev
+        - godot-dev
         - windhawk-mod-dev
         - design
         - visual-assets
