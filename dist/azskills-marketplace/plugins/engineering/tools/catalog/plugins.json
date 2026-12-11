@@ -248,13 +248,13 @@
     {
       "id": "writing",
       "kind": "module",
-      "version": "7.16.0",
+      "version": "7.17.0",
       "modules": [
         "document-writing",
         "localization",
         "resume-evidence-workflow"
       ],
-      "description": "Write and audit GitHub documentation, Steam Workshop pages, Brotato Wiki MediaWiki pages, game localization tables, and evidence-backed resumes.",
+      "description": "Write and audit GitHub documentation, Steam Workshop pages, Brotato Wiki MediaWiki pages, medical manuscripts, game localization tables, and evidence-backed resumes.",
       "icon": "plugins/codex-plugin/assets/icons/writing.svg",
       "brandColor": "#6B4F2A",
       "category": "Productivity",

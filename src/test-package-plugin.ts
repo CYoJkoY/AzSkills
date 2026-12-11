@@ -212,6 +212,20 @@ try {
   ]) {
     assert.equal(await exists(path.join(writing.directory, file)), true, "Writing must bundle wiki content: " + file);
   }
+  assert.match(documentContract, /\[Medical manuscript workflow\]\(medical-manuscript\.md\)/);
+  for (const mode of ["manuscript-write", "manuscript-audit", "manuscript-revise"]) {
+    assert.ok(registry.modules.find((module) => module.id === "document-writing")?.modes.includes(mode));
+    assert.ok(documentContract.includes(mode));
+  }
+  for (const file of [
+    "skills/modules/medical-manuscript.md",
+    "plugins/writing/references/medical-manuscript/imrad.md",
+    "plugins/writing/references/medical-manuscript/reporting-guidelines.md",
+    "plugins/writing/references/medical-manuscript/peer-review.md",
+    "plugins/writing/references/medical-manuscript/english-precision.md",
+  ]) {
+    assert.equal(await exists(path.join(writing.directory, file)), true, "Writing must bundle medical manuscript content: " + file);
+  }
   assert.equal(await exists(path.join(root, "plugins/brotato-wiki")), false, "The standalone source must be removed");
   assert.equal(await exists(path.join(writing.directory, "skills/brotato-wiki")), false, "Wiki must use the Writing router");
   assert.equal(await exists(path.join(writing.directory, "plugins/brotato-wiki")), false, "The standalone plugin must not be bundled");
