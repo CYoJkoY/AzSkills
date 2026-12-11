@@ -59,6 +59,10 @@ jobs:
         run: |
           node plugins/godot-3-dev/scripts/check-godot-3x.ts --self-test
 
+      - name: Check Godot 4.x guard behavior
+        run: |
+          node plugins/godot-4-dev/scripts/check-godot-4x.ts --self-test
+
       - name: Validate registry and contracts
         run: |
           node src/validate-skills.ts

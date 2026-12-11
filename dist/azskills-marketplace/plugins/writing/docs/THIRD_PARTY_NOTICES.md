@@ -16,6 +16,18 @@ https://github.com/godotengine/godot/blob/3.6-stable/modules/gdscript/gdscript_f
 Godot Engine is distributed under the MIT License. The snapshot is used as
 reference data only and does not include the Godot engine binary or source.
 
+## Godot 4.7.2 API snapshot
+
+`plugins/godot-4-dev/references/api-4.7.2.json` contains extracted class,
+method, property, signal, and constant names plus GDScript keyword,
+annotation, built-in type, and built-in function names from Godot Engine
+`4.7.2-stable` (commit `ed1daf0bf001b61586d9930840f2f1394092c079`). The source
+is available at
+https://github.com/godotengine/godot/tree/4.7.2-stable/doc/classes and
+https://github.com/godotengine/godot/tree/4.7.2-stable/modules/gdscript.
+Godot Engine is distributed under the MIT License. The snapshot is used as
+reference data only and does not include the Godot engine binary or source.
+
 ## Workbench design references
 
 The repository's interface contract (`docs/DESIGN.md` and `plugins/design-system/`) was informed by two publicly documented products:
@@ -316,9 +328,12 @@ The badge, its shadow, and the transparent composition are AzSkills work; the
 marks themselves remain the property of their owners and are used only to
 identify the software each plugin supports.
 
-- **Godot** (`plugins/godot-3-dev/assets/godot-3-dev.png`): the official Godot
-  icon from the Godot press kit at https://godotengine.org/assets/press, licensed
-  under Creative Commons Attribution 4.0 International (CC BY 4.0).
+- **Godot** (`plugins/godot-3-dev/assets/godot-3-dev.png`,
+  `plugins/godot-4-dev/assets/godot-4-dev.png`): the official Godot icon from
+  the Godot press kit at https://godotengine.org/assets/press, licensed under
+  Creative Commons Attribution 4.0 International (CC BY 4.0). The 4.x icon is
+  a distinct rendering with its own capsule badge; the two plugins do not share
+  an image file.
 - **Windhawk** (`plugins/windhawk-mod-dev/assets/windhawk-mod-dev.png`): the
   official Windhawk main icon from
   https://github.com/ramensoftware/windhawk/blob/main/src/windhawk-core/ui/icons/main-icon-no-background.svg,

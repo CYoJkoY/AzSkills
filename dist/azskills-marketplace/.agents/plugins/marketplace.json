@@ -30,6 +30,18 @@
       "category": "Productivity"
     },
     {
+      "name": "godot-4-dev",
+      "source": {
+        "source": "local",
+        "path": "./plugins/godot-4-dev"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
       "name": "windhawk-mod-dev",
       "source": {
         "source": "local",

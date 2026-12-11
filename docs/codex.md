@@ -35,7 +35,7 @@ reference closure:
 
 - Workflow plugins: `engineering`, `design`, `visual-assets`,
   `visual-production`, `writing`.
-- Standalone plugins: `godot-3-dev`, `windhawk-mod-dev`, `scriptcat-mod-dev`,
+- Standalone plugins: `godot-3-dev`, `godot-4-dev`, `windhawk-mod-dev`, `scriptcat-mod-dev`,
   `julia-dev`, `raea-visual`.
   These carry focused skills and references, with tooling or hooks where needed,
   and install through the marketplace.
@@ -66,7 +66,7 @@ Hooks ship with:
 - `design`, `visual-assets`, `visual-production`: a `UserPromptSubmit` pointer
   to their router skill when an English or Chinese prompt looks visual.
 
-`godot-3-dev` and `scriptcat-mod-dev` ship no Codex hook. Their skills carry the
+`godot-3-dev`, `godot-4-dev`, and `scriptcat-mod-dev` ship no Codex hook. Their skills carry the
 check and workflow steps the agent runs explicitly. `raea-visual` bundles the
 upstream `raea hook codex` CLI for pending-note delivery at session/prompt
 boundaries and the RAEA brief goal gate at turn end; it does not install or
@@ -77,6 +77,7 @@ modify user-level Codex configuration.
 | Plugin | Decision | Reason |
 | :--- | :--- | :--- |
 | `godot-3-dev` | No AzSkills Codex hook | Agent discovery from `.gd`, `.tscn`, `project.godot`, and Godot 3.x terms is reliable, and the agent runs the deterministic checker itself after coherent edits and before delivery. A write hook cannot prove the project runs and adds a second, partial gate. |
+| `godot-4-dev` | No AzSkills Codex hook | The same reasoning as `godot-3-dev`: discovery from `.gd`, `.tscn`, `project.godot`, and Godot 4.x terms is reliable, and the agent runs the deterministic 4.7 checker itself. A write hook cannot prove the project parses or runs. |
 | `windhawk-mod-dev` | No AzSkills Codex hook | Its skill already targets Windhawk work; mod correctness depends on the target process, ABI, and runtime lifecycle, which a prompt or write hook cannot prove. Windhawk's in-mod function hooks remain part of the skill. |
 | `scriptcat-mod-dev` | No AzSkills Codex hook | The skill is discovered from `.user.js` files, userscript metadata, GM/CAT APIs, and Chinese terms; the pointer hook added no routing the agent lacked. The agent runs the checker explicitly instead. |
 | `raea-visual` | Plugin-bundled `SessionStart`, `UserPromptSubmit`, and `Stop` hooks invoke `raea hook codex`; no MCP server | The hooks use the installed RAEA CLI for its native inbox and brief-goal behavior. The Mac-only `PreToolUse` media redirect is not useful on this Windows host, and RAEA checks should not run on every tool call. The direct CLI removes the former MCP handshake failure mode. `visual-production` owns shared video routing and acceptance. |
@@ -99,6 +100,7 @@ codex plugin marketplace upgrade azskills
 
 Then confirm each installed plugin reports its own catalog version from
 `tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-3-dev@1.1.0`,
+`godot-4-dev@1.0.0`,
 `windhawk-mod-dev@0.1.3`, `design@7.15.2`, `visual-assets@7.15.2`,
 `visual-production@7.15.2`, `raea-visual@0.3.0`, `writing@7.16.0`,
 `scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).

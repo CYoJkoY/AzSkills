@@ -1,6 +1,6 @@
 ---
 name: azskills
-description: AzSkills is a catalog of independent Codex plugins for engineering architecture and code style, Julia scientific packages, Godot 3.x, Windhawk mods, design systems and UI motion, visual assets, slides and video, documents, resumes, client setup, browser automation, and ScriptCat userscripts. Install only the plugins a task needs; each one routes on its own.
+description: AzSkills is a catalog of independent Codex plugins for engineering architecture and code style, Julia scientific packages, Godot 3.x and 4.x, Windhawk mods, design systems and UI motion, visual assets, slides and video, documents, resumes, client setup, browser automation, and ScriptCat userscripts. Install only the plugins a task needs; each one routes on its own.
 version: 7.20.5
 ---
 
@@ -26,6 +26,7 @@ so grouping never hides a capability behind an unrelated name.
 | `writing` | document-writing, localization, resume-evidence-workflow | GitHub READMEs, Steam Workshop pages, Brotato Wiki MediaWiki pages, game CSV localization, and evidence-backed resumes. |
 | `scriptcat-mod-dev` | scriptcat-userscript | Author, review, test, and debug ScriptCat userscripts for page, background, and scheduled scripts. |
 | `godot-3-dev` | godot-3-dev | Godot 3.x GDScript, four-section script layout, virtual-call safety, the 3.6 API surface, and down-porting, with a write guard. |
+| `godot-4-dev` | godot-4-dev | Godot 4.x GDScript, super-call discipline, typed code, annotations, await, Callables, the 4.7 API surface, and 3.x porting. |
 | `windhawk-mod-dev` | windhawk-mod-dev | Windhawk C++ mods: metadata and settings blocks, `Wh_` APIs, function hooks, process lifetime, and porting. |
 | `julia-dev` | julia-dev | Julia packages and research simulations: package structure, type stability, benchmarks, and reproducible environments. |
 | `raea-visual` | raea-visual | RAEA video, frame-pure compositions, GPU 3D, footage, sound, and render checks under `visual-production`. |
@@ -33,7 +34,7 @@ so grouping never hides a capability behind an unrelated name.
 Every workflow plugin ships one router skill that lists its member contracts, so
 selecting the plugin exposes each contract inside it.
 
-`scriptcat-mod-dev`, `julia-dev`, `godot-3-dev`, and `windhawk-mod-dev` are standalone
+`scriptcat-mod-dev`, `julia-dev`, `godot-3-dev`, `godot-4-dev`, and `windhawk-mod-dev` are standalone
 plugins affiliated with `engineering`. Each bundles its own icon, skill entries,
 and references and installs from the Codex plugin marketplace; a skills root
 cannot carry their CLI or hook configuration. `scriptcat-mod-dev` ships
