@@ -38,6 +38,14 @@ has the `edit` right, it saves the wiki session encrypted with Windows DPAPI
 under `%APPDATA%\AzSkills\BrotatoWiki\session.bin`. Only the same Windows
 user on the same computer can decrypt it. The BotPassword itself is not saved.
 
+If the plugin is installed in Codex with its bundled MCP app, the `wiki_login`
+tool opens a login page on the loopback interface instead. Enter the same
+BotPasswords name and password in the browser; the page authenticates through
+the API and saves the same encrypted session. The page is reachable only from
+this computer, uses a fresh URL for each run, and never echoes the password.
+Close it after it reports the saved session. Use the CLI `login` when the MCP
+app is unavailable.
+
 The session is reused by `check` and `publish`; public read commands also send
 it when available. Log out to remove the local session file:
 

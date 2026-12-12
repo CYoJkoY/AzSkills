@@ -1,6 +1,6 @@
 {
   "name": "brotato-wiki",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Log in once, reuse an encrypted MediaWiki session, and read, diff, preview, or publish Brotato Wiki pages through a standard-library API client with revision-safe edits.",
   "author": {
     "name": "AzSkills",
@@ -15,6 +15,7 @@
     "writing"
   ],
   "skills": "./skills",
+  "mcpServers": "./.codex-plugin/mcp.json",
   "interface": {
     "displayName": "Brotato Wiki",
     "shortDescription": "Edit Brotato Wiki through its API",

@@ -34,6 +34,8 @@ Brotato Wiki branch contract for editorial decisions first.
   session, `pwsh ./scripts/wiki.ps1 check` to inspect it, and
   `pwsh ./scripts/wiki.ps1 logout` to remove it. Existing BotPassword
   environment variables remain supported as a fallback.
+- When the bundled MCP app is available, call `wiki_login` instead: it opens a
+  loopback login page and saves the same encrypted session from the browser.
 
 ## Posture
 

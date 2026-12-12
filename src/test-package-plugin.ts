@@ -206,6 +206,8 @@ try {
     "references/sources.md",
     "scripts/wiki.py",
     "scripts/wiki.ps1",
+    "scripts/mcp_server.py",
+    ".codex-plugin/mcp.json",
     "assets/brotato-wiki.png",
   ]) {
     assert.equal(await exists(path.join(wiki.directory, file)), true, "Brotato Wiki plugin must ship: " + file);
@@ -233,6 +235,17 @@ try {
   assert.match(wikiTransport, /params\["basetimestamp"\] = timestamp/);
   assert.match(wikiTransport, /publish check: ready; no wiki page was changed/);
   assert.doesNotMatch(wikiTransport, /pywikibot/);
+  const wikiMcp = JSON.parse(await readFile(path.join(wiki.directory, ".codex-plugin/mcp.json"), "utf8")) as {
+    mcpServers?: Record<string, { command?: string; args?: string[] }>;
+  };
+  assert.equal(wikiMcp.mcpServers?.["brotato-wiki"]?.command, "python");
+  assert.deepEqual(wikiMcp.mcpServers?.["brotato-wiki"]?.args, ["-B", "${PLUGIN_ROOT}/scripts/mcp_server.py"]);
+  const wikiManifest = JSON.parse(await readFile(path.join(wiki.directory, ".codex-plugin/plugin.json"), "utf8")) as { mcpServers?: string };
+  assert.equal(wikiManifest.mcpServers, "./.codex-plugin/mcp.json");
+  const wikiMcpServer = await readFile(path.join(wiki.directory, "scripts/mcp_server.py"), "utf8");
+  assert.match(wikiMcpServer, /127\.0\.0\.1/);
+  assert.match(wikiMcpServer, /save_session/);
+  assert.match(wikiMcpServer, /secrets\.token_urlsafe/);
   const writing = built.plugins.find((plugin) => plugin.id === "writing");
   assert.ok(writing);
   const writingRouter = await readFile(writing.skillEntry, "utf8");

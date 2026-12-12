@@ -277,7 +277,7 @@
     {
       "id": "brotato-wiki",
       "kind": "standalone",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "source": "plugins/brotato-wiki",
       "skills": [
         "brotato-wiki"
@@ -296,7 +296,8 @@
         "plugins/brotato-wiki/scripts",
         "plugins/brotato-wiki/assets/brotato-wiki.png"
       ],
-      "hooks": null
+      "hooks": null,
+      "mcpServers": ".codex-plugin/mcp.json"
     },
     {
       "id": "scriptcat-mod-dev",
