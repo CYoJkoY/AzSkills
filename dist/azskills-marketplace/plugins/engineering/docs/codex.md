@@ -51,9 +51,12 @@ transport split into the `brotato-wiki` affiliate. Install `writing` for
 MediaWiki drafts, translations, and audits; add `brotato-wiki` for direct API
 CLI reads, previews, and revision-safe saves.
 
-`brotato-wiki` 2.5.1 advertises `openai/settings` through MCP discovery and
-legacy initialization so compatible Codex clients
-render native controls on its plugin details page. Default search quantity,
+`brotato-wiki` 2.5.2 advertises `openai/settings` in the MCP `initialize`
+result so compatible Codex clients render native controls on its plugin
+details page. It deliberately does not implement `server/discover`: the
+Desktop client negotiates that method first, and a response the client cannot
+parse aborts the handshake, while a `Method not found` error makes it fall back
+to `initialize` cleanly. Default search quantity,
 API timeout, read attempts, and login-page lifetime persist locally and are
 shared with the CLI. Local Desktop also displays login/configuration, connection
 check, and logout actions. If the client does not show these controls, invoke
@@ -114,7 +117,7 @@ Then confirm each installed plugin reports its own catalog version from
 `tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-dev@2.0.0`,
 `windhawk-mod-dev@0.1.3`, `design@7.15.2`, `visual-assets@7.15.2`,
 `visual-production@7.15.2`, `raea-visual@0.3.0`, `writing@7.18.0`,
-`brotato-wiki@2.4.0`, `scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).
+`brotato-wiki@2.5.2`, `scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).
 
 If a cached installation keeps an older version of one plugin while others
 move, bump that plugin with

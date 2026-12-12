@@ -28,7 +28,6 @@ from wiki_lib.login_page import open_login
 from wiki_lib.settings import PROPERTIES, read_settings, settings_result, update_settings
 
 PROTOCOL_VERSIONS = (
-    "2026-07-28",
     "2025-11-25",
     "2025-06-18",
     "2025-03-26",
@@ -183,12 +182,7 @@ def handle(request: dict) -> None:
     method = request.get("method")
     if method in {"notifications/initialized", "notifications/cancelled"}:
         return
-    if method == "server/discover":
-        respond(id, {
-            "supportedVersions": list(PROTOCOL_VERSIONS),
-            "capabilities": SERVER_CAPABILITIES,
-        })
-    elif method == "initialize":
+    if method == "initialize":
         requested = (request.get("params") or {}).get("protocolVersion")
         respond(id, {
             "protocolVersion": requested if requested in PROTOCOL_VERSIONS else PROTOCOL_VERSION,
