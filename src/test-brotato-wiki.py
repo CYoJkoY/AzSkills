@@ -8,6 +8,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 import threading
 import unittest
 import urllib.error
@@ -66,6 +67,14 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(self.run_command("check")[0], 2)
         self.client.login.assert_not_called()
 
+    def test_check_reuses_saved_session(self):
+        self.client.has_saved_session = True
+        result, output, _ = self.run_command("check")
+        self.assertEqual(result, 0)
+        self.assertIn("successful as User (saved session)", output)
+        self.client.login.assert_not_called()
+
+
     def test_check_failed_login(self):
         self.client.login.side_effect = wiki.CliError("incorrect credentials")
         self.assertEqual(self.run_command("check")[0], 1)
@@ -93,6 +102,15 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(params["nocreate"], "1")
         self.assertEqual(params["token"], "csrf")
         self.assertEqual(params["text"], "new土豆")
+
+    def test_publish_reuses_saved_session(self):
+        self.client.has_saved_session = True
+        self.client.page.side_effect = [page(), page("new土豆", 43)]
+        self.client.csrf.return_value = "csrf"
+        self.client.request.return_value = {"edit": {"result": "Success", "title": "Weapons", "newrevid": 43}}
+        self.assertEqual(self.publish("--base", "42")[0], 0)
+        self.client.login.assert_not_called()
+
 
     def test_stale_base_refuses_before_write(self):
         self.client.page.return_value = page()
@@ -226,6 +244,29 @@ class ApiTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             worker.join()
+
+    def test_encrypted_session_round_trip_and_logout(self):
+        cookie = wiki.http.cookiejar.Cookie(
+            version=0, name="session", value="secret-cookie", port=None,
+            port_specified=False, domain=".example.test", domain_specified=True,
+            domain_initial_dot=True, path="/", path_specified=True, secure=True,
+            expires=None, discard=True, comment=None, comment_url=None,
+            rest={"HttpOnly": None}, rfc2109=False,
+        )
+        source = wiki.http.cookiejar.CookieJar()
+        source.set_cookie(cookie)
+        destination = wiki.http.cookiejar.CookieJar()
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(wiki, "SESSION_FILE", Path(directory) / "session.bin"), \
+                patch.object(wiki, "protect_session", side_effect=lambda value: value[::-1]), \
+                patch.object(wiki, "unprotect_session", side_effect=lambda value: value[::-1]):
+            wiki.save_session(source)
+            self.assertNotIn(b"secret-cookie", wiki.SESSION_FILE.read_bytes())
+            self.assertTrue(wiki.load_session(destination))
+            self.assertEqual(next(iter(destination)).value, "secret-cookie")
+            self.assertTrue(wiki.delete_session())
+            self.assertFalse(wiki.load_session(wiki.http.cookiejar.CookieJar()))
+
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ modes: [write, translate, audit]
 This is the Brotato Wiki editorial branch of `document-writing` inside Writing.
 Use it for `wiki-write`, `wiki-translate`, and `wiki-audit` after loading the
 [document contract](document-writing.md). The attached `brotato-wiki` plugin
-owns Pywikibot CLI transport; the plugin is also installable on its own.
+owns a site-specific standard-library API CLI; the plugin is also installable on its own.
 
 Deliver edits that fit the existing community wiki, with native MediaWiki
 wikitext and traceable game facts. Editorial judgment stays with this Skill;
@@ -47,7 +47,7 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md).
 | Owner | Owns | Does not own |
 | :--- | :--- | :--- |
 | This Skill (Codex) | Research, source reconciliation, template semantics, wording, diff review, edit summary, approval request | Authenticated transport or silent publication |
-| Brotato Wiki plugin (Pywikibot) | Page and revision reads, login and tokens, preview parsing, saving with `baserevid`, returning the saved revision | Editorial decisions, or credentials inside the deliverable |
+| Brotato Wiki plugin (direct API) | Page and revision reads, persistent login session, preview parsing, saving with `baserevid`, returning the saved revision | Editorial decisions, or credentials inside the deliverable |
 | Wikitext parser (`mwparserfromhell` or equivalent) | Locating templates and parameters, preserving unrelated nodes and whitespace | Guessing template names or inventing parameters |
 | Bot password (user-owned) | Least-privilege API credentials kept outside the repository | Appearing in a page, patch, log, commit, or chat transcript |
 
@@ -97,7 +97,7 @@ clearly when only source checks were possible and what remains unverified.
 
 When the user requests publication, run the draft-to-publish loop: fetch the
 current page and revision, apply the local draft, compare old and new source,
-preview through Pywikibot's parse support, obtain approval, save with the
+preview through the API's parse support, obtain approval, save with the
 current `baserevid` and a meaningful summary, then re-read the page and
 confirm the returned revision ID and content. On an edit conflict, re-fetch,
 re-apply, and ask again when the new revision changes the intent.
