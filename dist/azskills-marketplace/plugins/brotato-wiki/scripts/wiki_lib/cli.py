@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .api_client import Api, existing_page, page_text, revision_of
 from .errors import ApiError, CliError
+from .entry_editor import get_entry, replace_entry, revision_checked_page, unified_diff
 from .login_page import open_login
 from .session_store import delete_session
 from .settings import read_settings
@@ -34,6 +35,12 @@ def read_draft(path: Path) -> str:
     if not path.is_file():
         raise CliError(f"Draft not found: {path}")
     return path.read_text(encoding="utf-8-sig")
+
+
+def read_replacement(args: argparse.Namespace) -> str:
+    if args.text is not None:
+        return args.text
+    return read_draft(require_path(args))
 
 
 def cmd_info(_: argparse.Namespace) -> int:
@@ -110,6 +117,123 @@ def cmd_get(args: argparse.Namespace) -> int:
     return 0
 
 
+def entry_source(api: Api, title: str, key: str, replacement: str, base_revid: int) -> tuple[dict, str, str]:
+    page, current = revision_checked_page(api, title, base_revid)
+    updated = replace_entry(title, key, current, replacement)
+    return page, current, updated
+
+
+def read_entry(api: Api, title: str, key: str) -> str:
+    page = existing_page(api, title)
+    revid, _ = revision_of(page)
+    return f"<!-- {page['title']} revid={revid} entry={key} -->\n" + get_entry(title, key, page_text(page))
+
+
+def preview_entry(api: Api, title: str, key: str, replacement: str, base_revid: int) -> str:
+    page, current, updated = entry_source(api, title, key, replacement, base_revid)
+    revid, _ = revision_of(page)
+    diff = unified_diff(page["title"], revid, current, updated)
+    parsed = api.request({
+        "action": "parse", "text": updated, "title": page["title"],
+        "contentmodel": "wikitext", "prop": "text|categories", "disablelimitreport": "1",
+    })
+    result = parsed.get("parse", {}).get("text", "")
+    rendered = result if isinstance(result, str) else result.get("*", "")
+    warnings = []
+    for module, warning in parsed.get("warnings", {}).items():
+        message = warning.get("warnings", warning.get("*", module)) if isinstance(warning, dict) else warning
+        warnings.append(f"warning: {message}")
+    return "\n".join([diff.rstrip(), *warnings, rendered]).strip()
+
+
+def save_text(api: Api, title: str, draft: str, summary: str, base: int | None, force: bool = False) -> int:
+    if not summary:
+        raise CliError("Saving requires --summary describing what changed and why.")
+    authenticated = False
+    if api.has_saved_session is True:
+        try:
+            authenticated = not api.whoami().get("anon")
+        except (CliError, ApiError):
+            pass
+    user = os.environ.get(USER_ENV)
+    password = os.environ.get(PASSWORD_ENV)
+    if not authenticated:
+        if not user or not password:
+            raise CliError(f"No valid saved session. Run `wiki.ps1 login` or set both {USER_ENV} and {PASSWORD_ENV}.")
+        api.login(user, password)
+    page = api.page(title)
+    params: dict[str, object] = {
+        "action": "edit", "title": title, "text": draft, "summary": summary,
+        "bot": "1", "assert": "user", "maxlag": 5,
+    }
+    if page.get("missing"):
+        if base and not force:
+            raise CliError("Page no longer exists; re-fetch and review before recreating it.")
+        params["createonly"] = "1"
+    else:
+        revid, timestamp = revision_of(page)
+        if base is not None and revid != base and not force:
+            raise CliError(
+                f"Revision moved: draft base {base}, live {revid}. Re-fetch, re-apply, and review; "
+                "use --force only after confirming the intent still holds."
+            )
+        params["basetimestamp"] = timestamp
+        params["baserevid"] = revid
+        params["nocreate"] = "1"
+    params["token"] = api.csrf()
+    result = api.request(params, post=True).get("edit", {})
+    if result.get("result") != "Success":
+        detail = f"{result.get('result', 'unknown')} {result.get('info', '')}".strip()
+        raise CliError(f"save failed: {detail}")
+    saved = api.page(result.get("title", title))
+    saved_revision, _ = revision_of(saved)
+    expected_revision = result.get("newrevid", result.get("oldrevid"))
+    if not expected_revision or saved_revision != expected_revision or page_text(saved) != draft:
+        raise CliError("Save returned success, but the re-read differs; inspect the live page before retrying.")
+    print(f"saved {saved['title']} revid={saved_revision}")
+    return saved_revision
+
+
+def cmd_get_entry(args: argparse.Namespace) -> int:
+    print(read_entry(Api(), require_title(args), require_key(args)))
+    return 0
+
+
+def cmd_preview_entry(args: argparse.Namespace) -> int:
+    replacement = read_replacement(args)
+    print(preview_entry(Api(), require_title(args), require_key(args), replacement, require_base(args)))
+    return 0
+
+
+def cmd_edit_entry(args: argparse.Namespace) -> int:
+    title, key = require_title(args), require_key(args)
+    base = require_base(args)
+    summary = require_summary(args)
+    replacement = read_replacement(args)
+    api = Api()
+    _, _, updated = entry_source(api, title, key, replacement, base)
+    save_text(api, title, updated, summary, base)
+    return 0
+
+
+def require_key(args: argparse.Namespace) -> str:
+    if not args.key:
+        raise CliError("This command needs --key.")
+    return args.key
+
+
+def require_base(args: argparse.Namespace) -> int:
+    if args.base is None:
+        raise CliError("This command needs --base with the revision returned by get-entry.")
+    return args.base
+
+
+def require_summary(args: argparse.Namespace) -> str:
+    if not args.summary:
+        raise CliError("edit-entry requires --summary describing this one entry change.")
+    return args.summary
+
+
 def cmd_history(args: argparse.Namespace) -> int:
     revisions = Api().entries(
         {"titles": require_title(args), "prop": "revisions", "rvprop": "ids|timestamp|user|comment", "rvlimit": min(args.limit, 500)},
@@ -166,54 +290,9 @@ def cmd_preview(args: argparse.Namespace) -> int:
 
 
 def cmd_publish(args: argparse.Namespace) -> int:
-    if not args.summary:
-        raise CliError("publish requires --summary describing what changed and why.")
     title = require_title(args)
     draft = read_draft(require_path(args))
-    api = Api()
-    authenticated = False
-    if api.has_saved_session is True:
-        try:
-            authenticated = not api.whoami().get("anon")
-        except (CliError, ApiError):
-            pass
-    user = os.environ.get(USER_ENV)
-    password = os.environ.get(PASSWORD_ENV)
-    if not authenticated:
-        if not user or not password:
-            raise CliError(f"No valid saved session. Run `wiki.ps1 login` or set both {USER_ENV} and {PASSWORD_ENV}.")
-        api.login(user, password)
-    base = args.base
-    page = api.page(title)
-    params: dict[str, object] = {
-        "action": "edit", "title": title, "text": draft, "summary": args.summary,
-        "bot": "1", "assert": "user", "maxlag": 5,
-    }
-    if page.get("missing"):
-        if base and not args.force:
-            raise CliError("Page no longer exists; re-fetch and review before recreating it.")
-        params["createonly"] = "1"
-    else:
-        revid, timestamp = revision_of(page)
-        if base is not None and revid != base and not args.force:
-            raise CliError(
-                f"Revision moved: draft base {base}, live {revid}. Re-fetch, re-apply, and review; "
-                "use --force only after confirming the intent still holds."
-            )
-        params["basetimestamp"] = timestamp
-        params["baserevid"] = revid
-        params["nocreate"] = "1"
-    params["token"] = api.csrf()
-    result = api.request(params, post=True).get("edit", {})
-    if result.get("result") != "Success":
-        detail = f"{result.get('result', 'unknown')} {result.get('info', '')}".strip()
-        raise CliError(f"save failed: {detail}")
-    saved = api.page(result.get("title", title))
-    saved_revision, _ = revision_of(saved)
-    expected_revision = result.get("newrevid", result.get("oldrevid"))
-    if not expected_revision or saved_revision != expected_revision or page_text(saved) != draft:
-        raise CliError("Save returned success, but the re-read differs; inspect the live page before retrying.")
-    print(f"saved {saved['title']} revid={saved_revision}")
+    save_text(Api(), title, draft, require_summary(args), args.base, args.force)
     return 0
 
 
@@ -241,6 +320,7 @@ COMMANDS = {
     "check": cmd_check, "search": cmd_search, "get": cmd_get, "history": cmd_history,
     "templates": cmd_templates, "download": cmd_download, "diff": cmd_diff,
     "preview": cmd_preview, "publish": cmd_publish,
+    "get-entry": cmd_get_entry, "preview-entry": cmd_preview_entry, "edit-entry": cmd_edit_entry,
 }
 
 
@@ -249,6 +329,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--command", required=True, choices=sorted(COMMANDS))
     parser.add_argument("--title")
     parser.add_argument("--path")
+    parser.add_argument("--key")
+    parser.add_argument("--text")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--summary")
     parser.add_argument("--base", type=int)

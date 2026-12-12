@@ -20,6 +20,11 @@ consumers and describe that scope; do not duplicate shared values into prose
 merely to make one rendered page appear fixed. A transcluded data value may be
 defined behind another template or Lua module, so trace it to its actual owner.
 
+`Template:Character Data`, `Template:Item Data`, and `Template:Weapon Data`
+store many independent entries in one page. Change them one entry at a time
+(read entry and revision, preview, save against that revision, re-read) rather
+than filling in a whole table at once.
+
 ## Page families and compatibility
 
 - Character pages commonly use `{{Infobox_Character_Helper}}`, `{{Character}}`,
