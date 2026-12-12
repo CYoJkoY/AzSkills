@@ -3,7 +3,7 @@
 import ast
 import contextlib
 import http.server
-import importlib.util
+import importlib
 import io
 import json
 import os
@@ -16,16 +16,15 @@ import urllib.parse
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-SCRIPT = Path(__file__).resolve().parents[1] / "plugins/brotato-wiki/scripts/wiki.py"
-sys.path.insert(0, str(SCRIPT.parent))
-SPEC = importlib.util.spec_from_file_location("wiki", SCRIPT)
-wiki = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(wiki)
-MCP_SCRIPT = SCRIPT.with_name("mcp_server.py")
-MCP_SPEC = importlib.util.spec_from_file_location("mcp_server", MCP_SCRIPT)
-mcp = importlib.util.module_from_spec(MCP_SPEC)
-sys.modules["mcp_server"] = mcp
-MCP_SPEC.loader.exec_module(mcp)
+SCRIPTS = Path(__file__).resolve().parents[1] / "plugins/brotato-wiki/scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+from wiki_lib import api_client, cli, login_page, session_store  # noqa: E402
+from wiki_lib.errors import ApiError, CliError  # noqa: E402
+
+mcp = importlib.import_module("mcp_server")
+
+PACKAGE_FILES = sorted((SCRIPTS / "wiki_lib").glob("*.py")) + [SCRIPTS / "wiki.py", SCRIPTS / "mcp_server.py"]
 
 
 def page(text="old", revid=42):
@@ -38,27 +37,25 @@ def page(text="old", revid=42):
 class TransportTests(unittest.TestCase):
     def setUp(self):
         self.env = patch.dict(os.environ, {
-            wiki.USER_ENV: "User@AzSkills", wiki.PASSWORD_ENV: "test-secret",
+            cli.USER_ENV: "User@AzSkills", cli.PASSWORD_ENV: "test-secret",
         }, clear=True)
         self.env.start()
         self.addCleanup(self.env.stop)
         self.client = Mock()
         self.client.siteinfo.return_value = {"sitename": "Brotato Wiki", "generator": "MediaWiki 1.43"}
         self.client.whoami.return_value = {"name": "User", "rights": ["edit", "createpage"]}
-        self.factory = patch.object(wiki, "Api", return_value=self.client)
+        self.factory = patch.object(cli, "Api", return_value=self.client)
         self.factory.start()
         self.addCleanup(self.factory.stop)
 
     def run_command(self, command, *options):
         output, errors = io.StringIO(), io.StringIO()
-        output.reconfigure = Mock()
-        errors.reconfigure = Mock()
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
-            result = wiki.main(["--command", command, *options])
+            result = cli.main(["--command", command, *options])
         return result, output.getvalue(), errors.getvalue()
 
     def publish(self, *options):
-        with patch.object(wiki, "read_draft", return_value="new土豆"):
+        with patch.object(cli, "read_draft", return_value="new土豆"):
             return self.run_command("publish", "--title", "Weapons", "--path", "draft", "--summary", "Fix value", *options)
 
     def test_check_ready_never_edits(self):
@@ -69,7 +66,7 @@ class TransportTests(unittest.TestCase):
         self.client.request.assert_not_called()
 
     def test_check_incomplete_credentials(self):
-        del os.environ[wiki.PASSWORD_ENV]
+        del os.environ[cli.PASSWORD_ENV]
         self.assertEqual(self.run_command("check")[0], 2)
         self.client.login.assert_not_called()
 
@@ -80,9 +77,8 @@ class TransportTests(unittest.TestCase):
         self.assertIn("successful as User (saved session)", output)
         self.client.login.assert_not_called()
 
-
     def test_check_failed_login(self):
-        self.client.login.side_effect = wiki.CliError("incorrect credentials")
+        self.client.login.side_effect = CliError("incorrect credentials")
         self.assertEqual(self.run_command("check")[0], 1)
 
     def test_check_anonymous_lacks_right_or_blocked(self):
@@ -93,7 +89,7 @@ class TransportTests(unittest.TestCase):
                 self.assertEqual(self.run_command("check")[0], 1)
 
     def test_check_network_failure(self):
-        self.client.siteinfo.side_effect = wiki.CliError("offline")
+        self.client.siteinfo.side_effect = CliError("offline")
         self.assertEqual(self.run_command("check")[0], 1)
 
     def test_publish_sends_server_conflict_protection_and_verifies(self):
@@ -116,7 +112,6 @@ class TransportTests(unittest.TestCase):
         self.client.request.return_value = {"edit": {"result": "Success", "title": "Weapons", "newrevid": 43}}
         self.assertEqual(self.publish("--base", "42")[0], 0)
         self.client.login.assert_not_called()
-
 
     def test_stale_base_refuses_before_write(self):
         self.client.page.return_value = page()
@@ -142,7 +137,7 @@ class TransportTests(unittest.TestCase):
 
     def test_server_conflict_and_readback_mismatch_are_failures(self):
         self.client.page.return_value = page()
-        self.client.request.side_effect = wiki.ApiError("editconflict", "Changed")
+        self.client.request.side_effect = ApiError("editconflict", "Changed")
         self.assertEqual(self.publish()[0], 1)
         self.client.request.side_effect = None
         self.client.request.return_value = {"edit": {"result": "Success", "newrevid": 43}}
@@ -156,32 +151,44 @@ class TransportTests(unittest.TestCase):
         self.client.page.return_value = page()
         self.assertIn("revid=42", self.run_command("get", "--title", "Weapons")[1])
         target = Mock()
-        with patch.object(wiki, "require_path", return_value=target):
+        with patch.object(cli, "require_path", return_value=target):
             self.assertEqual(self.run_command("download", "--title", "Weapons")[0], 0)
         target.write_text.assert_called_once_with("old", encoding="utf-8", newline="\n")
-        with patch.object(wiki, "read_draft", return_value="new"):
+        with patch.object(cli, "read_draft", return_value="new"):
             self.assertIn("+new", self.run_command("diff", "--title", "Weapons", "--path", "draft")[1])
             self.client.request.return_value = {"parse": {"text": "<p>new</p>"}}
             self.assertIn("<p>new</p>", self.run_command("preview", "--title", "Weapons", "--path", "draft")[1])
             self.assertEqual(self.client.request.call_args.args[0]["action"], "parse")
 
+    def test_config_is_deprecated_and_opens_login(self):
+        with patch.object(cli, "open_login", return_value=("User", "http://127.0.0.1/")):
+            result, output, errors = self.run_command("config")
+        self.assertEqual(result, 0)
+        self.assertIn("config is deprecated", errors)
+        self.assertIn("saved encrypted session for User", output)
+
 
 class ApiTests(unittest.TestCase):
     def test_only_standard_library_imports(self):
-        for node in ast.walk(ast.parse(SCRIPT.read_text(encoding="utf-8"))):
-            modules = []
-            if isinstance(node, ast.Import):
-                modules = [alias.name for alias in node.names]
-            elif isinstance(node, ast.ImportFrom):
-                modules = [node.module]
-            for name in modules:
-                self.assertIn(name.split(".")[0], sys.stdlib_module_names)
+        local = {path.stem for path in (SCRIPTS / "wiki_lib").glob("*.py")} | {"wiki_lib"}
+        for path in PACKAGE_FILES:
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                modules = []
+                if isinstance(node, ast.Import):
+                    modules = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    modules = [node.module or ""]
+                for name in modules:
+                    top = name.split(".")[0]
+                    if top in local or top == "":
+                        continue
+                    self.assertIn(top, sys.stdlib_module_names, f"{path.name} imports {top}")
 
     def test_api_error_and_invalid_json(self):
-        for raw, error_type in ((b'{"error":{"code":"badtoken","info":"Expired"}}', wiki.ApiError),
-                                (b'<html>Unavailable</html>', wiki.CliError)):
+        for raw, error_type in ((b'{"error":{"code":"badtoken","info":"Expired"}}', ApiError),
+                                (b'<html>Unavailable</html>', CliError)):
             with self.subTest(raw=raw):
-                api = wiki.Api()
+                api = api_client.Api()
                 response = Mock()
                 response.__enter__ = Mock(return_value=response)
                 response.__exit__ = Mock(return_value=False)
@@ -193,7 +200,7 @@ class ApiTests(unittest.TestCase):
     def test_continuation_for_lists_and_templates(self):
         for prop in (False, True):
             with self.subTest(page_property=prop):
-                api = wiki.Api()
+                api = api_client.Api()
                 key = "templates" if prop else "search"
                 def response(items, **extra):
                     data = {key: items}
@@ -208,9 +215,9 @@ class ApiTests(unittest.TestCase):
     def test_read_retries_but_edit_and_login_never_retry(self):
         for action, attempts in (("query", 3), ("edit", 1), ("login", 1)):
             with self.subTest(action=action):
-                api = wiki.Api()
+                api = api_client.Api()
                 api._send = Mock(side_effect=urllib.error.URLError("TLS EOF"))
-                with patch.object(wiki.time, "sleep"), self.assertRaises(wiki.CliError):
+                with patch.object(api_client.time, "sleep"), self.assertRaises(CliError):
                     api.request({"action": action}, post=True)
                 self.assertEqual(api._send.call_count, attempts)
 
@@ -239,7 +246,7 @@ class ApiTests(unittest.TestCase):
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:
-            api = wiki.Api(f"http://127.0.0.1:{server.server_port}/api.php")
+            api = api_client.Api(f"http://127.0.0.1:{server.server_port}/api.php")
             api.login("User@AzSkills", "secret")
             api.request({"action": "edit", "text": "土豆&+", "token": api.csrf()}, post=True)
             self.assertEqual(received[1][0]["lgtoken"], ["token+\\"])
@@ -252,32 +259,32 @@ class ApiTests(unittest.TestCase):
             worker.join()
 
     def test_encrypted_session_round_trip_and_logout(self):
-        cookie = wiki.http.cookiejar.Cookie(
+        cookie = http.cookiejar.Cookie(
             version=0, name="session", value="secret-cookie", port=None,
             port_specified=False, domain=".example.test", domain_specified=True,
             domain_initial_dot=True, path="/", path_specified=True, secure=True,
             expires=None, discard=True, comment=None, comment_url=None,
             rest={"HttpOnly": None}, rfc2109=False,
         )
-        source = wiki.http.cookiejar.CookieJar()
+        source = http.cookiejar.CookieJar()
         source.set_cookie(cookie)
-        destination = wiki.http.cookiejar.CookieJar()
+        destination = http.cookiejar.CookieJar()
         with tempfile.TemporaryDirectory() as directory, \
-                patch.object(wiki, "SESSION_FILE", Path(directory) / "session.bin"), \
-                patch.object(wiki, "protect_session", side_effect=lambda value: value[::-1]), \
-                patch.object(wiki, "unprotect_session", side_effect=lambda value: value[::-1]):
-            wiki.save_session(source)
-            self.assertNotIn(b"secret-cookie", wiki.SESSION_FILE.read_bytes())
-            self.assertTrue(wiki.load_session(destination))
+                patch.object(session_store, "SESSION_FILE", Path(directory) / "session.bin"), \
+                patch.object(session_store, "protect_session", side_effect=lambda value: value[::-1]), \
+                patch.object(session_store, "unprotect_session", side_effect=lambda value: value[::-1]):
+            session_store.save_session(source)
+            self.assertNotIn(b"secret-cookie", session_store.SESSION_FILE.read_bytes())
+            self.assertTrue(session_store.load_session(destination))
             self.assertEqual(next(iter(destination)).value, "secret-cookie")
-            self.assertTrue(wiki.delete_session())
-            self.assertFalse(wiki.load_session(wiki.http.cookiejar.CookieJar()))
+            self.assertTrue(session_store.delete_session())
+            self.assertFalse(session_store.load_session(http.cookiejar.CookieJar()))
 
 
 class LoginServerTests(unittest.TestCase):
     def start(self, login):
-        state = wiki.LoginState()
-        handler = type("TestLoginHandler", (wiki.LoginHandler,), {"state": state})
+        state = login_page.LoginState()
+        handler = type("TestLoginHandler", (login_page.LoginHandler,), {"state": state})
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
         state.port = server.server_address[1]
         worker = threading.Thread(target=server.serve_forever, daemon=True)
@@ -285,14 +292,16 @@ class LoginServerTests(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(worker.join)
         self.addCleanup(server.shutdown)
-        patcher = patch.object(wiki, "login", side_effect=login)
+        patcher = patch.object(login_page, "login", side_effect=login)
         patcher.start()
         self.addCleanup(patcher.stop)
         return state, server
 
-    def request(self, server, path, data=None):
+    def request(self, server, path, data=None, host=None):
         body = urllib.parse.urlencode(data).encode() if data is not None else None
         req = urllib.request.Request(f"http://127.0.0.1:{server.server_address[1]}{path}", data=body)
+        if host is not None:
+            req.add_header("Host", host)
         try:
             with urllib.request.urlopen(req) as response:
                 return response.status, response.read().decode()
@@ -315,62 +324,115 @@ class LoginServerTests(unittest.TestCase):
         self.assertTrue(state.handled)
         self.assertNotIn("secret", page)
 
+    def test_non_loopback_host_header_is_rejected(self):
+        state, server = self.start(lambda name, password: "User")
+        self.assertEqual(self.request(server, f"/{state.nonce}/", host="evil.example")[0], 404)
+        self.assertEqual(self.request(server, f"/{state.nonce}/", {
+            "nonce": state.nonce, "user": "u", "password": "p",
+        }, host="evil.example")[0], 404)
+        login_page.login.assert_not_called()
+
     def test_wrong_nonce_and_missing_fields_do_not_log_in(self):
         state, server = self.start(lambda name, password: "User")
         self.assertEqual(self.request(server, f"/{state.nonce}/", {"nonce": "wrong", "user": "u", "password": "p"})[0], 400)
         self.assertEqual(self.request(server, f"/{state.nonce}/", {"nonce": state.nonce, "user": "", "password": ""})[0], 400)
-        wiki.login.assert_not_called()
+        login_page.login.assert_not_called()
 
     def test_login_failure_is_shown_and_not_saved(self):
         def fail(name, password):
-            raise wiki.CliError("bad password")
-
+            raise CliError("bad password")
         state, server = self.start(fail)
         status, page = self.request(server, f"/{state.nonce}/", {"nonce": state.nonce, "user": "u", "password": "p"})
         self.assertEqual(status, 400)
         self.assertIn("bad password", page)
         self.assertFalse(state.done.is_set())
 
+    def test_logout_page_removes_session_and_finishes(self):
+        state, server = self.start(lambda name, password: "User")
+        with patch.object(login_page, "delete_session", return_value=True) as delete:
+            status, page = self.request(server, f"/{state.nonce}/", {"nonce": state.nonce, "action": "logout"})
+        self.assertEqual(status, 200)
+        self.assertIn("Saved session removed", page)
+        delete.assert_called_once_with()
+        self.assertTrue(state.logged_out)
+        self.assertTrue(state.done.is_set())
+
     def test_login_saves_encrypted_session_and_checks_rights(self):
         client = Mock()
         client.whoami.return_value = {"name": "User", "rights": ["edit"]}
-        with patch.object(wiki, "Api", return_value=client), patch.object(wiki, "save_session") as save:
-            self.assertEqual(wiki.login("User@AzSkills", "secret"), "User")
+        with patch.object(login_page, "Api", return_value=client), patch.object(login_page, "save_session") as save:
+            self.assertEqual(login_page.login("User@AzSkills", "secret"), "User")
         client.login.assert_called_once_with("User@AzSkills", "secret")
         save.assert_called_once_with(client.cookies)
         client.whoami.return_value = {"name": "User", "rights": []}
-        with patch.object(wiki, "Api", return_value=client), patch.object(wiki, "save_session") as save, self.assertRaises(wiki.CliError):
-            wiki.login("User@AzSkills", "secret")
+        with patch.object(login_page, "Api", return_value=client), patch.object(login_page, "save_session") as save, self.assertRaises(CliError):
+            login_page.login("User@AzSkills", "secret")
         save.assert_not_called()
 
     def test_cli_login_opens_the_same_browser_page(self):
-        with patch.object(wiki, "open_login", return_value=("User", "http://127.0.0.1/")) as opener, \
+        with patch.object(cli, "open_login", return_value=("User", "http://127.0.0.1/")) as opener, \
                 contextlib.redirect_stdout(io.StringIO()) as output:
-            self.assertEqual(wiki.main(["--command", "login"]), 0)
+            self.assertEqual(cli.main(["--command", "login"]), 0)
         opener.assert_called_once_with()
         self.assertIn("saved encrypted session for User", output.getvalue())
 
-    def test_mcp_handshake_lists_and_opens_login(self):
+    @staticmethod
+    def submit(url, fields):
+        nonce = urllib.parse.urlparse(url).path.strip("/")
+        body = urllib.parse.urlencode({"nonce": nonce, **fields}).encode()
+        with urllib.request.urlopen(urllib.request.Request(url, data=body)) as response:
+            response.read()
+
+    def test_open_login_reports_browser_failure_and_timeout(self):
+        with patch.object(login_page.webbrowser, "open", return_value=False), \
+                contextlib.redirect_stderr(io.StringIO()) as errors, self.assertRaises(CliError) as caught:
+            login_page.open_login(timeout=0)
+        self.assertIn("Browser launch failed", errors.getvalue())
+        self.assertIn("timed out", str(caught.exception))
+
+    def test_open_login_returns_logged_in_user(self):
+        with patch.object(login_page.webbrowser, "open", side_effect=lambda url: self.submit(url, {"user": "u", "password": "p"}) or True), \
+                patch.object(login_page, "login", return_value="User"):
+            user, _ = login_page.open_login(timeout=5)
+        self.assertEqual(user, "User")
+
+    def test_open_login_finishes_after_page_logout(self):
+        with patch.object(login_page.webbrowser, "open", side_effect=lambda url: self.submit(url, {"action": "logout"}) or True), \
+                patch.object(login_page, "delete_session", return_value=False):
+            user, _ = login_page.open_login(timeout=5)
+        self.assertIsNone(user)
+
+    def test_mcp_handshake_lists_tools_and_reads_manifest_version(self):
         requests = [
             {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
             {"jsonrpc": "2.0", "method": "notifications/initialized"},
             {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
             {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "wiki_login", "arguments": {}}},
+            {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "wiki_get", "arguments": {"title": "Weapons"}}},
         ]
         stdin = io.StringIO("".join(json.dumps(item) + "\n" for item in requests))
         stdout = io.StringIO()
         stdin.reconfigure = Mock()
         stdout.reconfigure = Mock()
         with patch.object(mcp.sys, "stdin", stdin), patch.object(mcp.sys, "stdout", stdout), \
-                patch.object(mcp, "open_login", return_value=("User", "http://127.0.0.1/")):
+                patch.object(mcp, "open_login", return_value=("User", "http://127.0.0.1/")), \
+                patch.object(mcp, "run_cli", return_value=(0, "<!-- Weapons revid=42 -->\nold")):
             mcp.main()
         replies = [json.loads(line) for line in stdout.getvalue().splitlines()]
+        manifest = json.loads((SCRIPTS.parent / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
         self.assertEqual(replies[0]["result"]["serverInfo"]["name"], "brotato-wiki")
-        self.assertEqual(replies[0]["result"]["serverInfo"]["version"], "2.3.0")
-        self.assertEqual(replies[1]["result"]["tools"][0]["name"], "wiki_login")
+        self.assertEqual(replies[0]["result"]["serverInfo"]["version"], manifest["version"])
+        names = [tool["name"] for tool in replies[1]["result"]["tools"]]
+        self.assertEqual(names, ["wiki_login", "wiki_check", "wiki_get", "wiki_search"])
         self.assertFalse(replies[2]["result"]["isError"])
         self.assertIn("User", replies[2]["result"]["content"][0]["text"])
+        self.assertFalse(replies[3]["result"]["isError"])
+        self.assertIn("revid=42", replies[3]["result"]["content"][0]["text"])
 
+    def test_mcp_exposes_no_write_tools(self):
+        names = {tool["name"] for tool in mcp.TOOLS}
+        self.assertNotIn("wiki_publish", names)
+        self.assertNotIn("wiki_edit", names)
 
 
 if __name__ == "__main__":

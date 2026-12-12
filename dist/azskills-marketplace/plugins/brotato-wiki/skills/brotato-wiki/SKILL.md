@@ -10,8 +10,8 @@ Writing plugin. Writing owns the editorial contract: page families, shared
 data, templates, translation, sourcing, and version/DLC/mod scope. This plugin
 owns moving text in and out of `https://brotato.wiki.spellsandguns.com/`
 through a minimal MediaWiki API client written for this one site with the
-Python standard library (`scripts/wiki.py`), so there is no framework to
-install, configure, or cache.
+Python standard library (`scripts/wiki.py` over `scripts/wiki_lib/`), so there
+is no framework to install, configure, or cache.
 
 The plugin is installable on its own, but when Writing is available, load its
 Brotato Wiki branch contract for editorial decisions first.
@@ -28,15 +28,20 @@ Brotato Wiki branch contract for editorial decisions first.
 ## Requirements
 
 - PowerShell 7 for the wrapper.
-- Python 3.10 or newer, preferably through `uv` (`uv run --no-project python`).
+- Python 3.10 or newer, preferably through `uv` (`scripts/run-python.ps1`
+  resolves it with `uv python find --no-project`).
   The client uses only the standard library (`urllib`, `http.cookiejar`,
   `json`); no packages are installed or required.
 - Run `pwsh ./scripts/wiki.ps1 login` once to create an encrypted persistent
   session in the browser, `pwsh ./scripts/wiki.ps1 check` to inspect it, and
-  `pwsh ./scripts/wiki.ps1 logout` to remove it. Existing BotPassword
-  environment variables remain supported as a fallback.
-- The bundled MCP app exposes the same page as the `wiki_login` tool; both
-  routes open a loopback login page and save the same encrypted session.
+  `pwsh ./scripts/wiki.ps1 logout` to remove it. The login page shows the
+  current session state and can sign out. Existing BotPassword environment
+  variables remain supported as a fallback, and the legacy `config` command is
+  deprecated in favor of `login`.
+- The bundled MCP app exposes the same page as the `wiki_login` tool plus the
+  read-only `wiki_check`, `wiki_get`, and `wiki_search` tools; it never saves a
+  page. Both login routes open a loopback page and save the same encrypted
+  session.
 
 ## Posture
 
