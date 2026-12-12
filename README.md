@@ -13,7 +13,7 @@ Every plugin ships with its own manifest, skill entry, trigger description, refe
 | Kind | Plugins | Count |
 | :--- | :--- | :--- |
 | Workflow | engineering, design, visual-assets, visual-production, writing | 5 |
-| Standalone | scriptcat-mod-dev, julia-dev, godot-dev, windhawk-mod-dev, raea-visual | 5 |
+| Standalone | scriptcat-mod-dev, julia-dev, godot-dev, windhawk-mod-dev, raea-visual, brotato-wiki | 6 |
 
 Each workflow plugin bundles the related contracts that a single job needs, and ships one router skill so selecting the plugin exposes every member contract:
 
@@ -34,6 +34,14 @@ workspace, frame-pure composition, GPU 3D, footage, sound, and rendering tools.
 The umbrella routes to the specialist, and the specialist returns inspected
 renders and check evidence to the umbrella. Installing these plugins does not
 install the RAEA application or CLI.
+
+`brotato-wiki` is a standalone specialist affiliated with `writing`. Writing
+keeps the editorial contract for Brotato Wiki pages; `brotato-wiki` moves text
+in and out of the wiki through the locally installed Pywikibot package with a
+PowerShell CLI for reads, history, templates, drafts, diffs, previews, and
+revision-safe saves. Install `writing` for drafts and audits, and add
+`brotato-wiki` when a task needs terminal transport, authentication, or
+publication. The plugin never installs Python packages.
 
 ## Install
 

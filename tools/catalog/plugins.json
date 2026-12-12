@@ -248,7 +248,7 @@
     {
       "id": "writing",
       "kind": "module",
-      "version": "7.17.1",
+      "version": "7.18.0",
       "modules": [
         "document-writing",
         "localization",
@@ -271,6 +271,30 @@
         "plugins/resume-evidence-workflow/assets",
         "plugins/resume-evidence-workflow/LICENSE",
         "plugins/codex-plugin/assets/icons/writing.svg"
+      ],
+      "hooks": null
+    },
+    {
+      "id": "brotato-wiki",
+      "kind": "standalone",
+      "version": "1.0.0",
+      "source": "plugins/brotato-wiki",
+      "skills": [
+        "brotato-wiki"
+      ],
+      "parent": "writing",
+      "description": "Read, diff, preview, and publish Brotato Wiki pages through the local Pywikibot package with revision-safe MediaWiki edits.",
+      "icon": "plugins/brotato-wiki/assets/brotato-wiki.png",
+      "brandColor": "#B0442B",
+      "category": "Productivity",
+      "capabilities": [
+        "Read",
+        "Write"
+      ],
+      "extra": [
+        "plugins/brotato-wiki/references",
+        "plugins/brotato-wiki/scripts",
+        "plugins/brotato-wiki/assets/brotato-wiki.png"
       ],
       "hooks": null
     },

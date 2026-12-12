@@ -3,6 +3,18 @@
 Issue: #85. This document supersedes the single-entry packaging described in the
 former single-entry migration record.
 
+## Writing 7.18.0: Brotato Wiki transport splits into an affiliate
+
+The CLI workflow made Brotato Wiki work depend on Writing for transport. It now
+ships as the standalone `brotato-wiki` plugin, attached to `writing` through
+the catalog's `parent` field. Writing keeps the editorial branch contract,
+editing map, and source guidance; `brotato-wiki` owns a PowerShell CLI over the
+locally installed Pywikibot package for reads, history, templates, drafts,
+diffs, previews, and revision-safe saves. `plugins/writing/references/brotato-wiki/cli-workflow.md`
+moved into the plugin as `references/cli-workflow.md`. The plugin is
+installable alone, and Writing no longer bundles it. Bump `writing` to 7.18.0
+so the removed reference refreshes in installed caches.
+
 ## Writing 7.16.0: Brotato Wiki joins document writing
 
 Brotato Wiki editing is a branch of `document-writing` inside `writing`. The
