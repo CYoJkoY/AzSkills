@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "brotato-wiki": {
+      "command": "python",
+      "args": ["-B", "${PLUGIN_ROOT}/scripts/mcp_server.py"]
+    }
+  }
+}

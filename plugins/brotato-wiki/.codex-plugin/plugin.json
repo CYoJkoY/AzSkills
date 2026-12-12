@@ -15,6 +15,7 @@
     "writing"
   ],
   "skills": "./skills",
+  "mcpServers": "./.codex-plugin/mcp.json",
   "interface": {
     "displayName": "Brotato Wiki",
     "shortDescription": "Edit Brotato Wiki through its API",

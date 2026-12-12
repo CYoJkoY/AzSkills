@@ -17,9 +17,15 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "plugins/brotato-wiki/scripts/wiki.py"
+sys.path.insert(0, str(SCRIPT.parent))
 SPEC = importlib.util.spec_from_file_location("wiki", SCRIPT)
 wiki = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(wiki)
+MCP_SCRIPT = SCRIPT.with_name("mcp_server.py")
+MCP_SPEC = importlib.util.spec_from_file_location("mcp_server", MCP_SCRIPT)
+mcp = importlib.util.module_from_spec(MCP_SPEC)
+sys.modules["mcp_server"] = mcp
+MCP_SPEC.loader.exec_module(mcp)
 
 
 def page(text="old", revid=42):
@@ -266,6 +272,96 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(next(iter(destination)).value, "secret-cookie")
             self.assertTrue(wiki.delete_session())
             self.assertFalse(wiki.load_session(wiki.http.cookiejar.CookieJar()))
+
+
+class LoginServerTests(unittest.TestCase):
+    def start(self, login):
+        state = mcp.LoginState()
+        handler = type("TestLoginHandler", (mcp.LoginHandler,), {"state": state})
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        state.port = server.server_address[1]
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(worker.join)
+        self.addCleanup(server.shutdown)
+        patcher = patch.object(mcp, "_login", side_effect=login)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return state, server
+
+    def request(self, server, path, data=None):
+        body = urllib.parse.urlencode(data).encode() if data is not None else None
+        req = urllib.request.Request(f"http://127.0.0.1:{server.server_address[1]}{path}", data=body)
+        try:
+            with urllib.request.urlopen(req) as response:
+                return response.status, response.read().decode()
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, error.read().decode()
+
+    def test_page_nonce_and_login_saves_once(self):
+        state, server = self.start(lambda name, password: "User")
+        self.assertEqual(self.request(server, "/wrong/")[0], 404)
+        status, page = self.request(server, f"/{state.nonce}/")
+        self.assertEqual(status, 200)
+        self.assertIn('name="nonce"', page)
+        self.assertNotIn("secret", page)
+        status, page = self.request(server, f"/{state.nonce}/", {
+            "nonce": state.nonce, "user": "User@AzSkills", "password": "secret",
+        })
+        self.assertEqual(status, 200)
+        self.assertIn("Signed in as User", page)
+        self.assertTrue(state.handled)
+        self.assertNotIn("secret", page)
+
+    def test_wrong_nonce_and_missing_fields_do_not_log_in(self):
+        state, server = self.start(lambda name, password: "User")
+        self.assertEqual(self.request(server, f"/{state.nonce}/", {"nonce": "wrong", "user": "u", "password": "p"})[0], 400)
+        self.assertEqual(self.request(server, f"/{state.nonce}/", {"nonce": state.nonce, "user": "", "password": ""})[0], 400)
+        mcp._login.assert_not_called()
+
+    def test_login_failure_is_shown_and_not_saved(self):
+        def fail(name, password):
+            raise mcp.CliError("bad password")
+
+        state, server = self.start(fail)
+        status, page = self.request(server, f"/{state.nonce}/", {"nonce": state.nonce, "user": "u", "password": "p"})
+        self.assertEqual(status, 400)
+        self.assertIn("bad password", page)
+        self.assertFalse(state.done.is_set())
+
+    def test_login_saves_encrypted_session_and_checks_rights(self):
+        client = Mock()
+        client.whoami.return_value = {"name": "User", "rights": ["edit"]}
+        with patch.object(mcp, "Api", return_value=client), patch.object(mcp, "save_session") as save:
+            self.assertEqual(mcp._login("User@AzSkills", "secret"), "User")
+        client.login.assert_called_once_with("User@AzSkills", "secret")
+        save.assert_called_once_with(client.cookies)
+        client.whoami.return_value = {"name": "User", "rights": []}
+        with patch.object(mcp, "Api", return_value=client), patch.object(mcp, "save_session") as save, self.assertRaises(mcp.CliError):
+            mcp._login("User@AzSkills", "secret")
+        save.assert_not_called()
+
+    def test_mcp_handshake_lists_and_opens_login(self):
+        requests = [
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "wiki_login", "arguments": {}}},
+        ]
+        stdin = io.StringIO("".join(json.dumps(item) + "\n" for item in requests))
+        stdout = io.StringIO()
+        stdin.reconfigure = Mock()
+        stdout.reconfigure = Mock()
+        with patch.object(mcp.sys, "stdin", stdin), patch.object(mcp.sys, "stdout", stdout), \
+                patch.object(mcp, "open_login", return_value=("User", "http://127.0.0.1/")):
+            mcp.main()
+        replies = [json.loads(line) for line in stdout.getvalue().splitlines()]
+        self.assertEqual(replies[0]["result"]["serverInfo"]["name"], "brotato-wiki")
+        self.assertEqual(replies[1]["result"]["tools"][0]["name"], "wiki_login")
+        self.assertFalse(replies[2]["result"]["isError"])
+        self.assertIn("User", replies[2]["result"]["content"][0]["text"])
 
 
 
