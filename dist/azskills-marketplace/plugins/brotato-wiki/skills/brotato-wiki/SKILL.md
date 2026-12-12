@@ -1,6 +1,6 @@
 ---
 name: brotato-wiki
-description: Move Brotato Wiki text through a small MediaWiki API client with a PowerShell CLI for configuration, access checks, reads, history, templates, drafts, diffs, previews, and revision-safe saves. Use when a Brotato Wiki task needs terminal transport, authentication, or publication.
+description: Move Brotato Wiki text through a small MediaWiki API client with a PowerShell CLI for configuration, access checks, reads, history, templates, drafts, diffs, previews, per-entry data-template edits, and revision-safe saves. Use when a Brotato Wiki task needs terminal transport, authentication, or publication.
 ---
 
 # Brotato Wiki
@@ -45,9 +45,11 @@ Brotato Wiki branch contract for editorial decisions first.
   variables remain supported as a fallback, and the legacy `config` command is
   deprecated in favor of `login`.
 - The bundled MCP app exposes the same page as the `wiki_login` tool plus the
-  read-only `wiki_check`, `wiki_get`, and `wiki_search` tools, `wiki_logout`, and
-  `wiki_settings_read`/`wiki_settings_update`; it never saves a wiki page. Both
-  login routes open a loopback page and save the same encrypted session.
+  read-only `wiki_check`, `wiki_get`, `wiki_search`, `wiki_get_entry`, and
+  `wiki_preview_entry` tools, `wiki_edit_entry` for one entry at a time,
+  `wiki_logout`, and `wiki_settings_read`/`wiki_settings_update`. Whole-page
+  publication stays in the CLI. Both login routes open a loopback page and
+  save the same encrypted session.
 
 ## Posture
 
@@ -55,3 +57,8 @@ Reading and drafting are free. The `check` command authenticates and inspects
 rights without changing a page. Publishing requires an explicit user request,
 an approved diff, and a configured bot password. Report success only after
 the CLI returns the new revision ID and the re-read matches.
+
+For `Template:Character Data`, `Template:Item Data`, and
+`Template:Weapon Data`, update one entry at a time with
+`get-entry` → `preview-entry` → `edit-entry` → re-read. Never build a table
+and write every entry in one save.

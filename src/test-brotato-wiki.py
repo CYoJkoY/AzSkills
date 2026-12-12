@@ -19,7 +19,7 @@ from unittest.mock import Mock, patch
 SCRIPTS = Path(__file__).resolve().parents[1] / "plugins/brotato-wiki/scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from wiki_lib import api_client, cli, login_page, session_store, settings  # noqa: E402
+from wiki_lib import api_client, cli, entry_editor, login_page, session_store, settings  # noqa: E402
 from wiki_lib.errors import ApiError, CliError  # noqa: E402
 
 mcp = importlib.import_module("mcp_server")
@@ -130,6 +130,32 @@ class SettingsTests(IsolatedSettingsTest):
 
 def page(text="old", revid=42):
     return {"title": "Weapons", "revisions": [{
+        "revid": revid, "timestamp": "2026-12-12T00:00:00Z",
+        "slots": {"main": {"content": text}},
+    }]}
+
+
+DATA_TEXT = (
+    "{{#switch:{{{1|}}}\n"
+    "|flaming bat = {{#switch:{{lc:{{{2|}}}}}\n"
+    "\t|rarity=1\n"
+    "\t|damage={{#switch:{{lc:{{{3|}}}}}\n"
+    "\t\t|1=12\n"
+    "\t\t|#default=-\n"
+    "\t}}\n"
+    "}}\n"
+    "\n"
+    "|spiky shield = {{#switch:{{lc:{{{2|}}}}}\n"
+    "\t|rarity=2\n"
+    "\t|#default=-\n"
+    "}}\n"
+    "\n"
+    "}}\n"
+)
+
+
+def data_page(text=DATA_TEXT, revid=42):
+    return {"title": "Template:Weapon Data", "revisions": [{
         "revid": revid, "timestamp": "2026-12-12T00:00:00Z",
         "slots": {"main": {"content": text}},
     }]}
@@ -268,6 +294,113 @@ class TransportTests(IsolatedSettingsTest):
         self.assertEqual(result, 0)
         self.assertIn("config is deprecated", errors)
         self.assertIn("saved encrypted session for User", output)
+
+    def test_get_entry_reports_revision_and_exact_entry(self):
+        self.client.page.return_value = data_page()
+        result, output, _ = self.run_command("get-entry", "--title", "Template:Weapon Data", "--key", "spiky shield")
+        self.assertEqual(result, 0)
+        self.assertIn("revid=42 entry=spiky shield", output)
+        self.assertIn("|spiky shield =", output)
+        self.assertNotIn("flaming bat", output)
+
+    def test_preview_entry_requires_current_base_and_only_parses(self):
+        self.client.page.return_value = data_page()
+        self.client.request.return_value = {"parse": {"text": "<p>preview</p>"}}
+        replacement = "|flaming bat = {{#switch:{{lc:{{{2|}}}}}\n\t|rarity=1\n}}\n"
+        result, output, _ = self.run_command(
+            "preview-entry", "--title", "Template:Weapon Data", "--key", "flaming bat",
+            "--text", replacement, "--base", "42",
+        )
+        self.assertEqual(result, 0)
+        self.assertIn("+", output)
+        self.assertIn("<p>preview</p>", output)
+        self.assertEqual(self.client.request.call_args.args[0]["action"], "parse")
+        self.assertEqual(
+            self.run_command(
+                "preview-entry", "--title", "Template:Weapon Data", "--key", "flaming bat",
+                "--text", replacement, "--base", "41",
+            )[0],
+            2,
+        )
+
+    def test_edit_entry_saves_one_entry_and_keeps_the_rest(self):
+        replacement = "|flaming bat = {{#switch:{{lc:{{{2|}}}}}\n\t|rarity=3\n}}\n"
+        saved_text = entry_editor.replace_entry("Template:Weapon Data", "flaming bat", DATA_TEXT, replacement)
+        self.client.page.side_effect = [data_page(), data_page(), data_page(saved_text, 43)]
+        self.client.csrf.return_value = "csrf"
+        self.client.request.return_value = {"edit": {"result": "Success", "title": "Template:Weapon Data", "newrevid": 43}}
+        result, output, _ = self.run_command(
+            "edit-entry", "--title", "Template:Weapon Data", "--key", "flaming bat",
+            "--text", replacement, "--base", "42", "--summary", "Update Flaming Bat rarity",
+        )
+        self.assertEqual(result, 0)
+        self.assertIn("revid=43", output)
+        params = self.client.request.call_args.args[0]
+        self.assertEqual(params["baserevid"], 42)
+        self.assertEqual(params["summary"], "Update Flaming Bat rarity")
+        self.assertIn("|rarity=3", params["text"])
+        self.assertIn("|spiky shield =", params["text"])
+        self.assertEqual(params["text"].count("|flaming bat ="), 1)
+
+    def test_edit_entry_refuses_stale_base_before_any_write(self):
+        self.client.page.return_value = data_page()
+        result, _, errors = self.run_command(
+            "edit-entry", "--title", "Template:Weapon Data", "--key", "flaming bat",
+            "--text", "|flaming bat = x\n", "--base", "41", "--summary", "s",
+        )
+        self.assertEqual(result, 2)
+        self.assertIn("Revision moved", errors)
+        self.client.request.assert_not_called()
+
+    def test_edit_entry_requires_key_base_and_summary(self):
+        for options in (
+            ["--title", "Template:Weapon Data", "--text", "|flaming bat = x\n", "--base", "42", "--summary", "s"],
+            ["--title", "Template:Weapon Data", "--key", "flaming bat", "--text", "|flaming bat = x\n", "--summary", "s"],
+            ["--title", "Template:Weapon Data", "--key", "flaming bat", "--text", "|flaming bat = x\n", "--base", "42"],
+        ):
+            with self.subTest(options=options):
+                self.assertEqual(self.run_command("edit-entry", *options)[0], 2)
+        self.client.page.assert_not_called()
+
+
+class EntryEditorTests(unittest.TestCase):
+    def test_entry_boundaries_skip_indented_inner_lines(self):
+        entries = entry_editor.entry_lines(DATA_TEXT)
+        self.assertEqual([key for _, _, key in entries], ["flaming bat", "spiky shield"])
+        self.assertEqual(entry_editor.get_entry("Template:Weapon Data", "flaming bat", DATA_TEXT),
+                         DATA_TEXT[entries[0][0]:entries[1][0]])
+
+    def test_replace_preserves_other_entries_and_surrounding_text(self):
+        replacement = "|flaming bat = {{#switch:{{lc:{{{2|}}}}}\n\t|rarity=4\n}}\n"
+        updated = entry_editor.replace_entry("Template:Weapon Data", "flaming bat", DATA_TEXT, replacement)
+        self.assertIn(replacement, updated)
+        self.assertEqual(entry_editor.get_entry("Template:Weapon Data", "spiky shield", updated),
+                         entry_editor.get_entry("Template:Weapon Data", "spiky shield", DATA_TEXT))
+        self.assertTrue(updated.startswith("{{#switch:{{{1|}}}\n"))
+        self.assertTrue(updated.endswith("}}\n"))
+
+    def test_missing_duplicate_and_ambiguous_keys_are_rejected(self):
+        duplicated = DATA_TEXT + "|flaming bat = duplicate\n"
+        for text, key in ((DATA_TEXT, "missing"), (duplicated, "flaming bat")):
+            with self.subTest(key=key), self.assertRaises(CliError):
+                entry_editor.get_entry("Template:Weapon Data", key, text)
+        with self.assertRaises(CliError):
+            entry_editor.replace_entry("Template:Weapon Data", "flaming bat", DATA_TEXT,
+                                       "|spiky shield = wrong key\n")
+        with self.assertRaises(CliError):
+            entry_editor.replace_entry("Template:Weapon Data", "flaming bat", DATA_TEXT,
+                                       "|flaming bat = one\n|flaming bat = two\n")
+
+    def test_only_data_templates_and_plain_keys_are_allowed(self):
+        for title in ("Weapons", "Template:Weapon Data/doc", "Template:Elite Data"):
+            with self.subTest(title=title), self.assertRaises(CliError):
+                entry_editor.get_entry(title, "flaming bat", DATA_TEXT)
+        for key in ("", " padded", "a|b", "a=b", "a\nb"):
+            with self.subTest(key=key), self.assertRaises(CliError):
+                entry_editor.get_entry("Template:Weapon Data", key, DATA_TEXT)
+        for title in ("Template:Weapon Data", "template:item_data", "Template:Character Data"):
+            with self.subTest(title=title), self.assertRaises(CliError):
+                entry_editor.get_entry(title, "missing", DATA_TEXT)
 
 
 class ApiTests(IsolatedSettingsTest):
@@ -555,7 +688,11 @@ class LoginServerTests(IsolatedSettingsTest):
         self.assertEqual(replies[0]["result"]["serverInfo"]["name"], "brotato-wiki")
         self.assertEqual(replies[0]["result"]["serverInfo"]["version"], manifest["version"])
         names = [tool["name"] for tool in replies[1]["result"]["tools"]]
-        self.assertEqual(names, ["wiki_login", "wiki_check", "wiki_get", "wiki_search", "wiki_logout", "wiki_settings_read", "wiki_settings_update"])
+        self.assertEqual(names, [
+            "wiki_login", "wiki_check", "wiki_get", "wiki_search",
+            "wiki_get_entry", "wiki_preview_entry", "wiki_edit_entry",
+            "wiki_logout", "wiki_settings_read", "wiki_settings_update",
+        ])
         self.assertFalse(replies[2]["result"]["isError"])
         self.assertIn("User", replies[2]["result"]["content"][0]["text"])
         self.assertFalse(replies[3]["result"]["isError"])
@@ -565,6 +702,38 @@ class LoginServerTests(IsolatedSettingsTest):
         names = {tool["name"] for tool in mcp.TOOLS}
         self.assertNotIn("wiki_publish", names)
         self.assertNotIn("wiki_edit", names)
+
+    def test_mcp_entry_tools_validate_arguments_and_delegate(self):
+        tools = {tool["name"]: tool for tool in mcp.TOOLS}
+        self.assertTrue(tools["wiki_get_entry"]["annotations"]["readOnlyHint"])
+        self.assertTrue(tools["wiki_preview_entry"]["annotations"]["readOnlyHint"])
+        self.assertTrue(tools["wiki_edit_entry"]["annotations"]["destructiveHint"])
+        self.assertEqual(
+            set(tools["wiki_edit_entry"]["inputSchema"]["required"]),
+            {"title", "key", "base_revid", "replacement", "summary"},
+        )
+        calls = []
+        with patch.object(mcp, "run_cli", side_effect=lambda command, **options: calls.append((command, options)) or (0, "ok")):
+            self.assertEqual(mcp.call_tool("wiki_get_entry", {"title": "Template:Weapon Data", "key": "flaming bat"}),
+                             (False, "ok"))
+            self.assertEqual(mcp.call_tool("wiki_preview_entry", {
+                "title": "Template:Weapon Data", "key": "flaming bat", "base_revid": 42, "replacement": "|flaming bat = x\n",
+            }), (False, "ok"))
+            self.assertEqual(mcp.call_tool("wiki_edit_entry", {
+                "title": "Template:Weapon Data", "key": "flaming bat", "base_revid": 42,
+                "replacement": "|flaming bat = x\n", "summary": "Update one entry",
+            }), (False, "ok"))
+        self.assertEqual([command for command, _ in calls], ["get-entry", "preview-entry", "edit-entry"])
+        self.assertEqual(calls[2][1]["summary"], "Update one entry")
+        self.assertEqual(calls[2][1]["base"], 42)
+        for name, arguments in (
+            ("wiki_get_entry", {"title": "Template:Weapon Data"}),
+            ("wiki_preview_entry", {"title": "T", "key": "k", "base_revid": 0, "replacement": "x"}),
+            ("wiki_preview_entry", {"title": "T", "key": "k", "base_revid": 1, "replacement": " "}),
+            ("wiki_edit_entry", {"title": "T", "key": "k", "base_revid": 1, "replacement": "x", "summary": " "}),
+        ):
+            with self.subTest(name=name, arguments=arguments):
+                self.assertTrue(mcp.call_tool(name, arguments)[0])
 
 
 if __name__ == "__main__":

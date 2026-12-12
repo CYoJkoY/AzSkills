@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stdio MCP server exposing Brotato Wiki login and read-only tools.
+"""Stdio MCP server exposing Brotato Wiki login, read, and entry-edit tools.
 
 ``wiki_login`` starts a one-shot page on this machine's loopback interface.
 The page submits the BotPasswords login name and password to this process,
@@ -8,9 +8,12 @@ same DPAPI encryption as ``wiki.py login``. Only loopback clients can reach
 the page, each run uses a fresh URL nonce, and the password is never written
 to disk or echoed back.
 
-``wiki_check``, ``wiki_get``, and ``wiki_search`` are read-only: they reuse the
-CLI commands and never save a page. Editing stays in the CLI, where the
-revision-safe ``publish`` flow requires an explicit summary and approval.
+``wiki_check``, ``wiki_get``, ``wiki_search``, ``wiki_get_entry``, and
+``wiki_preview_entry`` are read-only: they reuse the CLI commands and never
+save a page. ``wiki_edit_entry`` changes exactly one named entry in a shared
+data template. It requires the revision returned by ``wiki_get_entry`` and an
+edit summary, keeps every other entry unchanged, and re-reads the page after
+saving. Whole-page ``publish`` stays in the CLI.
 """
 
 from __future__ import annotations
@@ -79,6 +82,65 @@ TOOLS = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "wiki_get_entry",
+        "title": "读取单个条目",
+        "description": (
+            "Read one named entry from Template:Character Data, Template:Item Data, "
+            "or Template:Weapon Data together with the page revision ID."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Exact data-template page title."},
+                "key": {"type": "string", "description": "Exact entry key, such as a weapon name."},
+            },
+            "required": ["title", "key"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": True},
+    },
+    {
+        "name": "wiki_preview_entry",
+        "title": "预览单个条目修改",
+        "description": (
+            "Replace one entry in memory and return the diff plus rendered preview. "
+            "Requires the base revision from wiki_get_entry; saves nothing."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string"},
+                "key": {"type": "string"},
+                "base_revid": {"type": "integer", "minimum": 1},
+                "replacement": {"type": "string", "description": "Exactly one top-level entry with the same key."},
+            },
+            "required": ["title", "key", "base_revid", "replacement"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": True},
+    },
+    {
+        "name": "wiki_edit_entry",
+        "title": "保存单个条目修改",
+        "description": (
+            "Save exactly one entry change. Refuses when the live revision differs from "
+            "base_revid, preserves all other entries, and verifies the saved revision."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string"},
+                "key": {"type": "string"},
+                "base_revid": {"type": "integer", "minimum": 1},
+                "replacement": {"type": "string", "description": "Exactly one top-level entry with the same key."},
+                "summary": {"type": "string", "description": "What changed in this one entry and why."},
+            },
+            "required": ["title", "key", "base_revid", "replacement", "summary"],
+            "additionalProperties": False,
+        },
+        "annotations": {"destructiveHint": True, "idempotentHint": False},
+    },
 ]
 
 TOOLS.extend([
@@ -133,7 +195,8 @@ def manifest_version() -> str:
 
 def run_cli(command: str, **options: object) -> tuple[int, str]:
     """Run one CLI command in-process and capture its printed report."""
-    defaults = {"title": None, "path": None, "limit": read_settings()["search_limit"], "summary": None, "base": None, "force": False}
+    defaults = {"title": None, "path": None, "key": None, "text": None,
+                "limit": read_settings()["search_limit"], "summary": None, "base": None, "force": False}
     args = argparse.Namespace(command=command, **{**defaults, **options})
     output, errors = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
@@ -163,6 +226,28 @@ def call_tool(name: str, arguments: dict) -> tuple[bool, str]:
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 50:
             return True, "limit must be an integer from 1 to 50."
         code, text = run_cli("search", title=query.strip(), limit=limit)
+        return code != 0, text
+    if name in {"wiki_get_entry", "wiki_preview_entry", "wiki_edit_entry"}:
+        title, key = arguments.get("title"), arguments.get("key")
+        if not isinstance(title, str) or not title.strip() or not isinstance(key, str) or not key.strip():
+            return True, f"{name} needs a title and a key."
+        if name == "wiki_get_entry":
+            code, text = run_cli("get-entry", title=title.strip(), key=key.strip())
+            return code != 0, text
+        base, replacement = arguments.get("base_revid"), arguments.get("replacement")
+        if not isinstance(base, int) or isinstance(base, bool) or base < 1:
+            return True, "base_revid must be the positive revision ID from wiki_get_entry."
+        if not isinstance(replacement, str) or not replacement.strip():
+            return True, "replacement must contain exactly one entry with the requested key."
+        if name == "wiki_preview_entry":
+            code, text = run_cli("preview-entry", title=title.strip(), key=key.strip(),
+                                 text=replacement, base=base)
+            return code != 0, text
+        summary = arguments.get("summary")
+        if not isinstance(summary, str) or not summary.strip():
+            return True, "wiki_edit_entry needs a summary describing this one entry change."
+        code, text = run_cli("edit-entry", title=title.strip(), key=key.strip(),
+                             text=replacement, base=base, summary=summary.strip())
         return code != 0, text
     return True, "Unknown tool."
 

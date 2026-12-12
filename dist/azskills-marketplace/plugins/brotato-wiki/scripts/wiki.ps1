@@ -8,11 +8,15 @@
     pwsh ./scripts/wiki.ps1 get Weapons
 .EXAMPLE
     pwsh ./scripts/wiki.ps1 publish Weapons ./draft.wikitext -Base 12345 -Summary 'Fix damage value'
+.EXAMPLE
+    pwsh ./scripts/wiki.ps1 get-entry 'Template:Weapon Data' flaming_bat
+.EXAMPLE
+    pwsh ./scripts/wiki.ps1 edit-entry 'Template:Weapon Data' flaming_bat -Base 8918 -Path ./entry.wikitext -Summary 'Fix damage for Flaming Bat'
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory, Position = 0)]
-    [ValidateSet('config', 'login', 'logout', 'check', 'info', 'search', 'get', 'history', 'templates', 'download', 'diff', 'preview', 'publish')]
+    [ValidateSet('config', 'login', 'logout', 'check', 'info', 'search', 'get', 'history', 'templates', 'download', 'diff', 'preview', 'publish', 'get-entry', 'preview-entry', 'edit-entry')]
     [string]$Command,
     [Parameter(Position = 1)]
     [string]$Title,
@@ -21,6 +25,8 @@ param(
     [int]$Limit = 10,
     [string]$Summary,
     [string]$Base,
+    [string]$Key,
+    [string]$Text,
     [switch]$Force
 )
 
@@ -29,6 +35,8 @@ $forward = @('--command', $Command)
 if ($PSBoundParameters.ContainsKey('Limit')) { $forward += @('--limit', $Limit) }
 if ($Title) { $forward += @('--title', $Title) }
 if ($Path) { $forward += @('--path', $Path) }
+if ($Key) { $forward += @('--key', $Key) }
+if ($Text) { $forward += @('--text', $Text) }
 if ($Summary) { $forward += @('--summary', $Summary) }
 if ($Base) { $forward += @('--base', $Base) }
 if ($Force) { $forward += '--force' }

@@ -54,6 +54,12 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md).
 The default posture is read-only. Making a local draft is free; editing the
 live page requires an explicit user request and a permitted authenticated tool.
 
+Shared data templates (`Template:Character Data`, `Template:Item Data`,
+`Template:Weapon Data`) hold many independent entries in one page. Update
+them one entry at a time: read the entry and revision, preview that single
+replacement, save it against that revision, then re-read before touching the
+next entry. Do not assemble a table and write every entry in one save.
+
 ## Make the edit
 
 - Locate the owner of each changed value. Character, item, weapon, elite, and
@@ -101,6 +107,10 @@ preview through the API's parse support, obtain approval, save with the
 current `baserevid` and a meaningful summary, then re-read the page and
 confirm the returned revision ID and content. On an edit conflict, re-fetch,
 re-apply, and ask again when the new revision changes the intent.
+
+For a single entry in a shared data template, use the plugin's
+`get-entry`/`preview-entry`/`edit-entry` commands or the matching MCP tools
+instead of a whole-page draft, and repeat the cycle per entry.
 
 Deliver the page title(s), copyable wikitext or focused diff, a short edit
 summary, the previous and saved revision IDs when a save happened, and

@@ -5,8 +5,8 @@ The Brotato Wiki at `https://brotato.wiki.spellsandguns.com/` is MediaWiki
 in `scripts/wiki.py` and `scripts/wiki_lib/` (Python standard library only) and
 driven by `scripts/wiki.ps1`; Codex keeps the editorial decisions. `login` stores an
 encrypted persistent session, `check` authenticates without changing pages,
-and `publish` is the only command that saves Wiki pages. It requires an edit
-summary.
+and `edit-entry` (or a whole-page `publish`) is the only command that saves
+Wiki pages. Both require an edit summary.
 
 ## Responsibility split
 
@@ -15,7 +15,7 @@ summary.
 | Research and source reconciliation | Codex (Writing contract) | Facts with page/revision or patch evidence |
 | Editorial decisions and wording | Codex (Writing contract) | Draft wikitext, edit summary, diff review |
 | Page and revision reads | API client (`action=query`) | Raw wikitext, revision ID, timestamp |
-| Structural edit | Codex edits the wikitext directly | Minimal patch that preserves unrelated nodes |
+| Structural edit | `edit-entry` (one entry) or a reviewed whole-page draft | Minimal patch that preserves unrelated entries |
 | Preview | API client (`action=parse`) | Rendered HTML for inspection, no save |
 | Save | API client (`action=edit`) with `baserevid` and `basetimestamp`, then a fresh read | Verified revision ID or conflict error |
 | Credentials | User-owned bot password | Stored outside the repository |
@@ -70,8 +70,10 @@ session encrypted with Windows DPAPI under
 the same computer can decrypt it. The BotPassword itself is not saved.
 
 The bundled MCP app exposes the same page as the `wiki_login` tool, so either
-route works. It also exposes the read-only `wiki_check`, `wiki_get`, and
-`wiki_search` tools; editing stays in the CLI. The page runs on the loopback
+route works. It also exposes the read-only `wiki_check`, `wiki_get`,
+`wiki_search`, `wiki_get_entry`, and `wiki_preview_entry` tools plus
+`wiki_edit_entry`, which changes exactly one entry. Whole-page publication
+stays in the CLI. The page runs on the loopback
 interface, is reachable only from this computer, uses a fresh URL for each
 run, shows the current session state with a sign-out button, and never echoes
 the password. Close it after it reports the saved session.
@@ -132,6 +134,9 @@ pwsh ./scripts/wiki.ps1 download Weapons .\drafts\Weapons.wikitext
 pwsh ./scripts/wiki.ps1 diff Weapons .\drafts\Weapons.wikitext
 pwsh ./scripts/wiki.ps1 preview Weapons .\drafts\Weapons.wikitext
 pwsh ./scripts/wiki.ps1 publish Weapons .\drafts\Weapons.wikitext -Base 12345 -Summary "Fix damage value; source: patch 1.3.0"
+pwsh ./scripts/wiki.ps1 get-entry 'Template:Weapon Data' flaming_bat
+pwsh ./scripts/wiki.ps1 preview-entry 'Template:Weapon Data' flaming_bat -Base 8918 -Path .\flaming_bat.wikitext
+pwsh ./scripts/wiki.ps1 edit-entry 'Template:Weapon Data' flaming_bat -Base 8918 -Path .\flaming_bat.wikitext -Summary "Fix Flaming Bat damage; source: patch 1.3.0"
 ```
 
 `get` and `download` report the revision ID. Replace `12345` above with that
@@ -141,6 +146,36 @@ checks `-Base` if supplied, then sends the fetched revision and timestamp to
 the server for a second conflict check. Without `-Base`, it only detects
 changes made after its own fetch. `-Force` bypasses the supplied baseline
 mismatch; it keeps the server's concurrent-edit protection.
+
+`get-entry`, `preview-entry`, and `edit-entry` operate on exactly one named
+entry in `Template:Character Data`, `Template:Item Data`, or
+`Template:Weapon Data`. `get-entry` prints the entry and the page revision ID.
+`preview-entry` requires that revision as `-Base`, replaces only that entry in
+memory, and returns the diff plus the rendered preview. `edit-entry` performs
+the same single-entry replacement, refuses to continue if the live revision
+moved, saves with that `baserevid`, and re-reads the page to verify the new
+revision and content. The replacement file must contain exactly one top-level
+entry with the same key. `-Text` can supply the replacement inline instead of
+`-Path`.
+
+## Per-entry updates for data pages
+
+`Template:Character Data`, `Template:Item Data`, and `Template:Weapon Data`
+hold many independent entries in one page. Do not assemble a table or a full
+replacement page and write it in one save: one mistake then overwrites every
+other entry. Update one entry at a time instead:
+
+1. `get-entry` the target key and record the revision ID.
+2. Change only that entry's wikitext and keep its key and structure.
+3. `preview-entry` with the recorded revision and inspect the diff and render.
+4. Obtain approval for that one change, then `edit-entry` with the same
+   revision and a summary naming the entry.
+5. Re-read the entry (or `get`) and confirm the new revision and content
+   before starting the next entry. If the revision moved, re-read and redo
+   the entry against the new revision.
+
+Repeat the cycle for each entry. Several entries are several saves, never one
+combined table write.
 
 ## Draft-to-publish loop
 
