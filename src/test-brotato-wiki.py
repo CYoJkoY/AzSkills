@@ -19,12 +19,95 @@ from unittest.mock import Mock, patch
 SCRIPTS = Path(__file__).resolve().parents[1] / "plugins/brotato-wiki/scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from wiki_lib import api_client, cli, login_page, session_store  # noqa: E402
+from wiki_lib import api_client, cli, login_page, session_store, settings  # noqa: E402
 from wiki_lib.errors import ApiError, CliError  # noqa: E402
 
 mcp = importlib.import_module("mcp_server")
 
 PACKAGE_FILES = sorted((SCRIPTS / "wiki_lib").glob("*.py")) + [SCRIPTS / "wiki.py", SCRIPTS / "mcp_server.py"]
+
+
+class IsolatedSettingsTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        patcher = patch.object(settings, "SETTINGS_FILE", Path(directory.name) / "settings.json")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        sessions = patch.object(session_store, "SESSION_FILE", Path(directory.name) / "session.bin")
+        sessions.start()
+        self.addCleanup(sessions.stop)
+
+
+class SettingsTests(IsolatedSettingsTest):
+    def test_read_is_offline_and_creates_no_file(self):
+        result = settings.settings_result()
+        self.assertEqual(result["values"], settings.DEFAULTS)
+        self.assertFalse(settings.SETTINGS_FILE.exists())
+        self.assertEqual(set(result["schema"]["properties"]), set(result["values"]))
+        tools = {item["tool"] for group in result["layout"] for item in group["items"] if item["kind"] == "tool"}
+        self.assertTrue(tools <= {tool["name"] for tool in mcp.TOOLS})
+
+    def test_partial_update_persists_and_changes_api_cli_mcp_defaults(self):
+        settings.update_settings({"search_limit": 23, "request_timeout": 15})
+        values = settings.update_settings({"read_attempts": 2})
+        self.assertEqual(values["search_limit"], 23)
+        self.assertEqual(settings.read_settings(), values)
+        with patch.object(api_client, "load_session", return_value=False):
+            api = api_client.Api()
+            self.assertEqual((api.timeout, api.retries), (15, 2))
+            override = api_client.Api(timeout=8, retries=1)
+            self.assertEqual((override.timeout, override.retries), (8, 1))
+        self.assertEqual(cli.parse_args(["--command", "search"]).limit, 23)
+        self.assertEqual(cli.parse_args(["--command", "search", "--limit", "4"]).limit, 4)
+        with patch.object(mcp, "run_cli", return_value=(0, "ok")) as run:
+            mcp.call_tool("wiki_search", {"query": "Weapons"})
+            self.assertEqual(run.call_args.kwargs["limit"], 23)
+            mcp.call_tool("wiki_search", {"query": "Weapons", "limit": 7})
+            self.assertEqual(run.call_args.kwargs["limit"], 7)
+
+    def test_invalid_updates_are_atomic(self):
+        settings.update_settings({"search_limit": 12})
+        before = settings.SETTINGS_FILE.read_bytes()
+        for changes in ({}, [], {"password": "secret"}, {"search_limit": True}, {"request_timeout": 4},
+                        {"read_attempts": 6}, {"login_timeout": 1801}, {"search_limit": 2, "read_attempts": 0}):
+            with self.subTest(changes=changes), self.assertRaises(CliError):
+                settings.update_settings(changes)
+            self.assertEqual(settings.SETTINGS_FILE.read_bytes(), before)
+        self.assertEqual(list(settings.SETTINGS_FILE.parent.glob("*.tmp")), [])
+
+    def test_corrupt_config_reports_path_without_overwriting(self):
+        settings.SETTINGS_FILE.write_text("{broken", encoding="utf-8")
+        with self.assertRaises(CliError) as caught:
+            settings.read_settings()
+        self.assertIn(str(settings.SETTINGS_FILE), str(caught.exception))
+        with self.assertRaises(CliError):
+            settings.update_settings({"search_limit": 3})
+        self.assertEqual(settings.SETTINGS_FILE.read_text(), "{broken")
+
+    def test_failed_replace_preserves_previous_file_and_cleans_temporary(self):
+        settings.update_settings({"search_limit": 14})
+        with patch.object(Path, "replace", side_effect=OSError("file locked")), self.assertRaises(OSError):
+            settings.update_settings({"search_limit": 22})
+        self.assertEqual(settings.read_settings()["search_limit"], 14)
+        self.assertEqual(list(settings.SETTINGS_FILE.parent.glob("*.tmp")), [])
+
+    def test_mcp_settings_handshake_read_update_and_error(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            mcp.handle({"id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}})
+            for request_id, name, arguments in [
+                (2, "wiki_settings_read", {}),
+                (3, "wiki_settings_update", {"set": {"search_limit": 20}}),
+                (4, "wiki_settings_update", {"set": {"search_limit": 0}}),
+            ]:
+                mcp.handle({"id": request_id, "method": "tools/call", "params": {"name": name, "arguments": arguments}})
+        replies = [json.loads(line)["result"] for line in output.getvalue().splitlines()]
+        self.assertEqual(replies[0]["protocolVersion"], "2025-11-25")
+        self.assertEqual(replies[0]["capabilities"]["experimental"]["openai/settings"], mcp.SETTINGS_CAPABILITY)
+        self.assertEqual(replies[1]["structuredContent"]["values"]["search_limit"], 10)
+        self.assertEqual(replies[2]["structuredContent"]["values"]["search_limit"], 20)
+        self.assertTrue(replies[3]["isError"])
 
 
 def page(text="old", revid=42):
@@ -34,8 +117,9 @@ def page(text="old", revid=42):
     }]}
 
 
-class TransportTests(unittest.TestCase):
+class TransportTests(IsolatedSettingsTest):
     def setUp(self):
+        super().setUp()
         self.env = patch.dict(os.environ, {
             cli.USER_ENV: "User@AzSkills", cli.PASSWORD_ENV: "test-secret",
         }, clear=True)
@@ -168,7 +252,7 @@ class TransportTests(unittest.TestCase):
         self.assertIn("saved encrypted session for User", output)
 
 
-class ApiTests(unittest.TestCase):
+class ApiTests(IsolatedSettingsTest):
     def test_only_standard_library_imports(self):
         local = {path.stem for path in (SCRIPTS / "wiki_lib").glob("*.py")} | {"wiki_lib"}
         for path in PACKAGE_FILES:
@@ -281,7 +365,7 @@ class ApiTests(unittest.TestCase):
             self.assertFalse(session_store.load_session(http.cookiejar.CookieJar()))
 
 
-class LoginServerTests(unittest.TestCase):
+class LoginServerTests(IsolatedSettingsTest):
     def start(self, login):
         state = login_page.LoginState()
         handler = type("TestLoginHandler", (login_page.LoginHandler,), {"state": state})
@@ -332,6 +416,19 @@ class LoginServerTests(unittest.TestCase):
         }, host="evil.example")[0], 404)
         login_page.login.assert_not_called()
 
+    def test_browser_settings_save_and_invalid_form(self):
+        state, server = self.start(lambda name, password: "User")
+        fields = {"nonce": state.nonce, "action": "settings", **settings.DEFAULTS, "search_limit": 19}
+        self.assertEqual(self.request(server, f"/{state.nonce}/", {**fields, "read_attempts": 0})[0], 400)
+        self.assertFalse(settings.SETTINGS_FILE.exists())
+        status, body = self.request(server, f"/{state.nonce}/", fields)
+        self.assertEqual(status, 200)
+        self.assertIn("配置已保存", body)
+        self.assertEqual(settings.read_settings()["search_limit"], 19)
+        self.assertTrue(state.configured)
+        self.assertTrue(state.done.wait(1))
+        login_page.login.assert_not_called()
+
     def test_wrong_nonce_and_missing_fields_do_not_log_in(self):
         state, server = self.start(lambda name, password: "User")
         self.assertEqual(self.request(server, f"/{state.nonce}/", {"nonce": "wrong", "user": "u", "password": "p"})[0], 400)
@@ -355,7 +452,7 @@ class LoginServerTests(unittest.TestCase):
         self.assertIn("Saved session removed", page)
         delete.assert_called_once_with()
         self.assertTrue(state.logged_out)
-        self.assertTrue(state.done.is_set())
+        self.assertTrue(state.done.wait(1))
 
     def test_login_saves_encrypted_session_and_checks_rights(self):
         client = Mock()
@@ -402,6 +499,23 @@ class LoginServerTests(unittest.TestCase):
             user, _ = login_page.open_login(timeout=5)
         self.assertIsNone(user)
 
+    def test_open_login_finishes_after_settings_and_uses_configured_timeout(self):
+        settings.update_settings({"login_timeout": 90})
+        original_wait = threading.Event.wait
+        waits = []
+
+        def record_wait(event, timeout=None):
+            waits.append(timeout)
+            return original_wait(event, timeout)
+
+        with patch.object(login_page.webbrowser, "open", side_effect=lambda url: self.submit(
+                url, {"action": "settings", **settings.DEFAULTS, "search_limit": 18}) or True), \
+                patch.object(threading.Event, "wait", record_wait):
+            user, _ = login_page.open_login()
+        self.assertIsNone(user)
+        self.assertIn(90, waits)
+        self.assertEqual(settings.read_settings()["search_limit"], 18)
+
     def test_mcp_handshake_lists_tools_and_reads_manifest_version(self):
         requests = [
             {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
@@ -423,7 +537,7 @@ class LoginServerTests(unittest.TestCase):
         self.assertEqual(replies[0]["result"]["serverInfo"]["name"], "brotato-wiki")
         self.assertEqual(replies[0]["result"]["serverInfo"]["version"], manifest["version"])
         names = [tool["name"] for tool in replies[1]["result"]["tools"]]
-        self.assertEqual(names, ["wiki_login", "wiki_check", "wiki_get", "wiki_search"])
+        self.assertEqual(names, ["wiki_login", "wiki_check", "wiki_get", "wiki_search", "wiki_logout", "wiki_settings_read", "wiki_settings_update"])
         self.assertFalse(replies[2]["result"]["isError"])
         self.assertIn("User", replies[2]["result"]["content"][0]["text"])
         self.assertFalse(replies[3]["result"]["isError"])

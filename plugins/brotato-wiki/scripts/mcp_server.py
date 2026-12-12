@@ -25,6 +25,7 @@ from pathlib import Path
 from wiki_lib import cli as cli_module
 from wiki_lib.errors import ApiError, CliError
 from wiki_lib.login_page import open_login
+from wiki_lib.settings import PROPERTIES, read_settings, settings_result, update_settings
 
 PROTOCOL_VERSION = "2024-11-05"
 MANIFEST = Path(__file__).resolve().parent.parent / ".codex-plugin" / "plugin.json"
@@ -32,6 +33,7 @@ MANIFEST = Path(__file__).resolve().parent.parent / ".codex-plugin" / "plugin.js
 TOOLS = [
     {
         "name": "wiki_login",
+        "title": "登录与配置（打开本地页面）",
         "description": (
             "Open a local login page for Brotato Wiki. Sign in there with a "
             "BotPasswords name and password; the saved session is encrypted with "
@@ -41,6 +43,7 @@ TOOLS = [
     },
     {
         "name": "wiki_check",
+        "title": "检查连接与编辑权限",
         "description": (
             "Check wiki reachability, saved or environment login, and edit rights "
             "without changing any page."
@@ -64,13 +67,48 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "query": {"type": "string", "description": "Search text."},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 10},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50},
             },
             "required": ["query"],
             "additionalProperties": False,
         },
     },
 ]
+
+TOOLS.extend([
+    {
+        "name": "wiki_logout",
+        "title": "退出并移除本地会话",
+        "description": "Remove this Windows user's saved wiki session. Wiki pages are unchanged.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "wiki_settings_read",
+        "title": "读取插件配置",
+        "description": "Read the shared local preferences and native settings layout without network access.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "annotations": {"readOnlyHint": True},
+        "outputSchema": {
+            "type": "object", "properties": {
+                "schema": {"type": "object"}, "values": {"type": "object"},
+                "layout": {"type": "array", "items": {"type": "object"}},
+            }, "required": ["schema", "values"],
+        },
+    },
+    {
+        "name": "wiki_settings_update",
+        "title": "保存插件配置",
+        "description": "Validate and persist changed local preferences, effective on the next operation.",
+        "inputSchema": {
+            "type": "object", "properties": {
+                "set": {"type": "object", "properties": PROPERTIES,
+                        "minProperties": 1, "additionalProperties": False},
+            }, "required": ["set"], "additionalProperties": False,
+        },
+        "outputSchema": {"type": "object", "properties": {"values": {"type": "object"}}, "required": ["values"]},
+    },
+])
+SETTINGS_CAPABILITY = {"readTool": "wiki_settings_read", "updateTool": "wiki_settings_update"}
 
 
 def manifest_version() -> str:
@@ -84,7 +122,7 @@ def manifest_version() -> str:
 
 def run_cli(command: str, **options: object) -> tuple[int, str]:
     """Run one CLI command in-process and capture its printed report."""
-    defaults = {"title": None, "path": None, "limit": 10, "summary": None, "base": None, "force": False}
+    defaults = {"title": None, "path": None, "limit": read_settings()["search_limit"], "summary": None, "base": None, "force": False}
     args = argparse.Namespace(command=command, **{**defaults, **options})
     output, errors = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
@@ -97,6 +135,9 @@ def call_tool(name: str, arguments: dict) -> tuple[bool, str]:
     if name == "wiki_check":
         code, text = run_cli("check")
         return code != 0, text
+    if name == "wiki_logout":
+        code, text = run_cli("logout")
+        return code != 0, text
     if name == "wiki_get":
         title = arguments.get("title")
         if not isinstance(title, str) or not title.strip():
@@ -107,7 +148,7 @@ def call_tool(name: str, arguments: dict) -> tuple[bool, str]:
         query = arguments.get("query")
         if not isinstance(query, str) or not query.strip():
             return True, "wiki_search needs a query."
-        limit = arguments.get("limit", 10)
+        limit = arguments.get("limit", read_settings()["search_limit"])
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 50:
             return True, "limit must be an integer from 1 to 50."
         code, text = run_cli("search", title=query.strip(), limit=limit)
@@ -131,9 +172,10 @@ def handle(request: dict) -> None:
     if method in {"notifications/initialized", "notifications/cancelled"}:
         return
     if method == "initialize":
+        requested = (request.get("params") or {}).get("protocolVersion")
         respond(id, {
-            "protocolVersion": PROTOCOL_VERSION,
-            "capabilities": {"tools": {}},
+            "protocolVersion": requested if requested in {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"} else PROTOCOL_VERSION,
+            "capabilities": {"tools": {}, "experimental": {"openai/settings": SETTINGS_CAPABILITY}},
             "serverInfo": {"name": "brotato-wiki", "version": manifest_version()},
         })
     elif method == "ping":
@@ -144,13 +186,31 @@ def handle(request: dict) -> None:
         params = request.get("params") or {}
         name = params.get("name")
         arguments = params.get("arguments") or {}
+        if not isinstance(arguments, dict):
+            fail(id, -32602, "Tool arguments must be an object.")
+            return
+        if name in {"wiki_settings_read", "wiki_settings_update"}:
+            try:
+                if name == "wiki_settings_read":
+                    if arguments:
+                        raise CliError("Reading settings takes no arguments.")
+                    data = settings_result()
+                else:
+                    if set(arguments) != {"set"}:
+                        raise CliError("Updating settings requires only a set object.")
+                    data = {"values": update_settings(arguments["set"])}
+                respond(id, {"content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}],
+                             "structuredContent": data, "isError": False})
+            except (CliError, OSError) as error:
+                respond(id, {"content": [{"type": "text", "text": str(error)}], "isError": True})
+            return
         if name == "wiki_login":
             try:
                 user, _ = open_login()
             except (CliError, OSError) as error:
                 respond(id, {"content": [{"type": "text", "text": str(error)}], "isError": True})
                 return
-            text = f"Saved an encrypted Brotato Wiki session for {user}." if user else "Removed the saved Brotato Wiki session."
+            text = f"Saved an encrypted Brotato Wiki session for {user}." if user else "Local preferences or saved session updated."
             respond(id, {"content": [{"type": "text", "text": text}], "isError": False})
             return
         if name not in {tool["name"] for tool in TOOLS}:

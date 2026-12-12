@@ -27,6 +27,12 @@ Brotato Wiki branch contract for editorial decisions first.
 
 ## Requirements
 
+- In Codex, open the plugin details page and its settings to adjust the default
+  search limit, request timeout, read attempts, and login-page lifetime. Local
+  Desktop settings also offer login/configuration, connection check, and logout
+  actions. This uses the `openai/settings` MCP extension; clients without that
+  surface can invoke `wiki_login` to use the same preferences in the browser.
+  Preferences persist outside the plugin cache and apply on the next operation.
 - PowerShell 7 for the wrapper.
 - Python 3.10 or newer, preferably through `uv` (`scripts/run-python.ps1`
   resolves it with `uv python find --no-project`).
@@ -39,9 +45,9 @@ Brotato Wiki branch contract for editorial decisions first.
   variables remain supported as a fallback, and the legacy `config` command is
   deprecated in favor of `login`.
 - The bundled MCP app exposes the same page as the `wiki_login` tool plus the
-  read-only `wiki_check`, `wiki_get`, and `wiki_search` tools; it never saves a
-  page. Both login routes open a loopback page and save the same encrypted
-  session.
+  read-only `wiki_check`, `wiki_get`, and `wiki_search` tools, `wiki_logout`, and
+  `wiki_settings_read`/`wiki_settings_update`; it never saves a wiki page. Both
+  login routes open a loopback page and save the same encrypted session.
 
 ## Posture
 

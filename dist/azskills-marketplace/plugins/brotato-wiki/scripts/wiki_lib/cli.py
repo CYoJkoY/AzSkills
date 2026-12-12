@@ -12,6 +12,7 @@ from .api_client import Api, existing_page, page_text, revision_of
 from .errors import ApiError, CliError
 from .login_page import open_login
 from .session_store import delete_session
+from .settings import read_settings
 
 USER_ENV = "BROTATO_WIKI_USER"
 PASSWORD_ENV = "BROTATO_WIKI_PASSWORD"
@@ -221,7 +222,7 @@ def cmd_login(_: argparse.Namespace) -> int:
     if user:
         print(f"saved encrypted session for {user}")
     else:
-        print("saved wiki session removed")
+        print("local preferences or saved session updated")
     return 0
 
 
@@ -248,19 +249,21 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--command", required=True, choices=sorted(COMMANDS))
     parser.add_argument("--title")
     parser.add_argument("--path")
-    parser.add_argument("--limit", type=int, default=10)
+    parser.add_argument("--limit", type=int)
     parser.add_argument("--summary")
     parser.add_argument("--base", type=int)
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
+    if args.limit is None:
+        args.limit = read_settings()["search_limit"]
     if args.limit < 1:
         parser.error("--limit must be positive")
     return args
 
 
 def main(argv: list[str]) -> int:
-    args = parse_args(argv)
     try:
+        args = parse_args(argv)
         return COMMANDS[args.command](args)
     except (CliError, ApiError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)

@@ -22,6 +22,36 @@ summary.
 
 ## Setup and credential check
 
+### Configure in Codex
+
+Open **Plugins → Brotato Wiki → Settings** in a Codex client supporting
+the OpenAI Structured Settings extension (`openai/settings`). The plugin
+details page renders native controls for these shared preferences:
+
+| Preference | Default | Range |
+| :--- | :--- | :--- |
+| Default search/history limit | 10 | 1–50 |
+| API request timeout, seconds | 60 | 5–120 |
+| Read attempts, including the first | 3 | 1–5 |
+| Local login-page lifetime, seconds | 300 | 60–1800 |
+
+On local Desktop, the account group also offers **登录与配置（打开本地页面）**,
+**检查连接与编辑权限**, and **退出并移除本地会话**. The first opens the browser
+page for signing in or changing the same preferences. Hosts that do not expose
+Structured Settings can still invoke `wiki_login` to open this page. Saving
+preferences finishes that invocation; reopen it to sign in afterward.
+
+`wiki_settings_read` returns the schema, values, and action layout without
+network access. `wiki_settings_update` accepts only changed fields in `set`,
+validates the whole update, and writes atomically to
+`%APPDATA%\AzSkills\BrotatoWiki\settings.json`. It stores no credentials.
+The CLI and MCP load this file on each operation, so no restart is needed;
+login-page lifetime applies to the next page opened. An explicit CLI `-Limit`
+or MCP search `limit` overrides the saved default. The API endpoint remains
+fixed to this wiki. Login and edit submissions always have one attempt.
+
+### Sign in and verify
+
 The client talks to `https://brotato.wiki.spellsandguns.com/api.php` directly,
 so there is no family file, `user-config.py`, or package to install.
 

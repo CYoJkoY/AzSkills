@@ -51,6 +51,15 @@ transport split into the `brotato-wiki` affiliate. Install `writing` for
 MediaWiki drafts, translations, and audits; add `brotato-wiki` for direct API
 CLI reads, previews, and revision-safe saves.
 
+`brotato-wiki` 2.5.0 advertises `openai/settings` so compatible Codex clients
+render native controls on its plugin details page. Default search quantity,
+API timeout, read attempts, and login-page lifetime persist locally and are
+shared with the CLI. Local Desktop also displays login/configuration, connection
+check, and logout actions. If the client does not show these controls, invoke
+`wiki_login` for the browser configuration page; it saves the same preferences.
+After updating the plugin, reconnect its MCP server to discover the new tools
+and settings capability.
+
 The `engineering` plugin also carries the delivery-loop hooks: a dead-loop
 restart, a goal-run continuation, and a short-lived review window that admits
 reviewer sub-agents so an independent model scores the work instead of the

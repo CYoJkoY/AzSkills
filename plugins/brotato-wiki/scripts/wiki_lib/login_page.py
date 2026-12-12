@@ -13,13 +13,13 @@ import webbrowser
 from .api_client import Api
 from .errors import CliError
 from .session_store import delete_session, save_session
+from .settings import PROPERTIES, read_settings, update_settings
 
-LOGIN_TIMEOUT = 300
 LOGIN_PAGE = """<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Brotato Wiki login</title>
+<title>Brotato Wiki — 登录与配置</title>
 <style>
 body {{ font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 3rem auto; padding: 0 1rem; color: #242424; }}
 label {{ display: block; margin-top: 1rem; }}
@@ -44,6 +44,14 @@ button {{ margin-top: 1.25rem; padding: .65rem 1.25rem; font: inherit; cursor: p
 <button name="action" value="logout" type="submit">Sign out and remove saved session</button>
 </form>
 <p class="note">Only the encrypted session is saved; the BotPassword is not stored.</p>
+<hr>
+<h2>插件配置</h2>
+<p class="note">保存后，下一次 CLI 或 MCP 操作立即使用新配置。</p>
+<form method="post" action="{action}">
+<input type="hidden" name="nonce" value="{nonce}">
+{settings_fields}
+<button name="action" value="settings" type="submit">保存配置</button>
+</form>
 </html>
 """
 
@@ -87,6 +95,7 @@ class LoginState:
         self.user: str | None = None
         self.handled = False
         self.logged_out = False
+        self.configured = False
 
     @property
     def url(self) -> str:
@@ -94,11 +103,20 @@ class LoginState:
 
 
 def render_login_page(state: LoginState, message: str = "", status: str | None = None) -> bytes:
+    values = read_settings()
+    fields = "".join(
+        f'<label>{html.escape(field["title"])}'
+        f'<input type="number" name="{key}" min="{field["minimum"]}" max="{field["maximum"]}" '
+        f'step="1" value="{values[key]}" required></label>'
+        f'<small class="note">{html.escape(field["description"])}</small>'
+        for key, field in PROPERTIES.items()
+    )
     return LOGIN_PAGE.format(
         action=f"/{state.nonce}/",
         nonce=html.escape(state.nonce),
         status=status or session_status(),
         message=message,
+        settings_fields=fields,
     ).encode("utf-8")
 
 
@@ -131,7 +149,11 @@ class LoginHandler(http.server.BaseHTTPRequestHandler):
         if not self._local() or self.path != f"/{self.state.nonce}/":
             self._send(404, b"Not found")
             return
-        length = int(self.headers.get("Content-Length", "0"))
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self._send(400, b"Bad request")
+            return
         if length <= 0 or length > 8192:
             self._send(400, b"Bad request")
             return
@@ -140,6 +162,17 @@ class LoginHandler(http.server.BaseHTTPRequestHandler):
         action = fields.get("action", ["login"])[0]
         if nonce != self.state.nonce:
             self._send(400, render_login_page(self.state, "<p><strong>The form expired. Reopen the login tool.</strong></p>"))
+            return
+        if action == "settings":
+            try:
+                changes = {key: int(fields.get(key, [""])[0]) for key in PROPERTIES}
+                update_settings(changes)
+            except (ValueError, CliError, OSError) as error:
+                self._send(400, render_login_page(self.state, f"<p><strong>{html.escape(str(error))}</strong></p>"))
+                return
+            self._send(200, render_login_page(self.state, "<p><strong>配置已保存，下次操作生效。</strong></p>"))
+            self.state.configured = True
+            self.state.done.set()
             return
         if action == "logout":
             removed = delete_session()
@@ -171,7 +204,9 @@ class LoginHandler(http.server.BaseHTTPRequestHandler):
         self.state.done.set()
 
 
-def open_login(timeout: int = LOGIN_TIMEOUT) -> tuple[str | None, str]:
+def open_login(timeout: int | None = None) -> tuple[str | None, str]:
+    if timeout is None:
+        timeout = read_settings()["login_timeout"]
     state = LoginState()
     handler = type("BoundLoginHandler", (LoginHandler,), {"state": state})
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -191,6 +226,6 @@ def open_login(timeout: int = LOGIN_TIMEOUT) -> tuple[str | None, str]:
         server.shutdown()
         server.server_close()
         worker.join()
-    if state.user is None and not state.logged_out:
+    if state.user is None and not state.logged_out and not state.configured:
         raise CliError("Login did not complete.")
     return state.user, state.url
