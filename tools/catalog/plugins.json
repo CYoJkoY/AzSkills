@@ -277,13 +277,13 @@
     {
       "id": "brotato-wiki",
       "kind": "standalone",
-      "version": "2.6.0",
+      "version": "2.7.0",
       "source": "plugins/brotato-wiki",
       "skills": [
         "brotato-wiki"
       ],
       "parent": "writing",
-      "description": "Configure shared preferences in Codex settings or the local login page, reuse an encrypted MediaWiki session, and read, preview, or publish Brotato Wiki pages with revision-safe whole-page and per-entry edits.",
+      "description": "Configure shared preferences in Codex settings or the local login page, reuse an encrypted MediaWiki session, and read, preview, or publish Brotato Wiki pages with revision-safe whole-page, per-entry, section, index-row, and page-creation edits.",
       "icon": "plugins/brotato-wiki/assets/brotato-wiki.png",
       "brandColor": "#B0442B",
       "category": "Productivity",

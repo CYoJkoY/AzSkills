@@ -1,6 +1,6 @@
 ---
 name: brotato-wiki
-description: Move Brotato Wiki text through a small MediaWiki API client with a PowerShell CLI for configuration, access checks, reads, history, templates, drafts, diffs, previews, per-entry data-template edits, and revision-safe saves. Use when a Brotato Wiki task needs terminal transport, authentication, or publication.
+description: Move Brotato Wiki text through a small MediaWiki API client with a PowerShell CLI for configuration, access checks, reads, history, templates, drafts, diffs, previews, per-entry data-template edits, section edits, index-row inserts, page creation, and revision-safe saves. Use when a Brotato Wiki task needs terminal transport, authentication, or publication.
 ---
 
 # Brotato Wiki
@@ -47,9 +47,11 @@ Brotato Wiki branch contract for editorial decisions first.
 - The bundled MCP app exposes the same page as the `wiki_login` tool plus the
   read-only `wiki_check`, `wiki_get`, `wiki_search`, `wiki_get_entry`, and
   `wiki_preview_entry` tools, `wiki_edit_entry` for one entry at a time,
-  `wiki_logout`, and `wiki_settings_read`/`wiki_settings_update`. Whole-page
-  publication stays in the CLI. Both login routes open a loopback page and
-  save the same encrypted session.
+  `wiki_add_data_entry`, `wiki_edit_section`, `wiki_insert_index_row`,
+  `wiki_create_page`, the read-only `wiki_plan_new_entry`, `wiki_logout`, and
+  `wiki_settings_read`/`wiki_settings_update`. Whole-page publication stays in
+  the CLI. Both login routes open a loopback page and save the same encrypted
+  session.
 
 ## Posture
 
@@ -58,7 +60,12 @@ rights without changing a page. Publishing requires an explicit user request,
 an approved diff, and a configured bot password. Report success only after
 the CLI returns the new revision ID and the re-read matches.
 
-For `Template:Character Data`, `Template:Item Data`, and
-`Template:Weapon Data`, update one entry at a time with
-`get-entry` → `preview-entry` → `edit-entry` → re-read. Never build a table
-and write every entry in one save.
+For `Template:Character Data`, `Template:Item Data`, `Template:Weapon Data`,
+`Template:Enemy Data`, `Template:Boss Data`, and `Template:Elite Data`, update
+one entry at a time with `get-entry` → `preview-entry` → `edit-entry` →
+re-read, or `preview-add-entry` → `add-entry` → re-read for a new key. Never
+build a table and write every entry in one save. Article pages change one
+`== section ==` at a time (`preview-section` → `edit-section`), index pages
+gain one row at a time (`preview-row` → `add-row`), and new pages use
+`create` (createonly). `plan-entry` lists the ordered steps for a new item,
+weapon, or character.

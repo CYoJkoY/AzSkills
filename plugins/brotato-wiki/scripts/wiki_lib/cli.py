@@ -10,10 +10,12 @@ from pathlib import Path
 
 from .api_client import Api, existing_page, page_text, revision_of
 from .errors import ApiError, CliError
-from .entry_editor import get_entry, replace_entry, revision_checked_page, unified_diff
+from .entry_editor import add_entry, get_entry, replace_entry, revision_checked_page, unified_diff
 from .login_page import open_login
+from .page_editor import insert_index_row, replace_section
 from .session_store import delete_session
 from .settings import read_settings
+from .workflows import article_starter, new_entry_plan
 
 USER_ENV = "BROTATO_WIKI_USER"
 PASSWORD_ENV = "BROTATO_WIKI_PASSWORD"
@@ -146,7 +148,8 @@ def preview_entry(api: Api, title: str, key: str, replacement: str, base_revid: 
     return "\n".join([diff.rstrip(), *warnings, rendered]).strip()
 
 
-def save_text(api: Api, title: str, draft: str, summary: str, base: int | None, force: bool = False) -> int:
+def save_text(api: Api, title: str, draft: str, summary: str, base: int | None,
+              force: bool = False, create_only: bool = False) -> int:
     if not summary:
         raise CliError("Saving requires --summary describing what changed and why.")
     authenticated = False
@@ -166,6 +169,8 @@ def save_text(api: Api, title: str, draft: str, summary: str, base: int | None, 
         "action": "edit", "title": title, "text": draft, "summary": summary,
         "bot": "1", "assert": "user", "maxlag": 5,
     }
+    if create_only and not page.get("missing"):
+        raise CliError(f"Page already exists: {title}. Create refuses to overwrite existing pages.")
     if page.get("missing"):
         if base and not force:
             raise CliError("Page no longer exists; re-fetch and review before recreating it.")
@@ -213,6 +218,93 @@ def cmd_edit_entry(args: argparse.Namespace) -> int:
     api = Api()
     _, _, updated = entry_source(api, title, key, replacement, base)
     save_text(api, title, updated, summary, base)
+    return 0
+
+
+def entry_add_source(api: Api, title: str, key: str, replacement: str, base_revid: int) -> tuple[dict, str, str]:
+    page, current = revision_checked_page(api, title, base_revid)
+    updated = add_entry(title, key, current, replacement)
+    return page, current, updated
+
+
+def cmd_preview_add_entry(args: argparse.Namespace) -> int:
+    title, key = require_title(args), require_key(args)
+    page, current, updated = entry_add_source(Api(), title, key, read_replacement(args), require_base(args))
+    revid, _ = revision_of(page)
+    print(unified_diff(page["title"], revid, current, updated))
+    return 0
+
+
+def cmd_add_entry(args: argparse.Namespace) -> int:
+    title, key = require_title(args), require_key(args)
+    api = Api()
+    _, _, updated = entry_add_source(api, title, key, read_replacement(args), require_base(args))
+    save_text(api, title, updated, require_summary(args), args.base)
+    return 0
+
+
+def section_source(api: Api, title: str, section: str, replacement: str, base_revid: int) -> tuple[dict, str, str]:
+    page, current = revision_checked_page(api, title, base_revid)
+    return page, current, replace_section(current, section, replacement)
+
+
+def cmd_preview_section(args: argparse.Namespace) -> int:
+    title, section = require_title(args), require_section(args)
+    api = Api()
+    page, current, updated = section_source(api, title, section, read_replacement(args), require_base(args))
+    revid, _ = revision_of(page)
+    diff = unified_diff(page["title"], revid, current, updated)
+    parsed = api.request({"action": "parse", "text": updated, "title": page["title"],
+                          "contentmodel": "wikitext", "prop": "text|categories", "disablelimitreport": "1"})
+    rendered = parsed.get("parse", {}).get("text", "")
+    print(diff + (rendered if isinstance(rendered, str) else rendered.get("*", "")))
+    return 0
+
+
+def cmd_edit_section(args: argparse.Namespace) -> int:
+    title, section = require_title(args), require_section(args)
+    api = Api()
+    _, _, updated = section_source(api, title, section, read_replacement(args), require_base(args))
+    save_text(api, title, updated, require_summary(args), args.base)
+    return 0
+
+
+def require_section(args: argparse.Namespace) -> str:
+    if not args.section:
+        raise CliError("This command needs --section with an exact heading title.")
+    return args.section
+
+
+def cmd_create(args: argparse.Namespace) -> int:
+    title = require_title(args)
+    draft = read_replacement(args) if args.path or args.text is not None else article_starter(args.kind, title)
+    save_text(Api(), title, draft, require_summary(args), None, create_only=True)
+    return 0
+
+
+def cmd_plan_entry(args: argparse.Namespace) -> int:
+    import json
+    print(json.dumps(new_entry_plan(args.kind, require_title(args), anchor=args.anchor), ensure_ascii=False, indent=2))
+    return 0
+
+
+def row_source(api: Api, title: str, kind: str, key: str, anchor: str, base_revid: int) -> tuple[dict, str, str]:
+    page, current = revision_checked_page(api, title, base_revid)
+    return page, current, insert_index_row(title, kind, key, anchor, current)
+
+
+def cmd_preview_row(args: argparse.Namespace) -> int:
+    page, current, updated = row_source(Api(), require_title(args), args.kind, require_key(args), args.anchor, require_base(args))
+    revid, _ = revision_of(page)
+    print(unified_diff(page["title"], revid, current, updated))
+    return 0
+
+
+def cmd_add_row(args: argparse.Namespace) -> int:
+    title = require_title(args)
+    api = Api()
+    _, _, updated = row_source(api, title, args.kind, require_key(args), args.anchor, require_base(args))
+    save_text(api, title, updated, require_summary(args), args.base)
     return 0
 
 
@@ -321,6 +413,10 @@ COMMANDS = {
     "templates": cmd_templates, "download": cmd_download, "diff": cmd_diff,
     "preview": cmd_preview, "publish": cmd_publish,
     "get-entry": cmd_get_entry, "preview-entry": cmd_preview_entry, "edit-entry": cmd_edit_entry,
+    "preview-add-entry": cmd_preview_add_entry, "add-entry": cmd_add_entry,
+    "preview-section": cmd_preview_section, "edit-section": cmd_edit_section,
+    "create": cmd_create, "plan-entry": cmd_plan_entry,
+    "preview-row": cmd_preview_row, "add-row": cmd_add_row,
 }
 
 
@@ -330,6 +426,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--title")
     parser.add_argument("--path")
     parser.add_argument("--key")
+    parser.add_argument("--section")
+    parser.add_argument("--anchor")
+    parser.add_argument("--kind", choices=["item", "weapon", "character", "enemy", "elite", "boss"], default="item")
     parser.add_argument("--text")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--summary")

@@ -19,7 +19,9 @@ from unittest.mock import Mock, patch
 SCRIPTS = Path(__file__).resolve().parents[1] / "plugins/brotato-wiki/scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from wiki_lib import api_client, cli, entry_editor, login_page, session_store, settings  # noqa: E402
+from wiki_lib import (  # noqa: E402
+    api_client, cli, entry_editor, login_page, page_editor, session_store, settings, workflows,
+)
 from wiki_lib.errors import ApiError, CliError  # noqa: E402
 
 mcp = importlib.import_module("mcp_server")
@@ -392,15 +394,111 @@ class EntryEditorTests(unittest.TestCase):
                                        "|flaming bat = one\n|flaming bat = two\n")
 
     def test_only_data_templates_and_plain_keys_are_allowed(self):
-        for title in ("Weapons", "Template:Weapon Data/doc", "Template:Elite Data"):
+        for title in ("Weapons", "Template:Weapon Data/doc"):
             with self.subTest(title=title), self.assertRaises(CliError):
                 entry_editor.get_entry(title, "flaming bat", DATA_TEXT)
         for key in ("", " padded", "a|b", "a=b", "a\nb"):
             with self.subTest(key=key), self.assertRaises(CliError):
                 entry_editor.get_entry("Template:Weapon Data", key, DATA_TEXT)
-        for title in ("Template:Weapon Data", "template:item_data", "Template:Character Data"):
+        for title in (
+            "Template:Weapon Data", "template:item_data", "Template:Character Data",
+            "Template:Enemy Data", "Template:Boss Data", "Template:Elite Data",
+        ):
             with self.subTest(title=title), self.assertRaises(CliError):
                 entry_editor.get_entry(title, "missing", DATA_TEXT)
+
+    def test_entry_end_stops_at_the_default_branch(self):
+        text = "{{#switch:{{{1|}}}\n|only = value\n|#default=-\n}}\n"
+        self.assertEqual(entry_editor.get_entry("Template:Item Data", "only", text), "|only = value\n")
+        replacement = "|only = changed\n"
+        self.assertEqual(entry_editor.replace_entry("Template:Item Data", "only", text, replacement),
+                         "{{#switch:{{{1|}}}\n|only = changed\n|#default=-\n}}\n")
+
+    def test_add_entry_inserts_before_default_and_rejects_duplicates(self):
+        text = "{{#switch:{{{1|}}}\n|a = 1\n|#default=-\n}}\n"
+        updated = entry_editor.add_entry("Template:Item Data", "b", text, "|b = 2\n")
+        self.assertEqual(updated, "{{#switch:{{{1|}}}\n|a = 1\n|b = 2\n|#default=-\n}}\n")
+        for key, entry in (("a", "|a = 9\n"), ("c", "|wrong = 9\n"), ("c", "|c = 1\n|c = 2\n")):
+            with self.subTest(key=key), self.assertRaises(CliError):
+                entry_editor.add_entry("Template:Item Data", key, text, entry)
+        with self.assertRaises(CliError):
+            entry_editor.add_entry("Template:Item Data", "b", "{{#switch:{{{1|}}}\n|a = 1\n}}\n", "|b = 2\n")
+
+
+ARTICLE_TEXT = (
+    "{{Infobox Item|name={{PAGENAME}}}}\n"
+    "== Stats ==\nold stats\n\n"
+    "=== Notes ===\nnested note\n\n"
+    "== Update History ==\nold history\n"
+)
+
+INDEX_TEXT = (
+    "==Items List==\n"
+    "\t{{TableRowItem|Acid}}\n"
+    "\t{{TableRowItem|Adder}}\n"
+    "  {{TableRowItem|Bandana}}\n"
+)
+
+
+class PageEditorTests(unittest.TestCase):
+    def test_replace_section_keeps_heading_and_sibling_sections(self):
+        updated = page_editor.replace_section(ARTICLE_TEXT, "Stats", "new stats\n")
+        self.assertIn("== Stats ==\nnew stats\n", updated)
+        self.assertIn("== Update History ==\nold history\n", updated)
+        self.assertNotIn("old stats", updated)
+        self.assertNotIn("nested note", updated)
+
+    def test_replace_section_of_a_subsection_keeps_its_parent(self):
+        updated = page_editor.replace_section(ARTICLE_TEXT, "Notes", "new note\n")
+        self.assertIn("== Stats ==\nold stats\n\n=== Notes ===\nnew note\n", updated)
+        self.assertIn("== Update History ==\nold history\n", updated)
+
+    def test_replace_section_requires_one_exact_heading(self):
+        for section in ("", "Stats\nmore", "Missing"):
+            with self.subTest(section=section), self.assertRaises(CliError):
+                page_editor.replace_section(ARTICLE_TEXT, section, "x\n")
+        duplicated = ARTICLE_TEXT + "== Stats ==\nsecond\n"
+        with self.assertRaises(CliError):
+            page_editor.replace_section(duplicated, "Stats", "x\n")
+
+    def test_insert_index_row_before_anchor_and_rejects_bad_input(self):
+        updated = page_editor.insert_index_row("Items", "item", "Axe", "Acid", INDEX_TEXT)
+        self.assertEqual(updated, INDEX_TEXT.replace(
+            "\t{{TableRowItem|Acid}}\n", "\t{{TableRowItem|Axe}}\n\t{{TableRowItem|Acid}}\n"))
+        with self.assertRaises(CliError):
+            page_editor.insert_index_row("Items", "item", "Acid", "Adder", INDEX_TEXT)
+        for title, kind, name, anchor in (
+            ("Weapons", "item", "X", "Acid"),
+            ("Items", "boss", "X", "Acid"),
+            ("Items", "item", "X", "Missing"),
+            ("Items", "item", "bad|name", "Acid"),
+        ):
+            with self.subTest(title=title, kind=kind, name=name, anchor=anchor), self.assertRaises(CliError):
+                page_editor.insert_index_row(title, kind, name, anchor, INDEX_TEXT)
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_article_starter_matches_page_families(self):
+        for kind in ("item", "weapon", "character", "enemy", "elite", "boss"):
+            with self.subTest(kind=kind):
+                text = workflows.article_starter(kind, "Test Thing")
+                self.assertIn("Brotato Wiki", text)
+                self.assertIn("Test Thing", text)
+                self.assertNotIn("{{{", text)
+        self.assertTrue(workflows.article_starter("weapon", "Bat").startswith("<metadesc>"))
+        self.assertIn("{{Weapon|type=melee}}", workflows.article_starter("weapon", "Bat"))
+        with self.assertRaises(CliError):
+            workflows.article_starter("npc", "Nobody")
+
+    def test_new_entry_plan_is_three_separate_steps(self):
+        plan = workflows.new_entry_plan("item", "Rusty Antenna", anchor="Acid")
+        self.assertEqual([step["operation"] for step in plan["steps"]],
+                         ["create-page", "add-data-entry", "insert-index-row"])
+        self.assertEqual(plan["steps"][1]["title"], "Template:Item Data")
+        self.assertEqual(plan["steps"][2]["title"], "Items")
+        self.assertEqual(plan["steps"][2]["anchor"], "Acid")
+        with self.assertRaises(CliError):
+            workflows.new_entry_plan("boss", "Big Boss")
 
 
 class ApiTests(IsolatedSettingsTest):
@@ -691,6 +789,8 @@ class LoginServerTests(IsolatedSettingsTest):
         self.assertEqual(names, [
             "wiki_login", "wiki_check", "wiki_get", "wiki_search",
             "wiki_get_entry", "wiki_preview_entry", "wiki_edit_entry",
+            "wiki_add_data_entry", "wiki_edit_section", "wiki_insert_index_row",
+            "wiki_create_page", "wiki_plan_new_entry",
             "wiki_logout", "wiki_settings_read", "wiki_settings_update",
         ])
         self.assertFalse(replies[2]["result"]["isError"])
@@ -731,6 +831,44 @@ class LoginServerTests(IsolatedSettingsTest):
             ("wiki_preview_entry", {"title": "T", "key": "k", "base_revid": 0, "replacement": "x"}),
             ("wiki_preview_entry", {"title": "T", "key": "k", "base_revid": 1, "replacement": " "}),
             ("wiki_edit_entry", {"title": "T", "key": "k", "base_revid": 1, "replacement": "x", "summary": " "}),
+        ):
+            with self.subTest(name=name, arguments=arguments):
+                self.assertTrue(mcp.call_tool(name, arguments)[0])
+
+    def test_mcp_page_tools_validate_and_delegate(self):
+        tools = {tool["name"]: tool for tool in mcp.TOOLS}
+        self.assertTrue(tools["wiki_plan_new_entry"]["annotations"]["readOnlyHint"])
+        for name in ("wiki_add_data_entry", "wiki_edit_section", "wiki_insert_index_row", "wiki_create_page"):
+            self.assertTrue(tools[name]["annotations"]["destructiveHint"], name)
+        calls = []
+        with patch.object(mcp, "run_cli",
+                          side_effect=lambda command, **options: calls.append((command, options)) or (0, "ok")):
+            cases = [
+                ("wiki_add_data_entry", {"title": "Template:Item Data", "key": "Axe", "base_revid": 9,
+                                         "entry": "|Axe = 1\n", "summary": "Add Axe"}, "add-entry"),
+                ("wiki_edit_section", {"title": "Items", "section": "Items List", "base_revid": 9,
+                                       "replacement": "body\n", "summary": "Rewrite list"}, "edit-section"),
+                ("wiki_insert_index_row", {"title": "Items", "kind": "item", "name": "Axe", "anchor": "Acid",
+                                           "base_revid": 9, "summary": "Add row"}, "add-row"),
+                ("wiki_create_page", {"title": "Axe", "kind": "item", "summary": "New item"}, "create"),
+                ("wiki_plan_new_entry", {"kind": "weapon", "title": "Bat"}, "plan-entry"),
+            ]
+            for name, arguments, command in cases:
+                with self.subTest(name=name):
+                    self.assertEqual(mcp.call_tool(name, arguments), (False, "ok"))
+                    self.assertEqual(calls[-1][0], command)
+        self.assertEqual(calls[2][1]["anchor"], "Acid")
+        self.assertEqual(calls[2][1]["kind"], "item")
+        self.assertEqual(calls[3][1]["kind"], "item")
+        self.assertNotIn("text", calls[3][1])
+        for name, arguments in (
+            ("wiki_add_data_entry", {"title": "T", "key": "k", "base_revid": 0, "entry": "x", "summary": "s"}),
+            ("wiki_add_data_entry", {"title": "T", "key": " ", "base_revid": 1, "entry": "x", "summary": "s"}),
+            ("wiki_edit_section", {"title": "T", "section": " ", "base_revid": 1, "replacement": "x", "summary": "s"}),
+            ("wiki_insert_index_row", {"title": "T", "kind": "boss", "name": "n", "anchor": "a",
+                                       "base_revid": 1, "summary": "s"}),
+            ("wiki_create_page", {"title": "T", "kind": "npc", "summary": "s"}),
+            ("wiki_plan_new_entry", {"kind": "boss", "title": "T"}),
         ):
             with self.subTest(name=name, arguments=arguments):
                 self.assertTrue(mcp.call_tool(name, arguments)[0])
