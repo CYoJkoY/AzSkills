@@ -21,7 +21,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory, Position = 0)]
-    [ValidateSet('config', 'check', 'info', 'search', 'get', 'history', 'templates', 'download', 'diff', 'preview', 'publish')]
+    [ValidateSet('config', 'login', 'logout', 'check', 'info', 'search', 'get', 'history', 'templates', 'download', 'diff', 'preview', 'publish')]
     [string]$Command,
 
     [Parameter(Position = 1)]

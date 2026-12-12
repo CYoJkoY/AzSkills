@@ -3,9 +3,10 @@
 The Brotato Wiki at `https://brotato.wiki.spellsandguns.com/` is MediaWiki
 1.43. The transport is a small MediaWiki API client written for this one site
 in `scripts/wiki.py` (Python standard library only) and driven by
-`scripts/wiki.ps1`; Codex keeps the editorial decisions. `config` stores local
-credentials, `check` authenticates without changing pages, and `publish` is the
-only command that saves Wiki pages. It requires an edit summary.
+`scripts/wiki.ps1`; Codex keeps the editorial decisions. `login` stores an
+encrypted persistent session, `check` authenticates without changing pages,
+and `publish` is the only command that saves Wiki pages. It requires an edit
+summary.
 
 ## Responsibility split
 
@@ -25,17 +26,28 @@ The client talks to `https://brotato.wiki.spellsandguns.com/api.php` directly,
 so there is no family file, `user-config.py`, or package to install.
 
 For writes, create a BotPassword in the wiki account settings with only the
-rights you need. Then run the interactive setup from the plugin root:
+rights you need. Then sign in once from the plugin root:
 
 ```powershell
-pwsh ./scripts/wiki.ps1 config
+pwsh ./scripts/wiki.ps1 login
 ```
 
 Enter the BotPasswords login name (`User@Label`) and bot password when
-prompted. The password prompt is masked. The CLI stores both values in your
-Windows user environment and immediately runs the non-writing check. Existing
-`BROTATO_WIKI_USER` and `BROTATO_WIKI_PASSWORD` variables continue to work;
-`config` updates them for this shell and future user sessions.
+prompted. The password prompt is masked. After the CLI confirms the account
+has the `edit` right, it saves the wiki session encrypted with Windows DPAPI
+under `%APPDATA%\AzSkills\BrotatoWiki\session.bin`. Only the same Windows
+user on the same computer can decrypt it. The BotPassword itself is not saved.
+
+The session is reused by `check` and `publish`; public read commands also send
+it when available. Log out to remove the local session file:
+
+```powershell
+pwsh ./scripts/wiki.ps1 logout
+```
+
+Existing `BROTATO_WIKI_USER` and `BROTATO_WIKI_PASSWORD` variables remain a
+fallback for `check` and `publish`. The legacy `config` command is retained and
+continues to save those variables for the Windows user.
 
 Run the check again at any time:
 
@@ -45,7 +57,7 @@ pwsh ./scripts/wiki.ps1 check
 
 It reports the Python version, the transport, wiki API connectivity, login
 identity, `edit` right, `createpage` right, and whether the account is blocked.
-It authenticates with the API but never changes a page. Exit codes: `0` means
+It reuses the saved session when available and never changes a page. Exit codes: `0` means
 the account has the general edit right, `2` means credentials are incomplete,
 and `1` means the API, login, or permissions check failed. Protected pages and
 site filters can still reject an edit; the API reports that failure when saving.
@@ -56,8 +68,9 @@ required. Windows user environment variables are available to processes
 running as your account, so use a dedicated BotPassword rather than your
 account password.
 
-The API session and cookies stay in memory. `download` writes the requested
-draft file; the client creates no cache or framework configuration files.
+The encrypted session file contains the authenticated wiki cookies. Cookies
+are decrypted into memory for each CLI process. `download` writes the requested
+draft file; the client creates no framework configuration files.
 
 ## Commands
 
@@ -65,6 +78,8 @@ Run from the plugin root:
 
 ```powershell
 pwsh ./scripts/wiki.ps1 info
+pwsh ./scripts/wiki.ps1 login
+pwsh ./scripts/wiki.ps1 logout
 pwsh ./scripts/wiki.ps1 check
 pwsh ./scripts/wiki.ps1 search "Search text"
 pwsh ./scripts/wiki.ps1 get Weapons

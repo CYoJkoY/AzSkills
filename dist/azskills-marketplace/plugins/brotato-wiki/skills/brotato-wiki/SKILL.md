@@ -30,8 +30,10 @@ Brotato Wiki branch contract for editorial decisions first.
 - PowerShell 7 for the wrapper.
 - Python 3.10 or newer. The client uses only the standard library
   (`urllib`, `http.cookiejar`, `json`); no packages are installed or required.
-- Run `pwsh ./scripts/wiki.ps1 config` to save and validate a user-owned
-  BotPassword, or `pwsh ./scripts/wiki.ps1 check` to inspect an existing setup.
+- Run `pwsh ./scripts/wiki.ps1 login` once to create an encrypted persistent
+  session, `pwsh ./scripts/wiki.ps1 check` to inspect it, and
+  `pwsh ./scripts/wiki.ps1 logout` to remove it. Existing BotPassword
+  environment variables remain supported as a fallback.
 
 ## Posture
 

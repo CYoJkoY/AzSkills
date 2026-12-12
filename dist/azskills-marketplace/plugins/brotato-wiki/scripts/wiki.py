@@ -11,11 +11,14 @@ fetched base timestamp so a concurrent edit is never silently overwritten.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import difflib
+import getpass
 import http.client
 import http.cookiejar
 import json
 import os
+import secrets
 import sys
 import time
 import urllib.error
@@ -27,6 +30,8 @@ API_URL = "https://brotato.wiki.spellsandguns.com/api.php"
 USER_ENV = "BROTATO_WIKI_USER"
 PASSWORD_ENV = "BROTATO_WIKI_PASSWORD"
 USER_AGENT = "AzSkills-brotato-wiki/2.0 (https://github.com/CYoJkoY/AzSkills)"
+SESSION_FILE = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "AzSkills" / "BrotatoWiki" / "session.bin"
+SESSION_MAGIC = b"AZBW1"
 
 
 class CliError(Exception):
@@ -42,12 +47,140 @@ class ApiError(Exception):
         self.info = info
 
 
+class DataBlob(ctypes.Structure):
+    _fields_ = [("size", ctypes.c_uint32), ("data", ctypes.POINTER(ctypes.c_ubyte))]
+
+
+def _dpapi_libraries():
+    if os.name != "nt":
+        raise CliError("Persistent sessions require Windows DPAPI.")
+    crypt32 = ctypes.WinDLL("crypt32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel32.LocalFree.restype = ctypes.c_void_p
+    return crypt32, kernel32
+
+
+def _data_blob(value: bytes) -> tuple[DataBlob, object]:
+    buffer = ctypes.create_string_buffer(value)
+    return DataBlob(len(value), ctypes.cast(buffer, ctypes.POINTER(ctypes.c_ubyte))), buffer
+
+
+def protect_session(payload: bytes) -> bytes:
+    crypt32, kernel32 = _dpapi_libraries()
+    source, source_buffer = _data_blob(payload)
+    entropy, entropy_buffer = _data_blob(b"AzSkills Brotato Wiki session v1")
+    encrypted = DataBlob()
+    if not crypt32.CryptProtectData(
+        ctypes.byref(source), "AzSkills Brotato Wiki", ctypes.byref(entropy),
+        None, None, 0, ctypes.byref(encrypted),
+    ):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        return ctypes.string_at(encrypted.data, encrypted.size)
+    finally:
+        kernel32.LocalFree(encrypted.data)
+
+
+def unprotect_session(payload: bytes) -> bytes:
+    crypt32, kernel32 = _dpapi_libraries()
+    source, source_buffer = _data_blob(payload)
+    entropy, entropy_buffer = _data_blob(b"AzSkills Brotato Wiki session v1")
+    decrypted = DataBlob()
+    if not crypt32.CryptUnprotectData(
+        ctypes.byref(source), None, ctypes.byref(entropy), None, None, 0,
+        ctypes.byref(decrypted),
+    ):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        return ctypes.string_at(decrypted.data, decrypted.size)
+    finally:
+        kernel32.LocalFree(decrypted.data)
+
+
+def session_payload(cookies: http.cookiejar.CookieJar) -> bytes:
+    now = time.time()
+    values = []
+    for cookie in cookies:
+        if cookie.is_expired(now):
+            continue
+        values.append({
+            "version": cookie.version,
+            "name": cookie.name,
+            "value": cookie.value,
+            "port": cookie.port,
+            "port_specified": cookie.port_specified,
+            "domain": cookie.domain,
+            "domain_specified": cookie.domain_specified,
+            "domain_initial_dot": cookie.domain_initial_dot,
+            "path": cookie.path,
+            "path_specified": cookie.path_specified,
+            "secure": cookie.secure,
+            "expires": cookie.expires,
+            "discard": cookie.discard,
+            "rest": cookie._rest,
+            "rfc2109": cookie.rfc2109,
+        })
+    return json.dumps(values, separators=(",", ":")).encode("utf-8")
+
+
+def restore_cookies(payload: bytes, cookies: http.cookiejar.CookieJar) -> None:
+    values = json.loads(payload.decode("utf-8"))
+    if not isinstance(values, list):
+        raise CliError("The saved wiki session has an invalid format; run logout, then login again.")
+    for item in values:
+        if not isinstance(item, dict) or not item.get("name") or not item.get("domain"):
+            raise CliError("The saved wiki session has an invalid format; run logout, then login again.")
+        cookies.set_cookie(http.cookiejar.Cookie(
+            version=item["version"], name=item["name"], value=item["value"],
+            port=item["port"], port_specified=item["port_specified"],
+            domain=item["domain"], domain_specified=item["domain_specified"],
+            domain_initial_dot=item["domain_initial_dot"], path=item["path"],
+            path_specified=item["path_specified"], secure=item["secure"],
+            expires=item["expires"], discard=item["discard"], comment=None,
+            comment_url=None, rest=item.get("rest", {}), rfc2109=item["rfc2109"],
+        ))
+
+
+def save_session(cookies: http.cookiejar.CookieJar) -> None:
+    encrypted = SESSION_MAGIC + protect_session(session_payload(cookies))
+    SESSION_FILE.parent.mkdir(parents=True, exist_ok=True)
+    temporary = SESSION_FILE.with_name(f"{SESSION_FILE.name}.{secrets.token_hex(6)}.tmp")
+    try:
+        temporary.write_bytes(encrypted)
+        temporary.replace(SESSION_FILE)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def load_session(cookies: http.cookiejar.CookieJar) -> bool:
+    if not SESSION_FILE.is_file():
+        return False
+    try:
+        stored = SESSION_FILE.read_bytes()
+        if not stored.startswith(SESSION_MAGIC):
+            raise CliError("The saved wiki session is invalid; run logout, then login again.")
+        restore_cookies(unprotect_session(stored[len(SESSION_MAGIC):]), cookies)
+    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as error:
+        raise CliError(f"Cannot read the saved wiki session: {error}") from error
+    return True
+
+
+def delete_session() -> bool:
+    try:
+        SESSION_FILE.unlink()
+    except FileNotFoundError:
+        return False
+    return True
+
+
 class Api:
     """Minimal MediaWiki API client for a single site with a cookie session."""
 
     def __init__(self, url: str = API_URL) -> None:
         self.url = url
         self.cookies = http.cookiejar.CookieJar()
+        self.has_saved_session = load_session(self.cookies)
         self.opener = urllib.request.build_opener(
             urllib.request.HTTPCookieProcessor(self.cookies)
         )
@@ -205,24 +338,31 @@ def cmd_check(_: argparse.Namespace) -> int:
         return 1
     print(f"wiki api: reachable ({info['sitename']}; {info['generator']})")
 
+    userinfo = None
+    if api.has_saved_session is True:
+        try:
+            userinfo = api.whoami()
+        except (CliError, ApiError):
+            pass
     user = os.environ.get(USER_ENV)
     password = os.environ.get(PASSWORD_ENV)
-    if not user or not password:
+    if not userinfo and (not user or not password):
         print(f"credentials: incomplete; set both {USER_ENV} and {PASSWORD_ENV}", file=sys.stderr)
         return 2
 
-    try:
-        api.login(user, password)
-        userinfo = api.whoami()
-    except (CliError, ApiError) as error:
-        print(f"login: failed ({error})", file=sys.stderr)
-        return 1
+    if not userinfo:
+        try:
+            api.login(user, password)
+            userinfo = api.whoami()
+        except (CliError, ApiError) as error:
+            print(f"login: failed ({error})", file=sys.stderr)
+            return 1
 
     if userinfo.get("anon") or not userinfo.get("name"):
         print("login: failed (the API did not confirm an authenticated session)", file=sys.stderr)
         return 1
 
-    print(f"login: successful as {userinfo['name']}")
+    print(f"login: successful as {userinfo['name']}" + (" (saved session)" if api.has_saved_session is True else ""))
     rights = set(userinfo.get("rights", []))
     can_edit = "edit" in rights
     print(f"edit right: {'yes' if can_edit else 'no'}")
@@ -331,13 +471,19 @@ def cmd_publish(args: argparse.Namespace) -> int:
         raise CliError("publish requires --summary describing what changed and why.")
     title = require_title(args)
     draft = read_draft(require_path(args))
+    api = Api()
+    authenticated = False
+    if api.has_saved_session is True:
+        try:
+            authenticated = not api.whoami().get("anon")
+        except (CliError, ApiError):
+            pass
     user = os.environ.get(USER_ENV)
     password = os.environ.get(PASSWORD_ENV)
-    if not user or not password:
-        raise CliError(f"Set {USER_ENV} and {PASSWORD_ENV} to a bot password before publishing.")
-
-    api = Api()
-    api.login(user, password)
+    if not authenticated:
+        if not user or not password:
+            raise CliError(f"No valid saved session. Run `wiki.ps1 login` or set both {USER_ENV} and {PASSWORD_ENV}.")
+        api.login(user, password)
     base = args.base
     page = api.page(title)
 
@@ -379,7 +525,36 @@ def cmd_publish(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_login(_: argparse.Namespace) -> int:
+    user = input("BotPasswords login name (User@Label): ").strip()
+    if not user:
+        raise CliError("The BotPasswords login name cannot be empty.")
+    password = getpass.getpass("Bot password: ")
+    if not password:
+        raise CliError("The bot password cannot be empty.")
+    api = Api()
+    api.login(user, password)
+    userinfo = api.whoami()
+    if userinfo.get("anon") or not userinfo.get("name") or "blockid" in userinfo:
+        raise CliError("Login did not produce an authenticated, unblocked account.")
+    if "edit" not in userinfo.get("rights", []):
+        raise CliError("This account lacks the edit right; no session was saved.")
+    save_session(api.cookies)
+    print(f"saved encrypted session for {userinfo['name']}")
+    return 0
+
+
+def cmd_logout(_: argparse.Namespace) -> int:
+    if delete_session():
+        print("saved wiki session removed")
+    else:
+        print("no saved wiki session")
+    return 0
+
+
 COMMANDS = {
+    "login": cmd_login,
+    "logout": cmd_logout,
     "info": cmd_info,
     "check": cmd_check,
     "search": cmd_search,
