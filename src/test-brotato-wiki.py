@@ -276,8 +276,8 @@ class ApiTests(unittest.TestCase):
 
 class LoginServerTests(unittest.TestCase):
     def start(self, login):
-        state = mcp.LoginState()
-        handler = type("TestLoginHandler", (mcp.LoginHandler,), {"state": state})
+        state = wiki.LoginState()
+        handler = type("TestLoginHandler", (wiki.LoginHandler,), {"state": state})
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
         state.port = server.server_address[1]
         worker = threading.Thread(target=server.serve_forever, daemon=True)
@@ -285,7 +285,7 @@ class LoginServerTests(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(worker.join)
         self.addCleanup(server.shutdown)
-        patcher = patch.object(mcp, "_login", side_effect=login)
+        patcher = patch.object(wiki, "login", side_effect=login)
         patcher.start()
         self.addCleanup(patcher.stop)
         return state, server
@@ -319,11 +319,11 @@ class LoginServerTests(unittest.TestCase):
         state, server = self.start(lambda name, password: "User")
         self.assertEqual(self.request(server, f"/{state.nonce}/", {"nonce": "wrong", "user": "u", "password": "p"})[0], 400)
         self.assertEqual(self.request(server, f"/{state.nonce}/", {"nonce": state.nonce, "user": "", "password": ""})[0], 400)
-        mcp._login.assert_not_called()
+        wiki.login.assert_not_called()
 
     def test_login_failure_is_shown_and_not_saved(self):
         def fail(name, password):
-            raise mcp.CliError("bad password")
+            raise wiki.CliError("bad password")
 
         state, server = self.start(fail)
         status, page = self.request(server, f"/{state.nonce}/", {"nonce": state.nonce, "user": "u", "password": "p"})
@@ -334,14 +334,21 @@ class LoginServerTests(unittest.TestCase):
     def test_login_saves_encrypted_session_and_checks_rights(self):
         client = Mock()
         client.whoami.return_value = {"name": "User", "rights": ["edit"]}
-        with patch.object(mcp, "Api", return_value=client), patch.object(mcp, "save_session") as save:
-            self.assertEqual(mcp._login("User@AzSkills", "secret"), "User")
+        with patch.object(wiki, "Api", return_value=client), patch.object(wiki, "save_session") as save:
+            self.assertEqual(wiki.login("User@AzSkills", "secret"), "User")
         client.login.assert_called_once_with("User@AzSkills", "secret")
         save.assert_called_once_with(client.cookies)
         client.whoami.return_value = {"name": "User", "rights": []}
-        with patch.object(mcp, "Api", return_value=client), patch.object(mcp, "save_session") as save, self.assertRaises(mcp.CliError):
-            mcp._login("User@AzSkills", "secret")
+        with patch.object(wiki, "Api", return_value=client), patch.object(wiki, "save_session") as save, self.assertRaises(wiki.CliError):
+            wiki.login("User@AzSkills", "secret")
         save.assert_not_called()
+
+    def test_cli_login_opens_the_same_browser_page(self):
+        with patch.object(wiki, "open_login", return_value=("User", "http://127.0.0.1/")) as opener, \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(wiki.main(["--command", "login"]), 0)
+        opener.assert_called_once_with()
+        self.assertIn("saved encrypted session for User", output.getvalue())
 
     def test_mcp_handshake_lists_and_opens_login(self):
         requests = [
@@ -359,6 +366,7 @@ class LoginServerTests(unittest.TestCase):
             mcp.main()
         replies = [json.loads(line) for line in stdout.getvalue().splitlines()]
         self.assertEqual(replies[0]["result"]["serverInfo"]["name"], "brotato-wiki")
+        self.assertEqual(replies[0]["result"]["serverInfo"]["version"], "2.3.0")
         self.assertEqual(replies[1]["result"]["tools"][0]["name"], "wiki_login")
         self.assertFalse(replies[2]["result"]["isError"])
         self.assertIn("User", replies[2]["result"]["content"][0]["text"])

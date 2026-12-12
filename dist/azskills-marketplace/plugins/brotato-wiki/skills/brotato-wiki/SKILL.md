@@ -28,14 +28,15 @@ Brotato Wiki branch contract for editorial decisions first.
 ## Requirements
 
 - PowerShell 7 for the wrapper.
-- Python 3.10 or newer. The client uses only the standard library
-  (`urllib`, `http.cookiejar`, `json`); no packages are installed or required.
+- Python 3.10 or newer, preferably through `uv` (`uv run --no-project python`).
+  The client uses only the standard library (`urllib`, `http.cookiejar`,
+  `json`); no packages are installed or required.
 - Run `pwsh ./scripts/wiki.ps1 login` once to create an encrypted persistent
-  session, `pwsh ./scripts/wiki.ps1 check` to inspect it, and
+  session in the browser, `pwsh ./scripts/wiki.ps1 check` to inspect it, and
   `pwsh ./scripts/wiki.ps1 logout` to remove it. Existing BotPassword
   environment variables remain supported as a fallback.
-- When the bundled MCP app is available, call `wiki_login` instead: it opens a
-  loopback login page and saves the same encrypted session from the browser.
+- The bundled MCP app exposes the same page as the `wiki_login` tool; both
+  routes open a loopback login page and save the same encrypted session.
 
 ## Posture
 

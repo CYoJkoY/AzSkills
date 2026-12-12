@@ -8,11 +8,14 @@
     MediaWiki API client in wiki.py; no third-party packages are needed. Reads
     and previews are read-only. `publish` saves only with an explicit summary
     and aborts when the live revision moved since the draft was based on it.
+    Python runs through `uv run --no-project python` when uv is available.
 
 .EXAMPLE
     pwsh ./scripts/wiki.ps1 get Weapons
 .EXAMPLE
     pwsh ./scripts/wiki.ps1 config
+.EXAMPLE
+    pwsh ./scripts/wiki.ps1 login
 .EXAMPLE
     pwsh ./scripts/wiki.ps1 check
 .EXAMPLE
@@ -71,7 +74,16 @@ if ($Command -eq 'config') {
     $Command = 'check'
 }
 
-$python = Get-Command python -ErrorAction Stop
+$uv = Get-Command uv -ErrorAction SilentlyContinue
+if ($uv) {
+    $runner = $uv.Source
+    $runnerArguments = @('run', '--no-project', 'python')
+}
+else {
+    $python = Get-Command python -ErrorAction Stop
+    $runner = $python.Source
+    $runnerArguments = @()
+}
 
 $forward = @('--command', $Command, '--limit', $Limit)
 if ($Title) { $forward += @('--title', $Title) }
@@ -80,5 +92,5 @@ if ($Summary) { $forward += @('--summary', $Summary) }
 if ($Base) { $forward += @('--base', $Base) }
 if ($Force) { $forward += '--force' }
 
-& $python.Source $scriptPath @forward
+& $runner @runnerArguments $scriptPath @forward
 exit $LASTEXITCODE
