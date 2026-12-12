@@ -28,12 +28,13 @@ so grouping never hides a capability behind an unrelated name.
 | `godot-dev` | godot-3-dev, godot-4-dev | Godot 3.x and 4.x GDScript: four-section 3.x layout, virtual-call and super discipline, typed code, annotations, await, Callables, the 3.6 and 4.7 API surfaces, and porting in both directions. |
 | `windhawk-mod-dev` | windhawk-mod-dev | Windhawk C++ mods: metadata and settings blocks, `Wh_` APIs, function hooks, process lifetime, and porting. |
 | `julia-dev` | julia-dev | Julia packages and research simulations: package structure, type stability, benchmarks, and reproducible environments. |
+| `zig-dev` | zig-dev | Zig 0.17.1: official documentation, allocator ownership, explicit I/O, comptime, C boundaries, builds, migration, and tests. |
 | `raea-visual` | raea-visual | RAEA video, frame-pure compositions, GPU 3D, footage, sound, and render checks under `visual-production`. |
 
 Every workflow plugin ships one router skill that lists its member contracts, so
 selecting the plugin exposes each contract inside it.
 
-`scriptcat-mod-dev`, `julia-dev`, `godot-dev`, and `windhawk-mod-dev` are standalone
+`scriptcat-mod-dev`, `julia-dev`, `zig-dev`, `godot-dev`, and `windhawk-mod-dev` are standalone
 plugins affiliated with `engineering`. Each bundles its own icon, skill entries,
 and references and installs from the Codex plugin marketplace; a skills root
 cannot carry their CLI or hook configuration. `scriptcat-mod-dev` ships

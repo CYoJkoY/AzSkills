@@ -1,0 +1,33 @@
+{
+  "name": "zig-dev",
+  "version": "1.0.0",
+  "description": "Write, debug, migrate, optimize, and review Zig 0.17.1 projects using official versioned documentation, explicit allocation and I/O, reproducible builds, and tested community idioms.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "MIT",
+  "keywords": [
+    "zig",
+    "zig-0.17.1",
+    "systems-programming",
+    "allocators",
+    "build-system",
+    "testing"
+  ],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Zig Dev",
+    "shortDescription": "Zig 0.17.1 with official docs and explicit ownership",
+    "longDescription": "Develop and review Zig 0.17.1 libraries, applications, build graphs, tests, and C boundaries. Resolve API questions against official versioned documentation and installed sources; track allocation ownership, explicit I/O, error paths, supported targets, and measured performance. Includes migration notes and runnable examples.",
+    "developerName": "AzSkills",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#F7A41D",
+    "composerIcon": "./assets/zig-dev.png",
+    "logo": "./assets/zig-dev.png"
+  }
+}

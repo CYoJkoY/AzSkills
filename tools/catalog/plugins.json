@@ -347,6 +347,27 @@
         "plugins/julia-dev/assets/julia-dev.png"
       ],
       "hooks": null
+    },
+    {
+      "id": "zig-dev",
+      "kind": "standalone",
+      "version": "1.0.0",
+      "source": "plugins/zig-dev",
+      "skills": ["zig-dev"],
+      "parent": "engineering",
+      "description": "Write, debug, migrate, optimize, and review Zig 0.17.1 projects using official versioned documentation, explicit allocation and I/O, reproducible builds, and tested community idioms.",
+      "icon": "plugins/zig-dev/assets/zig-dev.png",
+      "brandColor": "#F7A41D",
+      "category": "Developer Tools",
+      "capabilities": ["Read", "Write"],
+      "extra": [
+        "plugins/zig-dev/references",
+        "plugins/zig-dev/examples",
+        "plugins/zig-dev/assets/zig-dev.png",
+        "plugins/zig-dev/assets/zig-dev.svg",
+        "plugins/zig-dev/THIRD_PARTY_NOTICES.md"
+      ],
+      "hooks": null
     }
   ]
 }

@@ -319,11 +319,19 @@ See `plugins/raea-visual/THIRD_PARTY_NOTICES.md` for the source path mapping,
 icon hash, version metadata, and scope. The AzSkills skill and umbrella handoff
 are original integration work; the RAEA application itself is not bundled.
 
+## Zig development
+
+The `zig-dev` standalone plugin contains original AzSkills guidance and examples
+targeting Zig 0.17.1. It links official Zig documentation and secondary community
+references without vendoring their prose or the compiler. Its adapted icon has
+a separate CC BY-SA 4.0 license; see `plugins/zig-dev/THIRD_PARTY_NOTICES.md`.
+
 ## Plugin icons
 
-The five standalone plugin icons share one original AzSkills treatment: the
+The six standalone plugin icons share one original AzSkills treatment: the
 upstream software or language mark is placed at near-full bleed on a transparent
-512 px canvas and finished with a `Dev` or `Vis` capsule badge in the lower-right corner.
+512 px canvas and finished with a cream `Dev` or `Vis` capsule badge. Zig's badge
+is at the lower left; the other badges are at the lower right.
 The badge, its shadow, and the transparent composition are AzSkills work; the
 marks themselves remain the property of their owners and are used only to
 identify the software each plugin supports.
@@ -349,6 +357,11 @@ identify the software each plugin supports.
   https://github.com/JuliaLang/julia/blob/master/contrib/julia.svg, part of the
   MIT-licensed Julia repository. Julia is a trademark of its respective owner;
   this plugin is not affiliated with or endorsed by the Julia project.
+- **Zig** (`plugins/zig-dev/assets/zig-dev.png` and its SVG source): the official
+  Zig logomark from https://github.com/ziglang/logo/blob/master/zig-mark.svg,
+  scaled and overlaid with a bottom-left `Dev` capsule. The adapted icons remain
+  CC BY-SA 4.0; attribution, license link, and modifications are recorded in
+  `plugins/zig-dev/THIRD_PARTY_NOTICES.md`. No Zig endorsement is implied.
 - **RAEA** (`plugins/raea-visual/assets/raea-visual.png`): the application mark
   published at
   https://github.com/shinyobjectz/raea-skills/blob/6c71231e9728a2abc2ef3c896990834d4c9a4f19/skills/icon.png
