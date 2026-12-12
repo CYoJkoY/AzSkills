@@ -236,10 +236,11 @@ try {
   assert.match(wikiTransport, /publish check: ready; no wiki page was changed/);
   assert.doesNotMatch(wikiTransport, /pywikibot/);
   const wikiMcp = JSON.parse(await readFile(path.join(wiki.directory, ".codex-plugin/mcp.json"), "utf8")) as {
-    mcpServers?: Record<string, { command?: string; args?: string[] }>;
+    mcpServers?: Record<string, { command?: string; args?: string[]; cwd?: string }>;
   };
   assert.equal(wikiMcp.mcpServers?.["brotato-wiki"]?.command, "python");
-  assert.deepEqual(wikiMcp.mcpServers?.["brotato-wiki"]?.args, ["-B", "${PLUGIN_ROOT}/scripts/mcp_server.py"]);
+  assert.deepEqual(wikiMcp.mcpServers?.["brotato-wiki"]?.args, ["-B", "scripts/mcp_server.py"]);
+  assert.equal(wikiMcp.mcpServers?.["brotato-wiki"]?.cwd, ".", "MCP args cannot expand PLUGIN_ROOT; the server runs from the plugin root");
   const wikiManifest = JSON.parse(await readFile(path.join(wiki.directory, ".codex-plugin/plugin.json"), "utf8")) as { mcpServers?: string };
   assert.equal(wikiManifest.mcpServers, "./.codex-plugin/mcp.json");
   const wikiMcpServer = await readFile(path.join(wiki.directory, "scripts/mcp_server.py"), "utf8");
