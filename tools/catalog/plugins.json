@@ -248,7 +248,7 @@
     {
       "id": "writing",
       "kind": "module",
-      "version": "7.17.0",
+      "version": "7.17.1",
       "modules": [
         "document-writing",
         "localization",
