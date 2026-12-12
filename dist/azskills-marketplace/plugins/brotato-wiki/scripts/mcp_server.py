@@ -27,7 +27,14 @@ from wiki_lib.errors import ApiError, CliError
 from wiki_lib.login_page import open_login
 from wiki_lib.settings import PROPERTIES, read_settings, settings_result, update_settings
 
-PROTOCOL_VERSION = "2024-11-05"
+PROTOCOL_VERSIONS = (
+    "2026-07-28",
+    "2025-11-25",
+    "2025-06-18",
+    "2025-03-26",
+    "2024-11-05",
+)
+PROTOCOL_VERSION = PROTOCOL_VERSIONS[0]
 MANIFEST = Path(__file__).resolve().parent.parent / ".codex-plugin" / "plugin.json"
 
 TOOLS = [
@@ -109,6 +116,11 @@ TOOLS.extend([
     },
 ])
 SETTINGS_CAPABILITY = {"readTool": "wiki_settings_read", "updateTool": "wiki_settings_update"}
+SERVER_CAPABILITIES = {
+    "tools": {},
+    "extensions": {"openai/settings": SETTINGS_CAPABILITY},
+    "experimental": {"openai/settings": SETTINGS_CAPABILITY},
+}
 
 
 def manifest_version() -> str:
@@ -171,11 +183,16 @@ def handle(request: dict) -> None:
     method = request.get("method")
     if method in {"notifications/initialized", "notifications/cancelled"}:
         return
-    if method == "initialize":
+    if method == "server/discover":
+        respond(id, {
+            "supportedVersions": list(PROTOCOL_VERSIONS),
+            "capabilities": SERVER_CAPABILITIES,
+        })
+    elif method == "initialize":
         requested = (request.get("params") or {}).get("protocolVersion")
         respond(id, {
-            "protocolVersion": requested if requested in {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"} else PROTOCOL_VERSION,
-            "capabilities": {"tools": {}, "experimental": {"openai/settings": SETTINGS_CAPABILITY}},
+            "protocolVersion": requested if requested in PROTOCOL_VERSIONS else PROTOCOL_VERSION,
+            "capabilities": SERVER_CAPABILITIES,
             "serverInfo": {"name": "brotato-wiki", "version": manifest_version()},
         })
     elif method == "ping":

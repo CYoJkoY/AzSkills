@@ -51,7 +51,8 @@ transport split into the `brotato-wiki` affiliate. Install `writing` for
 MediaWiki drafts, translations, and audits; add `brotato-wiki` for direct API
 CLI reads, previews, and revision-safe saves.
 
-`brotato-wiki` 2.5.0 advertises `openai/settings` so compatible Codex clients
+`brotato-wiki` 2.5.1 advertises `openai/settings` through MCP discovery and
+legacy initialization so compatible Codex clients
 render native controls on its plugin details page. Default search quantity,
 API timeout, read attempts, and login-page lifetime persist locally and are
 shared with the CLI. Local Desktop also displays login/configuration, connection
