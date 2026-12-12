@@ -14,7 +14,9 @@ for `wiki-write`, `wiki-translate`, and `wiki-audit` after loading the
 [document contract](document-writing.md).
 
 Deliver edits that fit the existing community wiki, with native MediaWiki
-wikitext and traceable game facts.
+wikitext and traceable game facts. Editorial judgment stays with this Skill;
+authenticated transport belongs to a permitted wiki CLI or the MediaWiki
+Action API, and structural wikitext changes belong to a parser.
 
 Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md).
 
@@ -29,6 +31,9 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md).
    checks. The reference is a starting map: live template source and the
    current guide settle names and parameters. A rendered page alone cannot
    reveal all transclusions.
+   When the task plans authenticated reads, previews, or saves through
+   `api.php`, also read [the CLI workflow](../../plugins/writing/references/brotato-wiki/cli-workflow.md)
+   for the responsibility split, credential handling, and conflict protection.
 3. Establish the affected game version, platform, DLC, and vanilla or mod
    scope. Ask only when ambiguity would change the edit. Otherwise state the
    inferred scope and avoid claiming it covers unverified versions.
@@ -36,6 +41,18 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md).
    Separate documented mechanics from strategy advice, community observations,
    and unresolved claims. Do not invent stats, formulas, unlocks, template
    parameters, image filenames, patch dates, or citations.
+
+## Responsibility split
+
+| Owner | Owns | Does not own |
+| :--- | :--- | :--- |
+| This Skill (Codex) | Research, source reconciliation, template semantics, wording, diff review, edit summary, approval request | Authenticated transport or silent publication |
+| Wiki CLI or Action API | Page and revision reads, login and tokens, preview parsing, saving with `baserevid`, returning the saved revision | Editorial decisions, or credentials inside the deliverable |
+| Wikitext parser (`mwparserfromhell` or equivalent) | Locating templates and parameters, preserving unrelated nodes and whitespace | Guessing template names or inventing parameters |
+| Bot password (user-owned) | Least-privilege API credentials kept outside the repository | Appearing in a page, patch, log, commit, or chat transcript |
+
+The default posture is read-only. Making a local draft is free; editing the
+live page requires an explicit user request and a permitted authenticated tool.
 
 ## Make the edit
 
@@ -52,6 +69,9 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md).
   fence; keep explanations and source notes outside it unless they belong in
   the article. For a small edit, show the exact replacement and its anchor;
   provide a full page only when requested or useful for a new page.
+- Prefer a wikitext parser for template and parameter changes. A blind regular
+  expression can remove a nested template or an adjacent parameter; preserve
+  parameter order and surrounding whitespace unless the edit requires a change.
 - Explain mechanics neutrally, preserving units, signs, rounding, tier order,
   scaling coefficients, limits, and exceptions. Attribute build advice and
   qualify it by the conditions that make it work. Conflicting evidence stays
@@ -64,6 +84,8 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md).
   mechanics, dependencies, installation steps, and compatibility separate
   from vanilla and DLC claims. Do not add an arbitrary DLC notice to a page
   without checking the item's actual DLC and the relevant notice template.
+- Keep tokens, bot passwords, and session cookies out of drafts, diffs, logs,
+  and edit summaries.
 
 ## Verify and deliver
 
@@ -73,10 +95,18 @@ version scope. Preview the proposed source through available MediaWiki parse
 or preview tooling; inspect generated tables, icons, tabs, and notices. State
 clearly when only source checks were possible and what remains unverified.
 
+When the user requests publication, run the draft-to-publish loop: fetch the
+current page and revision, apply the local draft, compare old and new source,
+preview through `action=parse`, obtain approval, save with `action=edit` plus
+the current `baserevid` and a meaningful summary, then re-read the page and
+confirm the returned revision ID and content. On an edit conflict, re-fetch,
+re-apply, and ask again when the new revision changes the intent.
+
 Deliver the page title(s), copyable wikitext or focused diff, a short edit
-summary, and source/revision evidence for factual changes. Report unresolved
-questions without inserting guessed answers. For an audit-only request, return
-findings with exact page/section anchors and proposed fixes, without editing.
+summary, the previous and saved revision IDs when a save happened, and
+source/revision evidence for factual changes. Report unresolved questions
+without inserting guessed answers. For an audit-only request, return findings
+with exact page/section anchors and proposed fixes, without editing.
 
 Drafting does not authorize publication. Save or publish to the live wiki only
 when the user requests that action and a permitted authenticated tool exists;

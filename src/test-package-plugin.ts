@@ -209,6 +209,7 @@ try {
     "skills/modules/brotato-wiki.md",
     "plugins/writing/references/brotato-wiki/editing.md",
     "plugins/writing/references/brotato-wiki/sources.md",
+    "plugins/writing/references/brotato-wiki/cli-workflow.md",
   ]) {
     assert.equal(await exists(path.join(writing.directory, file)), true, "Writing must bundle wiki content: " + file);
   }
