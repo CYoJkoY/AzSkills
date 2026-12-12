@@ -1,6 +1,6 @@
 ---
 name: brotato-wiki
-description: Move Brotato Wiki text through a small MediaWiki API client with a PowerShell CLI for configuration, access checks, reads, history, templates, drafts, diffs, previews, per-entry data-template edits, section edits, index-row inserts, page creation, and revision-safe saves. Use when a Brotato Wiki task needs terminal transport, authentication, or publication.
+description: Move Brotato Wiki text and images through a small MediaWiki API client with a PowerShell CLI for configuration, access checks, reads, history, templates, drafts, diffs, previews, per-entry data-template edits, section edits, index-row inserts, page creation, revision-safe saves, and chunked file uploads with conflict policies. Use when a Brotato Wiki task needs terminal transport, authentication, or publication.
 ---
 
 # Brotato Wiki
@@ -49,9 +49,12 @@ Brotato Wiki branch contract for editorial decisions first.
   `wiki_preview_entry` tools, `wiki_edit_entry` for one entry at a time,
   `wiki_add_data_entry`, `wiki_edit_section`, `wiki_insert_index_row`,
   `wiki_create_page`, the read-only `wiki_plan_new_entry`, `wiki_logout`, and
-  `wiki_settings_read`/`wiki_settings_update`. Whole-page publication stays in
-  the CLI. Both login routes open a loopback page and save the same encrypted
-  session.
+  `wiki_settings_read`/`wiki_settings_update`. File tools are the read-only
+  `wiki_file_info`, the upload tools `wiki_upload_file`/`wiki_upload_files`,
+  and `wiki_update_file_description`. Whole-page publication stays in the CLI.
+  Both login routes open a loopback page and save the same encrypted session.
+  Uploads chunk large files, resolve same-name conflicts with an explicit
+  policy, and verify sha1 and size by re-reading the file page.
 
 ## Posture
 

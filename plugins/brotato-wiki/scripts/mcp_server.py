@@ -18,6 +18,12 @@ and ``wiki_create_page`` follow the same one-edit-at-a-time rules for new
 entries, article sections, index rows, and brand-new pages.
 ``wiki_plan_new_entry`` only returns the staged plan for a new item, weapon, or
 character. Whole-page ``publish`` stays in the CLI.
+
+File tools cover images: ``wiki_file_info`` is read-only, while
+``wiki_upload_file``, ``wiki_upload_files``, and
+``wiki_update_file_description`` change File: pages. Uploads never retry
+automatically, resolve same-name conflicts with an explicit policy, and
+verify the saved sha1 and size by re-reading the file page.
 """
 
 from __future__ import annotations
@@ -283,6 +289,80 @@ TOOLS.extend([
         },
         "outputSchema": {"type": "object", "properties": {"values": {"type": "object"}}, "required": ["values"]},
     },
+    {
+        "name": "wiki_file_info",
+        "title": "查看文件信息",
+        "description": "Read one File: page's size, sha1, uploader, timestamp, and URL without changing anything.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"name": {"type": "string", "description": "File name without the File: prefix."}},
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": True},
+    },
+    {
+        "name": "wiki_upload_file",
+        "title": "上传单个文件",
+        "description": (
+            "Upload one local image to the wiki with chunking for large files, a same-name "
+            "conflict policy, an optional summary, and a post-upload sha1/size re-read. "
+            "Overwriting or ignoring a duplicate warning needs both summary and ignore_warnings."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "Local image path."},
+                "name": {"type": "string", "description": "Target file name; defaults to the local file name."},
+                "conflict": {"type": "string", "enum": ["fail", "skip", "overwrite", "rename"], "default": "fail"},
+                "summary": {"type": "string", "description": "Upload comment; required to replace an existing file."},
+                "description": {"type": "string", "description": "New File: page wikitext, applied after a verified upload."},
+                "chunk_size": {"type": "integer", "minimum": 1},
+                "ignore_warnings": {"type": "boolean", "default": False},
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+        "annotations": {"destructiveHint": True, "idempotentHint": False},
+    },
+    {
+        "name": "wiki_upload_files",
+        "title": "批量上传文件",
+        "description": (
+            "Upload several local images in order, reporting each result. A failed file does "
+            "not stop the rest; the tool reports errors per file."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "files": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+                "names": {"type": "array", "items": {"type": "string"}, "description": "Optional target name per file."},
+                "conflict": {"type": "string", "enum": ["fail", "skip", "overwrite", "rename"], "default": "fail"},
+                "summary": {"type": "string"},
+                "chunk_size": {"type": "integer", "minimum": 1},
+                "ignore_warnings": {"type": "boolean", "default": False},
+            },
+            "required": ["files"],
+            "additionalProperties": False,
+        },
+        "annotations": {"destructiveHint": True, "idempotentHint": False},
+    },
+    {
+        "name": "wiki_update_file_description",
+        "title": "更新文件描述页",
+        "description": "Replace one File: page's wikitext with a summary, then re-read it to verify the saved text.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "File name without the File: prefix."},
+                "text": {"type": "string", "description": "New description wikitext."},
+                "summary": {"type": "string"},
+            },
+            "required": ["name", "text", "summary"],
+            "additionalProperties": False,
+        },
+        "annotations": {"destructiveHint": True, "idempotentHint": False},
+    },
 ])
 SETTINGS_CAPABILITY = {"readTool": "wiki_settings_read", "updateTool": "wiki_settings_update"}
 SERVER_CAPABILITIES = {
@@ -306,7 +386,9 @@ def run_cli(command: str, **options: object) -> tuple[int, str]:
     defaults = {"title": None, "path": None, "key": None, "text": None,
                 "section": None, "anchor": None, "kind": "item",
                 "limit": read_settings()["search_limit"], "summary": None, "base": None,
-                "force": False}
+                "force": False, "files": None, "name": None,
+                "conflict": "fail", "chunk_size": 4 * 1024 * 1024,
+                "description_path": None, "ignore_warnings": False}
     args = argparse.Namespace(command=command, **{**defaults, **options})
     output, errors = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
@@ -425,6 +507,67 @@ def call_tool(name: str, arguments: dict) -> tuple[bool, str]:
         if anchor is not None:
             options["anchor"] = anchor.strip()
         code, text = run_cli("plan-entry", **options)
+        return code != 0, text
+    if name in {"wiki_file_info", "wiki_update_file_description"}:
+        target = arguments.get("name")
+        if not isinstance(target, str) or not target.strip():
+            return True, f"{name} needs a file name."
+        if name == "wiki_file_info":
+            code, text = run_cli("file-info", name=[target.strip()])
+            return code != 0, text
+        text_value, summary = arguments.get("text"), arguments.get("summary")
+        if not isinstance(text_value, str) or not text_value.strip():
+            return True, "wiki_update_file_description needs the new description text."
+        if not isinstance(summary, str) or not summary.strip():
+            return True, "wiki_update_file_description needs a summary."
+        code, text = run_cli("update-file", name=[target.strip()], text=text_value,
+                             summary=summary.strip())
+        return code != 0, text
+    if name in {"wiki_upload_file", "wiki_upload_files"}:
+        conflict = arguments.get("conflict", "fail")
+        if conflict not in {"fail", "skip", "overwrite", "rename"}:
+            return True, "conflict must be fail, skip, overwrite, or rename."
+        chunk = arguments.get("chunk_size", 4 * 1024 * 1024)
+        if not isinstance(chunk, int) or isinstance(chunk, bool) or chunk < 1:
+            return True, "chunk_size must be a positive integer."
+        summary = arguments.get("summary")
+        if summary is not None and (not isinstance(summary, str) or not summary.strip()):
+            return True, "summary must be non-empty text when supplied."
+        ignore = arguments.get("ignore_warnings", False)
+        if not isinstance(ignore, bool):
+            return True, "ignore_warnings must be a boolean."
+        options = {"conflict": conflict, "chunk_size": chunk, "ignore_warnings": ignore}
+        if isinstance(summary, str):
+            options["summary"] = summary.strip()
+        if name == "wiki_upload_file":
+            path = arguments.get("path")
+            if not isinstance(path, str) or not path.strip():
+                return True, "wiki_upload_file needs a local path."
+            target = arguments.get("name")
+            if target is not None and (not isinstance(target, str) or not target.strip()):
+                return True, "name must be non-empty text when supplied."
+            description = arguments.get("description")
+            if description is not None and (not isinstance(description, str) or not description.strip()):
+                return True, "description must be non-empty wikitext when supplied."
+            options["files"] = [path.strip()]
+            if isinstance(target, str):
+                options["name"] = [target.strip()]
+            if isinstance(description, str):
+                options["text"] = description
+            code, text = run_cli("upload", **options)
+            return code != 0, text
+        files = arguments.get("files")
+        if not isinstance(files, list) or not files or not all(
+                isinstance(item, str) and item.strip() for item in files):
+            return True, "wiki_upload_files needs a non-empty list of local paths."
+        names = arguments.get("names")
+        if names is not None:
+            if not isinstance(names, list) or len(names) != len(files) or not all(
+                    isinstance(item, str) and item.strip() for item in names):
+                return True, "names must contain one non-empty name per file when supplied."
+            options["name"] = [item.strip() for item in names]
+        options["files"] = [item.strip() for item in files]
+        code, text = run_cli("upload-many", **options)
         return code != 0, text
     return True, "Unknown tool."
 

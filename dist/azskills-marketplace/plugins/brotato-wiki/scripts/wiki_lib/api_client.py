@@ -5,6 +5,7 @@ from __future__ import annotations
 import http.client
 import http.cookiejar
 import json
+import secrets
 import time
 import urllib.error
 import urllib.parse
@@ -40,7 +41,7 @@ class Api:
             url, data = self.url, encoded
         else:
             url, data = f"{self.url}?{encoded.decode('ascii')}", None
-        attempts = 1 if params.get("action") in {"edit", "login"} else self.retries
+        attempts = 1 if params.get("action") in {"edit", "login", "upload"} else self.retries
         for attempt in range(1, attempts + 1):
             try:
                 return self._send(url, data)
@@ -52,6 +53,46 @@ class Api:
                     raise CliError(f"cannot reach {self.url}: {reason}{hint}") from error
                 time.sleep(attempt)
         raise AssertionError("unreachable")
+
+    def request_multipart(self, params: dict[str, object], files: dict[str, tuple[str, bytes, str]]) -> dict:
+        """POST fields plus file parts. Uploads are never retried automatically."""
+        boundary = "----AzSkills" + secrets.token_hex(16)
+        chunks: list[bytes] = []
+        payload = {"format": "json", "formatversion": "2", **params}
+        for name, value in payload.items():
+            chunks.append(
+                f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n".encode("utf-8")
+            )
+        for name, (filename, content, content_type) in files.items():
+            chunks.append(
+                f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"; filename=\"{filename}\"\r\n"
+                f"Content-Type: {content_type}\r\n\r\n".encode("utf-8")
+            )
+            chunks.append(content)
+            chunks.append(b"\r\n")
+        chunks.append(f"--{boundary}--\r\n".encode("utf-8"))
+        body = b"".join(chunks)
+        req = urllib.request.Request(
+            self.url, data=body,
+            headers={"User-Agent": USER_AGENT,
+                     "Content-Type": f"multipart/form-data; boundary={boundary}",
+                     "Content-Length": str(len(body))},
+        )
+        try:
+            with self.opener.open(req, timeout=self.timeout) as response:
+                raw = response.read().decode("utf-8")
+        except (urllib.error.URLError, OSError, http.client.HTTPException) as error:
+            reason = getattr(error, "reason", str(error))
+            raise CliError(
+                f"cannot reach {self.url}: {reason}; re-check the file page before retrying"
+            ) from error
+        try:
+            result = json.loads(raw)
+        except json.JSONDecodeError as error:
+            raise CliError(f"the wiki API returned invalid JSON: {error}") from error
+        if "error" in result:
+            raise ApiError(result["error"].get("code", "error"), result["error"].get("info", ""))
+        return result
 
     def _send(self, url: str, data: bytes | None) -> dict:
         req = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT})
