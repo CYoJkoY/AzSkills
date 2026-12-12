@@ -128,7 +128,7 @@ request
 | interface | `design-system`, `ui-design`, `diagrams`, `style-presets` | Design contracts, interface execution including motion, technical diagrams, and named style presets. |
 | visual | `logo-generator`, `photo-abstract-editorial`, `scientific-figures` | Identity, image-led artifacts, and scientific figures. |
 | production | `frontend-slides`, `remotion-production` | Timed or staged visual production. |
-| publishing | `document-writing`, `localization` | Repository, storefront, and locale delivery. |
+| publishing | `document-writing`, `localization`, `brotato-wiki` | Repository, storefront, locale, and wiki transport delivery. |
 | career | `resume-evidence-workflow` | Career evidence, requirement alignment, and resume delivery. |
 | operations | `tool-integration`, `delivery-loop`, `taste` | Connect AI clients, run concurrent issue-to-merge delivery, and apply execution judgment. |
 

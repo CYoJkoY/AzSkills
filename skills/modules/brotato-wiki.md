@@ -9,9 +9,10 @@ modes: [write, translate, audit]
 
 # Brotato Wiki Branch Reference
 
-This is the Brotato Wiki branch of `document-writing` inside Writing. Use it
-for `wiki-write`, `wiki-translate`, and `wiki-audit` after loading the
-[document contract](document-writing.md).
+This is the Brotato Wiki editorial branch of `document-writing` inside Writing.
+Use it for `wiki-write`, `wiki-translate`, and `wiki-audit` after loading the
+[document contract](document-writing.md). The attached `brotato-wiki` plugin
+owns Pywikibot CLI transport; the plugin is also installable on its own.
 
 Deliver edits that fit the existing community wiki, with native MediaWiki
 wikitext and traceable game facts. Editorial judgment stays with this Skill;
@@ -31,9 +32,8 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md).
    checks. The reference is a starting map: live template source and the
    current guide settle names and parameters. A rendered page alone cannot
    reveal all transclusions.
-   When the task plans authenticated reads, previews, or saves through
-   `api.php`, also read [the CLI workflow](../../plugins/writing/references/brotato-wiki/cli-workflow.md)
-   for the responsibility split, credential handling, and conflict protection.
+   For CLI commands, setup, authentication, previews, and conflict protection,
+   follow the attached plugin's `references/cli-workflow.md`.
 3. Establish the affected game version, platform, DLC, and vanilla or mod
    scope. Ask only when ambiguity would change the edit. Otherwise state the
    inferred scope and avoid claiming it covers unverified versions.
@@ -47,7 +47,7 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md).
 | Owner | Owns | Does not own |
 | :--- | :--- | :--- |
 | This Skill (Codex) | Research, source reconciliation, template semantics, wording, diff review, edit summary, approval request | Authenticated transport or silent publication |
-| Wiki CLI or Action API | Page and revision reads, login and tokens, preview parsing, saving with `baserevid`, returning the saved revision | Editorial decisions, or credentials inside the deliverable |
+| Brotato Wiki plugin (Pywikibot) | Page and revision reads, login and tokens, preview parsing, saving with `baserevid`, returning the saved revision | Editorial decisions, or credentials inside the deliverable |
 | Wikitext parser (`mwparserfromhell` or equivalent) | Locating templates and parameters, preserving unrelated nodes and whitespace | Guessing template names or inventing parameters |
 | Bot password (user-owned) | Least-privilege API credentials kept outside the repository | Appearing in a page, patch, log, commit, or chat transcript |
 
@@ -97,8 +97,8 @@ clearly when only source checks were possible and what remains unverified.
 
 When the user requests publication, run the draft-to-publish loop: fetch the
 current page and revision, apply the local draft, compare old and new source,
-preview through `action=parse`, obtain approval, save with `action=edit` plus
-the current `baserevid` and a meaningful summary, then re-read the page and
+preview through Pywikibot's parse support, obtain approval, save with the
+current `baserevid` and a meaningful summary, then re-read the page and
 confirm the returned revision ID and content. On an edit conflict, re-fetch,
 re-apply, and ask again when the new revision changes the intent.
 

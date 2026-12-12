@@ -1,0 +1,32 @@
+{
+  "name": "brotato-wiki",
+  "version": "1.0.0",
+  "description": "Read, diff, preview, and publish Brotato Wiki pages through the local Pywikibot package with revision-safe MediaWiki edits.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "MIT",
+  "keywords": [
+    "brotato",
+    "wiki",
+    "mediawiki",
+    "pywikibot",
+    "writing"
+  ],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Brotato Wiki",
+    "shortDescription": "Edit Brotato Wiki through Pywikibot",
+    "longDescription": "A Writing-attached specialist for the community Brotato Wiki. It wraps the locally installed Pywikibot package in a PowerShell CLI for page reads, revision history, template listings, local drafts, diffs, previews, and revision-safe saves with baserevid conflict protection. Editorial judgment, source ownership, template compatibility, translation, and DLC or mod scope stay with the Writing Brotato Wiki branch.",
+    "developerName": "AzSkills",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#B0442B",
+    "composerIcon": "./assets/brotato-wiki.png",
+    "logo": "./assets/brotato-wiki.png"
+  }
+}

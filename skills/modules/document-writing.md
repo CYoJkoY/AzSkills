@@ -18,7 +18,8 @@ formatting, bilingual delivery, and rendered QA. It has four branches:
 2. **Steam Workshop** - Steam-compatible BBCode with player-facing or
    developer-facing page models and independent bilingual deliverables.
 3. **Brotato Wiki** - MediaWiki wikitext for the community Brotato Wiki, with
-   shared-data ownership, template compatibility, and version/DLC/mod scope.
+   Pywikibot CLI transport, shared-data ownership, template compatibility,
+   and version/DLC/mod scope.
 4. **Medical manuscript** - IMRAD journal prose for clinical and biomedical
    research, with reporting-guideline coverage and evidence-bounded claims.
 
@@ -100,9 +101,10 @@ visual extensions are in [design-intelligence.md](../../docs/design-intelligence
 
 1. Inspect the current page revision, raw templates, and shared-data owners.
 2. Establish game version, platform, DLC, and vanilla or mod scope.
-3. Follow the [Brotato Wiki workflow](brotato-wiki.md) for native wikitext,
-   translation, and source checks.
-4. Preview the final source and affected consumers when tooling is available.
+3. Load the attached `brotato-wiki` plugin for Pywikibot CLI reads, previews,
+   diffs, and revision-safe saves. Follow its workflow for MediaWiki transport
+   and the [Brotato Wiki branch contract](brotato-wiki.md) for editorial work.
+4. Preview the final source and affected consumers with the plugin CLI.
 5. Deliver page titles, source patches, an edit summary, and revision evidence.
    Publish only when the user requests it and a permitted authenticated tool
    is available; report success only after the tool confirms the saved revision.
@@ -137,7 +139,7 @@ The detailed branch contracts remain subordinate references:
 
 - README: [README workflow](readme-craft.md), including heading icon policy, external-repository conventions, stable anchors, support destinations, and rendered QA.
 - Steam Workshop: [Steam workflow](steam-mod-page.md), including player and developer page models, conservative BBCode, bilingual delivery, changelog, support, and syntax lint.
-- Brotato Wiki: [Brotato Wiki workflow](brotato-wiki.md), including MediaWiki source ownership, template compatibility, translation rules, and version/DLC/mod scope.
+- Brotato Wiki: [Brotato Wiki workflow](brotato-wiki.md), including MediaWiki source ownership, template compatibility, translation rules, and version/DLC/mod scope. The attached `brotato-wiki` plugin owns Pywikibot transport.
 - Medical manuscript: [Medical manuscript workflow](medical-manuscript.md), including IMRAD drafting, reporting-guideline selection, reviewer response, and medical English precision.
 
 Apply only the gates for the selected branch. README work does not require Steam
@@ -187,5 +189,5 @@ Unverified items:
 
 - [README workflow](readme-craft.md) - README architecture, icon policy, anchors, links, and QA.
 - [Steam workflow](steam-mod-page.md) - Steam Workshop page patterns, BBCode nesting, bilingual delivery, and lint.
-- [Brotato Wiki workflow](brotato-wiki.md) - MediaWiki page families, shared-data owners, translation, and source verification.
+- [Brotato Wiki workflow](brotato-wiki.md) - MediaWiki page families, shared-data owners, translation, and source verification; transport lives in the attached `brotato-wiki` plugin.
 - [Medical manuscript workflow](medical-manuscript.md) - IMRAD drafting, reporting guidelines, reviewer response, and medical English precision.

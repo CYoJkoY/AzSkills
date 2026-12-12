@@ -30,13 +30,13 @@ directly without building first:
 codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
 ```
 
-The marketplace lists 9 independent plugins, each with its own skill entry and
+The marketplace lists 10 independent plugins, each with its own skill entry and
 reference closure:
 
 - Workflow plugins: `engineering`, `design`, `visual-assets`,
   `visual-production`, `writing`.
 - Standalone plugins: `godot-dev`, `windhawk-mod-dev`, `scriptcat-mod-dev`,
-  `julia-dev`, `raea-visual`.
+  `julia-dev`, `raea-visual`, `brotato-wiki`.
   These carry focused skills and references, with tooling or hooks where needed,
   and install through the marketplace.
 
@@ -46,8 +46,10 @@ presentation/video engines; the latter implements the work in RAEA and returns
 renders and check evidence. The plugins do not install the RAEA CLI; `raea-visual`
 calls the installed executable directly from its bundled Codex hooks and skill.
 
-Brotato Wiki editing is a document-writing branch inside `writing`; install
-`writing` for MediaWiki drafts, translations, and audits.
+Brotato Wiki editing is a document-writing branch inside `writing`, with
+transport split into the `brotato-wiki` affiliate. Install `writing` for
+MediaWiki drafts, translations, and audits; add `brotato-wiki` for Pywikibot
+CLI reads, previews, and revision-safe saves.
 
 The `engineering` plugin also carries the delivery-loop hooks: a dead-loop
 restart, a goal-run continuation, and a short-lived review window that admits
@@ -81,6 +83,7 @@ modify user-level Codex configuration.
 | `scriptcat-mod-dev` | No AzSkills Codex hook | The skill is discovered from `.user.js` files, userscript metadata, GM/CAT APIs, and Chinese terms; the pointer hook added no routing the agent lacked. The agent runs the checker explicitly instead. |
 | `raea-visual` | Plugin-bundled `SessionStart`, `UserPromptSubmit`, and `Stop` hooks invoke `raea hook codex`; no MCP server | The hooks use the installed RAEA CLI for its native inbox and brief-goal behavior. The Mac-only `PreToolUse` media redirect is not useful on this Windows host, and RAEA checks should not run on every tool call. The direct CLI removes the former MCP handshake failure mode. `visual-production` owns shared video routing and acceptance. |
 | `julia-dev` | No AzSkills Codex hook | The doctor audits a complete Julia project; running it on every edit would inspect transient trees and still could not verify type stability or measured performance. |
+| `brotato-wiki` | No AzSkills Codex hook | The skill owns a read-only-by-default Pywikibot CLI; publication is an explicit, user-approved action, so a prompt or write hook would add an unrequested network or save path. The agent runs the CLI explicitly. |
 
 Add a hook when a narrow Codex event can run reliable deterministic work that
 would otherwise be missed. Keep project-wide checks in the task workflow when
@@ -100,8 +103,8 @@ codex plugin marketplace upgrade azskills
 Then confirm each installed plugin reports its own catalog version from
 `tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-dev@2.0.0`,
 `windhawk-mod-dev@0.1.3`, `design@7.15.2`, `visual-assets@7.15.2`,
-`visual-production@7.15.2`, `raea-visual@0.3.0`, `writing@7.17.0`,
-`scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).
+`visual-production@7.15.2`, `raea-visual@0.3.0`, `writing@7.18.0`,
+`brotato-wiki@1.0.0`, `scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).
 
 If a cached installation keeps an older version of one plugin while others
 move, bump that plugin with
