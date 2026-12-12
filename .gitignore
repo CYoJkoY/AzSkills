@@ -5,5 +5,3 @@ build/
 __pycache__/
 *.py[cod]
 .tmp_*
-apicache/
-throttle.ctrl

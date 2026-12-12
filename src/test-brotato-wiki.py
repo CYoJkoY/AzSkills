@@ -1,0 +1,232 @@
+"""Offline behavior tests for the standard-library Brotato Wiki transport."""
+
+import ast
+import contextlib
+import http.server
+import importlib.util
+import io
+import json
+import os
+import sys
+import threading
+import unittest
+import urllib.error
+import urllib.parse
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+SCRIPT = Path(__file__).resolve().parents[1] / "plugins/brotato-wiki/scripts/wiki.py"
+SPEC = importlib.util.spec_from_file_location("wiki", SCRIPT)
+wiki = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(wiki)
+
+
+def page(text="old", revid=42):
+    return {"title": "Weapons", "revisions": [{
+        "revid": revid, "timestamp": "2026-12-12T00:00:00Z",
+        "slots": {"main": {"content": text}},
+    }]}
+
+
+class TransportTests(unittest.TestCase):
+    def setUp(self):
+        self.env = patch.dict(os.environ, {
+            wiki.USER_ENV: "User@AzSkills", wiki.PASSWORD_ENV: "test-secret",
+        }, clear=True)
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.client = Mock()
+        self.client.siteinfo.return_value = {"sitename": "Brotato Wiki", "generator": "MediaWiki 1.43"}
+        self.client.whoami.return_value = {"name": "User", "rights": ["edit", "createpage"]}
+        self.factory = patch.object(wiki, "Api", return_value=self.client)
+        self.factory.start()
+        self.addCleanup(self.factory.stop)
+
+    def run_command(self, command, *options):
+        output, errors = io.StringIO(), io.StringIO()
+        output.reconfigure = Mock()
+        errors.reconfigure = Mock()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+            result = wiki.main(["--command", command, *options])
+        return result, output.getvalue(), errors.getvalue()
+
+    def publish(self, *options):
+        with patch.object(wiki, "read_draft", return_value="new土豆"):
+            return self.run_command("publish", "--title", "Weapons", "--path", "draft", "--summary", "Fix value", *options)
+
+    def test_check_ready_never_edits(self):
+        result, output, _ = self.run_command("check")
+        self.assertEqual(result, 0)
+        self.assertIn("successful as User", output)
+        self.assertIn("create-page right: yes", output)
+        self.client.request.assert_not_called()
+
+    def test_check_incomplete_credentials(self):
+        del os.environ[wiki.PASSWORD_ENV]
+        self.assertEqual(self.run_command("check")[0], 2)
+        self.client.login.assert_not_called()
+
+    def test_check_failed_login(self):
+        self.client.login.side_effect = wiki.CliError("incorrect credentials")
+        self.assertEqual(self.run_command("check")[0], 1)
+
+    def test_check_anonymous_lacks_right_or_blocked(self):
+        for identity in ({"anon": True}, {"name": "User", "rights": []},
+                         {"name": "User", "rights": ["edit"], "blockid": 1}):
+            with self.subTest(identity=identity):
+                self.client.whoami.return_value = identity
+                self.assertEqual(self.run_command("check")[0], 1)
+
+    def test_check_network_failure(self):
+        self.client.siteinfo.side_effect = wiki.CliError("offline")
+        self.assertEqual(self.run_command("check")[0], 1)
+
+    def test_publish_sends_server_conflict_protection_and_verifies(self):
+        self.client.page.side_effect = [page(), page("new土豆", 43)]
+        self.client.csrf.return_value = "csrf"
+        self.client.request.return_value = {"edit": {"result": "Success", "title": "Weapons", "newrevid": 43}}
+        self.assertEqual(self.publish("--base", "42")[0], 0)
+        params = self.client.request.call_args.args[0]
+        self.assertEqual(params["baserevid"], 42)
+        self.assertEqual(params["basetimestamp"], "2026-12-12T00:00:00Z")
+        self.assertEqual(params["assert"], "user")
+        self.assertEqual(params["nocreate"], "1")
+        self.assertEqual(params["token"], "csrf")
+        self.assertEqual(params["text"], "new土豆")
+
+    def test_stale_base_refuses_before_write(self):
+        self.client.page.return_value = page()
+        self.assertEqual(self.publish("--base", "41")[0], 2)
+        self.client.request.assert_not_called()
+
+    def test_force_keeps_concurrent_edit_protection(self):
+        self.client.page.side_effect = [page(), page("new土豆", 43)]
+        self.client.request.return_value = {"edit": {"result": "Success", "newrevid": 43}}
+        self.assertEqual(self.publish("--base", "41", "--force")[0], 0)
+        self.assertEqual(self.client.request.call_args.args[0]["baserevid"], 42)
+
+    def test_create_only_and_deleted_draft(self):
+        self.client.page.return_value = {"missing": True, "title": "Weapons"}
+        self.assertEqual(self.publish("--base", "42")[0], 2)
+        self.client.request.assert_not_called()
+        self.client.page.side_effect = [{"missing": True, "title": "Weapons"}, page("new土豆", 43)]
+        self.client.request.return_value = {"edit": {"result": "Success", "newrevid": 43}}
+        self.assertEqual(self.publish()[0], 0)
+        params = self.client.request.call_args.args[0]
+        self.assertEqual(params["createonly"], "1")
+        self.assertNotIn("basetimestamp", params)
+
+    def test_server_conflict_and_readback_mismatch_are_failures(self):
+        self.client.page.return_value = page()
+        self.client.request.side_effect = wiki.ApiError("editconflict", "Changed")
+        self.assertEqual(self.publish()[0], 1)
+        self.client.request.side_effect = None
+        self.client.request.return_value = {"edit": {"result": "Success", "newrevid": 43}}
+        self.assertEqual(self.publish()[0], 2)
+
+    def test_publish_summary_required(self):
+        self.assertEqual(self.run_command("publish")[0], 2)
+        self.client.login.assert_not_called()
+
+    def test_get_download_diff_preview(self):
+        self.client.page.return_value = page()
+        self.assertIn("revid=42", self.run_command("get", "--title", "Weapons")[1])
+        target = Mock()
+        with patch.object(wiki, "require_path", return_value=target):
+            self.assertEqual(self.run_command("download", "--title", "Weapons")[0], 0)
+        target.write_text.assert_called_once_with("old", encoding="utf-8", newline="\n")
+        with patch.object(wiki, "read_draft", return_value="new"):
+            self.assertIn("+new", self.run_command("diff", "--title", "Weapons", "--path", "draft")[1])
+            self.client.request.return_value = {"parse": {"text": "<p>new</p>"}}
+            self.assertIn("<p>new</p>", self.run_command("preview", "--title", "Weapons", "--path", "draft")[1])
+            self.assertEqual(self.client.request.call_args.args[0]["action"], "parse")
+
+
+class ApiTests(unittest.TestCase):
+    def test_only_standard_library_imports(self):
+        for node in ast.walk(ast.parse(SCRIPT.read_text(encoding="utf-8"))):
+            modules = []
+            if isinstance(node, ast.Import):
+                modules = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                modules = [node.module]
+            for name in modules:
+                self.assertIn(name.split(".")[0], sys.stdlib_module_names)
+
+    def test_api_error_and_invalid_json(self):
+        for raw, error_type in ((b'{"error":{"code":"badtoken","info":"Expired"}}', wiki.ApiError),
+                                (b'<html>Unavailable</html>', wiki.CliError)):
+            with self.subTest(raw=raw):
+                api = wiki.Api()
+                response = Mock()
+                response.__enter__ = Mock(return_value=response)
+                response.__exit__ = Mock(return_value=False)
+                response.read.return_value = raw
+                api.opener.open = Mock(return_value=response)
+                with self.assertRaises(error_type):
+                    api.request({"action": "query"})
+
+    def test_continuation_for_lists_and_templates(self):
+        for prop in (False, True):
+            with self.subTest(page_property=prop):
+                api = wiki.Api()
+                key = "templates" if prop else "search"
+                def response(items, **extra):
+                    data = {key: items}
+                    return {"query": {"pages": [data]} if prop else data, **extra}
+                api.request = Mock(side_effect=[
+                    response([{"title": "A"}], **{"continue": {"continue": "||", "tlcontinue": "next"}}),
+                    response([{"title": "B"}]),
+                ])
+                self.assertEqual(len(api.entries({"titles": "Weapons"}, key=key, page_property=prop)), 2)
+                self.assertEqual(api.request.call_args.args[0]["tlcontinue"], "next")
+
+    def test_read_retries_but_edit_and_login_never_retry(self):
+        for action, attempts in (("query", 3), ("edit", 1), ("login", 1)):
+            with self.subTest(action=action):
+                api = wiki.Api()
+                api._send = Mock(side_effect=urllib.error.URLError("TLS EOF"))
+                with patch.object(wiki.time, "sleep"), self.assertRaises(wiki.CliError):
+                    api.request({"action": action}, post=True)
+                self.assertEqual(api._send.call_count, attempts)
+
+    def test_cookie_login_token_and_utf8_post(self):
+        received = []
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):
+                params = urllib.parse.parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())
+                received.append((params, self.headers.get("Cookie")))
+                if params["action"] == ["login"]:
+                    body = {"login": {"result": "Success"}}
+                elif params["action"] == ["edit"]:
+                    body = {"edit": {"result": "Success", "newrevid": 43}}
+                else:
+                    token_type = params["type"][0]
+                    body = {"query": {"tokens": {token_type + "token": "token+\\"}}}
+                self.send_response(200)
+                self.send_header("Set-Cookie", "session=present; Path=/")
+                self.end_headers()
+                self.wfile.write(json.dumps(body).encode())
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            api = wiki.Api(f"http://127.0.0.1:{server.server_port}/api.php")
+            api.login("User@AzSkills", "secret")
+            api.request({"action": "edit", "text": "土豆&+", "token": api.csrf()}, post=True)
+            self.assertEqual(received[1][0]["lgtoken"], ["token+\\"])
+            self.assertEqual(received[1][1], "session=present")
+            self.assertEqual(received[-1][0]["text"], ["土豆&+"])
+            self.assertEqual(received[-1][1], "session=present")
+        finally:
+            server.shutdown()
+            server.server_close()
+            worker.join()
+
+
+if __name__ == "__main__":
+    unittest.main()

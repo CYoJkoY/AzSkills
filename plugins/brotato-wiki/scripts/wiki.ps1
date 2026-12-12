@@ -1,12 +1,13 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Brotato Wiki transport CLI backed by the locally installed Pywikibot.
+    Brotato Wiki transport CLI backed by a small MediaWiki API client.
 
 .DESCRIPTION
-    Wraps Pywikibot for https://brotato.wiki.spellsandguns.com/. Reads and
-    previews are read-only. `publish` saves only with an explicit summary and
-    aborts when the live revision moved since the draft was based on it.
+    Drives https://brotato.wiki.spellsandguns.com/ through the standard-library
+    MediaWiki API client in wiki.py; no third-party packages are needed. Reads
+    and previews are read-only. `publish` saves only with an explicit summary
+    and aborts when the live revision moved since the draft was based on it.
 
 .EXAMPLE
     pwsh ./scripts/wiki.ps1 get Weapons
@@ -15,7 +16,7 @@
 .EXAMPLE
     pwsh ./scripts/wiki.ps1 check
 .EXAMPLE
-    pwsh ./scripts/wiki.ps1 publish Weapons .\drafts\Weapons.wikitext --summary "Fix damage value"
+    pwsh ./scripts/wiki.ps1 publish Weapons .\drafts\Weapons.wikitext -Base 12345 -Summary "Fix damage value"
 #>
 [CmdletBinding()]
 param(

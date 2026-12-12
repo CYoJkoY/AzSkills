@@ -37,14 +37,14 @@ install the RAEA application or CLI.
 
 `brotato-wiki` is a standalone specialist affiliated with `writing`. Writing
 keeps the editorial contract for Brotato Wiki pages; `brotato-wiki` moves text
-in and out of the wiki through the locally installed Pywikibot package with a
-PowerShell CLI for credential setup, access checks, reads, history, templates,
-drafts, diffs, previews, and revision-safe saves. `config` stores a bot login
-and password as user environment variables, and `check` verifies site
-reachability, login, and edit rights without changing any page. Install
-`writing` for drafts and audits, and add `brotato-wiki` when a task needs
-terminal transport, authentication, or publication. The plugin never installs
-Python packages.
+in and out of the wiki through a minimal MediaWiki API client written for that
+one site with the Python standard library, driven by a PowerShell CLI for
+credential setup, access checks, reads, history, templates, drafts, diffs,
+previews, and revision-safe saves. `config` stores a bot login and password as
+user environment variables, and `check` verifies site reachability, login, and
+edit rights without changing any page. Install `writing` for drafts and audits,
+and add `brotato-wiki` when a task needs terminal transport, authentication, or
+publication. The plugin requires only Python 3.10+ and installs no packages.
 
 ## Install
 

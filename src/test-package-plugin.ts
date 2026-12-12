@@ -211,7 +211,8 @@ try {
     assert.equal(await exists(path.join(wiki.directory, file)), true, "Brotato Wiki plugin must ship: " + file);
   }
   const wikiSkill = await readFile(path.join(wiki.directory, "skills/brotato-wiki/SKILL.md"), "utf8");
-  assert.match(wikiSkill, /Pywikibot/);
+  assert.match(wikiSkill, /MediaWiki API client/);
+  assert.doesNotMatch(wikiSkill, /Pywikibot/);
   assert.match(wikiSkill, /attaches to the\s+Writing plugin/);
   assert.match(wikiSkill, /scripts\/wiki\.ps1 config/);
   assert.match(wikiSkill, /scripts\/wiki\.ps1 check/);
@@ -224,8 +225,10 @@ try {
   assert.match(wikiWrapper, /Read-Host 'Bot password' -AsSecureString/);
   const wikiTransport = await readFile(path.join(wiki.directory, "scripts/wiki.py"), "utf8");
   assert.match(wikiTransport, /def cmd_check/);
-  assert.match(wikiTransport, /current\.logged_in\(\)/);
+  assert.match(wikiTransport, /urllib\.request/);
+  assert.match(wikiTransport, /params\["basetimestamp"\] = timestamp/);
   assert.match(wikiTransport, /publish check: ready; no wiki page was changed/);
+  assert.doesNotMatch(wikiTransport, /pywikibot/);
   const writing = built.plugins.find((plugin) => plugin.id === "writing");
   assert.ok(writing);
   const writingRouter = await readFile(writing.skillEntry, "utf8");

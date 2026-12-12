@@ -1,7 +1,7 @@
 {
   "name": "brotato-wiki",
-  "version": "1.1.0",
-  "description": "Configure credentials, check access, and read, diff, preview, or publish Brotato Wiki pages through the local Pywikibot package with revision-safe MediaWiki edits.",
+  "version": "2.0.0",
+  "description": "Configure credentials, check access, and read, diff, preview, or publish Brotato Wiki pages through a standard-library MediaWiki API client with revision-safe edits.",
   "author": {
     "name": "AzSkills",
     "url": "https://github.com/CYoJkoY/AzSkills"
@@ -11,14 +11,14 @@
     "brotato",
     "wiki",
     "mediawiki",
-    "pywikibot",
+    "api",
     "writing"
   ],
   "skills": "./skills",
   "interface": {
     "displayName": "Brotato Wiki",
-    "shortDescription": "Edit Brotato Wiki through Pywikibot",
-    "longDescription": "A Writing-attached specialist for the community Brotato Wiki. It wraps the locally installed Pywikibot package in a PowerShell CLI for credential setup, access checks, page reads, revision history, template listings, local drafts, diffs, previews, and revision-safe saves with baserevid conflict protection. The check command verifies site reachability, login, and edit rights without changing any page. Editorial judgment, source ownership, template compatibility, translation, and DLC or mod scope stay with the Writing Brotato Wiki branch.",
+    "shortDescription": "Edit Brotato Wiki through its API",
+    "longDescription": "A Writing-attached specialist for the community Brotato Wiki. It drives the site's MediaWiki API through a small standard-library Python client wrapped in a PowerShell CLI for credential setup, access checks, page reads, revision history, template listings, local drafts, diffs, previews, and revision-safe saves with baserevid conflict protection. Nothing needs to be installed beyond Python. The check command verifies site reachability, login, and edit rights without changing any page. Editorial judgment, source ownership, template compatibility, translation, and DLC or mod scope stay with the Writing Brotato Wiki branch.",
     "developerName": "AzSkills",
     "category": "Productivity",
     "capabilities": [
