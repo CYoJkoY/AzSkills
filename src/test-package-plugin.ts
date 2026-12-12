@@ -213,6 +213,7 @@ try {
     "scripts/wiki_lib/errors.py",
     "scripts/wiki_lib/login_page.py",
     "scripts/wiki_lib/session_store.py",
+    "scripts/wiki_lib/settings.py",
     "scripts/mcp_server.py",
     ".codex-plugin/mcp.json",
     "assets/brotato-wiki.png",
@@ -267,11 +268,13 @@ try {
   const wikiMcpServer = await readFile(path.join(wiki.directory, "scripts/mcp_server.py"), "utf8");
   assert.match(wikiMcpServer, /from wiki_lib\.login_page import open_login/);
   assert.match(wikiMcpServer, /manifest_version\(\)/);
+  assert.match(wikiMcpServer, /"openai\/settings": SETTINGS_CAPABILITY/);
+  assert.match(wikiMcpServer, /"structuredContent": data/);
   assert.doesNotMatch(wikiMcpServer, /"version": "2\.3\.0"/, "MCP version must come from the plugin manifest");
-  for (const tool of ["wiki_login", "wiki_check", "wiki_get", "wiki_search"]) {
+  for (const tool of ["wiki_login", "wiki_check", "wiki_get", "wiki_search", "wiki_logout", "wiki_settings_read", "wiki_settings_update"]) {
     assert.match(wikiMcpServer, new RegExp('"name": "' + tool + '"'));
   }
-  assert.doesNotMatch(wikiMcpServer, /"wiki_publish"|"wiki_edit"/, "MCP must expose only read-only tools besides login");
+  assert.doesNotMatch(wikiMcpServer, /"wiki_publish"|"wiki_edit"/, "MCP must not expose page writes");
   assert.doesNotMatch(wikiMcpServer, /http\.server/, "the login page lives in wiki_lib/login_page.py");
   const writing = built.plugins.find((plugin) => plugin.id === "writing");
   assert.ok(writing);

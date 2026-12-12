@@ -25,7 +25,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$forward = @('--command', $Command, '--limit', $Limit)
+$forward = @('--command', $Command)
+if ($PSBoundParameters.ContainsKey('Limit')) { $forward += @('--limit', $Limit) }
 if ($Title) { $forward += @('--title', $Title) }
 if ($Path) { $forward += @('--path', $Path) }
 if ($Summary) { $forward += @('--summary', $Summary) }

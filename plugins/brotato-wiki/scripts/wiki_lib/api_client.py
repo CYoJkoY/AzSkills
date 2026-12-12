@@ -12,6 +12,7 @@ import urllib.request
 
 from .errors import ApiError, CliError
 from .session_store import load_session
+from .settings import read_settings
 
 API_URL = "https://brotato.wiki.spellsandguns.com/api.php"
 USER_AGENT = "AzSkills-brotato-wiki/2.0 (https://github.com/CYoJkoY/AzSkills)"
@@ -20,10 +21,11 @@ USER_AGENT = "AzSkills-brotato-wiki/2.0 (https://github.com/CYoJkoY/AzSkills)"
 class Api:
     """MediaWiki API requests with persistent cookies and bounded retries."""
 
-    def __init__(self, url: str = API_URL, *, timeout: int = 60, retries: int = 3) -> None:
+    def __init__(self, url: str = API_URL, *, timeout: int | None = None, retries: int | None = None) -> None:
+        settings = read_settings()
         self.url = url
-        self.timeout = timeout
-        self.retries = retries
+        self.timeout = timeout if timeout is not None else settings["request_timeout"]
+        self.retries = retries if retries is not None else settings["read_attempts"]
         self.cookies = http.cookiejar.CookieJar()
         self.has_saved_session = load_session(self.cookies)
         self.opener = urllib.request.build_opener(
