@@ -18,22 +18,42 @@ summary and the fetched base revision.
 | Save | Pywikibot CLI with `basetimestamp` and a base-revision check | New revision ID or conflict error |
 | Credentials | User-owned bot password | Stored outside the repository |
 
-## Setup
+## Setup and credential check
 
 The wrapper calls `pywikibot.Site(url=...)` with the API endpoint, so
 Pywikibot derives an `AutoFamily` for the site and no `families/` file or
 `user-config.py` is needed for reads.
 
-For writes, set environment variables in the terminal session or a local
-untracked file:
+For writes, create a BotPassword in the wiki account settings with only the
+rights you need. Then run the interactive setup from the plugin root:
 
 ```powershell
-$env:BROTATO_WIKI_USER = 'User@Label'      # Special:BotPasswords login name
-$env:BROTATO_WIKI_PASSWORD = '<bot secret>'
+pwsh ./scripts/wiki.ps1 config
 ```
 
-Never place them in a page, draft, diff, log, commit, or chat transcript.
-Grant only read, edit existing pages, and create pages when required.
+Enter the BotPasswords login name (`User@Label`) and bot password when
+prompted. The password prompt is masked. The CLI stores both values in your
+Windows user environment and immediately runs the non-writing check. Existing
+`BROTATO_WIKI_USER` and `BROTATO_WIKI_PASSWORD` variables continue to work;
+`config` updates them for this shell and future user sessions.
+
+Run the check again at any time:
+
+```powershell
+pwsh ./scripts/wiki.ps1 check
+```
+
+It reports the Python and Pywikibot versions, wiki API connectivity, login
+identity, `edit` right, and `createpage` right. It authenticates with the API
+but never changes a page. A successful check confirms the account can edit
+existing pages; page creation is only available when `createpage` is also
+shown as `yes`.
+
+Never place credentials in a page, draft, diff, log, commit, or chat
+transcript. Grant only read, edit existing pages, and create pages when
+required. Windows user environment variables are available to processes
+running as your account, so use a dedicated BotPassword rather than your
+account password.
 
 Pywikibot may create `apicache/` and `throttle.ctrl` in the working
 directory. They are runtime artifacts; keep them out of commits.
@@ -44,6 +64,7 @@ Run from the plugin root:
 
 ```powershell
 pwsh ./scripts/wiki.ps1 info
+pwsh ./scripts/wiki.ps1 check
 pwsh ./scripts/wiki.ps1 search "Search text"
 pwsh ./scripts/wiki.ps1 get Weapons
 pwsh ./scripts/wiki.ps1 history Weapons --limit 10
