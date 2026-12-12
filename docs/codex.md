@@ -104,7 +104,7 @@ Then confirm each installed plugin reports its own catalog version from
 `tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-dev@2.0.0`,
 `windhawk-mod-dev@0.1.3`, `design@7.15.2`, `visual-assets@7.15.2`,
 `visual-production@7.15.2`, `raea-visual@0.3.0`, `writing@7.18.0`,
-`brotato-wiki@1.0.0`, `scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).
+`brotato-wiki@2.2.1`, `scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).
 
 If a cached installation keeps an older version of one plugin while others
 move, bump that plugin with

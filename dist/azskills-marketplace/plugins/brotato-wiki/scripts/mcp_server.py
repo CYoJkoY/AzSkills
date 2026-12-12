@@ -195,7 +195,7 @@ def handle(request: dict) -> None:
         respond(id, {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "brotato-wiki", "version": "2.2.0"},
+            "serverInfo": {"name": "brotato-wiki", "version": "2.2.1"},
         })
     elif method == "ping":
         respond(id, {})

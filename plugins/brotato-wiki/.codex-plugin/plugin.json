@@ -1,6 +1,6 @@
 {
   "name": "brotato-wiki",
-  "version": "2.0.0",
+  "version": "2.2.1",
   "description": "Log in once, reuse an encrypted MediaWiki session, and read, diff, preview, or publish Brotato Wiki pages through a standard-library API client with revision-safe edits.",
   "author": {
     "name": "AzSkills",
