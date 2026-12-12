@@ -13,17 +13,20 @@ from __future__ import annotations
 import argparse
 import ctypes
 import difflib
-import getpass
+import html
 import http.client
 import http.cookiejar
+import http.server
 import json
 import os
 import secrets
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import webbrowser
 from pathlib import Path
 
 API_URL = "https://brotato.wiki.spellsandguns.com/api.php"
@@ -32,6 +35,7 @@ PASSWORD_ENV = "BROTATO_WIKI_PASSWORD"
 USER_AGENT = "AzSkills-brotato-wiki/2.0 (https://github.com/CYoJkoY/AzSkills)"
 SESSION_FILE = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "AzSkills" / "BrotatoWiki" / "session.bin"
 SESSION_MAGIC = b"AZBW1"
+LOGIN_TIMEOUT = 300
 
 
 class CliError(Exception):
@@ -525,13 +529,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_login(_: argparse.Namespace) -> int:
-    user = input("BotPasswords login name (User@Label): ").strip()
-    if not user:
-        raise CliError("The BotPasswords login name cannot be empty.")
-    password = getpass.getpass("Bot password: ")
-    if not password:
-        raise CliError("The bot password cannot be empty.")
+def login(user: str, password: str) -> str:
     api = Api()
     api.login(user, password)
     userinfo = api.whoami()
@@ -540,7 +538,140 @@ def cmd_login(_: argparse.Namespace) -> int:
     if "edit" not in userinfo.get("rights", []):
         raise CliError("This account lacks the edit right; no session was saved.")
     save_session(api.cookies)
-    print(f"saved encrypted session for {userinfo['name']}")
+    return str(userinfo["name"])
+
+
+LOGIN_PAGE = """<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Brotato Wiki login</title>
+<style>
+body {{ font: 16px/1.5 system-ui, sans-serif; max-width: 32rem; margin: 3rem auto; padding: 0 1rem; }}
+label {{ display: block; margin-top: 1rem; }}
+input {{ width: 100%; padding: .5rem; font: inherit; box-sizing: border-box; }}
+button {{ margin-top: 1.5rem; padding: .5rem 1.25rem; font: inherit; }}
+p.note {{ color: #555; }}
+</style>
+<h1>Brotato Wiki login</h1>
+<p class="note">Use a BotPasswords login name (<code>User@Label</code>) and its
+bot password. Only the resulting session is saved, encrypted for this Windows
+user; the password is not stored.</p>
+{message}
+<form method="post" action="{action}">
+<input type="hidden" name="nonce" value="{nonce}">
+<label>BotPasswords login name
+<input name="user" autocomplete="username" required autofocus></label>
+<label>Bot password
+<input name="password" type="password" autocomplete="current-password" required></label>
+<button type="submit">Sign in and save session</button>
+</form>
+</html>
+"""
+
+
+class LoginState:
+    """Shared result between the HTTP handler and the caller waiting on the page."""
+
+    def __init__(self) -> None:
+        self.nonce = secrets.token_urlsafe(24)
+        self.done = threading.Event()
+        self.port = 0
+        self.user: str | None = None
+        self.handled = False
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.port}/{self.nonce}/"
+
+
+def render_login_page(state: LoginState, message: str = "") -> bytes:
+    return LOGIN_PAGE.format(
+        action=f"/{state.nonce}/",
+        nonce=html.escape(state.nonce),
+        message=message,
+    ).encode("utf-8")
+
+
+class LoginHandler(http.server.BaseHTTPRequestHandler):
+    state: LoginState
+
+    def log_message(self, format: str, *args: object) -> None:
+        pass
+
+    def _local(self) -> bool:
+        host = self.headers.get("Host", "")
+        return self.client_address[0] == "127.0.0.1" and host == f"127.0.0.1:{self.state.port}"
+
+    def _send(self, status: int, body: bytes) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        if not self._local() or self.path != f"/{self.state.nonce}/":
+            self._send(404, b"Not found")
+            return
+        self._send(200, render_login_page(self.state))
+
+    def do_POST(self) -> None:
+        if not self._local() or self.path != f"/{self.state.nonce}/":
+            self._send(404, b"Not found")
+            return
+        length = int(self.headers.get("Content-Length", "0"))
+        if length <= 0 or length > 8192:
+            self._send(400, b"Bad request")
+            return
+        fields = urllib.parse.parse_qs(self.rfile.read(length).decode("utf-8"))
+        nonce = fields.get("nonce", [""])[0]
+        user = fields.get("user", [""])[0].strip()
+        password = fields.get("password", [""])[0]
+        if nonce != self.state.nonce:
+            self._send(400, render_login_page(self.state, "<p><strong>The form expired. Reopen the login tool.</strong></p>"))
+            return
+        if not user or not password:
+            self._send(400, render_login_page(self.state, "<p><strong>Both fields are required.</strong></p>"))
+            return
+        try:
+            name = login(user, password)
+        except (CliError, OSError) as error:
+            self._send(400, render_login_page(self.state, f"<p><strong>{html.escape(str(error))}</strong></p>"))
+            return
+        except Exception as error:  # noqa: BLE001 - report API failures without leaking details
+            self._send(500, render_login_page(self.state, f"<p><strong>{html.escape(str(error))}</strong></p>"))
+            return
+        self.state.user = name
+        self.state.handled = True
+        self._send(200, render_login_page(self.state, f"<p><strong>Signed in as {html.escape(name)}. The encrypted session is saved; you can close this page.</strong></p>"))
+        self.state.done.set()
+
+
+def open_login() -> tuple[str, str]:
+    state = LoginState()
+    handler = type("BoundLoginHandler", (LoginHandler,), {"state": state})
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    state.port = server.server_address[1]
+    worker = threading.Thread(target=server.serve_forever, daemon=True)
+    worker.start()
+    try:
+        webbrowser.open(state.url)
+        if not state.done.wait(LOGIN_TIMEOUT):
+            raise CliError(f"The login page timed out. Open {state.url} and try again.")
+    finally:
+        server.shutdown()
+        server.server_close()
+        worker.join()
+    if state.user is None:
+        raise CliError("Login did not complete.")
+    return state.user, state.url
+
+
+def cmd_login(_: argparse.Namespace) -> int:
+    user, _ = open_login()
+    print(f"saved encrypted session for {user}")
     return 0
 
 

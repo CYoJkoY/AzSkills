@@ -26,25 +26,27 @@ The client talks to `https://brotato.wiki.spellsandguns.com/api.php` directly,
 so there is no family file, `user-config.py`, or package to install.
 
 For writes, create a BotPassword in the wiki account settings with only the
-rights you need. Then sign in once from the plugin root:
+rights you need. Then sign in once from the plugin root; this opens a login
+page in your browser:
 
 ```powershell
 pwsh ./scripts/wiki.ps1 login
 ```
 
-Enter the BotPasswords login name (`User@Label`) and bot password when
-prompted. The password prompt is masked. After the CLI confirms the account
-has the `edit` right, it saves the wiki session encrypted with Windows DPAPI
-under `%APPDATA%\AzSkills\BrotatoWiki\session.bin`. Only the same Windows
-user on the same computer can decrypt it. The BotPassword itself is not saved.
+Enter the BotPasswords login name (`User@Label`) and bot password in the page.
+After the page confirms the account has the `edit` right, it saves the wiki
+session encrypted with Windows DPAPI under
+`%APPDATA%\AzSkills\BrotatoWiki\session.bin`. Only the same Windows user on
+the same computer can decrypt it. The BotPassword itself is not saved.
 
-If the plugin is installed in Codex with its bundled MCP app, the `wiki_login`
-tool opens a login page on the loopback interface instead. Enter the same
-BotPasswords name and password in the browser; the page authenticates through
-the API and saves the same encrypted session. The page is reachable only from
+The bundled MCP app exposes the same page as the `wiki_login` tool, so either
+route works. The page runs on the loopback interface, is reachable only from
 this computer, uses a fresh URL for each run, and never echoes the password.
-Close it after it reports the saved session. Use the CLI `login` when the MCP
-app is unavailable.
+Close it after it reports the saved session.
+
+The wrapper and the MCP server run Python through `uv`
+(`uv run --no-project python`) when `uv` is on PATH, which avoids a broken
+`python` shim; they fall back to `python` otherwise.
 
 The session is reused by `check` and `publish`; public read commands also send
 it when available. Log out to remove the local session file:
