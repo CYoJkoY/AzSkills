@@ -148,6 +148,10 @@ pwsh ./scripts/wiki.ps1 preview-row 'Items' -Kind item -Key 'Rusty Antenna' -Anc
 pwsh ./scripts/wiki.ps1 add-row 'Items' -Kind item -Key 'Rusty Antenna' -Anchor 'Rotten Tomato' -Base 8908 -Summary "Add Rusty Antenna to the item list"
 pwsh ./scripts/wiki.ps1 plan-entry 'Rusty Antenna' -Kind item -Anchor 'Rotten Tomato'
 pwsh ./scripts/wiki.ps1 create 'Rusty Antenna' -Kind item -Summary "Create Rusty Antenna page"
+pwsh ./scripts/wiki.ps1 file-info -Name 'Rusty Antenna.png'
+pwsh ./scripts/wiki.ps1 upload -Path .\images\Rusty_Antenna.png -Conflict rename -Summary "Add Rusty Antenna icon"
+pwsh ./scripts/wiki.ps1 upload-many -Files .\a.png,.\b.png -Conflict rename -Summary "Add item icons"
+pwsh ./scripts/wiki.ps1 update-file -Name 'Rusty Antenna.png' -DescriptionPath .\file-page.wikitext -Summary "Document the icon source"
 ```
 
 `get` and `download` report the revision ID. Replace `12345` above with that
@@ -190,6 +194,37 @@ starter for `-Kind` (`item`, `weapon`, `character`, `enemy`, `elite`, `boss`).
 `plan-entry` prints the ordered `create-page` → `add-data-entry` →
 `insert-index-row` plan for a new item, weapon, or character. It changes
 nothing; run each step as its own previewed, revision-checked edit.
+
+## File uploads
+
+`file-info` reads one File: page (size, sha1, uploader, timestamp, URL) and
+changes nothing. `upload` sends one local image; `upload-many` repeats it for
+every path in `-Files` and keeps going after a failure, reporting each result
+and exiting non-zero if any file failed. `update-file` replaces a File: page's
+description wikitext.
+
+Every upload never retries automatically. It checks the wiki's
+`maxuploadsize`, then re-reads the saved file and compares its sha1 and size
+with the local bytes; a mismatch is reported as a failure, not a success.
+Files larger than `-ChunkSize` (default 4 MiB) upload in stashed chunks and
+finish with the returned file key.
+
+Same-name conflicts are explicit:
+
+| `-Conflict` | Behavior |
+| :--- | :--- |
+| `fail` (default) | Stop before writing if `File:Name` exists. |
+| `skip` | Keep the existing file and report it as skipped. |
+| `overwrite` | Replace it; requires `-Summary` and `-IgnoreWarnings`. |
+| `rename` | Upload as `Name (AzSkills).ext`, then `Name (AzSkills 2).ext`, and so on. |
+
+Even with a free-looking name, the wiki can answer with an `exists` warning
+(for example after normalization or a raced upload). Then `rename` retries the
+next free name, `skip` reports the existing file, and `fail` stops with hints.
+`-IgnoreWarnings` re-submits that warned upload with its file key; it is only
+for a reviewed replacement. `-Name` sets the target file name (repeat it once
+per file in `-Files` for `upload-many`), and `-Text`/`-DescriptionPath` supply
+the new File: page wikitext applied after the verified upload.
 
 ## Per-entry updates for data pages
 
@@ -249,3 +284,6 @@ If any step fails or its revision moved, stop and review instead of continuing.
 - Read requests retry transient transport failures up to three times. Login
   and edit submissions are never retried automatically. If an edit response
   is lost, read the live page before retrying.
+- Uploads are writes: read `file-info` before replacing an existing file,
+  keep a summary that says what changed and why, and never use
+  `-IgnoreWarnings` without reviewing the existing file.
