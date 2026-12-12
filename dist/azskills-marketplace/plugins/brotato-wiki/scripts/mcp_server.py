@@ -13,7 +13,11 @@ to disk or echoed back.
 save a page. ``wiki_edit_entry`` changes exactly one named entry in a shared
 data template. It requires the revision returned by ``wiki_get_entry`` and an
 edit summary, keeps every other entry unchanged, and re-reads the page after
-saving. Whole-page ``publish`` stays in the CLI.
+saving. ``wiki_add_data_entry``, ``wiki_edit_section``, ``wiki_insert_index_row``,
+and ``wiki_create_page`` follow the same one-edit-at-a-time rules for new
+entries, article sections, index rows, and brand-new pages.
+``wiki_plan_new_entry`` only returns the staged plan for a new item, weapon, or
+character. Whole-page ``publish`` stays in the CLI.
 """
 
 from __future__ import annotations
@@ -141,6 +145,110 @@ TOOLS = [
         },
         "annotations": {"destructiveHint": True, "idempotentHint": False},
     },
+    {
+        "name": "wiki_add_data_entry",
+        "title": "新增单个数据模板条目",
+        "description": (
+            "Insert exactly one new entry into a shared data template just before its "
+            "top-level #default branch. Requires the current base revision and refuses "
+            "duplicate keys."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Exact data-template page title."},
+                "key": {"type": "string", "description": "Exact new entry key."},
+                "base_revid": {"type": "integer", "minimum": 1},
+                "entry": {"type": "string", "description": "Exactly one top-level entry with the requested key."},
+                "summary": {"type": "string", "description": "What was added and why."},
+            },
+            "required": ["title", "key", "base_revid", "entry", "summary"],
+            "additionalProperties": False,
+        },
+        "annotations": {"destructiveHint": True, "idempotentHint": False},
+    },
+    {
+        "name": "wiki_edit_section",
+        "title": "替换文章章节正文",
+        "description": (
+            "Replace the body of one uniquely named == section == while keeping its heading "
+            "and every other section. Requires the current base revision and a summary."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Exact article page title."},
+                "section": {"type": "string", "description": "Exact heading title without the equals signs."},
+                "base_revid": {"type": "integer", "minimum": 1},
+                "replacement": {"type": "string", "description": "New body for that section."},
+                "summary": {"type": "string"},
+            },
+            "required": ["title", "section", "base_revid", "replacement", "summary"],
+            "additionalProperties": False,
+        },
+        "annotations": {"destructiveHint": True, "idempotentHint": False},
+    },
+    {
+        "name": "wiki_insert_index_row",
+        "title": "插入索引页表格行",
+        "description": (
+            "Insert one TableRowItem/Weapon/Character row into the matching Items, Weapons, or "
+            "Characters index page before an existing anchor row. Requires the base revision."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Items, Weapons, or Characters."},
+                "kind": {"type": "string", "enum": ["item", "weapon", "character"]},
+                "name": {"type": "string", "description": "Page name for the new row."},
+                "anchor": {"type": "string", "description": "Existing row page name to insert before."},
+                "base_revid": {"type": "integer", "minimum": 1},
+                "summary": {"type": "string"},
+            },
+            "required": ["title", "kind", "name", "anchor", "base_revid", "summary"],
+            "additionalProperties": False,
+        },
+        "annotations": {"destructiveHint": True, "idempotentHint": False},
+    },
+    {
+        "name": "wiki_create_page",
+        "title": "创建新条目页",
+        "description": (
+            "Create a page that does not exist yet using createonly. Uses the page-family "
+            "starter when no text is supplied; refuses to overwrite an existing page."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Exact new page title."},
+                "kind": {"type": "string", "enum": ["item", "weapon", "character", "enemy", "elite", "boss"]},
+                "text": {"type": "string", "description": "Optional full page wikitext; defaults to the starter."},
+                "summary": {"type": "string"},
+            },
+            "required": ["title", "kind", "summary"],
+            "additionalProperties": False,
+        },
+        "annotations": {"destructiveHint": True, "idempotentHint": False},
+    },
+    {
+        "name": "wiki_plan_new_entry",
+        "title": "规划新条目分步更新",
+        "description": (
+            "Return the ordered create-page, add-data-entry, insert-index-row plan for a new "
+            "item, weapon, or character. Changes nothing."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "kind": {"type": "string", "enum": ["item", "weapon", "character"]},
+                "title": {"type": "string", "description": "New page title."},
+                "anchor": {"type": "string", "description": "Optional existing index row to insert before."},
+            },
+            "required": ["kind", "title"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": True},
+    },
 ]
 
 TOOLS.extend([
@@ -196,7 +304,9 @@ def manifest_version() -> str:
 def run_cli(command: str, **options: object) -> tuple[int, str]:
     """Run one CLI command in-process and capture its printed report."""
     defaults = {"title": None, "path": None, "key": None, "text": None,
-                "limit": read_settings()["search_limit"], "summary": None, "base": None, "force": False}
+                "section": None, "anchor": None, "kind": "item",
+                "limit": read_settings()["search_limit"], "summary": None, "base": None,
+                "force": False}
     args = argparse.Namespace(command=command, **{**defaults, **options})
     output, errors = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
@@ -248,6 +358,73 @@ def call_tool(name: str, arguments: dict) -> tuple[bool, str]:
             return True, "wiki_edit_entry needs a summary describing this one entry change."
         code, text = run_cli("edit-entry", title=title.strip(), key=key.strip(),
                              text=replacement, base=base, summary=summary.strip())
+        return code != 0, text
+    if name in {"wiki_add_data_entry", "wiki_edit_section", "wiki_insert_index_row"}:
+        title = arguments.get("title")
+        if not isinstance(title, str) or not title.strip():
+            return True, f"{name} needs a title."
+        base = arguments.get("base_revid")
+        if not isinstance(base, int) or isinstance(base, bool) or base < 1:
+            return True, "base_revid must be the positive revision ID from a recent read."
+        summary = arguments.get("summary")
+        if not isinstance(summary, str) or not summary.strip():
+            return True, f"{name} needs a summary."
+        if name == "wiki_add_data_entry":
+            key, entry = arguments.get("key"), arguments.get("entry")
+            if not isinstance(key, str) or not key.strip():
+                return True, "wiki_add_data_entry needs a key."
+            if not isinstance(entry, str) or not entry.strip():
+                return True, "entry must contain exactly one entry with the requested key."
+            code, text = run_cli("add-entry", title=title.strip(), key=key.strip(),
+                                 text=entry, base=base, summary=summary.strip())
+            return code != 0, text
+        if name == "wiki_edit_section":
+            section, replacement = arguments.get("section"), arguments.get("replacement")
+            if not isinstance(section, str) or not section.strip():
+                return True, "wiki_edit_section needs a section heading title."
+            if not isinstance(replacement, str) or not replacement.strip():
+                return True, "replacement must contain the new section body."
+            code, text = run_cli("edit-section", title=title.strip(), section=section.strip(),
+                                 text=replacement, base=base, summary=summary.strip())
+            return code != 0, text
+        kind, row_name, anchor = arguments.get("kind"), arguments.get("name"), arguments.get("anchor")
+        if kind not in {"item", "weapon", "character"}:
+            return True, "kind must be item, weapon, or character."
+        for label, value in (("name", row_name), ("anchor", anchor)):
+            if not isinstance(value, str) or not value.strip():
+                return True, f"wiki_insert_index_row needs {label}."
+        code, text = run_cli("add-row", title=title.strip(), kind=kind, key=row_name.strip(),
+                             anchor=anchor.strip(), base=base, summary=summary.strip())
+        return code != 0, text
+    if name == "wiki_create_page":
+        title, kind, summary = arguments.get("title"), arguments.get("kind"), arguments.get("summary")
+        text = arguments.get("text")
+        if not isinstance(title, str) or not title.strip():
+            return True, "wiki_create_page needs a title."
+        if kind not in {"item", "weapon", "character", "enemy", "elite", "boss"}:
+            return True, "kind must be one of item, weapon, character, enemy, elite, boss."
+        if not isinstance(summary, str) or not summary.strip():
+            return True, "wiki_create_page needs a summary."
+        if text is not None and (not isinstance(text, str) or not text.strip()):
+            return True, "text must be non-empty wikitext when supplied."
+        options = {"title": title.strip(), "kind": kind, "summary": summary.strip()}
+        if text is not None:
+            options["text"] = text
+        code, result = run_cli("create", **options)
+        return code != 0, result
+    if name == "wiki_plan_new_entry":
+        kind, title = arguments.get("kind"), arguments.get("title")
+        anchor = arguments.get("anchor")
+        if kind not in {"item", "weapon", "character"}:
+            return True, "kind must be item, weapon, or character."
+        if not isinstance(title, str) or not title.strip():
+            return True, "wiki_plan_new_entry needs a title."
+        if anchor is not None and (not isinstance(anchor, str) or not anchor.strip()):
+            return True, "anchor must be a non-empty page name when supplied."
+        options = {"title": title.strip(), "kind": kind}
+        if anchor is not None:
+            options["anchor"] = anchor.strip()
+        code, text = run_cli("plan-entry", **options)
         return code != 0, text
     return True, "Unknown tool."
 

@@ -16,7 +16,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory, Position = 0)]
-    [ValidateSet('config', 'login', 'logout', 'check', 'info', 'search', 'get', 'history', 'templates', 'download', 'diff', 'preview', 'publish', 'get-entry', 'preview-entry', 'edit-entry')]
+    [ValidateSet('config', 'login', 'logout', 'check', 'info', 'search', 'get', 'history', 'templates', 'download', 'diff', 'preview', 'publish', 'get-entry', 'preview-entry', 'edit-entry', 'preview-add-entry', 'add-entry', 'preview-section', 'edit-section', 'create', 'plan-entry', 'preview-row', 'add-row')]
     [string]$Command,
     [Parameter(Position = 1)]
     [string]$Title,
@@ -26,6 +26,10 @@ param(
     [string]$Summary,
     [string]$Base,
     [string]$Key,
+    [string]$Section,
+    [string]$Anchor,
+    [ValidateSet('item', 'weapon', 'character', 'enemy', 'elite', 'boss')]
+    [string]$Kind = 'item',
     [string]$Text,
     [switch]$Force
 )
@@ -36,6 +40,9 @@ if ($PSBoundParameters.ContainsKey('Limit')) { $forward += @('--limit', $Limit) 
 if ($Title) { $forward += @('--title', $Title) }
 if ($Path) { $forward += @('--path', $Path) }
 if ($Key) { $forward += @('--key', $Key) }
+if ($Section) { $forward += @('--section', $Section) }
+if ($Anchor) { $forward += @('--anchor', $Anchor) }
+if ($PSBoundParameters.ContainsKey('Kind')) { $forward += @('--kind', $Kind) }
 if ($Text) { $forward += @('--text', $Text) }
 if ($Summary) { $forward += @('--summary', $Summary) }
 if ($Base) { $forward += @('--base', $Base) }

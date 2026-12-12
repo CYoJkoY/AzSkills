@@ -72,8 +72,11 @@ the same computer can decrypt it. The BotPassword itself is not saved.
 The bundled MCP app exposes the same page as the `wiki_login` tool, so either
 route works. It also exposes the read-only `wiki_check`, `wiki_get`,
 `wiki_search`, `wiki_get_entry`, and `wiki_preview_entry` tools plus
-`wiki_edit_entry`, which changes exactly one entry. Whole-page publication
-stays in the CLI. The page runs on the loopback
+`wiki_edit_entry`, which changes exactly one entry. The write tools
+`wiki_add_data_entry`, `wiki_edit_section`, `wiki_insert_index_row`, and
+`wiki_create_page` follow the same one-edit-at-a-time rules, and the read-only
+`wiki_plan_new_entry` returns the staged plan. Whole-page publication stays in
+the CLI. The page runs on the loopback
 interface, is reachable only from this computer, uses a fresh URL for each
 run, shows the current session state with a sign-out button, and never echoes
 the password. Close it after it reports the saved session.
@@ -137,6 +140,14 @@ pwsh ./scripts/wiki.ps1 publish Weapons .\drafts\Weapons.wikitext -Base 12345 -S
 pwsh ./scripts/wiki.ps1 get-entry 'Template:Weapon Data' flaming_bat
 pwsh ./scripts/wiki.ps1 preview-entry 'Template:Weapon Data' flaming_bat -Base 8918 -Path .\flaming_bat.wikitext
 pwsh ./scripts/wiki.ps1 edit-entry 'Template:Weapon Data' flaming_bat -Base 8918 -Path .\flaming_bat.wikitext -Summary "Fix Flaming Bat damage; source: patch 1.3.0"
+pwsh ./scripts/wiki.ps1 preview-add-entry 'Template:Item Data' -Key 'Rusty Antenna' -Base 8907 -Path .\rusty_antenna.wikitext
+pwsh ./scripts/wiki.ps1 add-entry 'Template:Item Data' -Key 'Rusty Antenna' -Base 8907 -Path .\rusty_antenna.wikitext -Summary "Add Rusty Antenna data; source: patch 1.2.0.0"
+pwsh ./scripts/wiki.ps1 preview-section 'Rusty Antenna' -Section 'Update History' -Base 8901 -Path .\history.wikitext
+pwsh ./scripts/wiki.ps1 edit-section 'Rusty Antenna' -Section 'Update History' -Base 8901 -Path .\history.wikitext -Summary "Record 1.2.0.0 addition"
+pwsh ./scripts/wiki.ps1 preview-row 'Items' -Kind item -Key 'Rusty Antenna' -Anchor 'Rotten Tomato' -Base 8908
+pwsh ./scripts/wiki.ps1 add-row 'Items' -Kind item -Key 'Rusty Antenna' -Anchor 'Rotten Tomato' -Base 8908 -Summary "Add Rusty Antenna to the item list"
+pwsh ./scripts/wiki.ps1 plan-entry 'Rusty Antenna' -Kind item -Anchor 'Rotten Tomato'
+pwsh ./scripts/wiki.ps1 create 'Rusty Antenna' -Kind item -Summary "Create Rusty Antenna page"
 ```
 
 `get` and `download` report the revision ID. Replace `12345` above with that
@@ -148,8 +159,9 @@ changes made after its own fetch. `-Force` bypasses the supplied baseline
 mismatch; it keeps the server's concurrent-edit protection.
 
 `get-entry`, `preview-entry`, and `edit-entry` operate on exactly one named
-entry in `Template:Character Data`, `Template:Item Data`, or
-`Template:Weapon Data`. `get-entry` prints the entry and the page revision ID.
+entry in `Template:Character Data`, `Template:Item Data`, `Template:Weapon Data`,
+`Template:Enemy Data`, `Template:Boss Data`, or `Template:Elite Data`.
+`get-entry` prints the entry and the page revision ID.
 `preview-entry` requires that revision as `-Base`, replaces only that entry in
 memory, and returns the diff plus the rendered preview. `edit-entry` performs
 the same single-entry replacement, refuses to continue if the live revision
@@ -158,12 +170,34 @@ revision and content. The replacement file must contain exactly one top-level
 entry with the same key. `-Text` can supply the replacement inline instead of
 `-Path`.
 
+`preview-add-entry` and `add-entry` insert one new entry just before the
+template's top-level `#default` branch. They refuse a key that already exists
+and require the same revision guard as `edit-entry`.
+
+`preview-section` and `edit-section` replace the body of one uniquely named
+`== Heading ==` on an article while keeping its heading and every other
+section. A parent section includes its subsections, matching MediaWiki's own
+section editing; target the deepest heading you mean to change.
+
+`preview-row` and `add-row` insert one `{{TableRowItem|Name}}`,
+`{{TableRowWeapon|Name}}`, or `{{TableRowCharacter|Name}}` into the matching
+`Items`, `Weapons`, or `Characters` index page before an existing anchor row.
+
+`create` makes a page that does not exist, using `createonly`; it refuses to
+overwrite an existing page. Without `-Path` or `-Text` it fills the page-family
+starter for `-Kind` (`item`, `weapon`, `character`, `enemy`, `elite`, `boss`).
+
+`plan-entry` prints the ordered `create-page` → `add-data-entry` →
+`insert-index-row` plan for a new item, weapon, or character. It changes
+nothing; run each step as its own previewed, revision-checked edit.
+
 ## Per-entry updates for data pages
 
-`Template:Character Data`, `Template:Item Data`, and `Template:Weapon Data`
-hold many independent entries in one page. Do not assemble a table or a full
-replacement page and write it in one save: one mistake then overwrites every
-other entry. Update one entry at a time instead:
+`Template:Character Data`, `Template:Item Data`, `Template:Weapon Data`,
+`Template:Enemy Data`, `Template:Boss Data`, and `Template:Elite Data` hold many
+independent entries in one page. Do not assemble a table or a full replacement
+page and write it in one save: one mistake then overwrites every other entry.
+Update one entry at a time instead:
 
 1. `get-entry` the target key and record the revision ID.
 2. Change only that entry's wikitext and keep its key and structure.
@@ -176,6 +210,18 @@ other entry. Update one entry at a time instead:
 
 Repeat the cycle for each entry. Several entries are several saves, never one
 combined table write.
+
+## New entry across pages
+
+A new item, weapon, or character touches several pages. `plan-entry` lists the
+steps; run each as its own save and re-read it before starting the next:
+
+1. `create` the article page (`createonly`, refuses to overwrite).
+2. `add-entry` the data-template entry.
+3. `add-row` the index-page row.
+4. Upload the page image separately after verifying its filename and source.
+
+If any step fails or its revision moved, stop and review instead of continuing.
 
 ## Draft-to-publish loop
 
