@@ -13,7 +13,7 @@ Every plugin ships with its own manifest, skill entry, trigger description, refe
 | Kind | Plugins | Count |
 | :--- | :--- | :--- |
 | Workflow | engineering, design, visual-assets, visual-production, writing | 5 |
-| Standalone | scriptcat-mod-dev, julia-dev, godot-dev, windhawk-mod-dev, raea-visual, brotato-wiki | 6 |
+| Standalone | scriptcat-mod-dev, julia-dev, zig-dev, godot-dev, windhawk-mod-dev, raea-visual, brotato-wiki | 7 |
 
 Each workflow plugin bundles the related contracts that a single job needs, and ships one router skill so selecting the plugin exposes every member contract:
 
@@ -25,7 +25,7 @@ Each workflow plugin bundles the related contracts that a single job needs, and 
 | `visual-production` | frontend-slides, remotion-production | Presentation and video quality umbrella: narrative, visual direction, rendered QA, and delivery; HTML decks, Remotion video, and handoff to `raea-visual`. |
 | `writing` | document-writing, localization, resume-evidence-workflow | GitHub READMEs, Steam Workshop pages, Brotato Wiki MediaWiki pages, medical manuscripts, game CSV localization, and evidence-backed resumes. |
 
-The standalone plugins each package a focused, non-workflow capability with their own repository icon. `scriptcat-mod-dev` bundles `scriptcat-userscript` to author, review, test, and debug ScriptCat userscripts for page, background, and scheduled scripts; `julia-dev` keeps Julia package structure, type-stable performance, benchmarks, and reproducible research environments in one focused skill; `godot-dev` keeps engine-specific Godot 3.x and 4.x write guidance out of the generic workflow plugins, with one skill per engine generation, and `windhawk-mod-dev` does the same for Windows mods. None ships a skill-folder view, so install them from the marketplace. `scriptcat-mod-dev`, `julia-dev`, `godot-dev`, and `windhawk-mod-dev` are affiliates of the `engineering` plugin.
+The standalone plugins each package a focused, non-workflow capability with their own repository icon. `scriptcat-mod-dev` bundles `scriptcat-userscript` to author, review, test, and debug ScriptCat userscripts for page, background, and scheduled scripts; `julia-dev` keeps Julia package structure, type-stable performance, benchmarks, and reproducible research environments in one focused skill; `zig-dev` targets Zig 0.17.1 with official documentation, explicit ownership and I/O, version migration, builds, and executable examples; `godot-dev` keeps engine-specific Godot 3.x and 4.x write guidance out of the generic workflow plugins, with one skill per engine generation, and `windhawk-mod-dev` does the same for Windows mods. None ships a skill-folder view, so install them from the marketplace. `scriptcat-mod-dev`, `julia-dev`, `zig-dev`, `godot-dev`, and `windhawk-mod-dev` are affiliates of the `engineering` plugin.
 
 `raea-visual` is a standalone specialist affiliated with `visual-production`.
 Install both for RAEA work: `visual-production` sets the brief, story, visual
@@ -97,6 +97,7 @@ Ask naturally, for example:
 - "Make this demonstration video in RAEA." uses `visual-production` with `raea-visual`.
 - "Write the README for this repository." matches the `writing` plugin.
 - "Optimize this Julia simulation and package it for reproduction." matches the `julia-dev` plugin.
+- "Migrate this Zig package to 0.17.1 and check allocation cleanup." matches the `zig-dev` plugin.
 
 You may name a workflow such as `plugins/architecture/frontend` or a legacy name such as `frontend-architecture`; both resolve to the workflow plugin that owns the contract. Read [routing](skills/routing.md) for outcomes and modes; the [catalog index](skills/SKILL.md) lists every plugin.
 
