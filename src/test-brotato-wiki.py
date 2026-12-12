@@ -109,6 +109,24 @@ class SettingsTests(IsolatedSettingsTest):
         self.assertEqual(replies[2]["structuredContent"]["values"]["search_limit"], 20)
         self.assertTrue(replies[3]["isError"])
 
+    def test_discovery_falls_back_to_initialize_and_keeps_settings_available(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            mcp.handle({"id": 1, "method": "server/discover"})
+            mcp.handle({"id": 2, "method": "initialize", "params": {"protocolVersion": "2026-07-28"}})
+            mcp.handle({"id": 3, "method": "tools/list"})
+            mcp.handle({"id": 4, "method": "tools/call", "params": {"name": "wiki_settings_read", "arguments": {}}})
+        replies = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual(replies[0]["error"]["code"], -32601)
+        initialized = replies[1]["result"]
+        self.assertEqual(initialized["protocolVersion"], "2025-11-25")
+        for location in ("extensions", "experimental"):
+            self.assertEqual(initialized["capabilities"][location]["openai/settings"], mcp.SETTINGS_CAPABILITY)
+        names = {tool["name"] for tool in replies[2]["result"]["tools"]}
+        self.assertTrue(set(mcp.SETTINGS_CAPABILITY.values()) <= names)
+        self.assertFalse(replies[3]["result"]["isError"])
+        self.assertEqual(replies[3]["result"]["structuredContent"]["values"], settings.DEFAULTS)
+
 
 def page(text="old", revid=42):
     return {"title": "Weapons", "revisions": [{
