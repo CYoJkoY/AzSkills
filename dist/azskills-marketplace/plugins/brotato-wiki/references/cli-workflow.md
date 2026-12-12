@@ -2,8 +2,8 @@
 
 The Brotato Wiki at `https://brotato.wiki.spellsandguns.com/` is MediaWiki
 1.43. The transport is a small MediaWiki API client written for this one site
-in `scripts/wiki.py` (Python standard library only) and driven by
-`scripts/wiki.ps1`; Codex keeps the editorial decisions. `login` stores an
+in `scripts/wiki.py` and `scripts/wiki_lib/` (Python standard library only) and
+driven by `scripts/wiki.ps1`; Codex keeps the editorial decisions. `login` stores an
 encrypted persistent session, `check` authenticates without changing pages,
 and `publish` is the only command that saves Wiki pages. It requires an edit
 summary.
@@ -40,13 +40,15 @@ session encrypted with Windows DPAPI under
 the same computer can decrypt it. The BotPassword itself is not saved.
 
 The bundled MCP app exposes the same page as the `wiki_login` tool, so either
-route works. The page runs on the loopback interface, is reachable only from
-this computer, uses a fresh URL for each run, and never echoes the password.
-Close it after it reports the saved session.
+route works. It also exposes the read-only `wiki_check`, `wiki_get`, and
+`wiki_search` tools; editing stays in the CLI. The page runs on the loopback
+interface, is reachable only from this computer, uses a fresh URL for each
+run, shows the current session state with a sign-out button, and never echoes
+the password. Close it after it reports the saved session.
 
-The wrapper and the MCP server run Python through `uv`
-(`uv run --no-project python`) when `uv` is on PATH, which avoids a broken
-`python` shim; they fall back to `python` otherwise.
+`scripts/run-python.ps1` runs Python through `uv python find --no-project`
+when `uv` is on PATH, which avoids a broken `python` shim; it falls back to
+`python` otherwise. The wrapper and the MCP server both use it.
 
 The session is reused by `check` and `publish`; public read commands also send
 it when available. Log out to remove the local session file:
@@ -56,8 +58,9 @@ pwsh ./scripts/wiki.ps1 logout
 ```
 
 Existing `BROTATO_WIKI_USER` and `BROTATO_WIKI_PASSWORD` variables remain a
-fallback for `check` and `publish`. The legacy `config` command is retained and
-continues to save those variables for the Windows user.
+fallback for `check` and `publish`. The legacy `config` command is deprecated:
+it no longer writes environment variables and instead opens the same browser
+login page as `login`.
 
 Run the check again at any time:
 

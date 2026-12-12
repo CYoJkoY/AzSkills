@@ -206,6 +206,13 @@ try {
     "references/sources.md",
     "scripts/wiki.py",
     "scripts/wiki.ps1",
+    "scripts/run-python.ps1",
+    "scripts/wiki_lib/__init__.py",
+    "scripts/wiki_lib/api_client.py",
+    "scripts/wiki_lib/cli.py",
+    "scripts/wiki_lib/errors.py",
+    "scripts/wiki_lib/login_page.py",
+    "scripts/wiki_lib/session_store.py",
     "scripts/mcp_server.py",
     ".codex-plugin/mcp.json",
     "assets/brotato-wiki.png",
@@ -225,31 +232,47 @@ try {
   assert.match(wikiCli, /BROTATO_WIKI_USER/);
   const wikiWrapper = await readFile(path.join(wiki.directory, "scripts/wiki.ps1"), "utf8");
   assert.match(wikiWrapper, /'config', 'login', 'logout', 'check'/);
-  assert.match(wikiWrapper, /Read-Host 'Bot password' -AsSecureString/);
-  assert.match(wikiWrapper, /Get-Command uv/);
-  const wikiTransport = await readFile(path.join(wiki.directory, "scripts/wiki.py"), "utf8");
+  assert.doesNotMatch(wikiWrapper, /Read-Host/);
+  assert.match(wikiWrapper, /run-python\.ps1/);
+  const wikiLauncher = await readFile(path.join(wiki.directory, "scripts/run-python.ps1"), "utf8");
+  assert.match(wikiLauncher, /Get-Command uv/);
+  assert.match(wikiLauncher, /python find --no-project/);
+  const wikiTransport = await readFile(path.join(wiki.directory, "scripts/wiki_lib/cli.py"), "utf8");
   assert.match(wikiTransport, /def cmd_check/);
   assert.match(wikiTransport, /def cmd_login/);
   assert.match(wikiTransport, /def cmd_logout/);
-  assert.match(wikiTransport, /CryptProtectData/);
-  assert.match(wikiTransport, /urllib\.request/);
-  assert.match(wikiTransport, /def open_login/);
-  assert.match(wikiTransport, /127\.0\.0\.1/);
-  assert.match(wikiTransport, /secrets\.token_urlsafe/);
   assert.match(wikiTransport, /params\["basetimestamp"\] = timestamp/);
   assert.match(wikiTransport, /publish check: ready; no wiki page was changed/);
-  assert.doesNotMatch(wikiTransport, /pywikibot/);
+  assert.match(wikiTransport, /config is deprecated/);
+  const wikiSession = await readFile(path.join(wiki.directory, "scripts/wiki_lib/session_store.py"), "utf8");
+  assert.match(wikiSession, /CryptProtectData/);
+  const wikiApi = await readFile(path.join(wiki.directory, "scripts/wiki_lib/api_client.py"), "utf8");
+  assert.match(wikiApi, /urllib\.request/);
+  const wikiLogin = await readFile(path.join(wiki.directory, "scripts/wiki_lib/login_page.py"), "utf8");
+  assert.match(wikiLogin, /def open_login/);
+  assert.match(wikiLogin, /127\.0\.0\.1/);
+  assert.match(wikiLogin, /secrets\.token_urlsafe/);
+  const wikiEntry = await readFile(path.join(wiki.directory, "scripts/wiki.py"), "utf8");
+  for (const text of [wikiTransport, wikiSession, wikiApi, wikiLogin, wikiEntry]) {
+    assert.doesNotMatch(text, /pywikibot/);
+  }
   const wikiMcp = JSON.parse(await readFile(path.join(wiki.directory, ".codex-plugin/mcp.json"), "utf8")) as {
     mcpServers?: Record<string, { command?: string; args?: string[]; cwd?: string }>;
   };
-  assert.equal(wikiMcp.mcpServers?.["brotato-wiki"]?.command, "uv");
-  assert.deepEqual(wikiMcp.mcpServers?.["brotato-wiki"]?.args, ["run", "--no-project", "python", "-B", "scripts/mcp_server.py"]);
+  assert.equal(wikiMcp.mcpServers?.["brotato-wiki"]?.command, "pwsh");
+  assert.deepEqual(wikiMcp.mcpServers?.["brotato-wiki"]?.args, ["-NoLogo", "-NoProfile", "-File", "scripts/run-python.ps1", "mcp_server.py"]);
   assert.equal(wikiMcp.mcpServers?.["brotato-wiki"]?.cwd, ".", "MCP args cannot expand PLUGIN_ROOT; the server runs from the plugin root");
   const wikiManifest = JSON.parse(await readFile(path.join(wiki.directory, ".codex-plugin/plugin.json"), "utf8")) as { mcpServers?: string };
   assert.equal(wikiManifest.mcpServers, "./.codex-plugin/mcp.json");
   const wikiMcpServer = await readFile(path.join(wiki.directory, "scripts/mcp_server.py"), "utf8");
-  assert.match(wikiMcpServer, /from wiki import CliError, open_login/);
-  assert.doesNotMatch(wikiMcpServer, /http\.server/, "the login page lives in wiki.py");
+  assert.match(wikiMcpServer, /from wiki_lib\.login_page import open_login/);
+  assert.match(wikiMcpServer, /manifest_version\(\)/);
+  assert.doesNotMatch(wikiMcpServer, /"version": "2\.3\.0"/, "MCP version must come from the plugin manifest");
+  for (const tool of ["wiki_login", "wiki_check", "wiki_get", "wiki_search"]) {
+    assert.match(wikiMcpServer, new RegExp('"name": "' + tool + '"'));
+  }
+  assert.doesNotMatch(wikiMcpServer, /"wiki_publish"|"wiki_edit"/, "MCP must expose only read-only tools besides login");
+  assert.doesNotMatch(wikiMcpServer, /http\.server/, "the login page lives in wiki_lib/login_page.py");
   const writing = built.plugins.find((plugin) => plugin.id === "writing");
   assert.ok(writing);
   const writingRouter = await readFile(writing.skillEntry, "utf8");
