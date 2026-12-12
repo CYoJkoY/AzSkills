@@ -21,3 +21,7 @@ Writing 保留编辑分支契约 `skills/modules/brotato-wiki.md`、编辑地图
 ## Consequences
 
 只需写作与审核时安装 Writing；需要终端传输、认证或发布时再安装 `brotato-wiki`。插件不安装任何 Python 包，要求在环境中已有 Pywikibot 与 PowerShell 7，写操作需要用户自有的 bot password。Pywikibot 运行期生成的 `apicache/` 与 `throttle.ctrl` 已加入 `.gitignore`。打包回归断言插件独立构建、父级为 Writing、打包 CLI/图标/参考，且 Writing 不再打包 CLI 参考。
+
+## Follow-up: 快速配置与可用性检测
+
+用户随后指出手动配置麻烦，且不确定配置后能否正常使用。插件升至 1.1.0：`config` 通过 `Read-Host` 读取登录名与安全输入的 bot password，用 `[Environment]::SetEnvironmentVariable(..., 'User')` 持久化后立即运行检查；`check` 只读地报告 Python/Pywikibot 版本、站点可达性、登录身份以及 `edit`/`createpage` 权限，任何页面都不会被改动。退出码区分未配置凭据（2）、登录失败或缺少编辑权（1）与就绪（0）。沿用既有的 `BROTATO_WIKI_USER`、`BROTATO_WIKI_PASSWORD` 环境变量，不引入新的配置文件，也不检查 Pywikibot 自身的 `user-config.py`。

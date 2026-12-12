@@ -69,6 +69,50 @@ def cmd_info(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_check(_: argparse.Namespace) -> int:
+    sys.stdout.reconfigure(line_buffering=True)
+    sys.stderr.reconfigure(line_buffering=True)
+    print(f"python: {sys.version.split()[0]}")
+    print(f"pywikibot: {pywikibot.__version__}")
+
+    current = site()
+    try:
+        info = current.siteinfo
+    except PywikibotError as error:
+        print(f"wiki api: unavailable ({error})", file=sys.stderr)
+        return 1
+    print(f"wiki api: reachable ({info['sitename']}; {info['generator']})")
+
+    user = os.environ.get(USER_ENV)
+    password = os.environ.get(PASSWORD_ENV)
+    if not user or not password:
+        print(f"credentials: incomplete; set both {USER_ENV} and {PASSWORD_ENV}", file=sys.stderr)
+        return 2
+
+    try:
+        login(current)
+        userinfo = current.userinfo
+    except PywikibotError as error:
+        print(f"login: failed ({error})", file=sys.stderr)
+        return 1
+
+    if not current.logged_in():
+        print("login: failed (the API did not confirm an authenticated session)", file=sys.stderr)
+        return 1
+
+    print(f"login: successful as {userinfo['name']}")
+    rights = set(userinfo.get("rights", []))
+    can_edit = "edit" in rights
+    print(f"edit right: {'yes' if can_edit else 'no'}")
+    print(f"create-page right: {'yes' if 'createpage' in rights else 'no'}")
+    if not can_edit:
+        print("publish check: unavailable; this account lacks the edit right", file=sys.stderr)
+        return 1
+
+    print("publish check: ready; no wiki page was changed")
+    return 0
+
+
 def cmd_search(args: argparse.Namespace) -> int:
     if not args.title:
         raise CliError("search needs a query as the title argument.")
@@ -197,6 +241,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
 
 COMMANDS = {
     "info": cmd_info,
+    "check": cmd_check,
     "search": cmd_search,
     "get": cmd_get,
     "history": cmd_history,

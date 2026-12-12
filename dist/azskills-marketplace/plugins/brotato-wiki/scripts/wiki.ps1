@@ -11,12 +11,16 @@
 .EXAMPLE
     pwsh ./scripts/wiki.ps1 get Weapons
 .EXAMPLE
+    pwsh ./scripts/wiki.ps1 config
+.EXAMPLE
+    pwsh ./scripts/wiki.ps1 check
+.EXAMPLE
     pwsh ./scripts/wiki.ps1 publish Weapons .\drafts\Weapons.wikitext --summary "Fix damage value"
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory, Position = 0)]
-    [ValidateSet('info', 'search', 'get', 'history', 'templates', 'download', 'diff', 'preview', 'publish')]
+    [ValidateSet('config', 'check', 'info', 'search', 'get', 'history', 'templates', 'download', 'diff', 'preview', 'publish')]
     [string]$Command,
 
     [Parameter(Position = 1)]
@@ -35,6 +39,39 @@ $ErrorActionPreference = 'Stop'
 $env:PYTHONIOENCODING = 'utf-8'
 $scriptPath = Join-Path $PSScriptRoot 'wiki.py'
 
+if ($Command -eq 'config') {
+    $wikiUser = Read-Host 'BotPasswords login name (User@Label)'
+    if ([string]::IsNullOrWhiteSpace($wikiUser)) {
+        throw 'The BotPasswords login name cannot be empty.'
+    }
+
+    $securePassword = Read-Host 'Bot password' -AsSecureString
+    if ($securePassword.Length -eq 0) {
+        throw 'The bot password cannot be empty.'
+    }
+
+    $passwordPointer = [IntPtr]::Zero
+    try {
+        $passwordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+        $wikiPassword = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPointer)
+        [Environment]::SetEnvironmentVariable('BROTATO_WIKI_USER', $wikiUser, 'User')
+        [Environment]::SetEnvironmentVariable('BROTATO_WIKI_PASSWORD', $wikiPassword, 'User')
+        $env:BROTATO_WIKI_USER = $wikiUser
+        $env:BROTATO_WIKI_PASSWORD = $wikiPassword
+    }
+    finally {
+        if ($passwordPointer -ne [IntPtr]::Zero) {
+            [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordPointer)
+        }
+        $securePassword.Dispose()
+    }
+
+    Write-Host 'Credentials saved for your Windows user. Checking the login and wiki rights now...'
+    $Command = 'check'
+}
+
+$python = Get-Command python -ErrorAction Stop
+
 $forward = @('--command', $Command, '--limit', $Limit)
 if ($Title) { $forward += @('--title', $Title) }
 if ($Path) { $forward += @('--path', $Path) }
@@ -42,5 +79,5 @@ if ($Summary) { $forward += @('--summary', $Summary) }
 if ($Base) { $forward += @('--base', $Base) }
 if ($Force) { $forward += '--force' }
 
-& python $scriptPath @forward
+& $python.Source $scriptPath @forward
 exit $LASTEXITCODE

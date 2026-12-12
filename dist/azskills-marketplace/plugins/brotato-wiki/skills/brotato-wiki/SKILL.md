@@ -29,10 +29,12 @@ Brotato Wiki branch contract for editorial decisions first.
 - PowerShell 7 for the wrapper.
 - Python with the Pywikibot package already installed (`python -m pip show
   pywikibot`). The wrapper never installs packages.
-- A user-owned bot password for writes, kept outside the repository.
+- Run `pwsh ./scripts/wiki.ps1 config` to save and validate a user-owned
+  BotPassword, or `pwsh ./scripts/wiki.ps1 check` to inspect an existing setup.
 
 ## Posture
 
-Reading and drafting are free. Publishing requires an explicit user request,
+Reading and drafting are free. The `check` command authenticates and inspects
+rights without changing a page. Publishing requires an explicit user request,
 an approved diff, and a configured bot password. Report success only after
 the CLI returns the new revision ID and the re-read matches.
