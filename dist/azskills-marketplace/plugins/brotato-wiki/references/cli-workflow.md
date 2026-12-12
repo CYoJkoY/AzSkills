@@ -1,10 +1,11 @@
 # Brotato Wiki CLI workflow
 
 The Brotato Wiki at `https://brotato.wiki.spellsandguns.com/` is MediaWiki
-1.43. The transport is the locally installed Pywikibot package driven by
-`scripts/wiki.ps1`; Codex keeps the editorial decisions. Every command except
-`publish` is read-only, and `publish` refuses to save without an approved
-summary and the fetched base revision.
+1.43. The transport is a small MediaWiki API client written for this one site
+in `scripts/wiki.py` (Python standard library only) and driven by
+`scripts/wiki.ps1`; Codex keeps the editorial decisions. `config` stores local
+credentials, `check` authenticates without changing pages, and `publish` is the
+only command that saves Wiki pages. It requires an edit summary.
 
 ## Responsibility split
 
@@ -12,17 +13,16 @@ summary and the fetched base revision.
 | :--- | :--- | :--- |
 | Research and source reconciliation | Codex (Writing contract) | Facts with page/revision or patch evidence |
 | Editorial decisions and wording | Codex (Writing contract) | Draft wikitext, edit summary, diff review |
-| Page and revision reads | Pywikibot CLI | Raw wikitext, revision ID, timestamp |
-| Structural edit | Wikitext parser (`mwparserfromhell` ships with Pywikibot) | Minimal patch that preserves unrelated nodes |
-| Preview | Pywikibot CLI (`action=parse`) | Rendered HTML for inspection, no save |
-| Save | Pywikibot CLI with `basetimestamp` and a base-revision check | New revision ID or conflict error |
+| Page and revision reads | API client (`action=query`) | Raw wikitext, revision ID, timestamp |
+| Structural edit | Codex edits the wikitext directly | Minimal patch that preserves unrelated nodes |
+| Preview | API client (`action=parse`) | Rendered HTML for inspection, no save |
+| Save | API client (`action=edit`) with `baserevid` and `basetimestamp`, then a fresh read | Verified revision ID or conflict error |
 | Credentials | User-owned bot password | Stored outside the repository |
 
 ## Setup and credential check
 
-The wrapper calls `pywikibot.Site(url=...)` with the API endpoint, so
-Pywikibot derives an `AutoFamily` for the site and no `families/` file or
-`user-config.py` is needed for reads.
+The client talks to `https://brotato.wiki.spellsandguns.com/api.php` directly,
+so there is no family file, `user-config.py`, or package to install.
 
 For writes, create a BotPassword in the wiki account settings with only the
 rights you need. Then run the interactive setup from the plugin root:
@@ -43,11 +43,12 @@ Run the check again at any time:
 pwsh ./scripts/wiki.ps1 check
 ```
 
-It reports the Python and Pywikibot versions, wiki API connectivity, login
-identity, `edit` right, and `createpage` right. It authenticates with the API
-but never changes a page. A successful check confirms the account can edit
-existing pages; page creation is only available when `createpage` is also
-shown as `yes`.
+It reports the Python version, the transport, wiki API connectivity, login
+identity, `edit` right, `createpage` right, and whether the account is blocked.
+It authenticates with the API but never changes a page. Exit codes: `0` means
+the account has the general edit right, `2` means credentials are incomplete,
+and `1` means the API, login, or permissions check failed. Protected pages and
+site filters can still reject an edit; the API reports that failure when saving.
 
 Never place credentials in a page, draft, diff, log, commit, or chat
 transcript. Grant only read, edit existing pages, and create pages when
@@ -55,8 +56,8 @@ required. Windows user environment variables are available to processes
 running as your account, so use a dedicated BotPassword rather than your
 account password.
 
-Pywikibot may create `apicache/` and `throttle.ctrl` in the working
-directory. They are runtime artifacts; keep them out of commits.
+The API session and cookies stay in memory. `download` writes the requested
+draft file; the client creates no cache or framework configuration files.
 
 ## Commands
 
@@ -72,26 +73,29 @@ pwsh ./scripts/wiki.ps1 templates Weapons
 pwsh ./scripts/wiki.ps1 download Weapons .\drafts\Weapons.wikitext
 pwsh ./scripts/wiki.ps1 diff Weapons .\drafts\Weapons.wikitext
 pwsh ./scripts/wiki.ps1 preview Weapons .\drafts\Weapons.wikitext
-pwsh ./scripts/wiki.ps1 publish Weapons .\drafts\Weapons.wikitext --summary "Fix damage value; source: patch 1.3.0"
+pwsh ./scripts/wiki.ps1 publish Weapons .\drafts\Weapons.wikitext -Base 12345 -Summary "Fix damage value; source: patch 1.3.0"
 ```
 
-`get`, `download`, `diff`, `preview`, and `publish` print or use the current
-revision ID. `publish` re-fetches the page immediately before saving and
-aborts when the revision moved since the draft's base, so another editor's
-change cannot be silently overwritten.
+`get` and `download` report the revision ID. Replace `12345` above with that
+ID to protect the draft's baseline. `diff` compares with the current live page;
+`preview` renders the draft without saving. `publish` re-fetches the page,
+checks `-Base` if supplied, then sends the fetched revision and timestamp to
+the server for a second conflict check. Without `-Base`, it only detects
+changes made after its own fetch. `-Force` bypasses the supplied baseline
+mismatch; it keeps the server's concurrent-edit protection.
 
 ## Draft-to-publish loop
 
 1. `get` or `download` the page and record its revision ID.
-2. Edit the local copy with a parser, changing only the requested template,
+2. Edit the local wikitext, changing only the requested template,
    parameter, or prose.
 3. `diff` old and new source; check templates, tables, links, categories,
    navigation, units, signs, and version scope.
 4. `preview` and inspect tables, icons, tabs, and notices. Preview is not a
    saved edit.
 5. Ask the user for explicit approval of the exact diff and summary.
-6. `publish` with a meaningful summary. It re-checks the base revision, saves,
-   and prints the returned revision ID.
+6. `publish` with a meaningful summary and `-Base` from step 1. It checks the
+   base revision, saves, and verifies the returned revision and content.
 7. Re-read with `get` and confirm the new revision ID and content. On a
    conflict, stop and reconcile instead of retrying blindly.
 
@@ -103,3 +107,6 @@ change cannot be silently overwritten.
   as a successful edit; verify with a fresh read.
 - Report success only after the API returns the new revision and the re-read
   matches the intended content.
+- Read requests retry transient transport failures up to three times. Login
+  and edit submissions are never retried automatically. If an edit response
+  is lost, read the live page before retrying.

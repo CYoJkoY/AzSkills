@@ -1,41 +1,146 @@
 #!/usr/bin/env python3
-"""Brotato Wiki CLI backed by the installed Pywikibot package.
+"""Brotato Wiki CLI backed by a small MediaWiki API client.
 
-Reads, drafts, diffs, and previews are read-only. ``publish`` re-fetches the
-page, refuses a moved revision unless ``--force`` is given, and saves through
-Pywikibot's edit API with the fetched base timestamp.
+This plugin targets one site, so it talks to the MediaWiki API directly with
+the Python standard library instead of a general wiki framework. Reads,
+drafts, diffs, and previews are read-only. ``publish`` re-fetches the page,
+refuses a moved revision unless ``--force`` is given, and saves with the
+fetched base timestamp so a concurrent edit is never silently overwritten.
 """
 
 from __future__ import annotations
 
 import argparse
 import difflib
+import http.client
+import http.cookiejar
+import json
 import os
 import sys
-import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
-import pywikibot
-from pywikibot import pagegenerators
-from pywikibot.exceptions import Error as PywikibotError
-
-SITE_URL = "https://brotato.wiki.spellsandguns.com/api.php"
+API_URL = "https://brotato.wiki.spellsandguns.com/api.php"
 USER_ENV = "BROTATO_WIKI_USER"
 PASSWORD_ENV = "BROTATO_WIKI_PASSWORD"
-USER_AGENT = "AzSkills-brotato-wiki/1.0 (https://github.com/CYoJkoY/AzSkills)"
-
-# Keep Pywikibot's API cache and throttle file in the user's temp directory so
-# they never pollute the plugin tree or the caller's working directory.
-pywikibot.config.base_dir = Path(tempfile.gettempdir()) / "azskills-brotato-wiki"
+USER_AGENT = "AzSkills-brotato-wiki/2.0 (https://github.com/CYoJkoY/AzSkills)"
 
 
 class CliError(Exception):
     """A user-facing failure that should exit non-zero without a traceback."""
 
 
-def site() -> pywikibot.site.APISite:
-    pywikibot.config.user_agent_format = USER_AGENT
-    return pywikibot.Site(url=SITE_URL)
+class ApiError(Exception):
+    """An error code returned by the MediaWiki API."""
+
+    def __init__(self, code: str, info: str) -> None:
+        super().__init__(f"{code}: {info}")
+        self.code = code
+        self.info = info
+
+
+class Api:
+    """Minimal MediaWiki API client for a single site with a cookie session."""
+
+    def __init__(self, url: str = API_URL) -> None:
+        self.url = url
+        self.cookies = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(
+            urllib.request.HTTPCookieProcessor(self.cookies)
+        )
+        self.token: str | None = None
+
+    def request(self, params: dict[str, object], *, post: bool = False) -> dict:
+        payload = {"format": "json", "formatversion": "2", **params}
+        encoded = urllib.parse.urlencode(payload, doseq=True).encode("utf-8")
+        if post:
+            url, data = self.url, encoded
+        else:
+            url, data = f"{self.url}?{encoded.decode('ascii')}", None
+        attempts = 1 if params.get("action") in {"edit", "login"} else 3
+        for attempt in range(1, attempts + 1):
+            try:
+                return self._send(url, data)
+            except (urllib.error.URLError, OSError, http.client.HTTPException) as error:
+                retryable = not isinstance(error, urllib.error.HTTPError) or error.code in {429, 502, 503, 504}
+                if attempt == attempts or not retryable:
+                    hint = "; re-read the page before retrying" if params.get("action") == "edit" else ""
+                    reason = getattr(error, "reason", str(error))
+                    raise CliError(f"cannot reach {self.url}: {reason}{hint}") from error
+                time.sleep(attempt)
+        raise AssertionError("unreachable")
+
+    def _send(self, url: str, data: bytes | None) -> dict:
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT})
+        with self.opener.open(req, timeout=60) as response:
+            raw = response.read().decode("utf-8")
+        try:
+            body = json.loads(raw)
+        except json.JSONDecodeError as error:
+            raise CliError(f"the wiki API returned invalid JSON: {error}") from error
+        if "error" in body:
+            raise ApiError(body["error"].get("code", "error"), body["error"].get("info", ""))
+        return body
+
+    def query(self, **params: object) -> dict:
+        return self.request({"action": "query", **params}).get("query", {})
+
+    def siteinfo(self) -> dict:
+        return self.query(meta="siteinfo", siprop="general")["general"]
+
+    def login(self, user: str, password: str) -> None:
+        token = self.request(
+            {"action": "query", "meta": "tokens", "type": "login"}, post=True
+        )["query"]["tokens"]["logintoken"]
+        result = self.request(
+            {"action": "login", "lgname": user, "lgpassword": password, "lgtoken": token},
+            post=True,
+        ).get("login", {})
+        if result.get("result") != "Success":
+            reason = f"{result.get('result', 'unknown')} {result.get('reason', '')}".strip()
+            raise CliError(f"login failed: {reason}")
+        self.token = None
+
+    def whoami(self) -> dict:
+        return self.query(meta="userinfo", uiprop="rights|groups|blockinfo")["userinfo"]
+
+    def csrf(self) -> str:
+        if self.token is None:
+            self.token = self.request(
+                {"action": "query", "meta": "tokens", "type": "csrf"}, post=True
+            )["query"]["tokens"]["csrftoken"]
+        return self.token
+
+    def page(self, title: str) -> dict:
+        data = self.query(
+            titles=title,
+            prop="revisions",
+            rvprop="ids|timestamp|content",
+            rvslots="main",
+        )
+        page = data["pages"][0]
+        if page.get("invalid"):
+            raise CliError(f"Invalid page title: {title}")
+        return page
+
+    def entries(self, params: dict[str, object], *, key: str, page_property: bool = False, limit: int | None = None) -> list[dict]:
+        items: list[dict] = []
+        continuation: dict[str, object] = {}
+        while True:
+            result = self.request({"action": "query", **params, **continuation})
+            data = result["query"]
+            if page_property:
+                page = data["pages"][0]
+                if page.get("invalid") or page.get("missing"):
+                    raise CliError(f"Page does not exist or has an invalid title: {params['titles']}")
+                data = page
+            items.extend(data.get(key, []))
+            continuation = result.get("continue", {})
+            if not continuation or (limit is not None and len(items) >= limit):
+                return items if limit is None else items[:limit]
 
 
 def require_title(args: argparse.Namespace) -> str:
@@ -56,13 +161,30 @@ def read_draft(path: Path) -> str:
     return path.read_text(encoding="utf-8-sig")
 
 
-def revision_of(page: pywikibot.Page) -> tuple[int, str]:
-    return page.latest_revision_id, page.latest_revision.timestamp.isoformat()
+def existing_page(api: Api, title: str) -> dict:
+    page = api.page(title)
+    if page.get("missing"):
+        raise CliError(f"Page does not exist: {title}")
+    return page
+
+
+def revision_of(page: dict) -> tuple[int, str]:
+    if not page.get("revisions"):
+        raise CliError(f"Revision unavailable: {page['title']}")
+    rev = page["revisions"][0]
+    return rev["revid"], rev["timestamp"]
+
+
+def page_text(page: dict) -> str:
+    revision_of(page)
+    slot = page["revisions"][0].get("slots", {}).get("main", {})
+    if "content" not in slot:
+        raise CliError(f"Page content unavailable: {page['title']}")
+    return slot["content"]
 
 
 def cmd_info(_: argparse.Namespace) -> int:
-    current = site()
-    info = current.siteinfo
+    info = Api().siteinfo()
     print(f"site: {info['sitename']}")
     print(f"generator: {info['generator']}")
     print(f"lang: {info['lang']}  server: {info['server']}")
@@ -73,12 +195,12 @@ def cmd_check(_: argparse.Namespace) -> int:
     sys.stdout.reconfigure(line_buffering=True)
     sys.stderr.reconfigure(line_buffering=True)
     print(f"python: {sys.version.split()[0]}")
-    print(f"pywikibot: {pywikibot.__version__}")
+    print("transport: standard-library MediaWiki API client")
 
-    current = site()
+    api = Api()
     try:
-        info = current.siteinfo
-    except PywikibotError as error:
+        info = api.siteinfo()
+    except (CliError, ApiError) as error:
         print(f"wiki api: unavailable ({error})", file=sys.stderr)
         return 1
     print(f"wiki api: reachable ({info['sitename']}; {info['generator']})")
@@ -90,13 +212,13 @@ def cmd_check(_: argparse.Namespace) -> int:
         return 2
 
     try:
-        login(current)
-        userinfo = current.userinfo
-    except PywikibotError as error:
+        api.login(user, password)
+        userinfo = api.whoami()
+    except (CliError, ApiError) as error:
         print(f"login: failed ({error})", file=sys.stderr)
         return 1
 
-    if not current.logged_in():
+    if userinfo.get("anon") or not userinfo.get("name"):
         print("login: failed (the API did not confirm an authenticated session)", file=sys.stderr)
         return 1
 
@@ -105,6 +227,9 @@ def cmd_check(_: argparse.Namespace) -> int:
     can_edit = "edit" in rights
     print(f"edit right: {'yes' if can_edit else 'no'}")
     print(f"create-page right: {'yes' if 'createpage' in rights else 'no'}")
+    if "blockid" in userinfo:
+        print("publish check: unavailable; this account is blocked", file=sys.stderr)
+        return 1
     if not can_edit:
         print("publish check: unavailable; this account lacks the edit right", file=sys.stderr)
         return 1
@@ -116,68 +241,63 @@ def cmd_check(_: argparse.Namespace) -> int:
 def cmd_search(args: argparse.Namespace) -> int:
     if not args.title:
         raise CliError("search needs a query as the title argument.")
-    current = site()
-    found = 0
-    for page in pagegenerators.SearchPageGenerator(args.title, total=args.limit, site=current):
-        print(page.title())
-        found += 1
-    if found == 0:
+    found = Api().entries(
+        {"list": "search", "srsearch": args.title, "srlimit": min(args.limit, 500)},
+        key="search", limit=args.limit,
+    )
+    for item in found:
+        print(item["title"])
+    if not found:
         print("No pages matched.", file=sys.stderr)
     return 0
 
 
 def cmd_get(args: argparse.Namespace) -> int:
-    page = pywikibot.Page(site(), require_title(args))
-    if not page.exists():
-        raise CliError(f"Page does not exist: {page.title()}")
+    page = existing_page(Api(), require_title(args))
     revid, timestamp = revision_of(page)
-    print(f"<!-- {page.title()} revid={revid} timestamp={timestamp} -->")
-    print(page.text)
+    print(f"<!-- {page['title']} revid={revid} timestamp={timestamp} -->")
+    print(page_text(page))
     return 0
 
 
 def cmd_history(args: argparse.Namespace) -> int:
-    page = pywikibot.Page(site(), require_title(args))
-    if not page.exists():
-        raise CliError(f"Page does not exist: {page.title()}")
-    for revision in page.revisions(reverse=False, total=args.limit):
-        stamp = revision.timestamp.isoformat()
-        user = revision.user
-        comment = revision.comment or ""
-        print(f"{revision.revid}\t{stamp}\t{user}\t{comment}")
+    title = require_title(args)
+    revisions = Api().entries(
+        {"titles": title, "prop": "revisions", "rvprop": "ids|timestamp|user|comment", "rvlimit": min(args.limit, 500)},
+        key="revisions", page_property=True, limit=args.limit,
+    )
+    for rev in revisions:
+        print(f"{rev['revid']}\t{rev['timestamp']}\t{rev.get('user', '')}\t{rev.get('comment', '')}")
     return 0
 
 
 def cmd_templates(args: argparse.Namespace) -> int:
-    page = pywikibot.Page(site(), require_title(args))
-    if not page.exists():
-        raise CliError(f"Page does not exist: {page.title()}")
-    for name in sorted({tpl.title() for tpl in page.templates()}):
+    templates = Api().entries(
+        {"titles": require_title(args), "prop": "templates", "tllimit": "max"},
+        key="templates", page_property=True,
+    )
+    for name in sorted({tpl["title"] for tpl in templates}):
         print(name)
     return 0
 
 
 def cmd_download(args: argparse.Namespace) -> int:
-    page = pywikibot.Page(site(), require_title(args))
-    if not page.exists():
-        raise CliError(f"Page does not exist: {page.title()}")
+    page = existing_page(Api(), require_title(args))
     revid, timestamp = revision_of(page)
     target = require_path(args)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(page.text, encoding="utf-8", newline="\n")
-    print(f"Saved {page.title()} revid={revid} timestamp={timestamp} -> {target}")
+    target.write_text(page_text(page), encoding="utf-8", newline="\n")
+    print(f"Saved {page['title']} revid={revid} timestamp={timestamp} -> {target}")
     return 0
 
 
 def cmd_diff(args: argparse.Namespace) -> int:
-    page = pywikibot.Page(site(), require_title(args))
-    if not page.exists():
-        raise CliError(f"Page does not exist: {page.title()}")
+    page = existing_page(Api(), require_title(args))
     draft = read_draft(require_path(args))
     diff = difflib.unified_diff(
-        page.text.splitlines(keepends=True),
+        page_text(page).splitlines(keepends=True),
         draft.splitlines(keepends=True),
-        fromfile=f"live:{page.title()}@{page.latest_revision_id}",
+        fromfile=f"live:{page['title']}@{page['revisions'][0]['revid']}",
         tofile="draft",
     )
     print("".join(diff))
@@ -185,57 +305,77 @@ def cmd_diff(args: argparse.Namespace) -> int:
 
 
 def cmd_preview(args: argparse.Namespace) -> int:
-    page = pywikibot.Page(site(), require_title(args))
     draft = read_draft(require_path(args))
-    response = page.site.simple_request(
-        action="parse",
-        text=draft,
-        title=page.title(),
-        contentmodel="wikitext",
-        prop="text|categories",
-        disablelimitreport=True,
-    ).submit()
-    parsed = response.get("parse", {})
-    for warning in parsed.get("warnings", {}) or {}:
-        print(f"warning: {warning}", file=sys.stderr)
+    response = Api().request(
+        {
+            "action": "parse",
+            "text": draft,
+            "title": require_title(args),
+            "contentmodel": "wikitext",
+            "prop": "text|categories",
+            "disablelimitreport": "1",
+        },
+        post=True,
+    )
+    parsed = response["parse"]
+    for module, warning in response.get("warnings", {}).items():
+        warning_text = warning.get("warnings", warning.get("*", module)) if isinstance(warning, dict) else warning
+        print(f"warning: {warning_text}", file=sys.stderr)
     text = parsed.get("text", "")
-    print(text.get("*", "") if isinstance(text, dict) else text)
+    print(text if isinstance(text, str) else text.get("*", ""))
     return 0
-
-
-def login(current: pywikibot.site.APISite) -> None:
-    user = os.environ.get(USER_ENV)
-    password = os.environ.get(PASSWORD_ENV)
-    if not user or not password:
-        raise CliError(f"Set {USER_ENV} and {PASSWORD_ENV} to a bot password before publishing.")
-    manager = pywikibot.login.ClientLoginManager(password=password, site=current, user=user)
-    if not manager.login():
-        raise CliError("Login failed; check the bot password and its rights.")
 
 
 def cmd_publish(args: argparse.Namespace) -> int:
     if not args.summary:
         raise CliError("publish requires --summary describing what changed and why.")
-    current = site()
-    login(current)
-    page = pywikibot.Page(current, require_title(args))
+    title = require_title(args)
     draft = read_draft(require_path(args))
-    base = int(args.base) if args.base else None
+    user = os.environ.get(USER_ENV)
+    password = os.environ.get(PASSWORD_ENV)
+    if not user or not password:
+        raise CliError(f"Set {USER_ENV} and {PASSWORD_ENV} to a bot password before publishing.")
 
-    if page.exists():
+    api = Api()
+    api.login(user, password)
+    base = args.base
+    page = api.page(title)
+
+    params: dict[str, object] = {
+        "action": "edit",
+        "title": title,
+        "text": draft,
+        "summary": args.summary,
+        "bot": "1",
+        "assert": "user",
+        "maxlag": 5,
+    }
+    if page.get("missing"):
+        if base and not args.force:
+            raise CliError("Page no longer exists; re-fetch and review before recreating it.")
+        params["createonly"] = "1"
+    else:
         revid, timestamp = revision_of(page)
         if base is not None and revid != base and not args.force:
             raise CliError(
                 f"Revision moved: draft base {base}, live {revid}. Re-fetch, re-apply, and review; "
                 "use --force only after confirming the intent still holds."
             )
-        page.text = draft
-    else:
-        page.text = draft
+        params["basetimestamp"] = timestamp
+        params["baserevid"] = revid
+        params["nocreate"] = "1"
 
-    page.save(summary=args.summary, minor=False, bot=True)
-    saved = pywikibot.Page(current, page.title())
-    print(f"saved {saved.title()} revid={saved.latest_revision_id}")
+    params["token"] = api.csrf()
+    result = api.request(params, post=True).get("edit", {})
+    if result.get("result") != "Success":
+        detail = f"{result.get('result', 'unknown')} {result.get('info', '')}".strip()
+        raise CliError(f"save failed: {detail}")
+    saved = api.page(result.get("title", title))
+    saved_revision, _ = revision_of(saved)
+    expected_revision = result.get("newrevid", result.get("oldrevid"))
+    if not expected_revision or saved_revision != expected_revision or page_text(saved) != draft:
+        raise CliError("Save returned success, but the re-read differs; inspect the live page before retrying.")
+    print(f"saved {saved['title']} revid={saved_revision}")
     return 0
 
 
@@ -254,15 +394,20 @@ COMMANDS = {
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog="wiki", description="Brotato Wiki CLI via Pywikibot.")
+    parser = argparse.ArgumentParser(
+        prog="wiki", description="Brotato Wiki CLI over the MediaWiki API."
+    )
     parser.add_argument("--command", required=True, choices=sorted(COMMANDS))
     parser.add_argument("--title")
     parser.add_argument("--path")
     parser.add_argument("--limit", type=int, default=10)
     parser.add_argument("--summary")
-    parser.add_argument("--base")
+    parser.add_argument("--base", type=int)
     parser.add_argument("--force", action="store_true")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.limit < 1:
+        parser.error("--limit must be positive")
+    return args
 
 
 def main(argv: list[str]) -> int:
@@ -272,8 +417,11 @@ def main(argv: list[str]) -> int:
     except CliError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
-    except PywikibotError as error:
-        print(f"pywikibot error: {error}", file=sys.stderr)
+    except ApiError as error:
+        print(f"wiki api error: {error}", file=sys.stderr)
+        return 1
+    except OSError as error:
+        print(f"error: {error}", file=sys.stderr)
         return 1
 
 

@@ -25,3 +25,7 @@ Writing 保留编辑分支契约 `skills/modules/brotato-wiki.md`、编辑地图
 ## Follow-up: 快速配置与可用性检测
 
 用户随后指出手动配置麻烦，且不确定配置后能否正常使用。插件升至 1.1.0：`config` 通过 `Read-Host` 读取登录名与安全输入的 bot password，用 `[Environment]::SetEnvironmentVariable(..., 'User')` 持久化后立即运行检查；`check` 只读地报告 Python/Pywikibot 版本、站点可达性、登录身份以及 `edit`/`createpage` 权限，任何页面都不会被改动。退出码区分未配置凭据（2）、登录失败或缺少编辑权（1）与就绪（0）。沿用既有的 `BROTATO_WIKI_USER`、`BROTATO_WIKI_PASSWORD` 环境变量，不引入新的配置文件，也不检查 Pywikibot 自身的 `user-config.py`。
+
+## Reversal: 传输层改为站点定制的最小 API 客户端
+
+传输层选择由 [站点定制 API 客户端](2026-12-12-brotato-wiki-direct-api.md) 取代；此记录保留插件独立与 Writing 附属关系的决定。

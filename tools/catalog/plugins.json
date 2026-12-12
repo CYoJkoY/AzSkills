@@ -277,13 +277,13 @@
     {
       "id": "brotato-wiki",
       "kind": "standalone",
-      "version": "1.1.0",
+      "version": "2.0.0",
       "source": "plugins/brotato-wiki",
       "skills": [
         "brotato-wiki"
       ],
       "parent": "writing",
-      "description": "Configure credentials, check access, and read, diff, preview, or publish Brotato Wiki pages through the local Pywikibot package with revision-safe MediaWiki edits.",
+      "description": "Configure credentials, check access, and read, diff, preview, or publish Brotato Wiki pages through a standard-library MediaWiki API client with revision-safe edits.",
       "icon": "plugins/brotato-wiki/assets/brotato-wiki.png",
       "brandColor": "#B0442B",
       "category": "Productivity",
