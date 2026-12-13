@@ -68,10 +68,12 @@ Read the files a task needs with `raea guide motion/NAME`, one or two at a time,
    or `var(--brand-*)` where a class can't reach. Never write a hex palette of your own. A role the kit leaves empty
    is yours to decide from the brand's own colours (`motion/brand`).
 8. **Sound is part of the edit.** Decide what each scene is heard as (silence, its own sound, source music, score,
-   effects) before placing any; music is composed for the cut, never a bed by default. Each sound goes in its own
-   `<Sequence from layout="none">`. Use `gainDb` for levels, Tone.js for music (`motion/music`: sample-library or
-   TokenSynth instruments in a Sampler, playing a motif, chords that move and a rhythm) and `sao()` for foley, and
-   put one `<Mix lufs={-14} />` in the composition. Put the sounds in the tree in time order.
+   effects) before placing any; music is cut to the edit, never a bed by default. Each sound goes in its own
+   `<Sequence from layout="none">`. Use `gainDb` for levels and put one `<Mix lufs={-14} />` in the composition.
+   Music is found, never generated: take a real recording from a public music source (public domain, CC0 or CC-BY,
+   credited), then process it with ffmpeg (`raea media` is the same commands) before it goes in. `sao()` is for
+   effects and foley only, and TokenSynth only fills a timbre no library has. Never make a piece's music with SAO,
+   TokenSynth, `raea gen music` or notes written by hand (`motion/music`). Put the sounds in the tree in time order.
 9. **Keep animated styles present on every frame.** The engine keeps a style property that React stops sending.
    Write `transform: scale(1)` and `opacity: 1` rather than leaving them out when an animation settles. Always set
    `fontFamily`, because the engine's default face is a serif.

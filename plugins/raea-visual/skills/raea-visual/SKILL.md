@@ -1,6 +1,6 @@
 ---
 name: raea-visual
-description: Build, edit, check, and deliver video when RAEA is requested, already used by the project, or selected with visual-production. Teach RAEA frame-pure React/TypeScript, GPU 3D, word-timed footage, and sound under the presentation/video quality umbrella.
+description: Build, edit, check, and deliver video when RAEA is requested, already used by the project, or selected with visual-production. Teach RAEA frame-pure React/TypeScript, GPU 3D, word-timed footage, and public-sourced music processed with ffmpeg under the presentation/video quality umbrella.
 ---
 
 # RAEA Visual
@@ -9,7 +9,8 @@ RAEA (the Render Anything Engine) renders React/TypeScript compositions as
 video on the GPU through Bevy. This skill teaches how to build, check, and
 deliver a piece in RAEA: the project and workspace model, the frame-pure
 composition rules, GPU 3D and 3D scenes, footage cut to words, beat-synced
-cuts, local foley and instruments, and QA to a measured floor.
+cuts, music taken from public recordings and processed with ffmpeg, local
+foley and instruments, and QA to a measured floor.
 
 It is a specialist affiliate of the `visual-production` plugin. Narrative,
 quality policy, and final delivery stay with `visual-production`; this skill
@@ -25,11 +26,11 @@ workflow; retain the brief and identify the missing umbrella review.
 
 - Use when: the user requests RAEA, the project already uses RAEA (`brief.ts` plus RAEA imports/configuration), or `visual-production` selects it for the brief. A `.tsx` file, Bevy task, or request for 3D alone does not establish that choice.
 - Do not use when: the work belongs to another explicitly chosen engine, an HTML report, or a slide/document with no RAEA implementation. Route those through the umbrella's matching specialist.
-- Owns: the RAEA workspace and project layout, frame-pure composition code, `useCurrentFrame` timing, 3D and scene rendering, footage cutting and word cues, sound construction, and `raea check`/`raea render` QA.
+- Owns: the RAEA workspace and project layout, frame-pure composition code, `useCurrentFrame` timing, 3D and scene rendering, footage cutting and word cues, sourcing and processing music, sound construction, and `raea check`/`raea render` QA.
 - Inputs: the brief and its goals, brand kit and assets, footage and transcripts, the RAEA version, the target shape and platform, and any taste file the person maintains.
 - Outputs: RAEA composition files, renders under `out/`, check reports, and a short evidence note naming the stills and export that were inspected.
 - Compose with: load `visual-production` for narrative, story, and delivery policy; use its bundled slide/Remotion workflows when appropriate, and the installed `design` or `visual-assets` workflows for interfaces and real brand marks.
-- Gates: frame-pure animation; clamped interpolation unless deliberately extrapolated; cues timed to words or a song map; `raea check` on the newest render and `raea check --at done` for the brief's goals; inspected stills and full export; a mix meeting the floor; umbrella acceptance criteria met.
+- Gates: frame-pure animation; clamped interpolation unless deliberately extrapolated; cues timed to words or a song map; music from a real public recording processed with ffmpeg, never generated; `raea check` on the newest render and `raea check --at done` for the brief's goals; inspected stills and full export; a mix meeting the floor; umbrella acceptance criteria met.
 
 ## Modes
 
@@ -39,7 +40,7 @@ workflow; retain the brief and identify the missing umbrella review.
 | `compose` | A new piece or scene must be built | Read context, plan in `brief.ts`, write frame-pure components, render stills, iterate | Composition files and reviewed stills |
 | `edit` | Existing footage must be cut or retimed | Transcribe, cut to words, place cues, set trims | Cut composition and `words.json` |
 | `3d` | GPU 3D, splats, or a 3D scene is needed | Choose 3D or Blender/Godot handoff, build parts, light, render | 3D scene and shot |
-| `audio` | Music, foley, or narration must be built | Decide what each scene is heard as, compose, level, master | Mixed sound meeting the floor |
+| `audio` | Music, foley, or narration must be built | Decide what each scene is heard as, source music from public recordings, process with ffmpeg, add foley, level, master | Mixed sound meeting the floor |
 | `play` | A playable ad or game is the deliverable | Build state, input, and events on the game SDK | Playable artifact |
 | `deliver` | A checked piece must ship | Render master/high, review export, return local artifacts and evidence to the umbrella | Deliverable and evidence |
 | `review` | An existing RAEA piece needs a defect pass | Check, pull stills, list defects by severity, propose fixes | Ranked findings and patches |
@@ -198,13 +199,38 @@ These are the engine's invariants, not a house style. See
   properties present on every frame, and always set `fontFamily`.
 - Sound is part of the edit: decide what each scene is heard as, keep each
   sound in its own `Sequence`, level with `gainDb`, and master to the floor.
+  Music comes from a public recording processed with ffmpeg, never from a
+  model (see Music below).
+
+## Music
+
+A piece's music is a real recording from a public music source, processed with
+ffmpeg before it goes in. Generated music is not music here, however it sounds:
+it is the one thing the models on this machine are not for.
+
+- **Find it.** Take a track from a public music source whose licence allows the
+  piece: public domain, CC0, or CC-BY with its credit where the piece is shown.
+  Never a non-commercial (NC), no-derivatives (ND), share-alike (SA) or
+  "personal use" track. Record where each track came from (its page, its author,
+  its licence) in the project, and keep its licence text beside the file.
+- **Process it.** Never drop the download in as-is. Trim it to the cut, level
+  it, fade its edges and match its loudness with ffmpeg before it reaches the
+  composition: `raea media` runs the same operations natively (`raea media trim
+  FILE --from S --to S -o OUT.mp4`, `raea media loudness FILE`, `raea media audio
+  FILE -o OUT.wav`), and `raea ffmpeg ARGS` / `raea ffprobe ARGS` read the
+  command lines written by reflex and run them as those verbs. Cut to the song's
+  map (`raea song FILE`) so picture and music share their beats.
+- **Never generate it.** Do not make a piece's music with SAO, TokenSynth,
+  `raea gen music`, or notes written by hand in Tone.js or a synth. SAO and
+  TokenSynth are for effects, foley and a missing timbre only; a bed from a
+  model is the mistake this rule exists to stop.
 
 ## RAEA versus Remotion
 
 Honor the requested engine and existing project first. For an open choice,
 RAEA is useful for GPU/Bevy 3D, splats, a scene lit and shot like
-film, footage cut by spoken words, cuts synced to a song, local foley or
-instruments, or a playable game or ad. Remotion (via `visual-production`'s
+film, footage cut by spoken words, cuts synced to a song, local foley, or a
+playable game or ad. Remotion (via `visual-production`'s
 `remotion-production`) is useful when the piece is a
 deterministic DOM/SVG/data video where React-on-the-web fidelity and a pure
 data pipeline matter most. These are overlapping capabilities, not exclusive
@@ -230,6 +256,9 @@ silently switching a requested RAEA implementation to Remotion.
 - Every `interpolate` is clamped unless deliberately extrapolated.
 - Cues are timed to words or the song map; names the voice says are on screen
   when it says them, spelled as the brief has them.
+- Music is a real recording from a licensed public source, credited where its
+  licence asks, and processed with ffmpeg; none of it is generated by SAO,
+  TokenSynth, `raea gen music` or hand-written notes.
 - Text fits and stays out of platform safe zones; nothing flashes past three
   times a second; the mix is about -14 LUFS with true peak at or below -1 dBTP.
 - `raea check` passes on the newest render and `raea check --at done` passes for the
