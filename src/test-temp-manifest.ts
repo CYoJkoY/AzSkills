@@ -7,7 +7,7 @@ import {syncBuiltinESMExports} from 'node:module';
 import {mock} from 'node:test';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {artifactPrefix, cleanup, initialize, manifestPath, recoverLock, register as registerEntry, type Entry} from '../plugins/codex-plugin/taste/hooks/temp-manifest.ts';
+import {artifactPrefix, cleanup, initialize, manifestPath, recoverLock, register as registerEntry, sweepAbandoned, taskOwner, type Entry} from '../plugins/codex-plugin/taste/hooks/temp-manifest.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const hook = path.join(root, 'plugins/codex-plugin/taste/hooks/temporary-files.ts');
@@ -31,16 +31,22 @@ const entryStates = async (file: string): Promise<Map<string, string | undefined
     return [entry.path, entry.state];
   }));
 };
-const callHook = (event: string, extra: Record<string, unknown> = {}) => {
+const callHook = (event: string, extra: Record<string, unknown> = {}, env: Record<string, string> = environment) => {
   const result = spawnSync(process.execPath, [hook], {
     input: JSON.stringify({hook_event_name: event, cwd: fixture, session_id: session, ...extra}),
     encoding: 'utf8',
     cwd: root,
-    env: environment,
+    env,
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   return JSON.parse(result.stdout) as Record<string, unknown>;
 };
+const callHookFully = (event: string, extra: Record<string, unknown> = {}, env: Record<string, string> = environment) => spawnSync(process.execPath, [hook], {
+  input: JSON.stringify({hook_event_name: event, cwd: fixture, session_id: session, ...extra}),
+  encoding: 'utf8',
+  cwd: root,
+  env,
+});
 const assertContinues = (output: Record<string, unknown>): void => {
   assert.equal(output.continue, true);
   assert.equal(output.decision, undefined);
@@ -364,14 +370,7 @@ try {
   await unlink(temporary('error-cause/keep.txt'));
   await cleanup(fixture, session);
 
-  await initialize(fixture, 'other-session');
-  await register(fixture, 'other-session', {path: 'other.txt', kind: 'file'});
-  await writeFile(temporary('other.txt', 'other-session'), 'other task');
-  callHook('UserPromptSubmit');
-  callHook('Stop');
-  assert.equal(await exists(temporary('other.txt', 'other-session')), true);
-  assert.equal(await exists(manifestPath(fixture, 'other-session')), true);
-  await cleanup(fixture, 'other-session');
+  await assertAbandonedSessionSweep();
 
   const init = spawnSync(process.execPath, [helper, 'init', session], {cwd: fixture, env: environment, encoding: 'utf8'});
   assert.equal(init.status, 0, init.stderr);
@@ -396,6 +395,102 @@ try {
 } finally {
   await rm(fixture, {recursive: true, force: true});
   await rm(pluginData, {recursive: true, force: true});
+}
+
+async function assertAbandonedSessionSweep(): Promise<void> {
+  const emptyCodexHome = path.join(fixture, 'codex-home');
+  await mkdir(emptyCodexHome);
+  const env = {...environment, CODEX_HOME: emptyCodexHome};
+  const abandoned = 'abandoned-session';
+  await initialize(fixture, abandoned);
+  await register(fixture, abandoned, {path: 'other.txt', kind: 'file'});
+  await register(fixture, abandoned, {path: 'other-dir', kind: 'directory'});
+  await register(fixture, abandoned, {path: 'other-dir/child.txt', kind: 'file'});
+  await mkdir(temporary('other-dir', abandoned));
+  await writeFile(temporary('other.txt', abandoned), 'other task');
+  await writeFile(temporary('other-dir/child.txt', abandoned), 'other task');
+
+  // A recent session must survive the sweep, even when it is not the current one.
+  callHook('UserPromptSubmit', {}, env);
+  callHook('Stop', {}, env);
+  assert.equal(await exists(temporary('other.txt', abandoned)), true);
+  assert.equal(await exists(manifestPath(fixture, abandoned)), true);
+
+  // A session with an active manifest lock is never treated as abandoned.
+  const old = new Date(Date.now() - 5 * 60 * 60 * 1000);
+  await filesystem.utimes(manifestPath(fixture, abandoned), old, old);
+  await writeFile(manifestPath(fixture, abandoned) + '.lock', JSON.stringify({pid: process.pid}));
+  let report = await sweepAbandoned(fixture, session, {codexHome: emptyCodexHome});
+  assert.equal(report.cleaned, 0);
+  assert.equal(await exists(temporary('other.txt', abandoned)), true);
+  await unlink(manifestPath(fixture, abandoned) + '.lock');
+
+  // Once inactive long enough, the manifest is resumed and cleaned by the next conversation.
+  report = await sweepAbandoned(fixture, session, {codexHome: emptyCodexHome});
+  assert.equal(report.cleaned, 3);
+  assert.equal(report.sessions, 1);
+  assert.equal(await exists(temporary('other.txt', abandoned)), false);
+  assert.equal(await exists(temporary('other-dir', abandoned)), false);
+  assert.equal(await exists(manifestPath(fixture, abandoned)), false);
+
+  // A live transcript keeps its session out of the sweep even after manifest inactivity.
+  const live = '01a20000-0000-7000-8000-000000000001';
+  await initialize(fixture, live);
+  await register(fixture, live, {path: 'live.txt', kind: 'file'});
+  await writeFile(temporary('live.txt', live), 'live task');
+  await filesystem.utimes(manifestPath(fixture, live), old, old);
+  const rollout = path.join(emptyCodexHome, 'sessions', '2026', '12', '14', 'rollout-2026-12-14T06-00-00-' + live + '.jsonl');
+  await mkdir(path.dirname(rollout), {recursive: true});
+  await writeFile(rollout, '{}\n');
+  report = await sweepAbandoned(fixture, session, {codexHome: emptyCodexHome});
+  assert.equal(report.cleaned, 0);
+  assert.equal(await exists(temporary('live.txt', live)), true);
+  assert.equal(await exists(manifestPath(fixture, live)), true);
+  await filesystem.utimes(rollout, old, old);
+  report = await sweepAbandoned(fixture, session, {codexHome: emptyCodexHome});
+  assert.equal(report.cleaned, 1);
+  assert.equal(await exists(temporary('live.txt', live)), false);
+
+  // Without a manifest, artifacts are reclaimed only after inactivity and only by exact prefix.
+  const orphan = 'orphan-session';
+  await taskOwner(fixture, orphan);
+  await register(fixture, orphan, {path: 'orphan.txt', kind: 'file'});
+  await writeFile(temporary('orphan.txt', orphan), 'orphan');
+  await unlink(manifestPath(fixture, orphan));
+  await writeFile(temporary('unrelated.txt'), 'keep');
+  report = await sweepAbandoned(fixture, session, {codexHome: emptyCodexHome});
+  assert.equal(report.cleaned, 0, 'Recent orphaned artifacts must be left alone');
+  await filesystem.utimes(temporary('orphan.txt', orphan), old, old);
+  report = await sweepAbandoned(fixture, session, {codexHome: emptyCodexHome});
+  assert.equal(report.cleaned, 1);
+  assert.equal(report.sessions, 1);
+  assert.equal(await exists(temporary('orphan.txt', orphan)), false);
+  assert.equal(await exists(temporary('unrelated.txt')), true);
+  await unlink(temporary('unrelated.txt'));
+
+  // The lifecycle hook performs the sweep for the root session on prompts and reports no errors.
+  const leftover = 'leftover-session';
+  await initialize(fixture, leftover);
+  await register(fixture, leftover, {path: 'leftover.txt', kind: 'file'});
+  await writeFile(temporary('leftover.txt', leftover), 'leftover');
+  await filesystem.utimes(manifestPath(fixture, leftover), old, old);
+  const hookResult = callHookFully('UserPromptSubmit', {}, env);
+  assert.equal(hookResult.status, 0, hookResult.stderr);
+  assert.equal(hookResult.stderr, '');
+  assert.equal(await exists(temporary('leftover.txt', leftover)), false);
+  assert.equal(await exists(manifestPath(fixture, leftover)), false);
+
+  // Tool-time hooks do not sweep; the prompt and session boundaries own that work.
+  const toolLeftover = 'tool-leftover-session';
+  await initialize(fixture, toolLeftover);
+  await register(fixture, toolLeftover, {path: 'tool-leftover.txt', kind: 'file'});
+  await writeFile(temporary('tool-leftover.txt', toolLeftover), 'leftover');
+  await filesystem.utimes(manifestPath(fixture, toolLeftover), old, old);
+  callHook('PreToolUse');
+  assert.equal(await exists(temporary('tool-leftover.txt', toolLeftover)), true);
+  callHook('UserPromptSubmit', {}, env);
+  assert.equal(await exists(temporary('tool-leftover.txt', toolLeftover)), false);
+  await callHook('Stop', {}, env);
 }
 
 async function assertResumableStates(): Promise<void> {

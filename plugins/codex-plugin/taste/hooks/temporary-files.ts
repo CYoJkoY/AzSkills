@@ -4,7 +4,7 @@ import path from 'node:path';
 import process from 'node:process';
 import {fileURLToPath} from 'node:url';
 import {context, readStdin, type HookResult} from '../../hooks/hook-result.ts';
-import {artifactPrefix, cleanupSession, initialize, taskOwner} from './temp-manifest.ts';
+import {artifactPrefix, cleanupSession, initialize, sweepAbandoned, taskOwner} from './temp-manifest.ts';
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'temp-manifest.ts');
 
@@ -47,16 +47,26 @@ async function run(raw: string, state: {root: string; session: string}): Promise
   const owner = await taskOwner(input.cwd, session, child && input.session_id !== session ? input.session_id : null);
   state.root = owner.root;
   const parent = owner.parent;
+  const warnings: string[] = [];
+  if (!child && (eventName === 'SessionStart' || eventName === 'UserPromptSubmit')) {
+    try {
+      const report = await sweepAbandoned(owner.root, session);
+      warnings.push(...report.warnings);
+    } catch (error) {
+      warnings.push('Cross-session cleanup could not run: ' + (error instanceof Error ? error.message : String(error)));
+    }
+  }
   if (eventName === 'Stop') {
     await cleanupSession(owner.root, session, parent);
-    return {stdout: {continue: true}};
+    return {stdout: {continue: true}, ...(warnings.length ? {stderr: warnings.map((warning) => 'Temporary sweep warning: ' + warning).join('\n')} : {})};
   }
   const manifest = await initialize(owner.root, session, false);
   if (eventName === 'PreToolUse') return {stdout: {continue: true}};
   const command = helperCommand(session, 'add') + ' <relative-path> [file|directory]';
-  const text = 'Temporary-file manifest for this session: ' + manifest + '. Before creating each disposable artifact, register its exact path using ' + command + ' from ' + owner.root + '. Every top-level artifact name must start with ' + artifactPrefix(session) + ' to prevent overlapping session ownership. Register directories and their children individually. Only new task-owned paths inside this root may be registered; keep deliverables out of the manifest. The Stop hook checks only entries marked present, records missing or successfully removed paths as absent, skips absent entries, and deletes the manifest last. Register an absent path again before recreating it. Cleanup failures retain recovery records and report a warning without blocking development or ending the session. Stop writers before cleanup. After the final verification or build, before delivery, remove the registered artifacts with ' + helperCommand(session, 'clean') + ' or delete them, and confirm each path is absent; Stop is the safety net, not the cleanup plan. Paths in nested development worktrees must also be relative to this task root.';
+  const text = 'Temporary-file manifest for this session: ' + manifest + '. Before creating each disposable artifact, register its exact path using ' + command + ' from ' + owner.root + '. Every top-level artifact name must start with ' + artifactPrefix(session) + ' to prevent overlapping session ownership. Register directories and their children individually. Only new task-owned paths inside this root may be registered; keep deliverables out of the manifest. The Stop hook checks only entries marked present, records missing or successfully removed paths as absent, skips absent entries, and deletes the manifest last. Register an absent path again before recreating it. Leftover manifests from an interrupted conversation in this root are swept automatically at session start and on each prompt: an inactive session is reclaimed, an active one is skipped, and a failed sweep keeps its recovery records for retry. Cleanup failures retain recovery records and report a warning without blocking development or ending the session. Stop writers before cleanup. After the final verification or build, before delivery, remove the registered artifacts with ' + helperCommand(session, 'clean') + ' or delete them, and confirm each path is absent; Stop is the safety net, not the cleanup plan. Paths in nested development worktrees must also be relative to this task root.';
   const childRule = parent !== null ? ' This child manifest is isolated from the parent and siblings; child Stop cleans only this manifest. The parent Stop also collects unfinished child manifests after all child writers have stopped.' : ' Wait for all child agents and stop their writers before the parent Stop collects child manifests.';
-  return context(eventName, text + childRule);
+  const result = context(eventName, text + childRule);
+  return warnings.length ? {...result, stderr: warnings.map((warning) => 'Temporary sweep warning: ' + warning).join('\n')} : result;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

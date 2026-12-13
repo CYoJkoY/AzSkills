@@ -178,6 +178,16 @@ what remains. Hook warnings allow independent development to continue; they
 do not waive the delivery gate. Stop is the safety net, not the cleanup plan.
 Never use wildcard or whole-directory deletion in place of this cleanup.
 
+Resuming interrupted work is part of the same gate. A manifest or owner record
+left in the task root by an earlier conversation means that conversation may
+have stopped before cleanup, so do not ignore it because this turn did not
+write it. SessionStart and UserPromptSubmit sweep the task root: an inactive
+session is cleaned with the ordinary registered-path guarantees, a session
+that is still active is skipped, and a lost manifest is reclaimed only by its
+exact artifact prefix. The current session and its subagents are excluded. If
+the sweep reports a warning, resolve the exact path it names before delivery;
+`sweep <session>` runs the same pass on demand.
+
 ## Hook participation
 
 - SessionStart and UserPromptSubmit load this workflow and instruct automatic
