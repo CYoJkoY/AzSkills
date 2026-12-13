@@ -12,8 +12,20 @@ type TrackedEntry = Entry & {state: 'present' | 'removing' | 'absent'};
 type Header = {version: 1; root: string; session: string};
 type Manifest = {file: string; header: Header; entries: TrackedEntry[]};
 type Owner = {version: 1; root: string; session: string; parent: string | null};
+export type SweepOptions = {staleMs?: number; codexHome?: string | null; now?: number};
+export type SweepReport = {cleaned: number; sessions: number; warnings: string[]};
+type Settings = {
+  staleMs: number;
+  codexHome: string | null;
+  now: number;
+  index?: Promise<Map<string, string[]>>;
+  mtimes: Map<string, Promise<number | null>>;
+};
 const delay = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 class JournalError extends Error {}
+
+/** A session without manifest writes or transcript activity for this long is treated as abandoned. */
+const DEFAULT_STALE_MS = 2 * 60 * 60 * 1000;
 
 const messages = {
   stateCommitFailed: 'Temporary manifest state could not be committed: ',
@@ -23,6 +35,7 @@ const messages = {
   interruptedRemoval: 'Interrupted temporary removal requires inspection; removing entries were skipped. Register the path again while absent to authorize a new cleanup: ',
   liveOwner: 'Temporary manifest is busy; the lock owner is still running; do not remove its lock.',
   cleanupCompleted: (count: number): string => 'Completed cleanup for ' + count + ' temporary entries.\n',
+  sweepCompleted: (report: SweepReport): string => 'Swept ' + report.cleaned + ' temporary entries from ' + report.sessions + ' abandoned sessions.\n',
 } as const;
 
 function code(error: unknown): unknown {
@@ -41,6 +54,12 @@ async function status(file: string) {
 function inside(root: string, file: string): boolean {
   const relative = path.relative(root, file);
   return relative !== '' && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
+}
+
+function samePath(first: string, second: string): boolean {
+  const left = path.resolve(first);
+  const right = path.resolve(second);
+  return process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right;
 }
 
 export function manifestPath(root: string, session: string): string {
@@ -63,6 +82,241 @@ function ownerDirectory(): string {
 
 function ownerPath(session: string, parent: string | null): string {
   return path.join(ownerDirectory(), (parent === null ? key(session) : key(parent) + '.child-' + key(session)) + '.json');
+}
+
+/*
+ * Cross-session takeover.
+ *
+ * A crash, a network interruption, or a closed conversation can leave another
+ * session's manifest (or its artifacts, after the manifest itself was lost)
+ * behind in a task root. A new conversation must not ignore that garbage just
+ * because it did not write the manifest itself. The sweep below reclaims only
+ * paths belonging to sessions that show no activity for a while, and it keeps
+ * every existing deletion guarantee: exact registered paths, no wildcard or
+ * recursive removal, and recovery records on failure.
+ */
+
+async function scanRollouts(codexHome: string): Promise<Map<string, string[]>> {
+  const index = new Map<string, string[]>();
+  for (const folder of ['sessions', 'archived_sessions']) {
+    const base = path.join(codexHome, folder);
+    let names: string[];
+    try {
+      names = (await readdir(base, {recursive: true})) as string[];
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      const match = /(?:^|[\\/])rollout-[^\\/]*-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/.exec(name);
+      if (!match) continue;
+      const files = index.get(match[1]!) ?? [];
+      files.push(path.join(base, name));
+      index.set(match[1]!, files);
+    }
+  }
+  return index;
+}
+
+async function rolloutMtime(session: string, settings: Settings): Promise<number | null> {
+  if (settings.codexHome === null) return null;
+  let pending = settings.mtimes.get(session);
+  if (!pending) {
+    pending = (async () => {
+      settings.index ??= scanRollouts(settings.codexHome!);
+      const files = (await settings.index).get(session);
+      if (!files) return null;
+      let latest = 0;
+      for (const file of files) {
+        const info = await status(file);
+        if (info?.isFile()) latest = Math.max(latest, info.mtimeMs);
+      }
+      return latest || null;
+    })();
+    settings.mtimes.set(session, pending);
+  }
+  return pending;
+}
+
+/** True when a manifest operation is in progress; false only for a provably dead owner. */
+async function lockIsLive(lock: string): Promise<boolean | null> {
+  const info = await status(lock);
+  if (!info) return null;
+  if (!info.isFile() || info.isSymbolicLink()) return true;
+  try {
+    const owner: unknown = JSON.parse(await readFile(lock, 'utf8'));
+    if (!record(owner) || !Number.isSafeInteger(owner.pid) || Number(owner.pid) <= 0) return true;
+    try {
+      process.kill(Number(owner.pid), 0);
+      return true;
+    } catch (error) {
+      return code(error) === 'ESRCH' ? false : true;
+    }
+  } catch {
+    return true;
+  }
+}
+
+async function newestArtifact(root: string, session: string): Promise<number> {
+  const prefix = artifactPrefix(session);
+  let latest = 0;
+  for (const name of await readdir(root)) {
+    if (!name.startsWith(prefix)) continue;
+    const info = await status(path.join(root, name));
+    if (info) latest = Math.max(latest, info.mtimeMs);
+  }
+  return latest;
+}
+
+/**
+ * Latest evidence that the session is still in use: its transcript, then its
+ * manifest, then the artifacts themselves when the manifest is already gone.
+ */
+async function lastActivity(root: string, session: string, file: string, settings: Settings): Promise<number> {
+  const rollout = await rolloutMtime(session, settings);
+  if (rollout !== null) return rollout;
+  const manifest = await status(file);
+  if (manifest) return manifest.mtimeMs;
+  return newestArtifact(root, session);
+}
+
+async function sessionIsLive(root: string, session: string, file: string, settings: Settings): Promise<boolean> {
+  if (await lockIsLive(file + '.lock') === true) return true;
+  return settings.now - await lastActivity(root, session, file, settings) <= settings.staleMs;
+}
+
+async function manifestHeader(file: string): Promise<Header | null> {
+  const info = await status(file);
+  if (!info?.isFile() || info.isSymbolicLink()) return null;
+  const text = await readFile(file, 'utf8');
+  const end = text.indexOf('\n');
+  try {
+    const value: unknown = JSON.parse(end === -1 ? text : text.slice(0, end));
+    if (record(value) && value.version === 1 && typeof value.root === 'string' && typeof value.session === 'string') {
+      return value as Header;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function sessionTree(current: string, owners: Map<string, Owner>): Set<string> {
+  const tree = new Set([current]);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const owner of owners.values()) {
+      if (owner.parent !== null && tree.has(owner.parent) && !tree.has(owner.session)) {
+        tree.add(owner.session);
+        changed = true;
+      }
+    }
+  }
+  return tree;
+}
+
+async function readOwners(warnings: string[]): Promise<Map<string, {owner: Owner; file: string}>> {
+  const owners = new Map<string, {owner: Owner; file: string}>();
+  const directory = ownerDirectory();
+  if (!await status(directory)) return owners;
+  for (const name of await readdir(directory)) {
+    if (!name.endsWith('.json')) continue;
+    const file = path.join(directory, name);
+    try {
+      const owner = await readOwner(file);
+      owners.set(owner.session, {owner, file});
+    } catch (error) {
+      warnings.push('Unreadable session task-root record kept for inspection: ' + file + ': ' + (error instanceof Error ? error.message : String(error)));
+    }
+  }
+  return owners;
+}
+
+/** Reclaims an abandoned session's leftover artifacts when its manifest is already lost. */
+async function sweepOrphans(root: string, session: string, report: SweepReport): Promise<number> {
+  const prefix = artifactPrefix(session);
+  let remaining = 0;
+  for (const name of await readdir(root)) {
+    if (!name.startsWith(prefix)) continue;
+    const target = path.join(root, name);
+    const info = await status(target);
+    if (!info) continue;
+    if (info.isSymbolicLink()) {
+      remaining += 1;
+      report.warnings.push('Symbolic link is not a temporary artifact and was kept: ' + target);
+      continue;
+    }
+    try {
+      if (info.isDirectory()) await rmdir(target);
+      else if (info.isFile()) await unlink(target);
+      else {
+        remaining += 1;
+        report.warnings.push('Unsupported temporary artifact type was kept: ' + target);
+        continue;
+      }
+      report.cleaned += 1;
+    } catch (error) {
+      remaining += 1;
+      report.warnings.push('Leftover temporary path could not be removed: ' + target + ': ' + (error instanceof Error ? error.message : String(error)));
+    }
+  }
+  return remaining;
+}
+
+/**
+ * Cleans manifests and orphaned artifacts left in `root` by sessions other
+ * than `current` and its own subtree once they have been inactive long enough.
+ * Active sessions, including ones merely open in another window, are skipped
+ * while their transcript keeps changing.
+ */
+export async function sweepAbandoned(root: string, current: string, options: SweepOptions = {}): Promise<SweepReport> {
+  manifestPath(root, current);
+  const canonical = await realpath(root);
+  const settings: Settings = {
+    staleMs: options.staleMs ?? DEFAULT_STALE_MS,
+    codexHome: options.codexHome === undefined ? (process.env.CODEX_HOME?.trim() || null) : options.codexHome,
+    now: options.now ?? Date.now(),
+    mtimes: new Map(),
+  };
+  const report: SweepReport = {cleaned: 0, sessions: 0, warnings: []};
+  const owners = await readOwners(report.warnings);
+  const tree = sessionTree(current, new Map([...owners].map(([session, value]) => [session, value.owner])));
+  const candidates = new Map<string, {owner: Owner; file: string} | null>();
+  for (const name of await readdir(canonical)) {
+    if (!name.startsWith('.tmp_azskills-') || !name.endsWith('.jsonl')) continue;
+    const file = path.join(canonical, name);
+    const header = await manifestHeader(file);
+    if (!header || !samePath(header.root, canonical) || !samePath(manifestPath(canonical, header.session), file)) {
+      report.warnings.push('Temporary manifest does not belong to this task root and was kept for inspection: ' + file);
+      continue;
+    }
+    candidates.set(header.session, owners.get(header.session) ?? null);
+  }
+  for (const [session, value] of owners) {
+    if (samePath(value.owner.root, canonical) && !candidates.has(session)) candidates.set(session, value);
+  }
+  for (const [session, value] of candidates) {
+    if (tree.has(session)) continue;
+    const file = manifestPath(canonical, session);
+    if (await sessionIsLive(canonical, session, file, settings)) continue;
+    try {
+      if (await status(file)) {
+        report.cleaned += await cleanup(canonical, session);
+        report.sessions += 1;
+      } else {
+        const before = report.cleaned;
+        const orphans = await sweepOrphans(canonical, session, report);
+        if (orphans > 0) continue;
+        if (report.cleaned > before) report.sessions += 1;
+      }
+      if (value) await unlink(value.file).catch((error: unknown) => {
+        report.warnings.push('Session task-root record could not be removed: ' + value.file + ': ' + (error instanceof Error ? error.message : String(error)));
+      });
+    } catch (error) {
+      report.warnings.push('Leftover temporary manifest kept for inspection: ' + file + ': ' + (error instanceof Error ? error.message : String(error)));
+    }
+  }
+  return report;
 }
 
 async function readOwner(file: string): Promise<Owner> {
@@ -460,6 +714,10 @@ export async function recoverLock(root: string, session: string): Promise<void> 
   await withLockGate(file, () => recoverLockFile(file));
 }
 
+export async function sweep(root: string, session: string, options: SweepOptions = {}): Promise<SweepReport> {
+  return sweepAbandoned(await taskOwner(root, session).then((owner) => owner.root), session, options);
+}
+
 async function recoverLockFile(file: string): Promise<void> {
   if (!await status(file)) return;
   if ((await lstat(file)).isSymbolicLink()) throw new Error('The lock must be a regular file.');
@@ -480,7 +738,7 @@ async function recoverLockFile(file: string): Promise<void> {
 async function main(): Promise<void> {
   const [command, session, target, kind = 'file', ...extra] = process.argv.slice(2);
   if (!session || extra.length || (kind !== 'file' && kind !== 'directory')) {
-    throw new Error('Usage: temp-manifest.ts init|inspect|clean|recover-lock <session> OR add <session> <relative-path> [file|directory]');
+    throw new Error('Usage: temp-manifest.ts init|inspect|clean|recover-lock|sweep <session> OR add <session> <relative-path> [file|directory]');
   }
   const owner = await taskOwner(process.cwd(), session);
   if (command === 'init' && !target) process.stdout.write(await initialize(owner.root, session) + '\n');
@@ -492,8 +750,13 @@ async function main(): Promise<void> {
   }
   else if (command === 'clean' && !target) process.stdout.write(messages.cleanupCompleted(await cleanupSession(owner.root, session, owner.parent)));
   else if (command === 'recover-lock' && !target) await recoverLock(owner.root, session);
+  else if (command === 'sweep' && !target) {
+    const report = await sweepAbandoned(owner.root, session);
+    for (const warning of report.warnings) process.stderr.write('Temporary sweep warning: ' + warning + '\n');
+    process.stdout.write(messages.sweepCompleted(report));
+  }
   else if (command === 'add' && target) await register(owner.root, session, {path: target, kind});
-  else throw new Error('Expected init|inspect|clean|recover-lock <session> OR add <session> <relative-path> [file|directory].');
+  else throw new Error('Expected init|inspect|clean|recover-lock|sweep <session> OR add <session> <relative-path> [file|directory].');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
