@@ -48,8 +48,11 @@ Listen for these before the decision model does; each is how a made score gives 
 - **No ending.** A fade-out. End on a chord or a hit on the last cut.
 - **Everywhere.** Music under every scene because the piece "needs music". Some scenes belong to silence or to their
   own sound.
-- **The wrong source.** A whole score from TokenSynth takes (organ-like sustains, buzz) or from an SAO "ambient
-  music" prompt. Recorded instruments play the parts; TokenSynth fills a timbre no library has; SAO makes effects.
+- **The wrong source.** Music from SAO, TokenSynth, `raea gen music` or notes typed by hand, or an unprocessed
+  download dropped in as-is. A piece's music is a real recording from a public music source (public domain, CC0 or
+  CC-BY, credited), processed with ffmpeg (`raea media`: trim, level, fades, loudness) before it goes in. SAO makes
+  effects and foley; TokenSynth fills a timbre no library has. Check where each sound came from and whether it was
+  processed.
 
 ## Ranking
 

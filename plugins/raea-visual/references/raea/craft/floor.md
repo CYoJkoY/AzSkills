@@ -69,7 +69,7 @@ direction asks for it by name, and the direction then says why in a line.
   every entrance.
 - **The same move everywhere.** One entrance, one zoom or one sound on every beat makes every beat weaker.
 - **Music by default.** A bed under every second, or a held pad and drone standing in for a score. Decide what each
-  scene is heard as, and compose what it needs (`motion/music`).
+  scene is heard as, and cut what it needs from real music (`motion/music`).
 - **Copy that sounds like an ad.** Buzzwords, "Not X. Y." cadences, aphorisms, a label above every headline.
 
 ## Never
@@ -79,7 +79,10 @@ No reason makes these right:
 - **Invented facts.** No number, result, price, quote, customer or comparison that the brief, the person or the
   footage didn't give you. If the piece needs proof you don't have, make it without the proof and say what would help.
 - **Generated images or video.** Pictures come from real footage, stock in the project's media, or are built:
-  components, drawn shapes, 3D. Generated sound is allowed: TokenSynth instruments, SAO foley and Pocket TTS
-  narration (all local).
+  components, drawn shapes, 3D.
+- **Generated music.** A piece's music is never made by SAO, TokenSynth, `raea gen music` or notes written by hand.
+  Take a real recording from a public music source (public domain, CC0 or CC-BY, credited) and process it with
+  ffmpeg (`raea media`) before it goes in. SAO and TokenSynth are for effects, foley and a missing timbre only, and
+  Pocket TTS narration is allowed (all local).
 - **Redrawn logos.** Use the real files.
 - **Calling it done without looking.** A render nobody looked at isn't finished.
