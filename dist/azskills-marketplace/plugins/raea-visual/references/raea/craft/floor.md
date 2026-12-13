@@ -32,6 +32,10 @@ Before you say a piece is done, every line here is true of the last render, not 
   Changing the target needs the person's say-so.
 - **Names are spelled right.** People, products and places are spelled as the brief has them, never as the
   transcript heard them.
+- **Every face is a public font that loaded.** Read the stills: the type is the face you bundled (SIL OFL,
+  Apache-2.0, CC0 or public domain first, then attribution-only), not the engine's default serif and not a
+  proprietary or system-only face. Its file and licence sit in `media/fonts/`, it's loaded with `loadFont`, and it's
+  credited where the licence asks.
 - **You looked.** You have seen the frames at the moments that matter, at the size it ships, and opened the whole
   export, not just a shot.
 - **A note got its move.** Before any edit for a note, you picked the move it asks for (`raea guide router` lists
@@ -84,5 +88,8 @@ No reason makes these right:
   Take a real recording from a public music source (public domain, CC0 or CC-BY, credited) and process it with
   ffmpeg (`raea media`) before it goes in. SAO and TokenSynth are for effects, foley and a missing timbre only, and
   Pocket TTS narration is allowed (all local).
+- **Unlicensed type.** Never a proprietary, "free for personal use" or system-only face, and never the engine's
+  default serif left in: every face is a public font (SIL OFL, Apache-2.0, CC0 or public domain first, then
+  attribution-only), bundled with its licence and loaded with `loadFont`.
 - **Redrawn logos.** Use the real files.
 - **Calling it done without looking.** A render nobody looked at isn't finished.

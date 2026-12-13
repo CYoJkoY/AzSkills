@@ -54,6 +54,19 @@ Listen for these before the decision model does; each is how a made score gives 
   effects and foley; TokenSynth fills a timbre no library has. Check where each sound came from and whether it was
   processed.
 
+## Type that isn't set
+
+Look at the faces in a still before the decision model does; each is how a render gives itself away, and the fix
+(`raea guide typeset`):
+
+- **The fallback serif.** A word in a face nobody chose, because the font file wasn't there or `fontFamily` wasn't
+  set. The engine's default is a serif; every text sets a face that loaded.
+- **A face that isn't public.** A proprietary font, a "free for personal use" one, or a system-only face (Arial,
+  Helvetica, SF, Segoe) standing in for the brand's. Use a public font (SIL OFL, Apache-2.0, CC0 or public domain
+  first, then attribution-only), bundled in `media/fonts/` with its licence, and keep the brand's sizes and weights
+  when its own face can't be used.
+- **Too many faces.** Three or more, or one weight per word. One face, two at most; contrast from size and weight.
+
 ## Ranking
 
 | | Means | Do |

@@ -17,7 +17,8 @@ docs/components.md in the raea repository.
    charts, logo stings, HUDs and screen demos, and `raea make component show NAME` says when to use one and its props. A
    project's `components/` and the workspace's `shared/components/` hold what this person already has; `raea library
    search "WORDS"` finds their assets. Interface pieces (forms, tables, dashboards) come from shadcn, never rebuilt:
-   see "shadcn" below. A library piece arrives with its source's sample words, colours and fonts: pass the brief's.
+   see "shadcn" below. A library piece arrives with its source's sample words, colours and fonts: pass the brief's,
+   and replace any face that isn't public with a bundled public one (`motion.md` rule 9).
 3. **Add, then adapt.** `raea make component add NAME` copies a component into `components/` (`--shared` into the
    workspace's `shared/components/`, imported as `@shared/components/NAME`). It's the project's own once copied: change
    it freely. Nothing updates it behind your back.
@@ -43,8 +44,9 @@ the library has it more often than not, already made and timed. Look there befor
    (naming the better pick for the other case), the size, length and frame rate it was designed at, and every prop
    with its type, default and what it does. `list WORDS --json` gives the same for every hit. Pick from these;
    there's no need to open the files, and never fetch the upstream sources by hand.
-3. `raea make component add NAME`, then pass the brief's words, colours, fonts and logo through its props. A
-   component with no props (some templates) has them written in its file: change them there.
+3. `raea make component add NAME`, then pass the brief's words, colours, fonts and logo through its props, keeping
+   every face public and bundled (`motion.md` rule 9). A component with no props (some templates) has them written
+   in its file: change them there.
 
 Only when nothing fits is it written new, as a component (step 4). A brand's own product UI that isn't in the library
 (a particular app's chat window, say) is built from the nearest one: `add` it and restyle it.
