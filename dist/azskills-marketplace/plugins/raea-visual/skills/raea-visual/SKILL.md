@@ -1,6 +1,6 @@
 ---
 name: raea-visual
-description: Build, edit, check, and deliver video when RAEA is requested, already used by the project, or selected with visual-production. Teach RAEA frame-pure React/TypeScript, GPU 3D, word-timed footage, and public-sourced music processed with ffmpeg under the presentation/video quality umbrella.
+description: Build, edit, check, and deliver video when RAEA is requested, already used by the project, or selected with visual-production. Teach RAEA frame-pure React/TypeScript, GPU 3D, word-timed footage, public-sourced music processed with ffmpeg, and public fonts under the presentation/video quality umbrella.
 ---
 
 # RAEA Visual
@@ -9,8 +9,8 @@ RAEA (the Render Anything Engine) renders React/TypeScript compositions as
 video on the GPU through Bevy. This skill teaches how to build, check, and
 deliver a piece in RAEA: the project and workspace model, the frame-pure
 composition rules, GPU 3D and 3D scenes, footage cut to words, beat-synced
-cuts, music taken from public recordings and processed with ffmpeg, local
-foley and instruments, and QA to a measured floor.
+cuts, music taken from public recordings and processed with ffmpeg, type set
+in public fonts, local foley and instruments, and QA to a measured floor.
 
 It is a specialist affiliate of the `visual-production` plugin. Narrative,
 quality policy, and final delivery stay with `visual-production`; this skill
@@ -26,11 +26,11 @@ workflow; retain the brief and identify the missing umbrella review.
 
 - Use when: the user requests RAEA, the project already uses RAEA (`brief.ts` plus RAEA imports/configuration), or `visual-production` selects it for the brief. A `.tsx` file, Bevy task, or request for 3D alone does not establish that choice.
 - Do not use when: the work belongs to another explicitly chosen engine, an HTML report, or a slide/document with no RAEA implementation. Route those through the umbrella's matching specialist.
-- Owns: the RAEA workspace and project layout, frame-pure composition code, `useCurrentFrame` timing, 3D and scene rendering, footage cutting and word cues, sourcing and processing music, sound construction, and `raea check`/`raea render` QA.
+- Owns: the RAEA workspace and project layout, frame-pure composition code, `useCurrentFrame` timing, 3D and scene rendering, footage cutting and word cues, sourcing and processing music, type in licensed public fonts, sound construction, and `raea check`/`raea render` QA.
 - Inputs: the brief and its goals, brand kit and assets, footage and transcripts, the RAEA version, the target shape and platform, and any taste file the person maintains.
 - Outputs: RAEA composition files, renders under `out/`, check reports, and a short evidence note naming the stills and export that were inspected.
 - Compose with: load `visual-production` for narrative, story, and delivery policy; use its bundled slide/Remotion workflows when appropriate, and the installed `design` or `visual-assets` workflows for interfaces and real brand marks.
-- Gates: frame-pure animation; clamped interpolation unless deliberately extrapolated; cues timed to words or a song map; music from a real public recording processed with ffmpeg, never generated; `raea check` on the newest render and `raea check --at done` for the brief's goals; inspected stills and full export; a mix meeting the floor; umbrella acceptance criteria met.
+- Gates: frame-pure animation; clamped interpolation unless deliberately extrapolated; cues timed to words or a song map; music from a real public recording processed with ffmpeg, never generated; every face a public font, bundled and loaded, never the engine's default serif; `raea check` on the newest render and `raea check --at done` for the brief's goals; inspected stills and full export; a mix meeting the floor; umbrella acceptance criteria met.
 
 ## Modes
 
@@ -151,8 +151,8 @@ the floor and goal checks read it.
   checks waiting for a render. An export-only check does not cover every goal.
 - `raea context PROJECT` lists what to read before working: taste, brief, look,
   the floor, and the mode guides. `raea guide [NAME]` opens a craft guide
-  (the floor, the modes, motion, music, layout); `raea guide bevy/NAME` opens
-  one 3D guide at a time.
+  (the floor, the modes, motion, music, typeset, layout); `raea guide bevy/NAME`
+  opens one 3D guide at a time.
 - `raea make component list|show|add` works components-first: search the library
   by use, read one in full, then copy it in and change it.
 - `raea cut TAKE "line" ...` and `raea words FILE` produce `cuts.ts` and
@@ -196,7 +196,8 @@ These are the engine's invariants, not a house style. See
   cuts, moves, and captions to the transcript; cut to the song's map, never to
   a fixed tempo.
 - Style from the brand kit, never a private hex palette; keep animated style
-  properties present on every frame, and always set `fontFamily`.
+  properties present on every frame, and always set `fontFamily` to a public
+  font you bundled (see Fonts below).
 - Sound is part of the edit: decide what each scene is heard as, keep each
   sound in its own `Sequence`, level with `gainDb`, and master to the floor.
   Music comes from a public recording processed with ffmpeg, never from a
@@ -224,6 +225,30 @@ it is the one thing the models on this machine are not for.
   `raea gen music`, or notes written by hand in Tone.js or a synth. SAO and
   TokenSynth are for effects, foley and a missing timbre only; a bed from a
   model is the mistake this rule exists to stop.
+
+## Fonts
+
+Every face in a piece is a public font, bundled with the project and loaded so
+it renders: open-source, unrestricted, low-restriction or attribution-only
+first, never a proprietary or system-only face.
+
+- **Choose a public face.** Prefer a font under SIL OFL, Apache-2.0, CC0 or the
+  public domain; next, one whose only condition is attribution. Never a
+  commercial, "free for personal use" or system-only face (Arial, Helvetica,
+  SF, Segoe), and never a face whose licence forbids the piece's use. One face,
+  two at most, each doing a job: contrast comes from size and weight, not from
+  more fonts.
+- **Bundle and credit it.** Keep the font file and its licence text in the
+  project's media (`media/fonts/`), record its page, author and licence, and
+  credit it where the licence asks. Declare it with `@font-face`, one rule per
+  weight and style, in the brand css or a `<style>`, then load it with
+  `loadFont` (`raea/text`) so it is measured in its own faces.
+- **Set it on every text.** Always set `fontFamily`: the engine's default face
+  is a serif, and it is never what a piece ships. Check the faces in a still,
+  not in the code, because a missing file falls back silently. When the brand
+  kit names a face that is not public, use the nearest public face, keep the
+  brand's sizes, weights and hierarchy, and write the swap in DIRECTION.md in
+  one line. `raea guide typeset` covers size, measure and reading time.
 
 ## RAEA versus Remotion
 
@@ -259,6 +284,9 @@ silently switching a requested RAEA implementation to Remotion.
 - Music is a real recording from a licensed public source, credited where its
   licence asks, and processed with ffmpeg; none of it is generated by SAO,
   TokenSynth, `raea gen music` or hand-written notes.
+- Every face is a public font (SIL OFL, Apache-2.0, CC0 or public domain first,
+  then attribution-only), bundled with its licence and credited where asked;
+  none is the engine's default serif or an unlicensed system face.
 - Text fits and stays out of platform safe zones; nothing flashes past three
   times a second; the mix is about -14 LUFS with true peak at or below -1 dBTP.
 - `raea check` passes on the newest render and `raea check --at done` passes for the

@@ -51,9 +51,9 @@ Read the files a task needs with `raea guide motion/NAME`, one or two at a time,
    `<text>`'s `getComputedTextLength`, a canvas's `measureText`, `ResizeObserver`, `requestAnimationFrame`,
    `new Image()` and an `<img>`'s `onLoad` answer from the page that draws the frame (installed for you:
    `raea/dom-reads`, `raea/dom-tree`, `raea/dom-style`, `raea/dom-document`, `raea/dom-range`, `raea/dom-svgtext`,
-   `raea/canvas2d`, `raea/dom-observers`, `raea/frame-globals` and `raea/dom-load`). Load a web font with
-   `loadFont` (`raea/text`) so it's measured in its own faces. `MutationObserver` and `IntersectionObserver` never
-   call back.
+   `raea/canvas2d`, `raea/dom-observers`, `raea/frame-globals` and `raea/dom-load`). Load a bundled public web
+   font with `loadFont` (`raea/text`) so it's measured in its own faces. `MutationObserver` and `IntersectionObserver`
+   never call back.
 3. **Clamp every interpolate.** The default extrapolation extends the line forever, so use
    `{extrapolateLeft: "clamp", extrapolateRight: "clamp"}` unless you mean otherwise. Inputs must strictly increase.
 4. **Settle with `Easing.out(Easing.cubic)`.** The plain curves (`Easing.cubic`, `Easing.quad`) ease in, and
@@ -76,7 +76,11 @@ Read the files a task needs with `raea guide motion/NAME`, one or two at a time,
    TokenSynth, `raea gen music` or notes written by hand (`motion/music`). Put the sounds in the tree in time order.
 9. **Keep animated styles present on every frame.** The engine keeps a style property that React stops sending.
    Write `transform: scale(1)` and `opacity: 1` rather than leaving them out when an animation settles. Always set
-   `fontFamily`, because the engine's default face is a serif.
+   `fontFamily`, because the engine's default face is a serif, and it is never what a piece ships: every face is a
+   public font (SIL OFL, Apache-2.0, CC0 or public domain first, then attribution-only) bundled in `media/fonts/`
+   with its licence and loaded with `loadFont`, never a proprietary or system-only one. When the brand kit names a
+   face that isn't public, use the nearest public one and keep its sizes and weights. `raea guide typeset` covers
+   the rest.
 10. **Render it and look.** `raea check` measures the export (`motion/rendering`); `raea render edit.tsx --at 15,63,144 -o stills/` renders the frames that matter (each cut,
     each entrance, the hook at 0.5 s, the end card) to look at. Look at the stills in one batch, fix everything they
     show, then look again.
