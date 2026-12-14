@@ -1,18 +1,18 @@
-# Godot 4.x mechanical check (4.7.2)
+# Godot 4.x mechanical check (4.8)
 
 Use the checker before returning or accepting any Godot 4.x code change. It
-targets Godot 4.7 and validates symbols against the bundled 4.7.2 API snapshot:
+targets Godot 4.8 and validates symbols against the bundled 4.8 API snapshot:
 
 ```text
-node "<plugin-root>/scripts/check-godot-4x.ts" --root "<project>" --api "<plugin-root>/references/godot-4x/api-4.7.2.json" --json
+node "<plugin-root>/scripts/check-godot-4x.ts" --root "<project>" --api "<plugin-root>/references/godot-4x/api-4.8.json" --json
 ```
 
-The bundled `api-4.7.2.json` is the default when `--api` is omitted.
+The bundled `api-4.8.json` is the default when `--api` is omitted.
 
 ## Options
 
 - `--root <directory>` selects the project root. It defaults to the current directory.
-- `--api <file>` selects the API index. It defaults to the bundled 4.7.2 snapshot.
+- `--api <file>` selects the API index. It defaults to the bundled 4.8 snapshot.
 - `--overlay <directory>` supplies proposed contents at paths relative to
   `--root`, replacing the on-disk file. The directory must sit outside the
   project.
@@ -33,7 +33,7 @@ unless named explicitly with `--files`.
 ## Coverage
 
 The checker validates `project.godot`, GDScript, and `tscn`/`escn` scenes
-against the official Godot 4.7.2 API snapshot.
+against the official Godot 4.8 API snapshot.
 
 Project checks: `config_version=5` for 4.x (`GODOT3_PROJECT` for `4`), known
 project settings (`UNKNOWN_PROJECT_SETTING`, with project-defined namespaces
@@ -106,16 +106,18 @@ node plugins/godot-dev/scripts/check-godot-4x.ts --self-test
 
 ## API snapshot
 
-The bundled index is generated from the official `4.7.2-stable` Godot source:
+The bundled index is generated from the official `4.8-stable` Godot source:
 
 ```text
-https://github.com/godotengine/godot/tree/4.7.2-stable/doc/classes
-https://github.com/godotengine/godot/tree/4.7.2-stable/modules/gdscript
+https://github.com/godotengine/godot/tree/4.8-stable/doc/classes
+https://github.com/godotengine/godot/tree/4.8-stable/modules/gdscript
 ```
 
-It records `engineVersion: "4.7.2"`, `ref: "4.7.2-stable"`, and the source
-commit `ed1daf0bf001b61586d9930840f2f1394092c079`, and covers 1076 classes,
+It records `engineVersion: "4.8"`, `ref: "4.8-stable"`, and the source
+commit `6b1d9928daae3867beddb1110a99468b4b09cf34`, and covers 1112 classes,
 37 built-in types, 40 keywords, 36 annotations, and 14 built-in functions.
+The keyword, annotation, and utility-function lists are parsed from the
+`4.8-stable` `modules/gdscript` sources, not carried over from an older release.
 Regenerate it with `node plugins/godot-dev/scripts/build-api-index-4x.ts` when
 the snapshot is intentionally refreshed, then update the version in this
 document and in `SKILL.md`.

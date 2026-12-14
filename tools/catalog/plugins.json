@@ -71,14 +71,14 @@
     {
       "id": "godot-dev",
       "kind": "standalone",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "source": "plugins/godot-dev",
       "skills": [
         "godot-3-dev",
         "godot-4-dev"
       ],
       "parent": "engineering",
-      "description": "Write, review, and port Godot GDScript and scenes across 3.x (3.6) and 4.x (4.7), with one engine-specific skill that keeps virtual-callback, typed-code, and script-layout guidance from mixing generations.",
+      "description": "Write, review, and port Godot GDScript and scenes across 3.x (3.6) and 4.x (4.8), with one engine-specific skill that keeps virtual-callback, typed-code, and script-layout guidance from mixing generations.",
       "icon": "plugins/godot-dev/assets/godot-3-dev.png",
       "brandColor": "#478CBF",
       "category": "Productivity",

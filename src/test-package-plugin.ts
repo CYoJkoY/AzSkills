@@ -426,7 +426,7 @@ try {
   assert.equal(await exists(path.join(godot.directory, "scripts/check-godot-4x.ts")), true);
   assert.equal(await exists(path.join(godot.directory, "scripts/godot3-lexical.ts")), true);
   assert.equal(await exists(path.join(godot.directory, "references/godot-3x/api-3.6.json")), true);
-  assert.equal(await exists(path.join(godot.directory, "references/godot-4x/api-4.7.2.json")), true);
+  assert.equal(await exists(path.join(godot.directory, "references/godot-4x/api-4.8.json")), true);
   assert.equal(await exists(path.join(godot.directory, "skills/godot-3-dev/SKILL.md")), true);
   assert.equal(await exists(path.join(godot.directory, "skills/godot-4-dev/SKILL.md")), true);
   assert.equal(await exists(path.join(godot.directory, "codex-plugin/hooks/godot-3-dev-hooks.json")), false, "godot-dev must not ship a hook manifest");
