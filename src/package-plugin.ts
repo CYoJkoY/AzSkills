@@ -320,7 +320,7 @@ if (isMain) {
       "  <output>/azskills-marketplace/.agents/plugins/marketplace.json",
       "  <output>/azskills-marketplace/plugins/<id>/",
       "  <output>/zips/<id>.zip (deterministic archives)",
-      "  --refresh removes the target directories first",
+      "  --refresh is refused; choose a fresh output directory instead",
       "  repository-local output also refreshes .agents/plugins/marketplace.json",
     ].join("\n"));
     process.exit(0);
@@ -330,9 +330,7 @@ if (isMain) {
     const destination = path.join(outputRoot, "azskills-marketplace");
     const zipRoot = path.join(outputRoot, "zips");
     if (args.includes("--refresh")) {
-      for (const target of [destination, zipRoot]) {
-        await rm(target, { recursive: true, force: true });
-      }
+      throw new Error("--refresh is disabled because recursively deleting existing output can remove user data; choose a fresh --output directory and review before replacing files");
     }
     for (const target of [destination, zipRoot]) {
       const present = await stat(target).then(() => true).catch((error: unknown) => {

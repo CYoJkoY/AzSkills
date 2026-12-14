@@ -52,6 +52,16 @@ segment of a compound command must qualify, so `rg x && rm -rf build` is not
 approved by its first half. `AZFLOW_NO_AUTO_APPROVE=1` disables auto-approval
 without disabling the guard.
 
+Deletion has a stricter rule: no delete command is auto-approved, including
+commands matching a goal allowlist. Explicit filesystem deletes are denied if
+their target is missing, ambiguous, wildcarded, variable-based, outside the
+discovered project, or inside protected repository state. If project scope is
+unavailable, the guard blocks deletion. A safe in-project delete is passed to
+the host for its ordinary per-call human approval. Git ref deletion and other
+destructive Git actions are also never auto-approved. Cleanup must inspect
+ignored files and must not use force removal; clean Git status alone does not
+establish that a worktree contains no valuable data.
+
 ## Two hooks, one rule
 
 - `plugins/codex-plugin/hooks/delivery-guard.ts` (`PreToolUse`) counts consecutive

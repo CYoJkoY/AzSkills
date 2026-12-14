@@ -395,8 +395,8 @@ try {
     await rm(goalProject, { recursive: true, force: true });
   }
 
-  // The guard auto-approves the repeated reads, tests, bounded task-branch
-  // pushes, and deletes a long run performs, so those stop asking the user,
+  // The guard auto-approves repeated reads, tests, and bounded task-branch
+  // pushes, while all deletions retain the host's explicit approval prompt,
   // while a base push, a force push, a tag push, or a merge still goes through
   // the deny rules and is never let through by the allowlist.
   const allowProject = await mkdtemp(path.join(tmpdir(), "azskills-goal-allow-"));
@@ -426,16 +426,6 @@ try {
       "npm run custom",
       "git push -u origin issue/t-0001",
       "cd task-worktree && git push -u origin issue/t-0001",
-      // Deleting is ordinary loop work: a merged branch, a stale worktree, a
-      // scratch build directory. Each is approved without a prompt.
-      "git push origin --delete issue/t-0001",
-      "git tag -d v1.2.3",
-      "git worktree remove .azflow/worktrees/t-0001",
-      "git stash drop",
-      "rm -rf build",
-      "rmdir /s /q build",
-      "find . -name '*.tmp' -delete",
-      "Remove-Item -Recurse -Force .azflow/worktrees/t-0001",
     ]) {
       assert.equal(guard(approved).permissionDecision, "allow", approved + " is auto-approved");
     }
@@ -444,6 +434,16 @@ try {
       "git push --force origin issue/t-0001",
       "git push --tags origin",
       "git push --all origin",
+      "git push origin --delete issue/t-0001",
+      "git tag -d v1.2.3",
+      "git worktree remove .azflow/worktrees/t-0001",
+      "git stash drop",
+      "rm -rf build",
+      "rmdir /s /q build",
+      "find . -name '*.tmp' -delete",
+      "Remove-Item -Recurse -Force .azflow/worktrees/t-0001",
+      "rm -rf ../outside",
+      "rm -rf .git",
       "rg foo > out.txt",
       "rg --pre \"rm -rf build\" foo",
       // The one delete the loop refuses is a whole-volume target.
