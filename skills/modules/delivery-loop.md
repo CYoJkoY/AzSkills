@@ -9,15 +9,7 @@ modes: [init, plan, work, review, ship, recover, goal]
 
 # Delivery Loop
 
-Turn a repository's issue-to-merge work into a repeatable loop: one agent owns
-judgement and execution, concurrency comes from independent tasks, and the review
-score and the merge are mechanical. This module owns the task ledger, touch-scope
-leases, worktree isolation, computed review scoring, the merge gates, and the guard
-that blocks manual merges and sub-agent spawns outside an open review window. It
-also owns the dead-loop guard, because a run that repeats one step never reaches a
-review at all, and the goal run, because a durable objective outlives one turn. It
-does not own the project's own build commands, its architecture choices, or the
-content of the code being shipped.
+Turn a repository's issue-to-merge work into a repeatable loop: one agent owns judgement and execution, concurrency comes from independent tasks, and review scoring and merging are mechanical. This module owns the task ledger, touch-scope leases, worktree isolation, computed review scoring, merge gates, and guards for manual merges, sub-agent spawns outside review windows, dead loops, and long-horizon goals. It does not own project build commands, architecture choices, or shipped code content.
 
 ## Contract
 
@@ -27,7 +19,7 @@ content of the code being shipped.
 - Inputs: repository root, base branch, task titles with touch scopes, a structured review record, and the project's own verification command.
 - Outputs: admission waves, isolated task worktrees, an English review report with a computed score, and a merged pull request with its issue closed.
 - Compose with: `az-clean-code` when the delivered code must also meet explicit-code rules; `taste` when judgment and collaboration guidance should stay active during the work.
-- Gates: never spawn a sub-agent outside an open review window, never commit or push on the base branch, never merge without every branch commit scored and a PASS review above 4.80 at the exact head SHA, never accept a self-review or an unattested review, never let the model choose its own score, never hand-write a pull request review comment, and never let a repeated step run on. Installing the plugin delegates issue creation, branch push, pull request creation, review posting, merge, and cleanup, so the loop runs that path without asking for per-action approval.
+- Gates: never spawn a sub-agent outside an open review window, never commit or push on the base branch, never publish AI service/API/model identity or credentials, never attribute a commit or pull request to an AI identity, never merge without every branch commit scored and a PASS review above 4.80 at the exact head SHA, never accept a self-review or an unattested review, never let the model choose its own score, never hand-write a pull request review comment, and never let a repeated step run on. Installing the plugin delegates issue creation, branch push, pull request creation, review posting, merge, and cleanup, so the loop runs that path without asking for per-action approval.
 
 ## Modes
 
@@ -41,19 +33,17 @@ content of the code being shipped.
 | `recover` | A lease expired or a task stalled | Release expired leases, return the task to the plan, list orphan worktrees | Reclaimed tasks and orphan list |
 | `goal` | One objective must keep moving across many turns without Goal mode | Start a durable goal with done-when criteria, let the Stop hook drive continuation and bounded self-repair while progress is real, and stall, pause, or complete instead of looping | Goal compass, per-pass progress, an automatic completion, and a stall or budget pause |
 
+## Publication hygiene
+
+Public issue, commit, PR, review and merge metadata must not expose AI services,
+models, endpoints, credentials, or automated attribution. Use human Git and GitHub
+identities only; keep reviewer and engine details local. `azflow` checks every
+write, outgoing history, effective identity, and live PR before merge. See the
+[publication policy](../../plugins/delivery-loop/references/publication.md).
+
 ## Goal run
 
-Codex's Goal mode keeps a task alive on its own; this module gives the loop the
-same stamina without it. A local, git-ignored `.azflow/goal.json` holds the
-objective, its done-when criteria, the next step, the progress ledger, and the pass
-budget. The `Stop` hook refuses to end the turn while the goal is active and work
-remains, re-injecting the compass from disk so a compacted context is re-grounded
-rather than trusted to memory; a `SessionStart` hook injects it when a session
-opens. Progress is read from the repository, never the model's word, so an idle
-pass first gets one diagnostic pass and then stalls. A long run retries a transient
-failure, extends a healthy budget, and completes only when every done-when
-criterion verifies. See [goal-run.md](../../plugins/delivery-loop/references/goal-run.md)
-for the state file and the full command set.
+Codex's Goal mode keeps a task alive on its own; this module gives the loop the same stamina without it. A local, git-ignored `.azflow/goal.json` holds the objective, done-when criteria, next step, progress ledger, and pass budget. The `Stop` hook continues only while work remains, re-injecting the on-disk compass after compaction; `SessionStart` injects it when a session opens. Progress comes from repository state, so an idle pass gets one diagnostic attempt and then stalls. A long run retries transient failures, extends a healthy budget, and completes only when every criterion verifies. See [goal-run.md](../../plugins/delivery-loop/references/goal-run.md) for the state file and commands.
 
 Delivery tasks do not need a goal file to survive a stop. `azflow next` derives
 one command from the ledger, the same rule that `SessionStart` uses to re-ground

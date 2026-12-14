@@ -639,17 +639,7 @@ export function renderReport(result: ScoreResult, meta: ReportMeta): string {
   }
   lines.push("- Task: `" + meta.taskId + "`" + (meta.issue === null ? "" : " / Issue #" + String(meta.issue)));
   lines.push("- Reviewed at: `" + meta.reviewedAt + "`");
-  if (meta.reviewer !== undefined && meta.reviewer !== "") {
-    lines.push("- Reviewer: `" + meta.reviewer + "` (independent, fresh context)");
-  }
-  if (meta.engine !== undefined) {
-    lines.push(
-      "- Review engine: `" + meta.engine + "`" +
-        (meta.engine === "egm"
-          ? " (Elephant-Goldfish reviewers, fresh contexts)"
-          : " (self-review, not accepted for merge)"),
-    );
-  }
+  if (meta.engine === "self") lines.push("- Self-review is ineligible for merge.");
   lines.push("");
 
   lines.push(

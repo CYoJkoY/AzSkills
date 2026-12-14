@@ -7,6 +7,7 @@
  * and the hooks share one reading of the tools.
  */
 import { spawnSync } from "node:child_process";
+import { identityViolation, requirePublic } from "./publication.ts";
 import type { DiffFile } from "./scan.ts";
 
 export interface CommandResult {
@@ -195,7 +196,32 @@ export function stagedPaths(cwd: string): string[] {
 
 /** Commit the staged tree with a message read from stdin, so LF survives. */
 export function commitWithMessage(cwd: string, message: string): string {
-  return ok(git(["commit", "-F", "-"], { cwd, input: message }));
+  requirePublic(message);
+  for (const variable of ["GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"]) {
+    if (identityViolation(ok(git(["var", variable], { cwd })))) {
+      throw new Error("Publication blocked: check the effective " + variable + " before committing.");
+    }
+  }
+  const result = ok(git(["commit", "-F", "-"], { cwd, input: message }));
+  checkCommits(cwd, ["-1", "HEAD"]);
+  return result;
+}
+
+function checkCommits(cwd: string, revisions: string[]): void {
+  const log = git(["log", "-z", "--format=%an <%ae>%x00%cn <%ce>%x00%B", ...revisions, "--"], { cwd });
+  if (log.status !== 0 || !log.stdout.endsWith("\0")) throw new Error("Cannot verify outgoing commit metadata.");
+  const fields = log.stdout.slice(0, -1).split("\0");
+  for (let index = 0; index < fields.length; index += 3) {
+    if (identityViolation(fields[index] ?? "") || identityViolation(fields[index + 1] ?? "")) {
+      throw new Error("Publication blocked: check the recorded author and committer on the task branch.");
+    }
+    requirePublic(fields[index + 2] ?? "");
+  }
+}
+
+export function checkBranch(cwd: string, base: string, head: string): void {
+  requirePublic(base, head);
+  checkCommits(cwd, [base + ".." + head]);
 }
 
 /**
@@ -205,11 +231,9 @@ export function commitWithMessage(cwd: string, message: string): string {
  * Fails loudly on a rejected push; the caller keeps the local commit and can
  * retry, so a network fault never discards work.
  */
-export function gitPush(cwd: string, remote: string, branch: string, setUpstream = true): void {
-  const args = ["push"];
-  if (setUpstream) args.push("-u");
-  args.push(remote, branch);
-  ok(git(args, { cwd }));
+export function gitPush(cwd: string, remote: string, branch: string, base: string): void {
+  checkBranch(cwd, base, branch);
+  ok(git(["push", "-u", remote, branch], { cwd }));
 }
 
 export interface BranchCommit {
@@ -244,6 +268,7 @@ export function branchCommits(cwd: string, base: string, head = "HEAD"): BranchC
 }
 
 export interface PrView {
+  readonly author: string;
   readonly number: number;
   readonly url: string;
   readonly title: string;
@@ -268,13 +293,14 @@ export function ghAvailable(cwd: string): boolean {
 
 export function prView(cwd: string, pr: number): PrView {
   const fields =
-    "number,url,title,body,headRefName,baseRefName,headRefOid,state,mergeable,mergeStateStatus,isDraft,labels";
+    "number,url,title,body,headRefName,baseRefName,headRefOid,state,mergeable,mergeStateStatus,isDraft,labels,author";
   const parsed: unknown = JSON.parse(ok(gh(["pr", "view", String(pr), "--json", fields], { cwd })));
   if (!isRecord(parsed)) throw new Error("gh pr view returned an unexpected shape");
   const labels = Array.isArray(parsed.labels)
     ? parsed.labels.map((entry) => (isRecord(entry) && typeof entry.name === "string" ? entry.name : "")).filter(Boolean)
     : [];
   return {
+    author: isRecord(parsed.author) ? String(parsed.author.login ?? "") : "",
     number: Number(parsed.number ?? pr),
     url: String(parsed.url ?? ""),
     title: String(parsed.title ?? ""),
@@ -320,13 +346,22 @@ export function prChecks(cwd: string, pr: number): PrChecks {
   return { ok: failing.length === 0 && pending.length === 0, failing, pending, total: parsed.length };
 }
 
+function publish(cwd: string, args: string[]): string {
+  requirePublic(...args);
+  const account = gh(["api", "user", "--jq", "select(.type == \"User\") | .login"], { cwd });
+  if (account.status !== 0 || identityViolation(account.stdout.trim())) {
+    throw new Error("Publication blocked: verify the active GitHub user account.");
+  }
+  return ok(gh(args, { cwd }));
+}
+
 export function prCreate(
   cwd: string,
   input: { title: string; body: string; base: string; head: string; draft: boolean },
 ): string {
   const args = ["pr", "create", "--title", input.title, "--body", input.body, "--base", input.base, "--head", input.head];
   if (input.draft) args.push("--draft");
-  return ok(gh(args, { cwd }));
+  return publish(cwd, args);
 }
 
 /** Rewrite an open pull request's title or body without opening a new one. */
@@ -339,11 +374,11 @@ export function prEdit(
   if (input.title !== undefined) args.push("--title", input.title);
   if (input.body !== undefined) args.push("--body", input.body);
   if (args.length === 2) return;
-  ok(gh(args, { cwd }));
+  publish(cwd, args);
 }
 
 export function prComment(cwd: string, pr: number, body: string): void {
-  ok(gh(["pr", "comment", String(pr), "--body", body], { cwd }));
+  publish(cwd, ["pr", "comment", String(pr), "--body", body]);
 }
 
 export interface PrComment {
@@ -377,7 +412,7 @@ export function prComments(cwd: string, pr: number): PrComment[] {
 
 /** Flip a draft pull request to ready for review. */
 export function prReady(cwd: string, pr: number): void {
-  ok(gh(["pr", "ready", String(pr)], { cwd }));
+  publish(cwd, ["pr", "ready", String(pr)]);
 }
 
 /** True when the branch is already pushed, so a pull request can reference it. */
@@ -389,11 +424,19 @@ export function prMerge(
   cwd: string,
   pr: number,
   strategy: "squash" | "merge" | "rebase",
-  deleteBranch: boolean,
+  reviewedHead: string,
 ): void {
-  const args = ["pr", "merge", String(pr), "--" + strategy];
-  if (deleteBranch) args.push("--delete-branch");
-  ok(gh(args, { cwd }));
+  const live = prView(cwd, pr);
+  if (live.headRefOid !== reviewedHead) throw new Error("Pull request head changed before merge.");
+  checkPullRequest(live);
+  const args = ["pr", "merge", String(pr), "--" + strategy, "--match-head-commit", reviewedHead];
+  if (strategy === "squash") args.push("--subject", live.title, "--body", live.body);
+  publish(cwd, args);
+}
+
+export function checkPullRequest(pr: PrView): void {
+  if (identityViolation(pr.author)) throw new Error("Publication blocked: verify the pull request author.");
+  requirePublic(pr.title, pr.body, pr.headRefName, pr.baseRefName, ...pr.labels);
 }
 
 export function issueCreate(
@@ -402,12 +445,12 @@ export function issueCreate(
 ): string {
   const args = ["issue", "create", "--title", input.title, "--body", input.body];
   for (const label of input.labels) args.push("--label", label);
-  return ok(gh(args, { cwd }));
+  return publish(cwd, args);
 }
 
 export function issueClose(cwd: string, issue: number, comment: string): void {
-  if (comment.trim() !== "") ok(gh(["issue", "comment", String(issue), "--body", comment], { cwd }));
-  ok(gh(["issue", "close", String(issue)], { cwd }));
+  if (comment.trim() !== "") publish(cwd, ["issue", "comment", String(issue), "--body", comment]);
+  publish(cwd, ["issue", "close", String(issue)]);
 }
 
 /** Current state of an issue, so a merge can prove the issue is closed. */

@@ -133,6 +133,35 @@ The pull request is opened by `gh` from the worktree, never from the base branch
 Only a live `ship` opens a missing one: `--dry-run` reports the gap and exits 1
 because the gates need the real pull request.
 
+## Public metadata and contributor attribution
+
+Issue and pull request titles and bodies, labels, comments, commit messages,
+recorded commit identities, and merge metadata are public records. Keep them free
+of AI provider/product/model identities, API endpoints and configuration, keys or
+tokens, proxy details, and statements that identify automated authorship or
+review. Do not put an AI or bot identity in Git author/committer settings, a
+`Co-authored-by`/`Signed-off-by` trailer, or the authenticated GitHub account.
+This also prevents AI identities from being attributed through the GitHub
+Contributors view.
+
+Every `azflow` write validates its outgoing text before invoking `gh` or `git`.
+Commit creation checks the effective author and committer; push retries audit all
+commits between the configured base and branch head. Pull request creation and
+editing, ready transitions, comments, issue operations, and merge require a human
+GitHub user account. Before a merge, the loop re-reads the pull request and its
+author, validates its visible metadata, audits the branch history again, and
+matches the exact reviewed head. The merge uses the checked title and body so a
+squash commit cannot introduce unreviewed attribution text. A failed check stops
+before the corresponding remote write and reports a generic reason without
+printing the rejected value.
+
+These checks are fail-closed. Fix the local metadata or effective account and
+retry through `azflow`; do not bypass the gate with direct GitHub writes. Review
+engine and reviewer identities remain in local records and do not appear in the
+public review report. The guard continues to block manual issue/PR creation,
+merging, and free-form PR comments inside an initialized delivery project.
+See [publication policy](publication.md) for the full coverage map.
+
 ## Commit standard
 
 `azflow commit` owns the message format, so a commit cannot drift from the
