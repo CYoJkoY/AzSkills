@@ -16,6 +16,8 @@ import path from "node:path";
 import process from "node:process";
 import {
   branchCommits,
+  checkBranch,
+  checkPullRequest,
   commitWithMessage,
   currentBranch,
   defaultBranch,
@@ -45,6 +47,7 @@ import {
   worktreeRemove,
 } from "./externals.ts";
 import type { BranchCommit } from "./externals.ts";
+import { publicationViolation, requirePublic } from "./publication.ts";
 import {
   DEFAULT_PERMISSION_NOTICE,
   buildCommitMessage,
@@ -621,7 +624,7 @@ async function commit(args: Args): Promise<void> {
   let pushError: string | null = null;
   if (autoPush) {
     try {
-      gitPush(task.worktree, state.config.remote, task.branch, true);
+      gitPush(task.worktree, state.config.remote, task.branch, state.config.base);
     } catch (error) {
       pushed = false;
       pushError = error instanceof Error ? error.message : String(error);
@@ -663,7 +666,7 @@ async function push(args: Args): Promise<void> {
   }
   const headSha = revParse(task.worktree, "HEAD");
   try {
-    gitPush(task.worktree, state.config.remote, task.branch, true);
+    gitPush(task.worktree, state.config.remote, task.branch, state.config.base);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(
@@ -743,6 +746,7 @@ async function syncIssueLink(
 ): Promise<{ linked: boolean; detail: string }> {
   if (task.issue === null) return { linked: false, detail: "no linked issue" };
   const pr = prView(project, prNumber);
+  checkPullRequest(pr);
   const marker = "Closes #" + String(task.issue);
   if (new RegExp(marker + "(?![0-9])").test(pr.body)) {
     return { linked: true, detail: marker + " in the body" };
@@ -884,13 +888,12 @@ async function createPullRequest(
   if (task.branch === null) throw new Error(id + " has no branch; run 'azflow claim " + id + "' first");
   const worktree = task.worktree ?? project;
   try {
-    gitPush(worktree, state.config.remote, task.branch, true);
+    gitPush(worktree, state.config.remote, task.branch, state.config.base);
   } catch (error) {
     throw prepFailure(
       "could not push " + task.branch + " to " + state.config.remote + ": " +
         (error instanceof Error ? error.message : String(error)) +
-        "\nthe local commits are kept; retry 'azflow pr " + id + "' or 'git push -u " +
-        state.config.remote + " " + task.branch + "'\n",
+        "\nthe local commits are kept; resolve the error before retrying 'azflow pr " + id + "'\n",
       1,
     );
   }
@@ -1649,6 +1652,8 @@ async function ship(args: Args): Promise<void> {
     return;
   }
   const pr = prView(project, prNumber);
+  checkPullRequest(pr);
+  checkBranch(project, state.config.base, pr.headRefOid);
   const checks = prChecks(project, prNumber);
   const gates: GateRow[] = [];
   const review = task.review;
@@ -1727,7 +1732,7 @@ async function ship(args: Args): Promise<void> {
       score: review.score,
     };
     const hasReport = (): boolean =>
-      prComments(project, prNumber).some((comment) => validateReviewComment(comment.body, expect).length === 0);
+      prComments(project, prNumber).some((comment) => publicationViolation(comment.body) === null && validateReviewComment(comment.body, expect).length === 0);
     let present = hasReport();
     let detail = present ? "templated review comment present" : "no templated review comment";
     if (!present && !args.flags.has("dry-run")) {
@@ -1788,6 +1793,10 @@ async function ship(args: Args): Promise<void> {
     detail: state.config.autonomy,
   });
   const failed = gates.filter((gate) => !gate.pass);
+  const content = failed.length === 0 && task.issue !== null
+    ? await pullRequestContent(project, state, task, branchCommits(project, state.config.base, pr.headRefOid), task.issue)
+    : null;
+  if (content !== null) requirePublic(content.body);
   const outcome = { task: task.id, pr: prNumber, headSha: pr.headRefOid, gates, failed: failed.map((gate) => gate.gate), merged: false };
   if (args.flags.has("json")) printJson(outcome);
   else {
@@ -1803,18 +1812,12 @@ async function ship(args: Args): Promise<void> {
   if (args.flags.has("dry-run")) return;
   // Refresh the body from the review record and the real commit list, so the
   // merged pull request carries the audit trail the gates just accepted.
-  try {
-    const head = task.branch ?? pr.headRefOid;
-    const commits = branchCommits(project, state.config.base, head);
-    const content = await pullRequestContent(project, state, task, commits, task.issue as number);
-    prEdit(project, prNumber, { body: content.body });
-  } catch {
-    // Metadata only: a body refresh must never block a verified merge.
-  }
+  if (content === null) throw new Error("Cannot refresh an unlinked pull request.");
+  prEdit(project, prNumber, { body: content.body });
   if (!args.flags.has("json")) {
     print("Merging PR #" + String(prNumber) + " with " + state.config.mergeStrategy);
   }
-  prMerge(project, prNumber, state.config.mergeStrategy, false);
+  prMerge(project, prNumber, state.config.mergeStrategy, pr.headRefOid);
   // The merge cannot be undone, so the issue is closed and proven CLOSED before
   // the ledger calls the delivery done. A pull request whose issue stays open
   // keeps the distinct status merged-issue-open, which --verify-issue finishes.

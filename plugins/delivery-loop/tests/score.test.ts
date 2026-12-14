@@ -174,6 +174,7 @@ const firstReport = renderReport(clean, {
   headSha: "abc123",
   reviewedAt: "2026-11-22T00:00:00.000Z",
   reviewer: "reviewer-prime",
+  engine: "egm",
   findings: [],
   carryOver: [],
   resolved: [],
@@ -187,7 +188,7 @@ assert.match(firstReport, /#### 4\. Dimension Summary/);
 assert.match(firstReport, /\| P0 \| None \| - \| No P0 findings \| - \|/);
 assert.match(firstReport, /Initial review round; no prior issues\./);
 assert.match(firstReport, /\*\*Final Score\*\*: `5\.00 \/ 5\.00`/);
-assert.match(firstReport, /- Reviewer: `reviewer-prime` \(independent, fresh context\)/);
+assert.doesNotMatch(firstReport, /reviewer-prime|Review engine:|Elephant-Goldfish|`egm`/);
 assert.deepEqual(
   validateReviewComment(firstReport, {
     round: 1,

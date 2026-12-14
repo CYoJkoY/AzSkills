@@ -81,6 +81,7 @@ const rememberComment = () => {
   fs.writeFileSync(commentsPath, JSON.stringify(comments));
 };
 if (group === "auth" && action === "status") reply("ok");
+if (group === "api" && action === "user") reply(process.env.AZFLOW_SHIM_ACTOR ?? "maintainer");
 if (group === "issue" && action === "create") reply("https://github.com/acme/demo/issues/" + process.env.AZFLOW_SHIM_ISSUE);
 if (group === "issue" && action === "comment") reply("");
 if (group === "issue" && action === "close") {
@@ -97,6 +98,7 @@ if (group === "pr" && action === "comment") {
   reply("");
 }
 if (group === "pr" && action === "edit") {
+  if (process.env.AZFLOW_SHIM_EDIT_FAIL === "1") process.exit(1);
   rememberBody();
   reply("");
 }
@@ -117,7 +119,8 @@ if (group === "pr" && action === "view") {
   reply(JSON.stringify({
     number: Number(process.env.AZFLOW_SHIM_PR),
     url: "https://github.com/acme/demo/pull/" + process.env.AZFLOW_SHIM_PR,
-    title: "Add checkout helper",
+    author: { login: process.env.AZFLOW_SHIM_AUTHOR ?? "maintainer" },
+    title: process.env.AZFLOW_SHIM_TITLE ?? "Add checkout helper",
     body: readBody(),
     headRefName: process.env.AZFLOW_SHIM_BRANCH,
     baseRefName: "main",
@@ -221,6 +224,17 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   must(["add", "Add checkout helper", "--touch", "src/cart/**"]);
   must(["add", "Add cart badge", "--touch", "src/badge/**", "--dep", "T-0001"]);
 
+  const privateBody = "API_BASE=https://private.invalid";
+  const bodyFile = path.join(work, "issue.txt");
+  await writeFile(bodyFile, privateBody, "utf8");
+  for (const args of [["issue", "T-0001", "--body-file", bodyFile], ["claim", "T-0001", "--label", "Generated with Codex"]]) {
+    const rejected = cli(args);
+    assert.match(rejected.stderr, /Publication blocked/);
+    assert.doesNotMatch(rejected.stderr, /private\.invalid/);
+  }
+  assert.match(cli(["issue", "T-0001"], { AZFLOW_SHIM_ACTOR: "copilot[bot]" }).stderr, /active GitHub user/);
+  assert.doesNotMatch(await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8"), /issue create/);
+
   // A task may not start before its dependency merged, nor past the parallel cap.
   const blocked = cli(["claim", "T-0002"]);
   assert.equal(blocked.status, 1, "a task with an unmerged dependency must not start");
@@ -265,6 +279,17 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   const vague = cli(["commit", "T-0001", "--type", "feat", "--scope", "cart", "--subject", "update files"]);
   assert.equal(vague.status, 2, "a vague subject must be refused");
   assert.match(vague.stderr, /too vague/);
+
+  const commitArgs = ["commit", "T-0001", "--type", "feat", "--scope", "cart", "--subject", "add total helper", "--skip-check"];
+  const identityOverrides: Record<string, string>[] = [
+    { GIT_AUTHOR_NAME: "Claude Code" },
+    { GIT_COMMITTER_EMAIL: "agent@openai.com" },
+  ];
+  for (const override of identityOverrides) {
+    assert.match(cli(commitArgs, override).stderr, /Publication blocked/);
+  }
+  assert.match(cli([...commitArgs, "--body", "Co-authored-by: Copilot <bot@example.org>"]).stderr, /blocked/);
+  assert.equal(git(claimed.worktree, ["rev-parse", "HEAD"]), git(project, ["rev-parse", "main"]));
 
   const committed = JSON.parse(
     must(["commit", "T-0001", "--type", "feat", "--scope", "cart", "--subject", "add total helper"]).stdout,
@@ -383,6 +408,9 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   assert.equal(openedWindow.window.engine, "egm");
 
   must(["review", "T-0001", "--input", inputPath, "--scan", "--reviewer", "reviewer-1"]);
+  assert.match(cli(["pr", "T-0001", "--body-file", bodyFile]).stderr, /blocked/);
+  assert.match(cli(["pr", "T-0001", "--title", "feat(cart): add totals via ChatGPT (#7)"]).stderr, /blocked/);
+  assert.doesNotMatch(await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8"), /pr create/);
   // Opening the pull request is when the stage stops being private, so the
   // project checks must already be on record by then.
   const opened = JSON.parse(must(["pr", "T-0001"]).stdout) as { pr: number; draft: boolean };
@@ -398,6 +426,7 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   );
   assert.ok(draftLog.includes("--body ## Linked Issue"), "the body opens with the fixed first section");
   assert.ok(draftLog.includes("pr comment 9"), "the recorded review report is posted as the first comment");
+  assert.doesNotMatch(draftLog, /reviewer-1|Review engine:|the agent opens/);
   for (const section of [
     "## Change summary",
     "## Verification & Dependencies",
@@ -469,6 +498,16 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   // mutating the remote; the real run writes the repaired body before merging.
   const bodyPath = env.AZFLOW_SHIM_PR_BODY ?? "";
   const savedBody = await readFile(bodyPath, "utf8");
+  const shipArgs = ["ship", "T-0001"];
+  const pullRequestOverrides: Record<string, string>[] = [
+    { AZFLOW_SHIM_TITLE: "Generated by ChatGPT" },
+    { AZFLOW_SHIM_AUTHOR: "copilot[bot]" },
+  ];
+  for (const override of pullRequestOverrides) {
+    assert.match(cli(shipArgs, { AZFLOW_SHIM_HEAD_SHA: headSha, ...override }).stderr, /Publication blocked/);
+  }
+  assert.notEqual(cli(shipArgs, { AZFLOW_SHIM_HEAD_SHA: headSha, AZFLOW_SHIM_EDIT_FAIL: "1" }).status, 0);
+  assert.doesNotMatch(await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8"), /pr merge/);
   await writeFile(bodyPath, "## Change summary\n\nBody was edited by hand.\n", "utf8");
   const unlinked = cli(["ship", "T-0001", "--json", "--dry-run"], { AZFLOW_SHIM_HEAD_SHA: headSha });
   assert.equal(unlinked.status, 0, "dry-run should predict the automatic issue-link repair");
@@ -502,6 +541,12 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   const unscoredShip = cli(["ship", "T-0001", "--json", "--dry-run"], { AZFLOW_SHIM_HEAD_SHA: bypassed });
   assert.equal(unscoredShip.status, 2, "a commit the loop never scored must not merge");
   assert.ok((JSON.parse(unscoredShip.stdout) as { failed: string[] }).failed.includes("stage-reviews"));
+  git(claimed.worktree, ["commit", "--allow-empty", "-m", "feat: add note"], { GIT_AUTHOR_NAME: "Copilot" });
+  git(claimed.worktree, ["commit", "--allow-empty", "-m", "fix: follow up"]);
+  const contaminatedHead = git(claimed.worktree, ["rev-parse", "HEAD"]);
+  assert.match(cli(["push", "T-0001"]).stderr, /Publication blocked/);
+  assert.match(cli(["ship", "T-0001", "--dry-run"], { AZFLOW_SHIM_HEAD_SHA: contaminatedHead }).stderr, /Publication blocked/);
+  assert.equal(git(remote, ["rev-parse", "refs/heads/" + claimed.branch]), headSha);
   git(claimed.worktree, ["reset", "--hard", headSha]);
   const reviewedState = JSON.parse(await readFile(stateFile(project), "utf8")) as {
     tasks: { id: string; stageReviews: Record<string, { reviewer: string }> }[];
@@ -518,6 +563,7 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   must(["config", "set", "requiredCleanReviews", "1"]);
   const log = await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8");
   assert.match(log, /pr merge 9 --squash/);
+  assert.ok(log.includes("--match-head-commit " + headSha));
   assert.doesNotMatch(log, /pr merge 9 --squash --delete-branch/);
   assert.match(log, /issue close 7/);
   assert.match(log, /issue view 7 --json state/, "ship proves the issue closed after merging");
@@ -870,6 +916,9 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   assert.equal((await commentsFor(13)).length, 3, "review-post republishes the recorded round");
   const secondReportPath = path.join(project, ".azflow", "reviews", "T-0006-r2.md");
   const secondReport = await readFile(secondReportPath, "utf8");
+  await writeFile(secondReportPath, secondReport + "\n" + privateBody, "utf8");
+  assert.match(cli(["review-post", "T-0006", "--round", "2"]).stderr, /Publication blocked/);
+  assert.equal((await commentsFor(13)).length, 3);
   await writeFile(secondReportPath, "LGTM\n", "utf8");
   const tampered = cli(["review-post", "T-0006", "--round", "2"]);
   assert.equal(tampered.status, 2, "a hand-written body cannot pass as the report template");

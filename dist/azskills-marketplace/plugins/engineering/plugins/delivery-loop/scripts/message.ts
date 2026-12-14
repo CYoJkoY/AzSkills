@@ -8,6 +8,8 @@
  * without git, gh, or a network.
  */
 
+import { publicationViolation } from "./publication.ts";
+
 export const COMMIT_TYPES = [
   "feat",
   "fix",
@@ -59,10 +61,8 @@ const PR_DIMENSIONS: readonly { readonly id: string; readonly label: string }[] 
  * that the loop does not wait for.
  */
 export const DEFAULT_PERMISSION_NOTICE =
-  "Delivery is unattended: the agent opens this pull request, runs the review, " +
-  "closes the linked issue, and merges through `azflow ship` as soon as every " +
-  "gate is green. Installing the plugin delegates that authority, so no " +
-  "per-action confirmation is requested. To withhold merge authority, run " +
+  "Delivery is unattended. Installation authorizes review, merge and issue closure " +
+  "once all checks pass. To withhold merge authority, run " +
   "`azflow init --autonomy manual`.";
 
 export interface CommitHeader {
@@ -78,6 +78,11 @@ export interface MessageCheck {
 }
 
 const emptyCheck = (): MessageCheck => ({ violations: [], warnings: [] });
+
+function publicationCheck(text: string, label: string): MessageCheck {
+  const violation = publicationViolation(text);
+  return violation === null ? emptyCheck() : { violations: [label + " blocked: " + violation], warnings: [] };
+}
 
 /** Character codes outside printable ASCII plus real LF. */
 export function asciiIssues(text: string): { index: number; code: number }[] {
@@ -170,7 +175,8 @@ export function validateCommitMessage(
   message: string,
   options: { readonly issueId: number | null },
 ): MessageCheck {
-  const check = emptyCheck();
+  const check = publicationCheck(message, "commit message");
+  if (check.violations.length) return check;
   check.violations.push(...asciiViolations(message, "commit message"));
 
   const normalized = message.replace(/\r\n/g, "\n");
@@ -289,7 +295,8 @@ export function validatePullRequestTitle(
   title: string,
   options: { readonly issueId: number | null },
 ): MessageCheck {
-  const check = emptyCheck();
+  const check = publicationCheck(title, "pull request title");
+  if (check.violations.length) return check;
   check.violations.push(...asciiViolations(title, "pull request title"));
   const suffix = options.issueId === null ? null : " (#" + String(options.issueId) + ")";
   const core = suffix !== null && title.endsWith(suffix) ? title.slice(0, title.length - suffix.length) : title;
@@ -422,7 +429,8 @@ export function validatePullRequestBody(
   body: string,
   options: { readonly issueId: number | null },
 ): MessageCheck {
-  const check = emptyCheck();
+  const check = publicationCheck(body, "pull request body");
+  if (check.violations.length) return check;
   check.violations.push(...asciiViolations(body, "pull request body"));
   const headings = pullRequestSectionHeadings(body);
   if (headings.length !== PR_SECTIONS.length) {
