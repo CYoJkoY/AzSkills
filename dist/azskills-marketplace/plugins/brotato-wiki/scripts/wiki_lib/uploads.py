@@ -14,6 +14,8 @@ CONFLICT_POLICIES = ("skip", "overwrite", "rename", "fail")
 FILE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".avif", ".bmp", ".tiff"}
 DEFAULT_CHUNK = 4 * 1024 * 1024
 MAX_RENAME_ATTEMPTS = 5
+MEDIAWIKI_SHA1_LENGTH = 31
+BASE36_DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 INVALID_NAME = re.compile(r'[#<>\[\]|:{}\r\n\t]')
 DUPLICATE_WARNINGS = {"exists", "exists-normalized", "duplicate", "page-exists"}
 
@@ -38,6 +40,16 @@ def read_file(path: Path) -> bytes:
     if not content:
         raise CliError(f"File is empty: {path}")
     return content
+
+
+def mediawiki_sha1(content: bytes) -> str:
+    """Return the SHA-1 digest in the base-36 format used by MediaWiki."""
+    value = int.from_bytes(hashlib.sha1(content).digest(), "big")
+    digits = []
+    while value:
+        value, remainder = divmod(value, 36)
+        digits.append(BASE36_DIGITS[remainder])
+    return "".join(reversed(digits)).rjust(MEDIAWIKI_SHA1_LENGTH, "0")
 
 
 def file_info(api: Api, name: str) -> dict | None:
@@ -223,7 +235,7 @@ def upload_file(api: Api, path: Path, name: str | None, *, conflict: str = "fail
             + (f" {', '.join(hints)}." if hints else "")
         )
 
-    verification = verify_upload(api, target, hashlib.sha1(content).hexdigest(), len(content))
+    verification = verify_upload(api, target, mediawiki_sha1(content), len(content))
     if text is not None:
         update_description(api, target, text, summary or f"Update File:{target}")
     return {"name": target, "status": "uploaded", "result": result, "verified": verification,
