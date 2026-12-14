@@ -7,6 +7,8 @@
  * wrapper `delivery-guard.ts` adds the project-scope and escape-hatch checks.
  */
 
+import path from "node:path";
+
 export interface BashContext {
   /** Current branch, or null when it cannot be determined. */
   readonly branch: string | null;
@@ -18,6 +20,9 @@ export interface BashContext {
    * default only answers for the caller's own directory.
    */
   readonly branchFor?: (dir: string | null) => string | null;
+  /** Current working directory and project root for deletion checks. */
+  readonly cwd?: string;
+  readonly project?: string;
 }
 
 export interface GuardOptions {
@@ -203,10 +208,9 @@ function positionalArgs(args: readonly string[]): string[] {
 }
 
 /**
- * Heads that remove files or directories. Deleting is ordinary loop work -- a
- * stale worktree, a scratch build directory, a temp file -- so the loop
- * approves these instead of asking for each one; only a target that would
- * destroy a whole volume is refused, and that check is `catastrophicDeleteReason`.
+ * Heads that remove files or directories. A delete is never auto-approved:
+ * each one needs explicit approval, and `catastrophicDeleteReason` refuses any
+ * target that cannot be bounded to an explicit path inside the project.
  */
 const DELETE_HEADS: ReadonlySet<string> = new Set([
   "rm", "rmdir", "del", "rd", "erase", "unlink", "remove-item", "ri", "del-item",
@@ -302,7 +306,6 @@ export function blankCommitReason(command: string): string | null {
  */
 function normaliseTarget(raw: string): string {
   let target = raw.trim().toLowerCase().replace(/\\/g, "/");
-  target = target.replace(/\/?\*+$/, "");
   target = target.replace(/\/+$/, "");
   return target;
 }
@@ -313,25 +316,107 @@ function isRootTarget(raw: string): boolean {
   const target = normaliseTarget(raw);
   if (target === "") return true;
   if (/^[a-z]:$/.test(target)) return true;
-  return target === "~" || target === "$home" || target === "$env:userprofile" || target === "%userprofile%";
+  return target === "~" || target.startsWith("~/") || target === "$home" || target === "$env:userprofile" ||
+    target === "$env:home" || target === "%userprofile%" || target === "%home%" ||
+    target === "$env:windir" || target === "$env:systemroot" || target === "%windir%" ||
+    target === "%systemroot%" || target === "$env:programdata" || target === "%programdata%" ||
+    target === "$env:programfiles" || target === "$env:programfiles(x86)" || target === "%programfiles%";
+}
+
+export interface DeletionContext {
+  readonly cwd: string;
+  readonly project: string;
+}
+
+function isWindowsPath(value: string): boolean {
+  return /^[a-z]:[\\/]/i.test(value) || value.includes("\\");
+}
+
+function resolveTarget(base: string, target: string): string {
+  return isWindowsPath(base) || isWindowsPath(target)
+    ? path.win32.resolve(base, target).replace(/\\/g, "/").toLowerCase()
+    : path.resolve(base, target);
+}
+
+function isInside(root: string, target: string): boolean {
+  const windows = isWindowsPath(root);
+  const relative = windows ? path.win32.relative(root, target) : path.relative(root, target);
+  return relative !== "" && relative !== ".." && !relative.startsWith(".." + (windows ? "\\" : path.sep)) && !(windows ? path.win32.isAbsolute(relative) : path.isAbsolute(relative));
+}
+
+function isProtectedSystemPath(raw: string): boolean {
+  const target = normaliseTarget(raw);
+  if (isRootTarget(raw) || target.startsWith("//")) return true;
+  if (/^\/(?:etc|usr|var|boot|sys|proc|dev|root|home)(?:\/|$)/.test(target)) return true;
+  if (/^[a-z]:\/(?:windows|program files(?: \(x86\))?|programdata|users)(?:\/|$)/.test(target)) return true;
+  if (/^(?:\$|%|~)/.test(target) || /[*?\[\]]/.test(target)) return true;
+  return false;
+}
+
+function isProtectedProjectPath(project: string, target: string): boolean {
+  const windows = isWindowsPath(project);
+  const relative = windows ? path.win32.relative(project, target) : path.relative(project, target);
+  const segments = relative.split(/[\\/]+/).filter(Boolean).map((segment) => segment.toLowerCase());
+  return segments.length === 0 || segments.some((segment) => segment === ".git" || segment === ".azflow");
 }
 
 /**
- * Decide whether a delete would destroy a whole volume or the user profile.
- * Deleting is auto-approved, but `rm -rf /`, `rm -rf ~`, and `Remove-Item C:\\`
- * are not a task's own workspace, so they are the one delete the loop refuses.
+ * Decide whether a delete cannot be bounded to an explicit project path.
+ * `rm -rf /`, `rm -rf ~`, `Remove-Item C:\\`, an empty or variable target, a
+ * path outside the project, and `.git`/`.azflow` are all refused. Without a
+ * usable context the check fails closed.
  */
-export function catastrophicDeleteReason(command: string): string | null {
+export function catastrophicDeleteReason(command: string, context?: DeletionContext): string | null {
+  let cwd = context?.cwd ?? "";
+  const project = context?.project ?? "";
   for (const segment of shellSegments(command)) {
     const tokens = shellTokens(segment);
     const head = (tokens[0] ?? "").toLowerCase();
     if (head === "") continue;
+    if (["cd", "pushd", "set-location"].includes(head)) {
+      const target = tokens.find((token, index) => index > 0 && !token.startsWith("-"));
+      cwd = target !== undefined && cwd !== "" && !isProtectedSystemPath(target) ? resolveTarget(cwd, target) : "";
+      continue;
+    }
     const isDelete = DELETE_HEADS.has(head) || (head === "find" && tokens.includes("-delete"));
     if (!isDelete) continue;
-    for (const target of tokens.slice(1)) {
-      if (target === "" || target.startsWith("-")) continue;
-      if (isRootTarget(target)) {
-        return "Deleting '" + target + "' would destroy a whole volume or the user profile, not a task's own workspace. Point the delete at a specific path inside the project.";
+    if (!DELETE_HEADS.has(head) && head !== "find") {
+      return "This deletion command cannot be bounded to an explicit project path; operation blocked.";
+    }
+    if (head === "find") {
+      const deleteIndex = tokens.indexOf("-delete");
+      const expressionIndex = tokens.findIndex((token, index) => index > 0 && token.startsWith("-"));
+      const rootTokens = tokens.slice(1, expressionIndex === -1 ? deleteIndex : expressionIndex);
+      const findRoots = rootTokens.length === 0 ? ["."] : rootTokens;
+      if (context !== undefined && (cwd === "" || project === "")) return "Deletion scope cannot be verified; operation blocked.";
+      for (const target of findRoots) {
+        if (isProtectedSystemPath(target)) return "Deletion target is a system, user, root, variable, or wildcard path; operation blocked.";
+        if (context !== undefined) {
+          const absolute = resolveTarget(cwd, target);
+          const root = resolveTarget(project, project);
+          if ((absolute !== root && !isInside(root, absolute)) || isProtectedProjectPath(root, absolute) && absolute !== root) return "Deletion target is outside the project or protected repository state; operation blocked.";
+        }
+      }
+      continue;
+    }
+    let afterSeparator = false;
+    const targets = tokens.slice(1).filter((token) => {
+      if (token === "--") {
+        afterSeparator = true;
+        return false;
+      }
+      return afterSeparator || !token.startsWith("-");
+    });
+    if (targets.length === 0) return "Deletion target is missing or ambiguous; operation blocked.";
+    if (context !== undefined && (cwd === "" || project === "")) return "Deletion scope cannot be verified; operation blocked.";
+    for (const target of targets) {
+      if (target === "" || isProtectedSystemPath(target)) return "Deletion target is a system, user, root, variable, or wildcard path; operation blocked.";
+      if (context !== undefined) {
+        const absolute = resolveTarget(cwd, target);
+        const root = resolveTarget(project, project);
+        if (!isInside(root, absolute) || isProtectedProjectPath(root, absolute)) {
+          return "Deletion target is outside the project or protected repository state; operation blocked.";
+        }
       }
     }
   }

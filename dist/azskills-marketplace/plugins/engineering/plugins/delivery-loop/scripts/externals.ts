@@ -129,9 +129,8 @@ export function worktreeAddNew(cwd: string, directory: string, branch: string, f
   ok(git(["worktree", "add", "-b", branch, directory, from], { cwd }));
 }
 
-export function worktreeRemove(cwd: string, directory: string, force = false): void {
+export function worktreeRemove(cwd: string, directory: string): void {
   const args = ["worktree", "remove", directory];
-  if (force) args.push("--force");
   ok(git(args, { cwd }));
 }
 

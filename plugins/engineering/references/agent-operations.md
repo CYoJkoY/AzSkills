@@ -13,6 +13,10 @@ output. This reference supplies operational detail only.
   context loss does not erase the work.
 - Prefer reversible steps. Do not deploy, force-push, delete data, or spend
   real money without a human present.
+- For every deletion, inspect the exact target and obtain the tool's explicit
+  per-call approval. Never rely on an allowlist or unattended cleanup to
+  approve deletion; if the guard cannot prove project scope and target safety,
+  preserve the data and stop.
 - On a real blocker, stop and report it with the exact command, error, and what
   was already tried, instead of looping.
 

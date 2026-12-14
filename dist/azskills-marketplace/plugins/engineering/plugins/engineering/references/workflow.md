@@ -188,6 +188,28 @@ exact artifact prefix. The current session and its subagents are excluded. If
 the sweep reports a warning, resolve the exact path it names before delivery;
 `sweep <session>` runs the same pass on demand.
 
+## Destructive operations
+
+Deletion is a high-impact operation. Never infer authorization from a cleanup
+goal, an allowlist, a merged task, a temporary filename, or a clean Git status.
+Every filesystem deletion requires a visible per-call human approval; delete
+commands must never be auto-approved. The active deletion guard must reject
+missing or ambiguous targets, wildcard/variable targets, system and user
+locations, volume roots, paths outside the discovered project, and protected
+repository state. If the active project root or target cannot be resolved,
+fail closed and do not run the command. Do not evade the guard with another
+shell, aliases, scripts, nested interpreters, or a different tool.
+
+Use the narrowest exact path. Before cleanup, establish ownership and inspect
+the exact targets, including ignored and untracked files; Git's clean status
+does not prove that a worktree has no valuable data. Prefer non-recursive
+removal and let Git refuse to remove a dirty worktree. Never use force removal,
+recursive cleanup, globbing, or broad system commands to make cleanup succeed.
+If ownership, scope, or contents are uncertain, preserve the data and report
+the blocker. A registered temporary manifest grants authority only for the
+exact safe paths it records; it does not authorize expanding scope or bypassing
+the approval prompt.
+
 ## Hook participation
 
 - SessionStart and UserPromptSubmit load this workflow and instruct automatic

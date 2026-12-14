@@ -49,6 +49,22 @@ const listFiles = async (directory: string): Promise<string[]> => {
 };
 
 try {
+  const protectedOutput = path.join(temp, "protected-output");
+  const protectedMarketplace = path.join(protectedOutput, "azskills-marketplace");
+  const protectedZip = path.join(protectedOutput, "zips");
+  const protectedFile = path.join(protectedMarketplace, "keep.txt");
+  await mkdir(protectedMarketplace, { recursive: true });
+  await mkdir(protectedZip, { recursive: true });
+  await writeFile(protectedFile, "user data\n", "utf8");
+  const refresh = spawnSync(process.execPath, [path.join(root, "src/package-plugin.ts"), "--output", protectedOutput, "--refresh"], {
+    cwd: root,
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  assert.notEqual(refresh.status, 0, "refresh must refuse recursive deletion of existing output");
+  assert.match(refresh.stderr, /--refresh is disabled/);
+  assert.equal(await readFile(protectedFile, "utf8"), "user data\n", "refused refresh preserves existing output");
+
   const catalog = await readJson<PluginCatalog>(path.join(root, "tools/catalog/plugins.json"));
   const registry = await readJson<SkillCatalog>(path.join(root, "skills.json"));
   const built = await packageMarketplace(root, path.join(temp, "marketplace"));

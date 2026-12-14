@@ -99,7 +99,7 @@ export async function cleanupDelivery(project: string, id?: string, keepBranch =
         });
         if (present) {
           if (!isClean(task.worktree)) throw new Error("worktree has uncommitted files; stop writers and clean registered temporary artifacts first");
-          worktreeRemove(project, expected, true);
+          worktreeRemove(project, expected);
         }
         await withLock(project, async (fresh) => { findTask(fresh, task.id).worktree = null; });
       }

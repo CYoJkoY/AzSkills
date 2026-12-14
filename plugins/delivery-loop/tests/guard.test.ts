@@ -135,6 +135,15 @@ assert.ok(catastrophicDeleteReason("rm -rf ~") !== null);
 assert.ok(catastrophicDeleteReason("rm -rf $HOME") !== null);
 assert.ok(catastrophicDeleteReason("rm -rf $env:USERPROFILE") !== null);
 assert.ok(catastrophicDeleteReason("Remove-Item -Recurse -Force C:\\") !== null);
+const deleteScope = { cwd: "E:/repo", project: "E:/repo" };
+assert.equal(catastrophicDeleteReason("rm -rf build", deleteScope), null);
+assert.equal(catastrophicDeleteReason("rm -rf ../important", deleteScope)?.includes("outside the project"), true);
+assert.equal(catastrophicDeleteReason("rm -rf .git", deleteScope)?.includes("protected repository"), true);
+assert.equal(catastrophicDeleteReason("rm -rf $env:TEMP", deleteScope)?.includes("system, user, root, variable"), true);
+assert.equal(catastrophicDeleteReason("rm -rf build", { cwd: "", project: "" })?.includes("scope cannot be verified"), true);
+assert.equal(catastrophicDeleteReason("find . -name '*.tmp' -delete", deleteScope), null);
+assert.ok(catastrophicDeleteReason("find ../ -name '*.tmp' -delete", deleteScope)?.includes("outside the project"));
+assert.ok(catastrophicDeleteReason("rm", deleteScope)?.includes("missing or ambiguous"));
 
 // A blank commit records nothing to review or resume from.
 assert.equal(blankCommitReason("git commit -m 'feat: ship the guard'"), null);

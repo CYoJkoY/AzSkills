@@ -1889,7 +1889,7 @@ async function recover(args: Args): Promise<void> {
   }
   if (args.flags.has("force")) {
     for (const name of orphans) {
-      worktreeRemove(project, path.join(directory, name), true);
+      worktreeRemove(project, path.join(directory, name));
     }
   }
   printJson({ reclaimed: revive, orphanWorktrees: orphans, removed: args.flags.has("force") });

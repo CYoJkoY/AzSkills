@@ -5,13 +5,13 @@
  * branch, opens a pull request, and merges it. The rules that keep that honest
  * are the same on every host: refuse a sub-agent spawn outside a review window,
  * refuse the commands that bypass the ledger gates, refuse a blank commit and a
- * whole-volume delete, and only then drop the approval prompts a long run would
+ * unbounded delete, and only then drop the approval prompts a long run would
  * otherwise drown in.
  *
  * The order matters as much as the rules. A denial is always decided before an
  * approval, so the command allowlist can never lift a guard decision; the
  * dead-loop breaker interrupts a call before the approval path waves it through;
- * and a delete is approved only after the whole-volume check has run. This
+ * and a delete requires explicit approval after its scope check has run. This
  * module owns that order, so a host cannot reorder it by accident.
  *
  * It holds no I/O of its own: no stdin, no stdout, no child process, no
@@ -121,7 +121,7 @@ function isPushInvocation(tokens: readonly string[]): boolean {
 
 /**
  * True when every simple shell segment is a built-in safe command, one of the
- * goal's own allowed patterns, a delete, or the loop's bounded task-branch
+ * goal's own allowed patterns, or the loop's bounded task-branch
  * push. A compound command is approved only when all of its parts are, so
  * `rg x > out && rm -rf /` cannot ride in on its first half. `cd`/`pushd` are
  * navigation and are approved with at most one argument.
@@ -134,11 +134,7 @@ function commandAutoApproved(command: string, patterns: readonly string[], conte
     const tokens = shellTokens(segment);
     const head = tokens[0] ?? '';
     if (head === 'cd' || head === 'pushd' || head === 'Set-Location') return tokens.length <= 2;
-    // Deleting is ordinary loop work -- a stale worktree, a scratch build
-    // directory, a merged branch -- so it is approved without a prompt. The
-    // one delete the loop refuses is a whole-volume target, and that check
-    // runs as a deny rule before this function is reached.
-    if (isDeleteCommand(segment)) return true;
+    if (isDeleteCommand(segment)) return false;
     if (isPushInvocation(tokens)) return push;
     return isSafeBuiltinCommand(tokens) || isAllowedCommand(tokens, patterns);
   });
@@ -177,7 +173,7 @@ export function guardDeliveryCall(context: DeliveryGuardContext): DeliveryGuardD
   // the approval path, which would otherwise wave them through.
   const blank = blankCommitReason(command);
   if (blank !== null) return { kind: 'deny', reason: blank };
-  const catastrophic = catastrophicDeleteReason(command);
+  const catastrophic = catastrophicDeleteReason(command, { cwd: context.cwd, project: context.project });
   if (catastrophic !== null) return { kind: 'deny', reason: catastrophic };
 
   // Approval comes after the deny rules and the dead-loop breaker: the
