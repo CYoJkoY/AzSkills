@@ -1,23 +1,22 @@
 #!/usr/bin/env node
 /*
- * Regenerate references/godot-4x/api-4.7.2.json from the official Godot 4.7.2
+ * Regenerate references/godot-4x/api-4.8.json from the official Godot 4.8
  * class reference. Dependency-free.
  *
  * The class data comes from doc/classes plus module and platform
  * doc_classes XML. GDScript keywords, annotations, and utility functions are
- * read from the engine source when --gdscript-source is given; otherwise the
- * 4.7.2 lists verified against the official source are used and recorded as
- * curated in the snapshot.
+ * read from the same source tree's modules/gdscript sources, so the snapshot
+ * never carries a hand-maintained language list forward from an older release.
  *
  * Source:
- *   https://github.com/godotengine/godot/tree/4.7.2-stable/doc/classes
- *   https://github.com/godotengine/godot/blob/4.7.2-stable/modules/gdscript/gdscript_tokenizer.cpp
- *   https://github.com/godotengine/godot/blob/4.7.2-stable/modules/gdscript/gdscript_parser.cpp
- *   https://github.com/godotengine/godot/blob/4.7.2-stable/modules/gdscript/gdscript_utility_functions.cpp
+ *   https://github.com/godotengine/godot/tree/4.8-stable/doc/classes
+ *   https://github.com/godotengine/godot/blob/4.8-stable/modules/gdscript/gdscript_tokenizer.cpp
+ *   https://github.com/godotengine/godot/blob/4.8-stable/modules/gdscript/gdscript_parser.cpp
+ *   https://github.com/godotengine/godot/blob/4.8-stable/modules/gdscript/gdscript_utility_functions.cpp
  *
  * Usage:
  *   node plugins/godot-dev/scripts/build-api-index-4x.ts --source <checkout-or-doc-tree> [--gdscript-source <modules/gdscript>] [--out <file>]
- *   node plugins/godot-dev/scripts/build-api-index-4x.ts --ref 4.7.2-stable [--out <file>]
+ *   node plugins/godot-dev/scripts/build-api-index-4x.ts --ref 4.8-stable [--out <file>]
  */
 
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
@@ -27,12 +26,13 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const defaultOut = path.join(root, 'references', 'godot-4x', 'api-4.7.2.json');
-const ref = valueOf('--ref') ?? '4.7.2-stable';
+const defaultOut = path.join(root, 'references', 'godot-4x', 'api-4.8.json');
+const ref = valueOf('--ref') ?? '4.8-stable';
 const out = path.resolve(valueOf('--out') ?? defaultOut);
 const commit = valueOf('--commit');
 const sourceDir = valueOf('--source');
 const gdscriptSource = valueOf('--gdscript-source');
+const engineVersion = ref.replace(/-stable$/, '');
 
 interface ClassEntry {
   inherits: string | null;
@@ -176,56 +176,48 @@ async function downloadSource(): Promise<Map<string, Buffer>> {
 
 // ---- GDScript language surface -------------------------------------------
 
-// Verified against the 4.7.2 sources. Only used when --gdscript-source is not
-// supplied; the snapshot records which branch produced its data.
-const CURATED_KEYWORDS = [
-  'and', 'as', 'assert', 'await', 'break', 'breakpoint', 'class', 'class_name',
-  'const', 'continue', 'elif', 'else', 'enum', 'extends', 'for', 'func', 'if',
-  'in', 'INF', 'is', 'match', 'namespace', 'NAN', 'not', 'or', 'pass', 'PI',
-  'preload', 'return', 'self', 'signal', 'static', 'super', 'TAU', 'trait',
-  'var', 'void', 'when', 'while', 'yield',
-];
+const LANGUAGE_FILES = [
+  'gdscript_tokenizer.cpp',
+  'gdscript_parser.cpp',
+  'gdscript_utility_functions.cpp',
+] as const;
 
-const CURATED_ANNOTATIONS = [
-  '@abstract', '@export', '@export_category', '@export_color_no_alpha',
-  '@export_custom', '@export_dir', '@export_enum', '@export_exp_easing',
-  '@export_file', '@export_file_path', '@export_flags', '@export_flags_2d_navigation',
-  '@export_flags_2d_physics', '@export_flags_2d_render', '@export_flags_3d_navigation',
-  '@export_flags_3d_physics', '@export_flags_3d_render', '@export_flags_avoidance',
-  '@export_global_dir', '@export_global_file', '@export_group', '@export_multiline',
-  '@export_node_path', '@export_placeholder', '@export_range', '@export_storage',
-  '@export_subgroup', '@export_tool_button', '@icon', '@onready', '@rpc',
-  '@static_unload', '@tool', '@warning_ignore', '@warning_ignore_restore',
-  '@warning_ignore_start',
-];
-
-const CURATED_UTILITY_FUNCTIONS = [
-  '_char', 'Color8', 'convert', 'dict_to_inst', 'get_stack', 'inst_to_dict',
-  'is_instance_of', 'len', 'load', 'ord', 'print_debug', 'print_stack', 'range',
-  'type_exists',
-];
-
-async function languageIndex(globalTypes: string[]): Promise<LanguageIndex> {
-  const languageSource = gdscriptSource
-    ? 'parsed from the 4.7.2 modules/gdscript sources'
-    : 'curated from the official 4.7.2 modules/gdscript sources';
-  let keywords = CURATED_KEYWORDS;
-  let annotations = CURATED_ANNOTATIONS;
-  let builtinFunctions = CURATED_UTILITY_FUNCTIONS;
-  if (gdscriptSource) {
-    const tokenizer = await readFile(path.join(gdscriptSource, 'gdscript_tokenizer.cpp'), 'utf8');
-    const parser = await readFile(path.join(gdscriptSource, 'gdscript_parser.cpp'), 'utf8');
-    const utilities = await readFile(path.join(gdscriptSource, 'gdscript_utility_functions.cpp'), 'utf8');
-    keywords = parseKeywords(tokenizer);
-    annotations = parseAnnotations(parser);
-    builtinFunctions = parseUtilityFunctions(utilities);
+function languageSourcesFromTree(tree: Map<string, Buffer>): Map<string, string> {
+  const sources = new Map<string, string>();
+  for (const [name, data] of tree) {
+    const match = /^[^/]+\/modules\/gdscript\/([^/]+\.cpp)$/.exec(name);
+    if (match && (LANGUAGE_FILES as readonly string[]).includes(match[1] ?? '')) {
+      sources.set(match[1] as string, data.toString('utf8'));
+    }
   }
+  return sources;
+}
+
+async function languageSourcesFromDir(directory: string): Promise<Map<string, string>> {
+  const sources = new Map<string, string>();
+  for (const file of LANGUAGE_FILES) {
+    sources.set(file, await readFile(path.join(directory, file), 'utf8'));
+  }
+  return sources;
+}
+
+function languageIndex(globalTypes: string[], sources: Map<string, string>): LanguageIndex {
+  const missing = LANGUAGE_FILES.filter((file) => !sources.has(file));
+  if (missing.length) {
+    throw new Error(
+      'missing GDScript language source ' + missing.join(', ') +
+      '; pass --gdscript-source <modules/gdscript> or use --ref so the source tree is downloaded',
+    );
+  }
+  const keywords = parseKeywords(sources.get('gdscript_tokenizer.cpp') as string);
+  const annotations = parseAnnotations(sources.get('gdscript_parser.cpp') as string);
+  const builtinFunctions = parseUtilityFunctions(sources.get('gdscript_utility_functions.cpp') as string);
   return {
     keywords: uniqueSorted(keywords),
     annotations: uniqueSorted(annotations),
     builtinFunctions: uniqueSorted(builtinFunctions),
     builtinTypes: uniqueSorted(globalTypes),
-    languageSource,
+    languageSource: 'parsed from the ' + ref + ' modules/gdscript sources',
   };
 }
 
@@ -269,11 +261,16 @@ function builtinTypesFromGlobalScope(xml: string): string[] {
 async function main(): Promise<void> {
   let files: string[];
   let tree: Map<string, Buffer> | null = null;
+  let languageSources: Map<string, string>;
   if (sourceDir) {
     files = await collectFromTree(sourceDir);
+    languageSources = gdscriptSource
+      ? await languageSourcesFromDir(gdscriptSource)
+      : new Map();
   } else {
     tree = await downloadSource();
     files = [];
+    languageSources = languageSourcesFromTree(tree);
   }
   const classes: Record<string, ClassEntry> = {};
   let globalScopeXml = '';
@@ -292,13 +289,13 @@ async function main(): Promise<void> {
   }
   if (Object.keys(classes).length < 300) throw new Error('Suspiciously few classes parsed');
   if (!globalScopeXml) throw new Error('missing @GlobalScope.xml; cannot derive built-in types');
-  const language = await languageIndex(builtinTypesFromGlobalScope(globalScopeXml));
+  const language = languageIndex(builtinTypesFromGlobalScope(globalScopeXml), languageSources);
   const index = {
     schemaVersion: 1,
     engine: 'godot',
-    engineVersion: '4.7.2',
+    engineVersion,
     ref,
-    commit: commit ?? 'ed1daf0bf001b61586d9930840f2f1394092c079',
+    commit: commit ?? '6b1d9928daae3867beddb1110a99468b4b09cf34',
     source: 'https://github.com/godotengine/godot/tree/' + ref + '/doc/classes',
     license: 'MIT (Godot Engine documentation is distributed with the engine source)',
     generatedAt: new Date().toISOString(),
@@ -324,7 +321,9 @@ async function main(): Promise<void> {
       language.annotations.length +
       ' annotations, ' +
       bytes +
-      ' bytes) for Godot 4.7.2 at ' +
+        ' bytes) for Godot ' +
+        engineVersion +
+        ' at ' +
       ref,
   );
 }

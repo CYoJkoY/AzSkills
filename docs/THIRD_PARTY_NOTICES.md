@@ -16,15 +16,15 @@ https://github.com/godotengine/godot/blob/3.6-stable/modules/gdscript/gdscript_f
 Godot Engine is distributed under the MIT License. The snapshot is used as
 reference data only and does not include the Godot engine binary or source.
 
-## Godot 4.7.2 API snapshot
+## Godot 4.8 API snapshot
 
-`plugins/godot-dev/references/godot-4x/api-4.7.2.json` contains extracted class,
+`plugins/godot-dev/references/godot-4x/api-4.8.json` contains extracted class,
 method, property, signal, and constant names plus GDScript keyword,
 annotation, built-in type, and built-in function names from Godot Engine
-`4.7.2-stable` (commit `ed1daf0bf001b61586d9930840f2f1394092c079`). The source
+`4.8-stable` (commit `6b1d9928daae3867beddb1110a99468b4b09cf34`). The source
 is available at
-https://github.com/godotengine/godot/tree/4.7.2-stable/doc/classes and
-https://github.com/godotengine/godot/tree/4.7.2-stable/modules/gdscript.
+https://github.com/godotengine/godot/tree/4.8-stable/doc/classes and
+https://github.com/godotengine/godot/tree/4.8-stable/modules/gdscript.
 Godot Engine is distributed under the MIT License. The snapshot is used as
 reference data only and does not include the Godot engine binary or source.
 

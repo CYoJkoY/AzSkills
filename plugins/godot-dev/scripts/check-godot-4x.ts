@@ -3,14 +3,14 @@
  * Deterministic Godot 4.x guard for AzSkills.
  *
  * Checks project files, GDScript, and scenes against the bundled official
- * Godot 4.7.2 API index, and enforces the 4.x call rules that the engine
+ * Godot 4.8 API index, and enforces the 4.x call rules that the engine
  * itself rejects or warns about: super on engine-dispatched callbacks, await,
  * Callable connections, annotations, typed collections, and removed 3.x
  * symbols. Static analysis cannot prove runtime semantics, so this tool
  * reports what it verified and what still needs a real engine run.
  *
  * Usage:
- *   node check-godot-4x.ts --root <project> [--api <api-4.7.2.json>]
+ *   node check-godot-4x.ts --root <project> [--api <api-4.8.json>]
  *     [--overlay <dir>] [--files a.gd,b.tscn] [--json] [--strict] [--self-test]
  *
  * Every Godot file under --root is read so inheritance chains, signals, and
@@ -142,7 +142,7 @@ interface SuperCall {
 }
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
-const defaultApi = path.join(scriptDirectory, '..', 'references', 'godot-4x', 'api-4.7.2.json');
+const defaultApi = path.join(scriptDirectory, '..', 'references', 'godot-4x', 'api-4.8.json');
 // Directories that never contain project scripts.
 const ignoredDirectories = new Set(['.git', '.godot', '.import', 'node_modules']);
 // Third-party add-ons are indexed for context but are not reported by default.
@@ -192,7 +192,7 @@ const threeXClasses: Record<string, string> = {
 };
 
 // 3.x global functions that 4.x removed or renamed. Every name here was
-// checked against the 4.7 index and a real 4.7.2 parse; `randf` and
+// checked against the 4.8 index and a real 4.8 parse; `randf` and
 // `is_instance_valid` still exist, so they are absent.
 const removedGlobals: Record<string, string> = {
   rand_range: 'randf_range() or randi_range()',
@@ -209,7 +209,7 @@ const removedGlobals: Record<string, string> = {
   parse_json: 'JSON.parse_string()',
 };
 
-// 3.x member methods that 4.x renamed. No 4.7 class defines the old name, so a
+// 3.x member methods that 4.x renamed. No 4.8 class defines the old name, so a
 // dotted call is unambiguous unless the project declares it.
 const removedMethods: Record<string, string> = {
   update: 'queue_redraw() for a CanvasItem draw request',
@@ -220,7 +220,7 @@ const removedMethods: Record<string, string> = {
   is_a: 'is_instance_of() or the `is` operator',
 };
 
-// 3.x calls that still parse in 4.7.2 but resolve to nothing at runtime, or
+// 3.x calls that still parse in 4.8 but resolve to nothing at runtime, or
 // resolve to a different object. They are warnings, not errors: the engine
 // accepts the syntax, so only the API-level meaning changed.
 const deprecatedRuntimeCalls: readonly MemberCallRule[] = [
@@ -790,7 +790,7 @@ function checkProjectSettings(
       starts,
       offset,
       'UNKNOWN_PROJECT_SETTING',
-      'unknown Godot 4.7 project setting: ' + key,
+      'unknown Godot 4.8 project setting: ' + key,
       'Confirm the key in the 4.x ProjectSettings reference; Godot 3.x setting names are not interchangeable.',
     );
   });
@@ -935,14 +935,14 @@ function checkScene(
         starts,
         match.index,
         'UNKNOWN_SCENE_NODE',
-        'scene node type ' + type + ' is not in the 4.7 index',
+        'scene node type ' + type + ' is not in the 4.8 index',
         'It may be a script class or an add-on; verify it exists in the project.',
       );
     }
   }
 }
 
-// The 3.x GDScript syntax that 4.x removed. A real 4.7.2 parse rejects each
+// The 3.x GDScript syntax that 4.x removed. A real 4.8 parse rejects each
 // form, so it is reported as an error with the 4.x replacement.
 const removedSyntax: readonly { pattern: RegExp; code: string; message: string; hint: string }[] = [
   {
@@ -1207,7 +1207,7 @@ function checkAnnotations(
         offset,
         'UNKNOWN_ANNOTATION',
         'unrecognized annotation ' + name,
-        'Check the annotation in the Godot 4.7 GDScript reference.',
+        'Check the annotation in the Godot 4.8 GDScript reference.',
       );
       continue;
     }
@@ -1325,7 +1325,7 @@ function checkTypedCollections(
         starts,
         open + inner.indexOf(part),
         'UNKNOWN_TYPE',
-        'typed collection element type ' + base + ' is not a known 4.7 type',
+        'typed collection element type ' + base + ' is not a known 4.8 type',
         'Verify the type name; a typo is a parse error in Godot 4.x.',
       );
     }
@@ -1474,7 +1474,7 @@ function checkCalls(
           starts,
           calleeOffset,
           'UNKNOWN_STATIC_METHOD',
-          callee + '() does not exist on ' + qualifier + ' in Godot 4.7',
+          callee + '() does not exist on ' + qualifier + ' in Godot 4.8',
           'It belongs to ' +
             (api.ownersByMethod.get(callee) ?? []).slice(0, 3).join(', ') +
             '; check the receiver.',
@@ -1486,7 +1486,7 @@ function checkCalls(
           starts,
           calleeOffset,
           'UNKNOWN_METHOD',
-          'method ' + callee + '() is not in the 4.7 index',
+          'method ' + callee + '() is not in the 4.8 index',
           'It may be defined in this project; otherwise it is a Godot 3.x or mistyped symbol.',
         );
       }
@@ -1508,7 +1508,7 @@ function checkCalls(
       starts,
       calleeOffset,
       'UNKNOWN_GLOBAL_FUNCTION',
-      'global function ' + callee + '() is not in the 4.7 index',
+      'global function ' + callee + '() is not in the 4.8 index',
       'Verify the function name; Godot 4.x renamed several 3.x globals.',
     );
   }
@@ -1984,7 +1984,7 @@ function checkGdScript(
       starts,
       match.index ?? 0,
       'UNKNOWN_BASE_CLASS',
-      'base class ' + name + ' is not in the 4.7 index',
+      'base class ' + name + ' is not in the 4.8 index',
       'It may be a project class or script path; confirm it exists.',
     );
   }
@@ -2029,8 +2029,8 @@ async function loadIndex(file: string): Promise<ApiIndex> {
   if (!data.classes || Object.keys(data.classes).length < 300) {
     throw new UsageError('API index looks incomplete: ' + file);
   }
-  if (data.engineVersion !== '4.7.2') {
-    throw new UsageError('API index must describe Godot 4.7.2, found ' + data.engineVersion);
+  if (data.engineVersion !== '4.8') {
+    throw new UsageError('API index must describe Godot 4.8, found ' + data.engineVersion);
   }
   return new ApiIndex(data);
 }
@@ -2171,8 +2171,8 @@ function formatReport(report: Report, targets: readonly string[]): string {
   );
   lines.push(
     report.errors.length === 0
-      ? 'Static checks passed. Runtime semantics, call signatures, and non-script resources still require the Godot 4.7.2 parser or a headless run.'
-      : 'Static checks failed. Fix every error before running the Godot 4.7.2 parser.',
+      ? 'Static checks passed. Runtime semantics, call signatures, and non-script resources still require the Godot 4.8 parser or a headless run.'
+      : 'Static checks failed. Fix every error before running the Godot 4.8 parser.',
   );
   return lines.join('\n');
 }
@@ -2413,7 +2413,7 @@ const fixtures: readonly Fixture[] = [
     expectCodes: ['GODOT3_METHOD'],
   },
   {
-    // `change_scene()` and `instance()` parse in 4.7.2, so they warn.
+    // `change_scene()` and `instance()` parse in 4.8, so they warn.
     name: 'deprecated-runtime-method',
     files: {
       'x.gd':
@@ -2618,7 +2618,7 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'Usage: node check-godot-4x.ts --root <project> [--api <api-4.7.2.json>] [--overlay <dir>] [--files a.gd,b.tscn] [--json] [--strict] [--self-test]',
+      'Usage: node check-godot-4x.ts --root <project> [--api <api-4.8.json>] [--overlay <dir>] [--files a.gd,b.tscn] [--json] [--strict] [--self-test]',
     );
     return;
   }
@@ -2660,7 +2660,7 @@ async function main(): Promise<void> {
           warnings: report.warnings,
           verified: report.verified,
           limitations:
-            'Static API and syntax checks with project-wide script context. Runtime semantics, call signatures, dynamic access, and non-script resource validity require the Godot 4.7.2 parser or a headless run.',
+            'Static API and syntax checks with project-wide script context. Runtime semantics, call signatures, dynamic access, and non-script resource validity require the Godot 4.8 parser or a headless run.',
         },
         null,
         2,

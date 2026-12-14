@@ -1,7 +1,9 @@
 # Virtual callbacks and super in Godot 4.x
 
-Reference for the `godot-4-dev` skill. Target engine: Godot 4.7.2
-(`4.7.2.stable.official.ed1daf0bf`).
+Reference for the `godot-4-dev` skill. Target engine: Godot 4.8
+(`4.8-stable`, commit `6b1d9928`). The dispatch rule below was re-read in the
+official 4.8 source; the measurement table was recorded on 4.7.2, where the
+same mechanism applies, and is labelled as such.
 
 ## The rule
 
@@ -35,12 +37,13 @@ So every `super._virtual()` call needs a matching definition in the script
 inheritance chain, and every single-level override with base work needs one
 `super` call.
 
-## Measured dispatch in 4.7.2
+## Measured dispatch (recorded on 4.7.2)
 
 The table below was measured with a headless 4.7.2 run on two-script chains
 (`base.gd` defines the callback, `child.gd` extends it) and three-script
 chains for `_init`. "Most-derived only" means the child's body ran and the
-base body did not.
+base body did not. It has not been re-measured on 4.8; the 4.8 source below
+shows the same dispatch path.
 
 | Callback | Runs at | Observed log | super needed? |
 | :--- | :--- | :--- | :--- |
@@ -73,9 +76,16 @@ engine sends each notification down the script chain, so every level's
 `_notification` runs, and calling `super._notification(what)` duplicates the
 base handler.
 
+The 4.8 source states both halves directly. `Object::callp`
+(`core/object/object.cpp`) forwards a method call to
+`script_instance->callp(...)` once, so a virtual callback runs at one script
+level. `GDScriptInstance::notification` (`modules/gdscript/gdscript.cpp`)
+walks the whole script stack and carries the comment "notification is not
+virtual, it gets called at ALL levels just like in C".
+
 ## Which callbacks are engine-dispatched
 
-The `Node` family (from the 4.7 class reference): `_enter_tree`,
+The `Node` family (from the 4.8 class reference): `_enter_tree`,
 `_exit_tree`, `_ready`, `_process`, `_physics_process`, `_input`,
 `_shortcut_input`, `_unhandled_input`, `_unhandled_key_input`,
 `_input_event`, `_gui_input`, `_draw`, `_notification`,
@@ -85,7 +95,7 @@ and `_get_accessibility_element`. Other classes add their own, for example
 `RigidBody2D._integrate_forces(state)` and the `AnimationMixer` callbacks.
 
 The bundled checker resolves virtual names per engine base class from
-`api-4.7.2.json`, so a callback that is virtual on `Node` is recognized on
+`api-4.8.json`, so a callback that is virtual on `Node` is recognized on
 every class that inherits from it.
 
 ## Correct patterns

@@ -1,9 +1,9 @@
 # GDScript 4.x syntax and idioms
 
-Reference for the `godot-4-dev` skill. Target engine: Godot 4.7, checked
-against the official 4.7 documentation
-(`https://docs.godotengine.org/en/4.7/`) and the bundled 4.7.2 API snapshot
-(`api-4.7.2.json`, generated from `4.7.2-stable`). Everything here is GDScript
+Reference for the `godot-4-dev` skill. Target engine: Godot 4.8, checked
+against the official 4.8 documentation
+(`https://docs.godotengine.org/en/4.8/`) and the bundled 4.8 API snapshot
+(`api-4.8.json`, generated from `4.8-stable`). Everything here is GDScript
 2.0, the language shipped with Godot 4.x. For the 3.x forms that must not
 appear in a 4.x project, see [3.x and 4.x map](api-3x-vs-4x.md); for dispatch
 and `super`, see [virtual callbacks](virtual-callbacks.md).
@@ -18,7 +18,8 @@ extends CharacterBody2D
 ```
 
 - `@tool` must be the first statement, before `extends` and `class_name`. The
-  4.7 parser rejects `@tool` placed after `extends`.
+  4.8 parser rejects `@tool` placed after `extends` ("must be at the top of
+  the script, before extends and class_name").
 - `@icon` and `class_name` may sit before `extends`. `class_name` registers a
   global type; a name that collides with a native class is rejected.
 - `extends` accepts a native class (`Node2D`), a script path
@@ -53,7 +54,7 @@ var _cache: Dictionary[String, int] = {}
   `@export_subgroup`, `@export_file`, `@export_dir`, `@export_node_path`,
   `@export_multiline`, `@export_color_no_alpha`, `@export_flags`,
   `@export_custom`, `@export_storage`, and `@export_tool_button` are in the
-  4.7 annotation set.
+  4.8 annotation set.
 - `@export` needs a type or an initializer: `@export var x: int` or
   `@export var x := 1`. A bare `@export var x` is rejected.
 - `@onready` assignments run after the node enters the tree and before
@@ -91,8 +92,8 @@ func log_all(...messages: Array) -> void:
   Capture is by value at creation time; a lambda is a `Callable`.
 - Inner classes are declared with `class Name:` and can extend a native class
   or another inner class.
-- 4.7 also ships newer language features such as `@abstract`, `trait`, and
-  `namespace`. Confirm their exact rules on the 4.7 GDScript reference before
+- 4.8 also ships newer language features such as `@abstract`, `trait`, and
+  `namespace`. Confirm their exact rules on the 4.8 GDScript reference before
   using them; do not guess the syntax.
 
 ## Control flow
@@ -227,7 +228,7 @@ func some_coroutine() -> void:
 
 - `await` suspends the function until a signal fires or a coroutine finishes.
   A function that awaits is a coroutine; callers may await it in turn.
-- `await` on a plain value parses in 4.7.2 but resumes immediately and is
+- `await` on a plain value parses in 4.8 but resumes immediately and is
   pointless. The checker reports `await` with no expression at all.
 - `get_tree().create_timer(seconds).timeout` is the standard delay.
 - `yield` no longer exists.
@@ -267,8 +268,8 @@ var where := ^"Sprite2D"      # NodePath literal
   keeps its name.
 - `StringName` is an interned name for engine APIs; `&"name"` builds one.
   `NodePath` uses `^"path"`.
-- `String.chr(code)` and `ord("A")` are the 4.x string helpers; `char(code)`
-  still resolves in 4.7.2 but `String.chr` is the documented form.
+- `String.chr(code)` and `ord("A")` are the 4.x string helpers. The bare
+  `char(code)` global is no longer registered in 4.8; use `String.chr`.
 
 ## Files and directories
 
@@ -377,8 +378,8 @@ func _physics_process(delta: float) -> void:
 
 ## Verification
 
-After writing, confirm each engine symbol in the 4.7 class reference
-(`https://docs.godotengine.org/en/4.7/classes/`) or the bundled
-`api-4.7.2.json`, then run the deterministic checker and the 4.7.2 parser or a
+After writing, confirm each engine symbol in the 4.8 class reference
+(`https://docs.godotengine.org/en/4.8/classes/`) or the bundled
+`api-4.8.json`, then run the deterministic checker and the 4.8 parser or a
 headless project run. A script that "looks like 4.x" is not evidence that it
 parses.

@@ -1,26 +1,26 @@
 ---
 name: godot-4-dev
-description: Write, review, and port Godot 4.x (4.7) GDScript and scenes with super-call discipline on engine-dispatched virtuals, typed GDScript, annotations, await, Callable connections, and verified 4.7 symbols.
+description: Write, review, and port Godot 4.x (4.8) GDScript and scenes with super-call discipline on engine-dispatched virtuals, typed GDScript, annotations, await, Callable connections, and verified 4.8 symbols.
 ---
 
 # Godot 4 Dev
 
-Turn a Godot 4.x request into 4.7-valid GDScript, a scene or node change, or a
+Turn a Godot 4.x request into 4.8-valid GDScript, a scene or node change, or a
 ranked review of existing 4.x code. This skill owns Godot 4.x virtual-callback
-dispatch and `super` rules, the Godot 4.7 class-reference surface, typed
+dispatch and `super` rules, the Godot 4.8 class-reference surface, typed
 GDScript, annotations, `await` and Callable idioms, and node lifetime. It also
 owns the 4.x script layout described in the references. It does not write
 Godot 3.x code, produce art, or write store pages.
 
 ## Contract
 
-- Use when: a task writes, fixes, reviews, or ports GDScript, scenes, or nodes for a Godot 4.x project, or the request names Godot 4, Godot 4.7, or GDScript in a 4.x context.
+- Use when: a task writes, fixes, reviews, or ports GDScript, scenes, or nodes for a Godot 4.x project, or the request names Godot 4, Godot 4.8, or GDScript in a 4.x context.
 - Do not use when: the project is Godot 3.x, or the task is engine-agnostic architecture, game art, or store copy.
-- Owns: `super` discipline on engine-dispatched virtuals, the 4.7 API surface, typed GDScript, annotations, `await`, Callables, node or scene lifetime, and script layout.
-- Inputs: target engine version, script and base-script paths, scene files, parser or console errors, and the official 4.7 class reference.
+- Owns: `super` discipline on engine-dispatched virtuals, the 4.8 API surface, typed GDScript, annotations, `await`, Callables, node or scene lifetime, and script layout.
+- Inputs: target engine version, script and base-script paths, scene files, parser or console errors, and the official 4.8 class reference.
 - Outputs: pasteable GDScript plus a verification table naming every virtual override, every `super` call, every engine symbol touched, and every typed declaration.
 - Compose with: none. This skill is self-contained; if broader code-quality rules or node ownership boundaries are in scope, say so explicitly instead of depending on another plugin.
-- Gates: no `super._virtual()` call unless an ancestor script defines the callback; every engine symbol exists in the 4.7 class reference; no Godot 3.x class name, keyword, or untyped `export(...)`; every exported variable is typed; signal connections pass Callables; every function you write is lowercase snake_case.
+- Gates: no `super._virtual()` call unless an ancestor script defines the callback; every engine symbol exists in the 4.8 class reference; no Godot 3.x class name, keyword, or untyped `export(...)`; every exported variable is typed; signal connections pass Callables; every function you write is lowercase snake_case.
 
 ## Modes
 
@@ -40,20 +40,22 @@ before editing. Establish Godot 4.x before writing a line:
 ```text
 project.godot        config_version=5 is a Godot 4.x project; 4 is Godot 3.x
 res://*.tscn         Godot 4.x scenes use Node3D, CharacterBody2D, and the 4.x names
-godot --version      must report 4.x, ideally 4.7
+godot --version      must report 4.x, ideally 4.8
 ```
 
 If the project is 3.x, stop and say so. Never mix 3.x and 4.x guidance in one
 answer. When the user gives no version and the code shows no marker, ask once.
 
-### 2. Treat the official 4.7 documentation as the only API authority
+### 2. Treat the official 4.8 documentation as the only API authority
 
-Check symbols against `https://docs.godotengine.org/en/4.7/classes/` and the
+Check symbols against `https://docs.godotengine.org/en/4.8/classes/` and the
 editor's built-in class reference. A Godot 3.x manual page or a 3.x snippet is
-not evidence that a symbol exists in 4.7. Every engine symbol you use must be
-traceable to a 4.7 page or the 4.7.2 source tree. The bundled
-`references/godot-4x/api-4.7.2.json` snapshot is generated from that source and names its
-version.
+not evidence that a symbol exists in 4.8. Every engine symbol you use must be
+traceable to a 4.8 page or the `4.8-stable` source tree. The bundled
+`references/godot-4x/api-4.8.json` snapshot is generated from that source and names its
+version. When upgrading a project from 4.7, the official
+[4.7 to 4.8 migration guide](https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html)
+lists the breaking changes; the checker's index is the mechanical cross-check.
 
 ### 3. Classify every virtual and every super call
 
@@ -118,7 +120,7 @@ self, "y")`, `Pool*Array`, `File`, or `Spatial`-style names. Read
 
 ### 5. Port 3.x symbols with the mapping table
 
-In `port` mode, walk the input line by line and replace each symbol with its 4.7
+In `port` mode, walk the input line by line and replace each symbol with its 4.8
 form from [the 3.x and 4.x map](../../references/godot-4x/api-3x-vs-4x.md). Keep a
 mapping row per change, including call-signature changes such as
 `move_and_slide()` taking no arguments and returning a bool in 4.x.
@@ -136,10 +138,10 @@ Before returning code, run the bundled deterministic checker against the
 project:
 
 ```text
-node "<plugin-root>/scripts/check-godot-4x.ts" --root "<project>" --api "<plugin-root>/references/godot-4x/api-4.7.2.json" --json
+node "<plugin-root>/scripts/check-godot-4x.ts" --root "<project>" --api "<plugin-root>/references/godot-4x/api-4.8.json" --json
 ```
 
-The checker uses an official Godot 4.7.2 API snapshot and catches `super` calls
+The checker uses an official Godot 4.8 API snapshot and catches `super` calls
 on callbacks no ancestor script defines, 3.x syntax and symbols, annotation
 misuse, untyped exports, non-Callable connections, typed-collection mistakes,
 scene format drift, unknown scene node types, missing resource paths, and
@@ -163,12 +165,12 @@ script parser, and the real result must be reported.
 
 Return the script plus the verification table from the output contract below.
 Name each virtual override and whether it calls `super`, and each engine symbol
-with the 4.7 page or source that proves it exists. List anything you could not
+with the 4.8 page or source that proves it exists. List anything you could not
 verify.
 
-## Godot 4.7 API discipline
+## Godot 4.8 API discipline
 
-- The target is Godot 4.7. `project.godot` `config_version=5` marks 4.x projects.
+- The target is Godot 4.8. `project.godot` `config_version=5` marks 4.x projects.
 - Process callbacks are enabled automatically when the script defines them; use
   `set_process`, `set_physics_process`, and the input toggles only to switch them
   off.
@@ -180,14 +182,20 @@ verify.
   property, `move_and_slide()` taking no arguments, and `is_on_floor()`.
 - Scenes are created with `PackedScene.instantiate()` and changed with
   `get_tree().change_scene_to_file(path)` or `change_scene_to_packed(scene)`.
+- 4.8 changes to watch when upgrading from 4.7: `AnimationNodeBlendSpace2D.triangles`
+  and the undocumented `Node3D._enter_world`/`_exit_world` callbacks are removed
+  (use `NOTIFICATION_ENTER_WORLD`/`NOTIFICATION_EXIT_WORLD`); `ScriptEditor`
+  now inherits `EditorDock`; `Image.compress` takes a `profile` instead of
+  `astc_format`; a script may not extend its own inner class. A project upgraded
+  from 4.7 must be re-checked, not assumed clean.
 
 ## Quality gates
 
 - [ ] The engine version is established as Godot 4.x before any code is written.
 - [ ] Every `super._virtual()` call has an ancestor script definition.
 - [ ] Every single-level callback that overrides base work calls `super` once.
-- [ ] The bundled Godot 4.7 checker was run; its command, exit code, errors, warnings, and unverified items are reported.
-- [ ] Every engine symbol used resolves in the official Godot 4.7 class reference or the 4.7.2 source tree.
+- [ ] The bundled Godot 4.8 checker was run; its command, exit code, errors, warnings, and unverified items are reported.
+- [ ] Every engine symbol used resolves in the official Godot 4.8 class reference or the `4.8-stable` source tree.
 - [ ] No Godot 3.x class name, keyword, `export(...)`, `yield`, or 3.x `connect` form appears in the output.
 - [ ] Every exported variable has a type or an initializer.
 - [ ] Signal connections pass Callables.
@@ -206,7 +214,7 @@ Virtual and super audit:
 Typing audit:
   declaration | type or initializer | annotation
 Symbol audit:
-  symbol | 4.7 source | why it is the 4.x form
+  symbol | 4.8 source | why it is the 4.x form
 Port mapping (port mode only):
   original 3.x form | replacement 4.x form | call-signature change
 Verification run:
@@ -225,4 +233,5 @@ audit tables that justify it.
 - [3.x and 4.x symbol map](../../references/godot-4x/api-3x-vs-4x.md)
 - [Mechanical check](../../references/godot-4x/mechanical-check.md)
 - [Script layout](../../references/godot-4x/script-layout.md)
-- [Godot 4.7 class reference](https://docs.godotengine.org/en/4.7/classes/)
+- [Godot 4.8 class reference](https://docs.godotengine.org/en/4.8/classes/)
+- [Godot 4.7 to 4.8 migration guide](https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html)

@@ -1,8 +1,8 @@
-# Script layout for Godot 4.x (4.7)
+# Script layout for Godot 4.x (4.8)
 
 Reference for the `godot-4-dev` skill. This is a readability guideline for
-GDScript 4.7 files, not a parser rule. It reflects the language as documented
-for Godot 4.7 (the API snapshot in this plugin is 4.7.2). Unlike the
+GDScript 4.8 files, not a parser rule. It reflects the language as documented
+for Godot 4.8 (the API snapshot in this plugin is 4.8-stable). Unlike the
 `godot-3-dev` mod layout,
 there are no mandatory divider lines, no `<ext>_*` name prefixes, and no
 checker gate: the 4.x checker does not enforce a layout. Adopt the dividers
