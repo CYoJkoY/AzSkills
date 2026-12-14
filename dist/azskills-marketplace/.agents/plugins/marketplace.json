@@ -114,6 +114,18 @@
       "category": "Productivity"
     },
     {
+      "name": "academic-writing",
+      "source": {
+        "source": "local",
+        "path": "./plugins/academic-writing"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
       "name": "scriptcat-mod-dev",
       "source": {
         "source": "local",

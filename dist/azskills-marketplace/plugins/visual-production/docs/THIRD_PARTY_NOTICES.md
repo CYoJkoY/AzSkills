@@ -395,6 +395,23 @@ transferable methodology into its own references. Two repositories are
 Apache-2.0 and the rest are MIT; the upstream project is named here and in the
 owning module's References section wherever a concept is retained closely.
 
+## Academic writing plugin (December 2026)
+
+The `academic-writing` standalone plugin was informed by three public
+skill repositories, each read at a pinned commit. None is mechanically
+vendored, and no upstream skill directory, checklist, script, or asset is
+copied.
+
+| Repository | Pinned commit | License | Where the material landed |
+| :--- | :--- | :--- | :--- |
+| https://github.com/CaseCoding/academic-writing-skill | `37e2e242bbc011d8791a4df1ee5bc074557063d3` | MIT | Argument-first drafting, literature positioning and snowballing, reference verification, reviewer-mode critique, rebuttal handling, results reporting, and academic prose quality across `references/`. |
+| https://github.com/aipoch/medical-research-skills | `e12621d6a3bdc8ef2def65d467bcf0590cbf761a` | MIT | Cross-manuscript consistency discipline (sample-size, endpoint, figure and supplement drift) in `references/reference-integrity.md`; multi-perspective simulated review in `references/review-and-rebuttal.md`. |
+| https://github.com/duyunzhoudyz/dyz-med-paper-skills | `e8cb6155163a531f064031df9200b0c5052a465e` | PolyForm Noncommercial 1.0.0 | Idea-level reference only: argument-map and paragraph-plan discipline, authority order for conflicting sources, pre-submission multi-lens review. No text is reproduced because the license is noncommercial. |
+
+The plugin is AzSkills' own writing. It credits the upstream projects as
+inspiration and keeps its guidance independent and reusable under the
+repository's MIT license.
+
 ## Medical manuscript writing (December 2026)
 
 The medical manuscript branch of `document-writing` was informed by two public

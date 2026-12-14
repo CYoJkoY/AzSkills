@@ -224,6 +224,37 @@ try {
   assert.match(wikiSkill, /MediaWiki API client/);
   assert.doesNotMatch(wikiSkill, /Pywikibot/);
   assert.match(wikiSkill, /attaches to the\s+Writing plugin/);
+  const academic = built.plugins.find((plugin) => plugin.id === "academic-writing");
+  assert.ok(academic);
+  assert.equal(academic.kind, "standalone");
+  assert.equal(catalog.plugins.find((entry) => entry.id === academic.id)?.parent, "writing");
+  assert.equal(registry.modules.some((module) => module.id === academic.id), false, "Academic writing is not a canonical module");
+  for (const file of [
+    "skills/academic-writing/SKILL.md",
+    "references/argument-structure.md",
+    "references/literature-positioning.md",
+    "references/reference-integrity.md",
+    "references/results-reporting.md",
+    "references/review-and-rebuttal.md",
+    "references/prose-quality.md",
+    "assets/academic-writing.png",
+    "assets/academic-writing.svg",
+  ]) {
+    assert.equal(await exists(path.join(academic.directory, file)), true, "Academic writing plugin must ship: " + file);
+  }
+  const academicSkill = await readFile(path.join(academic.directory, "skills/academic-writing/SKILL.md"), "utf8");
+  for (const reference of [
+    "argument-structure.md",
+    "literature-positioning.md",
+    "reference-integrity.md",
+    "results-reporting.md",
+    "review-and-rebuttal.md",
+    "prose-quality.md",
+  ]) {
+    assert.ok(academicSkill.includes("references/" + reference), "Academic writing skill must link " + reference);
+  }
+  assert.match(academicSkill, /Never invent a citation/);
+  assert.match(academicSkill, /attached to the Writing plugin/);
   assert.match(wikiSkill, /scripts\/wiki\.ps1 login/);
   assert.match(wikiSkill, /scripts\/wiki\.ps1 check/);
   assert.match(wikiSkill, /scripts\/wiki\.ps1 logout/);

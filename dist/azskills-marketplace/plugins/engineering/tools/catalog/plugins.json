@@ -300,6 +300,30 @@
       "mcpServers": ".codex-plugin/mcp.json"
     },
     {
+      "id": "academic-writing",
+      "kind": "standalone",
+      "version": "0.1.0",
+      "source": "plugins/academic-writing",
+      "skills": [
+        "academic-writing"
+      ],
+      "parent": "writing",
+      "description": "Draft, position, verify, review, and revise academic papers with evidence-bounded claims, traceable numbers, and source-checked citations.",
+      "icon": "plugins/academic-writing/assets/academic-writing.png",
+      "brandColor": "#2F5D50",
+      "category": "Productivity",
+      "capabilities": [
+        "Read",
+        "Write"
+      ],
+      "extra": [
+        "plugins/academic-writing/references",
+        "plugins/academic-writing/assets/academic-writing.png",
+        "plugins/academic-writing/assets/academic-writing.svg"
+      ],
+      "hooks": null
+    },
+    {
       "id": "scriptcat-mod-dev",
       "kind": "standalone",
       "version": "0.4.0",

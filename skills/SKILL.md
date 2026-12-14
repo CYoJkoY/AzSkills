@@ -24,6 +24,7 @@ so grouping never hides a capability behind an unrelated name.
 | `visual-assets` | logo-generator, photo-abstract-editorial, scientific-figures | Logos, editorial image treatments, and verified scientific or medical figures. |
 | `visual-production` | frontend-slides, remotion-production | Presentation/video quality umbrella, HTML decks, Remotion video, and handoff to `raea-visual`. |
 | `writing` | document-writing, localization, resume-evidence-workflow | GitHub READMEs, Steam Workshop pages, Brotato Wiki MediaWiki pages, game CSV localization, and evidence-backed resumes. |
+| `academic-writing` | academic-writing | Academic papers: argument and gap planning, literature positioning, reference and number verification, results reporting, reviewer-style critique, rebuttal, and prose polish. |
 | `scriptcat-mod-dev` | scriptcat-userscript | Author, review, test, and debug ScriptCat userscripts for page, background, and scheduled scripts. |
 | `godot-dev` | godot-3-dev, godot-4-dev | Godot 3.x and 4.x GDScript: four-section 3.x layout, virtual-call and super discipline, typed code, annotations, await, Callables, the 3.6 and 4.7 API surfaces, and porting in both directions. |
 | `windhawk-mod-dev` | windhawk-mod-dev | Windhawk C++ mods: metadata and settings blocks, `Wh_` APIs, function hooks, process lifetime, and porting. |

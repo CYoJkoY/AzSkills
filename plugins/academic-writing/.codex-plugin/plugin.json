@@ -1,0 +1,32 @@
+{
+  "name": "academic-writing",
+  "version": "0.1.0",
+  "description": "Draft, verify, review, and revise academic manuscripts with evidence-bounded claims, traceable numbers, and source-checked citations.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "MIT",
+  "keywords": [
+    "academic-writing",
+    "manuscript",
+    "peer-review",
+    "citations",
+    "research"
+  ],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Academic Writing",
+    "shortDescription": "Evidence-grounded papers, reviews, and revisions",
+    "longDescription": "A focused specialist for the whole academic paper lifecycle. It plans the argument before prose, searches and snowballs the literature to position a contribution honestly, drafts sections in evidence order, reports results in the shape the field expects, verifies every reference, runs reviewer-style audits, and answers reviews point by point. Numbers stay traceable, citations stay real, terminology stays stable, and every claim stays within what the design and data support. It complements Writing's medical-manuscript branch, which keeps the journal-facing IMRAD and reporting-guideline contract.",
+    "developerName": "AzSkills",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#2F5D50",
+    "composerIcon": "./assets/academic-writing.png",
+    "logo": "./assets/academic-writing.png"
+  }
+}

@@ -13,7 +13,7 @@ Every plugin ships with its own manifest, skill entry, trigger description, refe
 | Kind | Plugins | Count |
 | :--- | :--- | :--- |
 | Workflow | engineering, design, visual-assets, visual-production, writing | 5 |
-| Standalone | scriptcat-mod-dev, julia-dev, zig-dev, godot-dev, windhawk-mod-dev, raea-visual, brotato-wiki | 7 |
+| Standalone | scriptcat-mod-dev, julia-dev, zig-dev, godot-dev, windhawk-mod-dev, raea-visual, brotato-wiki, academic-writing | 8 |
 
 Each workflow plugin bundles the related contracts that a single job needs, and ships one router skill so selecting the plugin exposes every member contract:
 
@@ -45,6 +45,15 @@ user environment variables, and `check` verifies site reachability, login, and
 edit rights without changing any page. Install `writing` for drafts and audits,
 and add `brotato-wiki` when a task needs terminal transport, authentication, or
 publication. The plugin requires only Python 3.10+ and installs no packages.
+
+`academic-writing` is a standalone specialist affiliated with `writing` too.
+Writing keeps the journal-facing IMRAD and reporting-guideline contract for
+medical manuscripts; `academic-writing` owns the cross-discipline paper
+lifecycle around it: argument and gap definition, literature positioning with
+a documented sweep, reference and number verification, results reporting,
+reviewer-style critique, rebuttal letters, and academic prose polish. It
+preserves the author's facts and terminology, never invents a citation or a
+statistic, and treats the manuscript's design as the ceiling for claim strength.
 
 ## Install
 
@@ -98,6 +107,7 @@ Ask naturally, for example:
 - "Write the README for this repository." matches the `writing` plugin.
 - "Optimize this Julia simulation and package it for reproduction." matches the `julia-dev` plugin.
 - "Migrate this Zig package to 0.17.1 and check allocation cleanup." matches the `zig-dev` plugin.
+- "Verify this reference list and tighten my results section." matches the `academic-writing` plugin.
 
 You may name a workflow such as `plugins/architecture/frontend` or a legacy name such as `frontend-architecture`; both resolve to the workflow plugin that owns the contract. Read [routing](skills/routing.md) for outcomes and modes; the [catalog index](skills/SKILL.md) lists every plugin.
 
