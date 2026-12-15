@@ -11,6 +11,7 @@ import { allow, isRecord, readStdin, type HookResult } from "./hook-result.ts";
 import { powershellGuardStep } from "./powershell-guard.ts";
 import { steerStep } from "../taste/hooks/steer.ts";
 import { temporaryFilesStep } from "../taste/hooks/temporary-files.ts";
+import { temporaryGateStep } from "../taste/hooks/delivery-temporary-gate.ts";
 
 export type EventName = "SessionStart" | "UserPromptSubmit" | "SubagentStart" | "PreToolUse" | "Stop" | "PostToolUse";
 
@@ -81,6 +82,7 @@ export async function dispatch(raw: string): Promise<HookResult> {
     steps.push(await temporaryFilesStep(raw));
   } else if (event === "PreToolUse") {
     steps.push(await temporaryFilesStep(raw));
+    steps.push(await temporaryGateStep(raw));
     steps.push(await deliveryGuardStep(raw));
     steps.push(powershellGuardStep(raw));
   } else if (event === "Stop") {

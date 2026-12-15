@@ -323,6 +323,27 @@ function isRootTarget(raw: string): boolean {
     target === "$env:programfiles" || target === "$env:programfiles(x86)" || target === "%programfiles%";
 }
 
+/**
+ * True when the command records durable work or publishes it: a Git commit or
+ * push, or a GitHub issue, pull request, or merge. The temporary-file gate runs
+ * only at these boundaries, so ordinary reads and tests never pay its cost.
+ */
+export function isDeliveryBoundary(command: string): boolean {
+  for (const call of gitCalls(command)) {
+    if (call.command === "commit" || call.command === "push" || call.command === "merge") return true;
+  }
+  for (const segment of shellSegments(command)) {
+    const tokens = shellTokens(segment);
+    const head = tokens[0] ?? "";
+    const gh = head === "gh" ? tokens : head.endsWith("gh.exe") || head.endsWith("gh.cmd") ? tokens.slice(1) : null;
+    if (gh === null) continue;
+    const action = gh.find((token) => token === "issue" || token === "pr");
+    if (action === undefined) continue;
+    if (gh.includes("create") || gh.includes("merge") || gh.includes("edit") || gh.includes("comment") || gh.includes("close")) return true;
+  }
+  return false;
+}
+
 export interface DeletionContext {
   readonly cwd: string;
   readonly project: string;

@@ -4,7 +4,7 @@
 // with no extra dependency.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, realpathSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, rmdirSync, realpathSync, unlinkSync, lstatSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -34,7 +34,7 @@ const SOURCE = [
 
 const results = [];
 let group = "";
-let pendingAfterHooks = [];
+const tmpDirs = [];
 
 const describe = (name, body) => {
   const previous = group;
@@ -54,13 +54,22 @@ const it = (name, arg2, arg3) => {
   } catch (error) {
     results.push({ label: `${group} > ${name}`, error });
   } finally {
-    for (const hook of pendingAfterHooks.splice(0)) hook();
+    for (const dir of tmpDirs.splice(0)) cleanFixture(dir);
   }
 };
 
-const afterEach = (hook) => {
-  pendingAfterHooks.push(hook);
-};
+function cleanFixture(dir) {
+  assert.ok(lstatSync(dir).isDirectory());
+  for (const name of ["demo.user.js", "demo.stub.user.js", "plain.js"]) {
+    const file = path.join(dir, name);
+    const info = lstatSync(file, { throwIfNoEntry: false });
+    if (!info) continue;
+    assert.ok(info.isFile());
+    unlinkSync(file);
+  }
+  rmdirSync(dir);
+  assert.equal(lstatSync(dir, { throwIfNoEntry: false }), undefined);
+}
 
 const expect = (actual, message) => ({
   toBe: (value) => assert.strictEqual(actual, value, message),
@@ -80,15 +89,11 @@ const expect = (actual, message) => ({
   },
 });
 
-const tmpDirs = [];
 const tmpDir = () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), "sc stub-"));
   tmpDirs.push(dir);
   return dir;
 };
-afterEach(() => {
-  for (const dir of tmpDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
 
 describe("buildStub", () => {
   it("保留整个头部和 UserConfig，在头部末尾追加指向源文件的 @require，正文为空", () => {
@@ -150,6 +155,7 @@ describe("stub.mjs 命令行", () => {
   });
 });
 
+assert.equal(tmpDirs.length, 0, "all test fixtures must be released");
 const failures = results.filter((result) => result.error !== null);
 for (const failure of failures) {
   console.error(`FAIL: ${failure.label}`);

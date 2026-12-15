@@ -210,6 +210,15 @@ the blocker. A registered temporary manifest grants authority only for the
 exact safe paths it records; it does not authorize expanding scope or bypassing
 the approval prompt.
 
+Manifest cleanup is not a free-form deletion. Removing exact paths recorded in
+the temporary manifest, or exact-prefix orphans that are old, outside any live
+session, and provably disposable (plain files or empty directories), is the
+sanctioned cleanup and needs no separate guesswork about scope. Anything
+outside that set - an unregistered path, a non-empty directory, a live session,
+a symbolic link, or an unreadable record - stays and is reported. The delivery
+gate blocks commit, push, issue, pull request, and merge while such leftovers
+remain, so resolve the exact reported path instead of deleting around it.
+
 ## Hook participation
 
 - SessionStart and UserPromptSubmit load this workflow and instruct automatic
