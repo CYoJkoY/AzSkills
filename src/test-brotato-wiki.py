@@ -547,7 +547,7 @@ class ApiTests(IsolatedSettingsTest):
                 self.assertEqual(api.request.call_args.args[0]["tlcontinue"], "next")
 
     def test_read_retries_but_edit_and_login_never_retry(self):
-        for action, attempts in (("query", 3), ("edit", 1), ("login", 1), ("upload", 1)):
+        for action, attempts in (("query", 3), ("edit", 1), ("login", 1)):
             with self.subTest(action=action):
                 api = api_client.Api()
                 api._send = Mock(side_effect=urllib.error.URLError("TLS EOF"))
@@ -614,57 +614,18 @@ class ApiTests(IsolatedSettingsTest):
             self.assertTrue(session_store.delete_session())
             self.assertFalse(session_store.load_session(http.cookiejar.CookieJar()))
 
-    def test_multipart_body_encodes_fields_and_file_parts(self):
+    def test_upload_is_blocked_before_any_request(self):
         api = api_client.Api()
-        captured = {}
-
-        class Response:
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *exc):
-                return False
-
-            def read(self):
-                return b'{"upload":{"result":"Success"}}'
-
-        def open_(request, timeout=None):
-            captured["request"] = request
-            return Response()
-
-        api.opener.open = open_
-        result = api.request_multipart(
-            {"action": "upload", "filename": "A.png", "comment": "土豆"},
-            {"file": ("A.png", b"PNGDATA", "image/png")},
-        )
-        self.assertEqual(result["upload"]["result"], "Success")
-        request = captured["request"]
-        self.assertTrue(request.headers["Content-type"].startswith("multipart/form-data; boundary="))
-        body = request.data
-        self.assertIn(b'name="action"\r\n\r\nupload\r\n', body)
-        self.assertIn("土豆".encode(), body)
-        self.assertIn(b'name="file"; filename="A.png"', body)
-        self.assertIn(b"Content-Type: image/png", body)
-        self.assertIn(b"PNGDATA", body)
-        self.assertTrue(body.endswith(b"--\r\n"))
-
-    def test_multipart_errors_surface_without_retry(self):
-        api = api_client.Api()
-
-        class Response:
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *exc):
-                return False
-
-            def read(self):
-                return b'{"error":{"code":"badtoken","info":"Expired"}}'
-
-        api.opener.open = Mock(return_value=Response())
-        with self.assertRaises(ApiError):
+        api.opener.open = Mock()
+        for params in ({"action": "upload", "filename": "A.png"},
+                       {"action": "upload", "stash": "1", "filename": "A.png", "offset": 0}):
+            with self.subTest(params=params), self.assertRaises(CliError) as caught:
+                api.request(params, post=True)
+            self.assertIn("blocked", str(caught.exception))
+        with self.assertRaises(CliError):
             api.request_multipart({"action": "upload"}, {"file": ("A.png", b"x", "image/png")})
-        self.assertEqual(api.opener.open.call_count, 1)
+        api.opener.open.assert_not_called()
+        self.assertFalse(hasattr(api_client, "secrets"))
 
 
 class UploadTests(IsolatedSettingsTest):
@@ -673,177 +634,51 @@ class UploadTests(IsolatedSettingsTest):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.directory = Path(directory.name)
-        self.api = Mock()
-        self.api.csrf.return_value = "csrf"
-        self.api.siteinfo.return_value = {"maxuploadsize": 100 * 1024 * 1024}
-        self.existing: dict[str, dict] = {}
 
     def write(self, name="icon.png", content=b"png-bytes"):
         path = self.directory / name
         path.write_bytes(content)
         return path
 
-    def info(self, sha1, size=9):
-        return {"info": {"sha1": sha1, "size": size, "url": "https://example.test/x.png"}}
+    def test_upload_helpers_are_gone(self):
+        for name in ("upload_file", "upload_many", "update_description", "resolve_name",
+                     "renamed_candidates", "validate_name", "verify_upload"):
+            with self.subTest(name=name):
+                self.assertFalse(hasattr(uploads, name))
 
-    def install_conflicts(self, names):
-        taken = set(names)
+    def test_file_info_is_read_only(self):
+        api = Mock()
+        api.query.return_value = {"pages": [{"title": "File:A.png", "missing": True}]}
+        self.assertIsNone(uploads.file_info(api, "A.png"))
+        api.query.assert_called_once_with(titles="File:A.png", prop="imageinfo",
+                                         iiprop="url|size|sha1|timestamp|user")
+        api.request.assert_not_called()
 
-        def file_info(api, name):
-            if name in self.existing:
-                return self.existing[name]
-            if name in taken:
-                return self.info("other")
-            return None
-        patcher = patch.object(uploads, "file_info", side_effect=file_info)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
-    def install_verify(self, sha1=None, size=9):
-        patcher = patch.object(
-            uploads, "verify_upload",
-            return_value={"sha1": sha1 or __import__("hashlib").sha1(b"png-bytes").hexdigest(),
-                          "size": size, "url": "u"},
+    def test_checklist_lists_each_file_and_escapes_cells(self):
+        checklist = uploads.build_upload_checklist(
+            [self.write("a.png"), self.write("b.png")],
+            names=["A.png", "B.png"], purpose="图标 | 用途", source="游戏文件", note="line1\nline2",
         )
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        self.assertIn("Special:Upload", checklist)
+        rows = [line for line in checklist.splitlines() if line.startswith(("| 1 |", "| 2 |"))]
+        self.assertEqual(len(rows), 2)
+        self.assertIn("| 1 | a.png | A.png | 图标 \\| 用途 | 游戏文件 | line1 line2 |", checklist)
+        self.assertIn("| 2 | b.png | B.png |", checklist)
 
-    def test_validate_name_rejects_illegal_and_normalizes(self):
-        self.assertEqual(uploads.validate_name("Rusty_Antenna.png"), "Rusty Antenna.png")
-        for bad in ("", "A|B.png", "A#B.png", "[A].png", ".hidden.png", "A\nB.png", "x" * 241):
-            with self.subTest(bad=bad), self.assertRaises(CliError):
-                uploads.validate_name(bad)
-
-    def test_rename_candidates_increment(self):
-        candidates = uploads.renamed_candidates("A.png")
-        self.assertEqual([next(candidates) for _ in range(3)],
-                         ["A (AzSkills).png", "A (AzSkills 2).png", "A (AzSkills 3).png"])
-
-    def test_resolve_name_policies(self):
-        self.existing = {"A.png": self.info("old")}
-        self.install_conflicts({"A.png", "A (AzSkills).png"})
-        self.assertEqual(uploads.resolve_name(self.api, "A.png", "skip")[0], "A.png")
-        self.assertEqual(uploads.resolve_name(self.api, "A.png", "overwrite")[0], "A.png")
-        self.assertEqual(uploads.resolve_name(self.api, "A.png", "rename")[0], "A (AzSkills 2).png")
-        with self.assertRaises(CliError):
-            uploads.resolve_name(self.api, "A.png", "fail")
-        with self.assertRaises(CliError):
-            uploads.resolve_name(self.api, "A.png", "unknown")
-        self.assertEqual(uploads.resolve_name(self.api, "B.png", "fail"), ("B.png", None))
-
-    def test_upload_skip_does_not_write(self):
-        self.existing = {"icon.png": self.info("old")}
-        self.install_conflicts({"icon.png"})
-        report = uploads.upload_file(self.api, self.write(), None, conflict="skip")
-        self.assertEqual(report["status"], "skipped")
-        self.api.request_multipart.assert_not_called()
-
-    def test_overwrite_requires_summary_and_explicit_ignore(self):
-        self.existing = {"icon.png": self.info("old")}
-        self.install_conflicts({"icon.png"})
-        path = self.write()
-        with self.assertRaises(CliError):
-            uploads.upload_file(self.api, path, None, conflict="overwrite")
-        with self.assertRaises(CliError):
-            uploads.upload_file(self.api, path, None, conflict="overwrite", summary="replace")
-        self.api.request_multipart.assert_not_called()
-
-    def test_single_upload_verifies_and_reports(self):
-        self.install_conflicts(set())
-        self.install_verify()
-        self.api.request_multipart.return_value = {"upload": {"result": "Success"}}
-        report = uploads.upload_file(self.api, self.write(), "New Name.png")
-        self.assertEqual(report["status"], "uploaded")
-        self.assertFalse(report["replaced"])
-        params = self.api.request_multipart.call_args.args[0]
-        self.assertEqual(params["filename"], "New Name.png")
-        self.assertEqual(params["ignorewarnings"], "0")
-        self.assertEqual(self.api.request_multipart.call_args.args[1]["file"][2], "image/png")
-
-    def test_duplicate_warning_policies(self):
-        self.install_conflicts(set())
-        self.install_verify()
-        warning = {"upload": {"result": "Warning", "warnings": {"exists": {"message": "A file with this name exists"}},
-                              "filekey": "key"}}
-        self.api.request_multipart.side_effect = [warning, {"upload": {"result": "Success"}}]
-        report = uploads.upload_file(self.api, self.write(), "A.png", conflict="rename")
-        self.assertTrue(report["renamed"])
-        self.assertEqual(report["name"], "A (AzSkills).png")
-        self.api.request_multipart.side_effect = [warning]
-        with self.assertRaises(CliError) as caught:
-            uploads.upload_file(self.api, self.write(), "A.png", conflict="fail")
-        self.assertIn("--conflict rename", str(caught.exception))
-        self.api.request_multipart.side_effect = [warning]
-        report = uploads.upload_file(self.api, self.write(), "A.png", conflict="skip")
-        self.assertEqual(report["status"], "skipped")
-
-    def test_duplicate_warning_can_be_ignored_explicitly(self):
-        self.install_conflicts(set())
-        self.install_verify()
-        warning = {"upload": {"result": "Warning", "warnings": {"exists": {"message": "exists"}},
-                              "filekey": "key"}}
-        self.api.request_multipart.return_value = warning
-        self.api.request.return_value = {"upload": {"result": "Success"}}
-        report = uploads.upload_file(self.api, self.write(), "A.png", summary="replace",
-                                     ignore_warnings=True)
-        self.assertEqual(report["status"], "uploaded")
-        self.assertEqual(self.api.request.call_args.args[0]["filekey"], "key")
-        self.assertEqual(self.api.request.call_args.args[0]["ignorewarnings"], "1")
-
-    def test_chunked_upload_stashes_then_finishes(self):
-        self.install_conflicts(set())
-        self.install_verify(size=20)
-        self.api.request_multipart.side_effect = [
-            {"upload": {"result": "Continue", "offset": 8, "filekey": "k1"}},
-            {"upload": {"result": "Continue", "offset": 16, "filekey": "k1"}},
-            {"upload": {"result": "Continue", "offset": 20, "filekey": "k1"}},
-        ]
-        self.api.request.return_value = {"upload": {"result": "Success"}}
-        report = uploads.upload_file(self.api, self.write(content=b"x" * 20), None, chunk_size=8)
-        self.assertEqual(report["status"], "uploaded")
-        offsets = [call.args[0]["offset"] for call in self.api.request_multipart.call_args_list]
-        self.assertEqual(offsets, [0, 8, 16])
-        self.assertEqual(self.api.request.call_args.args[0]["filekey"], "k1")
-
-    def test_chunk_stop_and_readback_mismatch_raise(self):
-        self.install_conflicts(set())
-        self.api.request_multipart.return_value = {"upload": {"result": "Failure", "info": "bad"}}
-        with self.assertRaises(CliError):
-            uploads.upload_file(self.api, self.write(content=b"x" * 20), None, chunk_size=8)
-        self.api.request_multipart.return_value = {"upload": {"result": "Success"}}
-        with patch.object(uploads, "resolve_name", return_value=("icon.png", None)), \
-                patch.object(uploads, "file_info", return_value=self.info("different", 5)):
-            with self.assertRaises(CliError) as caught:
-                uploads.upload_file(self.api, self.write(), None)
-        self.assertIn("differs on re-read", str(caught.exception))
-
-    def test_size_limit_rejects_before_write(self):
-        path = self.write(content=b"x" * 50)
-        with self.assertRaises(CliError):
-            uploads.upload_file(self.api, path, None, max_upload=10)
-        self.api.request_multipart.assert_not_called()
-
-    def test_upload_many_reports_partial_failures(self):
-        good = self.write("good.png")
-        bad = self.directory / "missing.png"
-        with patch.object(uploads, "upload_file", side_effect=[
-            {"name": "good.png", "status": "uploaded"},
-            CliError("File not found"),
-        ]):
-            report = uploads.upload_many(self.api, [good, bad], conflict="fail", summary=None)
-        self.assertEqual([item["status"] for item in report], ["uploaded", "error"])
-        with self.assertRaises(CliError):
-            uploads.upload_many(self.api, [good], conflict="fail", summary=None,
-                                names=["a", "b"])
-
-    def test_description_update_verifies_re_read(self):
-        self.api.request.return_value = {"edit": {"result": "Success"}}
-        self.api.page.return_value = page("new text")
-        uploads.update_description(self.api, "A.png", "new text", "s")
-        self.assertEqual(self.api.request.call_args.args[0]["title"], "File:A.png")
-        self.api.page.return_value = page("other")
-        with self.assertRaises(CliError):
-            uploads.update_description(self.api, "A.png", "new text", "s")
+    def test_checklist_rejects_bad_inputs(self):
+        good = self.write()
+        self.write("page.wikitext", b"text")
+        for arguments in (
+            {"paths": []},
+            {"paths": [good], "names": ["a", "b"]},
+            {"paths": [self.directory / "missing.png"]},
+            {"paths": [self.directory / "page.wikitext"]},
+        ):
+            with self.subTest(arguments=arguments), self.assertRaises(CliError):
+                uploads.build_upload_checklist(
+                    arguments["paths"], names=arguments.get("names"),
+                    purpose="", source="", note="",
+                )
 
 
 class UploadCliAndMcpTests(IsolatedSettingsTest):
@@ -865,70 +700,79 @@ class UploadCliAndMcpTests(IsolatedSettingsTest):
             result = cli.main(["--command", command, *options])
         return result, output.getvalue(), errors.getvalue()
 
-    def test_upload_cli_separates_image_and_description_sources(self):
-        self.client.request_multipart.return_value = {"upload": {"result": "Success"}}
-        image = Path("image.png")
-        description = Path("description.wikitext")
-        with patch.object(cli, "require_files", return_value=[image]), \
-                patch.object(cli, "upload_file", return_value={"name": "image.png", "status": "uploaded",
-                                                              "verified": {"sha1": "s", "size": 1}}) as upload, \
-                patch.object(cli, "read_draft", return_value="desc") as read:
-            result, _, _ = self.run_command(
-                "upload", "--path", "image.png", "--conflict", "rename",
-                "--description-path", "description.wikitext", "--chunk-size", "16",
-            )
+    def test_upload_cli_commands_are_gone(self):
+        for command in ("upload", "upload-many", "update-file"):
+            with self.subTest(command=command):
+                self.assertNotIn(command, cli.COMMANDS)
+                with self.assertRaises(SystemExit):
+                    self.run_command(command)
+
+    def test_plan_upload_writes_checklist_inside_docs(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        image = Path(directory.name) / "icon.png"
+        image.write_bytes(b"png")
+        output = Path(directory.name) / "docs" / "manual-upload.md"
+        result, text, _ = self.run_command(
+            "plan-upload", "--files", str(image), "--name", "Icon.png",
+            "--purpose", "物品图标", "--source", "游戏文件", "--note", "先查同名",
+            "--output", str(output),
+        )
         self.assertEqual(result, 0)
-        self.assertEqual(upload.call_args.kwargs["text"], "desc")
-        self.assertEqual(upload.call_args.kwargs["chunk_size"], 16)
-        read.assert_called_once_with(description)
+        self.assertIn("manual-upload.md", text)
+        checklist = output.read_text(encoding="utf-8")
+        self.assertIn("| 1 | icon.png | Icon.png | 物品图标 | 游戏文件 | 先查同名 |", checklist)
+        self.client.request.assert_not_called()
+        self.client.request_multipart.assert_not_called()
+        result, _, errors = self.run_command(
+            "plan-upload", "--files", str(image), "--output", str(output))
+        self.assertEqual(result, 2)
+        self.assertIn("--force", errors)
+        self.assertEqual(self.run_command(
+            "plan-upload", "--files", str(image), "--output", str(output), "--force")[0], 0)
 
-    def test_upload_cli_rejects_bad_chunk_and_multi_names(self):
+    def test_plan_upload_requires_docs_output_and_matching_names(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        image = Path(directory.name) / "icon.png"
+        image.write_bytes(b"png")
         with self.assertRaises(SystemExit):
-            self.run_command("upload", "--chunk-size", "0")
-        with patch.object(cli, "require_files", return_value=[Path("a.png")]):
-            self.assertEqual(self.run_command("upload", "--path", "a.png", "--name", "a", "b")[0], 2)
-
-    def test_upload_many_cli_exit_code_reflects_errors(self):
-        with patch.object(cli, "require_files", return_value=[Path("a.png"), Path("b.png")]), \
-                patch.object(cli, "upload_many", return_value=[
-                    {"name": "a.png", "status": "uploaded", "verified": {}},
-                    {"name": "b.png", "status": "error", "error": "boom"},
-                ]):
-            result, output, errors = self.run_command("upload-many", "--files", "a.png", "b.png")
-        self.assertEqual(result, 1)
-        self.assertIn("b.png", errors)
-        self.assertIn("a.png", output)
+            self.run_command("plan-upload", "--files", str(image))
+        for options in (
+            ("--files", str(image), "--output", str(Path(directory.name) / "upload.md")),
+            ("--files", str(image), "--name", "a", "b",
+             "--output", str(Path(directory.name) / "docs" / "x.md")),
+        ):
+            with self.subTest(options=options):
+                self.assertEqual(self.run_command("plan-upload", *options)[0], 2)
 
     def test_mcp_file_tools_validate_and_dispatch(self):
-        for tool in mcp.TOOLS:
-            if tool["name"] == "wiki_file_info":
-                self.assertTrue(tool["annotations"]["readOnlyHint"])
+        tools = {tool["name"]: tool for tool in mcp.TOOLS}
+        self.assertTrue(tools["wiki_file_info"]["annotations"]["readOnlyHint"])
+        for name in ("wiki_upload_file", "wiki_upload_files", "wiki_update_file_description"):
+            with self.subTest(name=name):
+                self.assertNotIn(name, tools)
+                self.assertTrue(mcp.call_tool(name, {})[0])
         with patch.object(mcp, "run_cli", return_value=(0, "ok")) as run:
-            ok, _ = mcp.call_tool("wiki_file_info", {"name": "A.png"})
-            self.assertFalse(ok)
+            self.assertEqual(mcp.call_tool("wiki_file_info", {"name": "A.png"}), (False, "ok"))
             self.assertEqual(run.call_args.args[0], "file-info")
-            ok, _ = mcp.call_tool("wiki_upload_file", {
-                "path": "a.png", "name": "A.png", "conflict": "rename",
-                "summary": "s", "description": "d", "chunk_size": 8, "ignore_warnings": True,
-            })
-            self.assertFalse(ok)
-            self.assertEqual(run.call_args.args[0], "upload")
+            self.assertEqual(mcp.call_tool("wiki_plan_upload", {
+                "files": ["a.png", "b.png"], "names": ["A.png", "B.png"],
+                "output": "docs/x.md", "purpose": "p", "source": "s", "note": "n", "force": True,
+            }), (False, "ok"))
+            self.assertEqual(run.call_args.args[0], "plan-upload")
             kwargs = run.call_args.kwargs
-            self.assertEqual((kwargs["files"], kwargs["name"], kwargs["text"]), (["a.png"], ["A.png"], "d"))
-            ok, _ = mcp.call_tool("wiki_upload_files", {"files": ["a.png", "b.png"], "names": ["A", "B"]})
-            self.assertFalse(ok)
-            self.assertEqual(run.call_args.args[0], "upload-many")
-            ok, _ = mcp.call_tool("wiki_update_file_description",
-                                  {"name": "A.png", "text": "t", "summary": "s"})
-            self.assertFalse(ok)
-            self.assertEqual(run.call_args.args[0], "update-file")
+            self.assertEqual((kwargs["files"], kwargs["name"], kwargs["output"]),
+                             (["a.png", "b.png"], ["A.png", "B.png"], "docs/x.md"))
+            self.assertEqual((kwargs["purpose"], kwargs["source"], kwargs["note"], kwargs["force"]),
+                             ("p", "s", "n", True))
         for name, arguments in (
             ("wiki_file_info", {}),
-            ("wiki_upload_file", {"path": "a.png", "conflict": "bad"}),
-            ("wiki_upload_file", {"path": "a.png", "chunk_size": 0}),
-            ("wiki_upload_files", {"files": []}),
-            ("wiki_upload_files", {"files": ["a.png"], "names": []}),
-            ("wiki_update_file_description", {"name": "A.png", "text": "t"}),
+            ("wiki_plan_upload", {"files": [], "output": "docs/x.md"}),
+            ("wiki_plan_upload", {"files": ["a.png"]}),
+            ("wiki_plan_upload", {"files": ["a.png"], "names": [], "output": "docs/x.md"}),
+            ("wiki_plan_upload", {"files": ["a.png"], "output": " ", "note": 1}),
+            ("wiki_upload_file", {"path": "a.png"}),
         ):
             with self.subTest(name=name, arguments=arguments):
                 self.assertTrue(mcp.call_tool(name, arguments)[0])
@@ -1112,8 +956,7 @@ class LoginServerTests(IsolatedSettingsTest):
             "wiki_add_data_entry", "wiki_edit_section", "wiki_insert_index_row",
             "wiki_create_page", "wiki_plan_new_entry",
             "wiki_logout", "wiki_settings_read", "wiki_settings_update",
-            "wiki_file_info", "wiki_upload_file", "wiki_upload_files",
-            "wiki_update_file_description",
+            "wiki_file_info", "wiki_plan_upload",
         ])
         self.assertFalse(replies[2]["result"]["isError"])
         self.assertIn("User", replies[2]["result"]["content"][0]["text"])
@@ -1124,6 +967,8 @@ class LoginServerTests(IsolatedSettingsTest):
         names = {tool["name"] for tool in mcp.TOOLS}
         self.assertNotIn("wiki_publish", names)
         self.assertNotIn("wiki_edit", names)
+        self.assertFalse({"wiki_upload_file", "wiki_upload_files",
+                          "wiki_update_file_description"} & names)
 
     def test_mcp_entry_tools_validate_arguments_and_delegate(self):
         tools = {tool["name"]: tool for tool in mcp.TOOLS}

@@ -148,10 +148,8 @@ pwsh ./scripts/wiki.ps1 preview-row 'Items' -Kind item -Key 'Rusty Antenna' -Anc
 pwsh ./scripts/wiki.ps1 add-row 'Items' -Kind item -Key 'Rusty Antenna' -Anchor 'Rotten Tomato' -Base 8908 -Summary "Add Rusty Antenna to the item list"
 pwsh ./scripts/wiki.ps1 plan-entry 'Rusty Antenna' -Kind item -Anchor 'Rotten Tomato'
 pwsh ./scripts/wiki.ps1 create 'Rusty Antenna' -Kind item -Summary "Create Rusty Antenna page"
-pwsh ./scripts/wiki.ps1 file-info -Name 'Rusty Antenna.png'
-pwsh ./scripts/wiki.ps1 upload -Path .\images\Rusty_Antenna.png -Conflict rename -Summary "Add Rusty Antenna icon"
-pwsh ./scripts/wiki.ps1 upload-many -Files .\a.png,.\b.png -Conflict rename -Summary "Add item icons"
-pwsh ./scripts/wiki.ps1 update-file -Name 'Rusty Antenna.png' -DescriptionPath .\file-page.wikitext -Summary "Document the icon source"
+pwsh ./scripts/wiki.ps1 file-info Rusty_Antenna.png
+pwsh ./scripts/wiki.ps1 plan-upload -Files .\a.png,.\b.png -Output ..\docs\manual-upload-items.md -Purpose "物品图标" -Source "游戏文件，CC BY-SA 4.0"
 ```
 
 `get` and `download` report the revision ID. Replace `12345` above with that
@@ -197,34 +195,35 @@ nothing; run each step as its own previewed, revision-checked edit.
 
 ## File uploads
 
-`file-info` reads one File: page (size, sha1, uploader, timestamp, URL) and
-changes nothing. `upload` sends one local image; `upload-many` repeats it for
-every path in `-Files` and keeps going after a failure, reporting each result
-and exiting non-zero if any file failed. `update-file` replaces a File: page's
-description wikitext.
+Images are never uploaded through the API. `file-info` reads one File: page
+(size, sha1, uploader, timestamp, URL) and changes nothing.
 
-Every upload never retries automatically. It checks the wiki's
-`maxuploadsize`, then re-reads the saved file and compares its sha1 and size
-with the local bytes; a mismatch is reported as a failure, not a success.
-Files larger than `-ChunkSize` (default 4 MiB) upload in stashed chunks and
-finish with the returned file key.
+When a task needs images, `plan-upload` writes a Markdown checklist instead of
+uploading:
 
-Same-name conflicts are explicit:
+```powershell
+pwsh ./scripts/wiki.ps1 plan-upload `
+    -Files .\icons\Rusty_Antenna.png,.\icons\Flail.png `
+    -Name Rusty_Antenna.png,Flail.png `
+    -Output ..\docs\manual-upload-weapons.md `
+    -Purpose "武器图标" -Source "游戏文件，CC BY-SA 4.0" `
+    -Note "上传前先用 file-info 确认同名文件" -DescriptionPath .\notes.txt
+```
 
-| `-Conflict` | Behavior |
-| :--- | :--- |
-| `fail` (default) | Stop before writing if `File:Name` exists. |
-| `skip` | Keep the existing file and report it as skipped. |
-| `overwrite` | Replace it; requires `-Summary` and `-IgnoreWarnings`. |
-| `rename` | Upload as `Name (AzSkills).ext`, then `Name (AzSkills 2).ext`, and so on. |
+- `-Files` lists the local images; `-Name` optionally renames one per file.
+- `-Output` is the checklist path and must be inside a `docs/` directory.
+- `-Purpose` says where each file is used, `-Source` records origin and
+  license, and `-Note` (or `-DescriptionPath` with a file of extra notes) adds
+  anything else.
+- An existing checklist is only replaced with `-Force`.
 
-Even with a free-looking name, the wiki can answer with an `exists` warning
-(for example after normalization or a raced upload). Then `rename` retries the
-next free name, `skip` reports the existing file, and `fail` stops with hints.
-`-IgnoreWarnings` re-submits that warned upload with its file key; it is only
-for a reviewed replacement. `-Name` sets the target file name (repeat it once
-per file in `-Files` for `upload-many`), and `-Text`/`-DescriptionPath` supply
-the new File: page wikitext applied after the verified upload.
+The checklist has one row per file: index, local file, target `File:` name,
+page purpose, source/license, and notes. Give it to the human, who uploads the
+files at `https://brotato.wiki.spellsandguns.com/Special:Upload` in the browser.
+Afterwards, `file-info` confirms each saved file's name, sha1, and size.
+
+Any API `action=upload` is refused by the transport. Do not try to work around
+it with a different command or a browser automation script.
 
 ## Per-entry updates for data pages
 
@@ -254,7 +253,8 @@ steps; run each as its own save and re-read it before starting the next:
 1. `create` the article page (`createonly`, refuses to overwrite).
 2. `add-entry` the data-template entry.
 3. `add-row` the index-page row.
-4. Upload the page image separately after verifying its filename and source.
+4. Add the page image to a manual-upload checklist (`plan-upload`) after
+   verifying its filename and source; the human uploads it.
 
 If any step fails or its revision moved, stop and review instead of continuing.
 
@@ -284,6 +284,5 @@ If any step fails or its revision moved, stop and review instead of continuing.
 - Read requests retry transient transport failures up to three times. Login
   and edit submissions are never retried automatically. If an edit response
   is lost, read the live page before retrying.
-- Uploads are writes: read `file-info` before replacing an existing file,
-  keep a summary that says what changed and why, and never use
-  `-IgnoreWarnings` without reviewing the existing file.
+- Never upload images through the API, alone or in a batch. Read `file-info`
+  to see what exists, write a checklist, and ask the human to upload.
