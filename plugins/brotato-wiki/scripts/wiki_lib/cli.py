@@ -15,7 +15,7 @@ from .login_page import open_login
 from .page_editor import insert_index_row, replace_section
 from .session_store import delete_session
 from .settings import read_settings
-from .uploads import FILE_EXTENSIONS, file_info, update_description, upload_file, upload_many
+from .uploads import build_upload_checklist, file_info
 from .workflows import article_starter, new_entry_plan
 
 USER_ENV = "BROTATO_WIKI_USER"
@@ -46,13 +46,13 @@ def read_replacement(args: argparse.Namespace) -> str:
     return read_draft(require_path(args))
 
 
-def read_description(args: argparse.Namespace) -> str | None:
-    """Description wikitext from --text or a separate --description-path file."""
-    if args.text is not None:
-        return args.text
+def read_note(args: argparse.Namespace) -> str:
+    """Optional checklist note from --note or a separate --description-path file."""
+    if args.note is not None:
+        return args.note
     if args.description_path:
         return read_draft(Path(args.description_path))
-    return None
+    return ""
 
 
 def cmd_info(_: argparse.Namespace) -> int:
@@ -322,18 +322,14 @@ def require_files(args: argparse.Namespace) -> list[Path]:
     values = args.files or ([args.path] if args.path else [])
     if not values:
         raise CliError("This command needs --path or --files with at least one local file.")
-    paths = [Path(value) for value in values]
-    for path in paths:
-        if path.suffix.lower() not in FILE_EXTENSIONS:
-            raise CliError(f"Unsupported file type: {path.name}. Use one of {', '.join(sorted(FILE_EXTENSIONS))}.")
-    return paths
+    return [Path(value) for value in values]
 
 
 def single_name(args: argparse.Namespace) -> str | None:
     if not args.name:
         return None
     if len(args.name) != 1:
-        raise CliError("--name takes exactly one name here; upload-many accepts one per file.")
+        raise CliError("--name takes exactly one name here.")
     return args.name[0]
 
 
@@ -350,57 +346,21 @@ def cmd_file_info(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_upload(args: argparse.Namespace) -> int:
+def cmd_plan_upload(args: argparse.Namespace) -> int:
     paths = require_files(args)
-    if len(paths) != 1:
-        raise CliError("upload takes one file; use upload-many for a batch.")
-    report = upload_file(
-        Api(), paths[0], single_name(args), conflict=args.conflict, summary=args.summary,
-        text=read_description(args), chunk_size=args.chunk_size,
-        ignore_warnings=args.ignore_warnings,
+    checklist = build_upload_checklist(
+        paths, names=args.name, purpose=args.purpose or "",
+        source=args.source or "", note=read_note(args),
     )
-    print_report(report)
+    target = Path(args.output)
+    if "docs" not in [part.casefold() for part in target.resolve().parts[:-1]]:
+        raise CliError("--output must point inside a docs/ directory, for example docs/manual-upload.md.")
+    if target.exists() and not args.force:
+        raise CliError(f"{target} exists; pass --force to replace it.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(checklist, encoding="utf-8")
+    print(f"wrote {target} with {len(paths)} file(s); the human uploads them in the wiki browser.")
     return 0
-
-
-def cmd_upload_many(args: argparse.Namespace) -> int:
-    paths = require_files(args)
-    report = upload_many(
-        Api(), paths, conflict=args.conflict, summary=args.summary,
-        chunk_size=args.chunk_size, ignore_warnings=args.ignore_warnings,
-        names=args.name,
-    )
-    for item in report:
-        print_report(item)
-    return 0 if all(item["status"] != "error" for item in report) else 1
-
-
-def cmd_update_file(args: argparse.Namespace) -> int:
-    name = single_name(args) or args.key or Path(require_title(args)).name
-    text = read_description(args)
-    if text is None:
-        raise CliError("update-file needs --text or --description-path with the new description wikitext.")
-    update_description(Api(), name, text, require_summary(args))
-    print(f"updated File:{name} description")
-    return 0
-
-
-def print_report(report: dict) -> None:
-    status = report.get("status")
-    if status == "skipped":
-        info = report.get("existing") or {}
-        print(f"skipped File:{report['name']} (exists sha1={info.get('sha1', '')} size={info.get('size', '')})")
-    elif status == "uploaded":
-        verified = report.get("verified", {})
-        if report.get("replaced"):
-            action = "replaced"
-        elif report.get("renamed"):
-            action = "uploaded (renamed)"
-        else:
-            action = "uploaded"
-        print(f"{action} File:{report['name']} sha1={verified.get('sha1')} size={verified.get('size')} url={verified.get('url', '')}")
-    else:
-        print(f"error {report.get('name')}: {report.get('error')}", file=sys.stderr)
 
 
 def require_key(args: argparse.Namespace) -> str:
@@ -512,8 +472,7 @@ COMMANDS = {
     "preview-section": cmd_preview_section, "edit-section": cmd_edit_section,
     "create": cmd_create, "plan-entry": cmd_plan_entry,
     "preview-row": cmd_preview_row, "add-row": cmd_add_row,
-    "file-info": cmd_file_info, "upload": cmd_upload, "upload-many": cmd_upload_many,
-    "update-file": cmd_update_file,
+    "file-info": cmd_file_info, "plan-upload": cmd_plan_upload,
 }
 
 
@@ -525,10 +484,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--key")
     parser.add_argument("--files", nargs="+")
     parser.add_argument("--name", nargs="+")
-    parser.add_argument("--conflict", choices=["skip", "overwrite", "rename", "fail"], default="fail")
-    parser.add_argument("--chunk-size", type=int, default=4 * 1024 * 1024)
     parser.add_argument("--description-path")
-    parser.add_argument("--ignore-warnings", action="store_true")
+    parser.add_argument("--source")
+    parser.add_argument("--purpose")
+    parser.add_argument("--output")
+    parser.add_argument("--note")
     parser.add_argument("--section")
     parser.add_argument("--anchor")
     parser.add_argument("--kind", choices=["item", "weapon", "character", "enemy", "elite", "boss"], default="item")
@@ -542,8 +502,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         args.limit = read_settings()["search_limit"]
     if args.limit < 1:
         parser.error("--limit must be positive")
-    if args.chunk_size < 1:
-        parser.error("--chunk-size must be positive")
+    if args.command == "plan-upload" and not args.output:
+        parser.error("plan-upload needs --output with the checklist path under docs/")
     return args
 
 

@@ -13,14 +13,14 @@
 .EXAMPLE
     pwsh ./scripts/wiki.ps1 edit-entry 'Template:Weapon Data' flaming_bat -Base 8918 -Path ./entry.wikitext -Summary 'Fix damage for Flaming Bat'
 .EXAMPLE
-    pwsh ./scripts/wiki.ps1 upload -Path ./images/Rusty_Antenna.png -Conflict rename -Summary 'Add Rusty Antenna icon'
+    pwsh ./scripts/wiki.ps1 file-info Rusty_Antenna.png
 .EXAMPLE
-    pwsh ./scripts/wiki.ps1 upload-many -Files ./a.png,./b.png -Conflict rename -Summary 'Add item icons'
+    pwsh ./scripts/wiki.ps1 plan-upload -Files ./a.png,./b.png -Output ../docs/manual-upload-a-b.md -Purpose '物品图标' -Source '游戏文件，CC BY-SA 4.0' -Note '先用 file-info 确认无同名文件'
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory, Position = 0)]
-    [ValidateSet('config', 'login', 'logout', 'check', 'info', 'search', 'get', 'history', 'templates', 'download', 'diff', 'preview', 'publish', 'get-entry', 'preview-entry', 'edit-entry', 'preview-add-entry', 'add-entry', 'preview-section', 'edit-section', 'create', 'plan-entry', 'preview-row', 'add-row', 'file-info', 'upload', 'upload-many', 'update-file')]
+    [ValidateSet('config', 'login', 'logout', 'check', 'info', 'search', 'get', 'history', 'templates', 'download', 'diff', 'preview', 'publish', 'get-entry', 'preview-entry', 'edit-entry', 'preview-add-entry', 'add-entry', 'preview-section', 'edit-section', 'create', 'plan-entry', 'preview-row', 'add-row', 'file-info', 'plan-upload')]
     [string]$Command,
     [Parameter(Position = 1)]
     [string]$Title,
@@ -37,11 +37,11 @@ param(
     [string]$Text,
     [string[]]$Files,
     [string[]]$Name,
-    [ValidateSet('skip', 'overwrite', 'rename', 'fail')]
-    [string]$Conflict,
-    [int]$ChunkSize,
     [string]$DescriptionPath,
-    [switch]$IgnoreWarnings,
+    [string]$Purpose,
+    [string]$Source,
+    [string]$Note,
+    [string]$Output,
     [switch]$Force
 )
 
@@ -59,10 +59,11 @@ if ($Summary) { $forward += @('--summary', $Summary) }
 if ($Base) { $forward += @('--base', $Base) }
 if ($Files) { $forward += @('--files'); $forward += $Files }
 if ($Name) { $forward += @('--name'); $forward += $Name }
-if ($PSBoundParameters.ContainsKey('Conflict')) { $forward += @('--conflict', $Conflict) }
-if ($PSBoundParameters.ContainsKey('ChunkSize')) { $forward += @('--chunk-size', $ChunkSize) }
 if ($DescriptionPath) { $forward += @('--description-path', $DescriptionPath) }
-if ($IgnoreWarnings) { $forward += '--ignore-warnings' }
+if ($Purpose) { $forward += @('--purpose', $Purpose) }
+if ($Source) { $forward += @('--source', $Source) }
+if ($Note) { $forward += @('--note', $Note) }
+if ($Output) { $forward += @('--output', $Output) }
 if ($Force) { $forward += '--force' }
 
 & (Join-Path $PSScriptRoot 'run-python.ps1') wiki.py @forward

@@ -76,5 +76,5 @@ def new_entry_plan(kind: str, title: str, *, anchor: str | None = None) -> dict:
         "title": name,
         "steps": steps,
         "safety": "Each step is a separate edit with its own base revision, preview, summary, and readback. Stop and review if any step fails.",
-        "note": "Upload the page image separately after verifying its filename and source.",
+        "note": "Collect the page image in a manual-upload checklist (plan-upload); the human uploads it in the wiki browser.",
     }

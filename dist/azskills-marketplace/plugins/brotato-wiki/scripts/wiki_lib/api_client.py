@@ -5,7 +5,6 @@ from __future__ import annotations
 import http.client
 import http.cookiejar
 import json
-import secrets
 import time
 import urllib.error
 import urllib.parse
@@ -16,7 +15,8 @@ from .session_store import load_session
 from .settings import read_settings
 
 API_URL = "https://brotato.wiki.spellsandguns.com/api.php"
-USER_AGENT = "AzSkills-brotato-wiki/2.0 (https://github.com/CYoJkoY/AzSkills)"
+USER_AGENT = "AzSkills-brotato-wiki/2.9 (https://github.com/CYoJkoY/AzSkills)"
+BLOCKED_ACTIONS = {"upload"}
 
 
 class Api:
@@ -35,13 +35,18 @@ class Api:
         self.token: str | None = None
 
     def request(self, params: dict[str, object], *, post: bool = False) -> dict:
+        if params.get("action") in BLOCKED_ACTIONS:
+            raise CliError(
+                f"action={params['action']} is blocked: file uploads are done by the human "
+                "in the wiki browser. Use 'plan-upload' to write the upload checklist."
+            )
         payload = {"format": "json", "formatversion": "2", **params}
         encoded = urllib.parse.urlencode(payload, doseq=True).encode("utf-8")
         if post:
             url, data = self.url, encoded
         else:
             url, data = f"{self.url}?{encoded.decode('ascii')}", None
-        attempts = 1 if params.get("action") in {"edit", "login", "upload"} else self.retries
+        attempts = 1 if params.get("action") in {"edit", "login"} else self.retries
         for attempt in range(1, attempts + 1):
             try:
                 return self._send(url, data)
@@ -55,44 +60,11 @@ class Api:
         raise AssertionError("unreachable")
 
     def request_multipart(self, params: dict[str, object], files: dict[str, tuple[str, bytes, str]]) -> dict:
-        """POST fields plus file parts. Uploads are never retried automatically."""
-        boundary = "----AzSkills" + secrets.token_hex(16)
-        chunks: list[bytes] = []
-        payload = {"format": "json", "formatversion": "2", **params}
-        for name, value in payload.items():
-            chunks.append(
-                f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n".encode("utf-8")
-            )
-        for name, (filename, content, content_type) in files.items():
-            chunks.append(
-                f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"; filename=\"{filename}\"\r\n"
-                f"Content-Type: {content_type}\r\n\r\n".encode("utf-8")
-            )
-            chunks.append(content)
-            chunks.append(b"\r\n")
-        chunks.append(f"--{boundary}--\r\n".encode("utf-8"))
-        body = b"".join(chunks)
-        req = urllib.request.Request(
-            self.url, data=body,
-            headers={"User-Agent": USER_AGENT,
-                     "Content-Type": f"multipart/form-data; boundary={boundary}",
-                     "Content-Length": str(len(body))},
+        """Refuse file uploads: the human uploads files in the wiki browser."""
+        raise CliError(
+            "File uploads are disabled in this plugin. The human uploads the files "
+            "(see the checklist from 'plan-upload'), then File: pages can be read with 'file-info'."
         )
-        try:
-            with self.opener.open(req, timeout=self.timeout) as response:
-                raw = response.read().decode("utf-8")
-        except (urllib.error.URLError, OSError, http.client.HTTPException) as error:
-            reason = getattr(error, "reason", str(error))
-            raise CliError(
-                f"cannot reach {self.url}: {reason}; re-check the file page before retrying"
-            ) from error
-        try:
-            result = json.loads(raw)
-        except json.JSONDecodeError as error:
-            raise CliError(f"the wiki API returned invalid JSON: {error}") from error
-        if "error" in result:
-            raise ApiError(result["error"].get("code", "error"), result["error"].get("info", ""))
-        return result
 
     def _send(self, url: str, data: bytes | None) -> dict:
         req = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT})

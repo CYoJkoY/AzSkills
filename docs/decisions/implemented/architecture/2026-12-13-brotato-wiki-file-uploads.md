@@ -2,6 +2,8 @@
 
 Status: implemented
 
+Superseded by [2026-12-16-brotato-wiki-manual-uploads.md](2026-12-16-brotato-wiki-manual-uploads.md): API uploads are now removed.
+
 ## Problem
 
 插件此前只能读写页面文本，无法把物品、武器、角色图标等图片上传到
