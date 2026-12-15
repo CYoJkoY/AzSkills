@@ -5,6 +5,7 @@ import {
   catastrophicDeleteReason,
   denyReasonForBash,
   denyReasonForTool,
+  isDeliveryBoundary,
   isBoundedPush,
   isDeleteCommand,
   isShellTool,
@@ -40,6 +41,22 @@ assert.equal(isBoundedPush("git push --mirror origin", ctx), false);
 assert.equal(isBoundedPush("git push origin --delete issue/t-0001", ctx), false);
 assert.equal(isBoundedPush("git push origin refs/tags/v1.2.3", ctx), false);
 assert.equal(isBoundedPush("git log --oneline", ctx), false);
+
+// Delivery boundaries are the commands that record or publish state, so the
+// temporary-file gate runs only before them.
+assert.equal(isDeliveryBoundary("git commit -m 'feat: x'"), true);
+assert.equal(isDeliveryBoundary("git push -u origin issue/t-0001"), true);
+assert.equal(isDeliveryBoundary("git merge --squash issue/t-0001"), true);
+assert.equal(isDeliveryBoundary("gh issue create --title x"), true);
+assert.equal(isDeliveryBoundary("gh pr create --draft --title x"), true);
+assert.equal(isDeliveryBoundary("gh pr merge 1 --squash"), true);
+assert.equal(isDeliveryBoundary("gh pr comment 1 --body x"), true);
+assert.equal(isDeliveryBoundary("gh pr close 1"), true);
+assert.equal(isDeliveryBoundary("git status --short"), false);
+assert.equal(isDeliveryBoundary("git log --oneline"), false);
+assert.equal(isDeliveryBoundary("gh pr view 1"), false);
+assert.equal(isDeliveryBoundary("gh issue list"), false);
+assert.equal(isDeliveryBoundary("node src/test-temp-manifest.ts"), false);
 
 // A redirect into a worktree must not be judged by the caller's own branch.
 const branches = new Map([

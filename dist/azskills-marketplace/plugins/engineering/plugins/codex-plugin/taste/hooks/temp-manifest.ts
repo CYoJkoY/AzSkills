@@ -14,6 +14,8 @@ type Manifest = {file: string; header: Header; entries: TrackedEntry[]};
 type Owner = {version: 1; root: string; session: string; parent: string | null};
 export type SweepOptions = {staleMs?: number; codexHome?: string | null; now?: number};
 export type SweepReport = {cleaned: number; sessions: number; warnings: string[]};
+export type OfflineOptions = {staleMs?: number; now?: number};
+export type OfflineReport = {cleaned: number; sessions: number; kept: number; warnings: string[]};
 type Settings = {
   staleMs: number;
   codexHome: string | null;
@@ -174,6 +176,10 @@ async function newestArtifact(root: string, session: string): Promise<number> {
 async function lastActivity(root: string, session: string, file: string, settings: Settings): Promise<number> {
   const rollout = await rolloutMtime(session, settings);
   if (rollout !== null) return rollout;
+  return manifestOrArtifact(root, session, file);
+}
+
+async function manifestOrArtifact(root: string, session: string, file: string): Promise<number> {
   const manifest = await status(file);
   if (manifest) return manifest.mtimeMs;
   return newestArtifact(root, session);
@@ -246,21 +252,34 @@ async function sweepOrphans(root: string, session: string, report: SweepReport):
       report.warnings.push('Symbolic link is not a temporary artifact and was kept: ' + target);
       continue;
     }
-    try {
-      if (info.isDirectory()) await rmdir(target);
-      else if (info.isFile()) await unlink(target);
-      else {
-        remaining += 1;
-        report.warnings.push('Unsupported temporary artifact type was kept: ' + target);
-        continue;
-      }
+    const failure = await removeOrphan(target, info);
+    if (failure === null) {
       report.cleaned += 1;
-    } catch (error) {
-      remaining += 1;
-      report.warnings.push('Leftover temporary path could not be removed: ' + target + ': ' + (error instanceof Error ? error.message : String(error)));
+      continue;
     }
+    remaining += 1;
+    report.warnings.push(failure);
   }
   return remaining;
+}
+
+/**
+ * Reclaims one orphan whose session prefix is exact. A directory is removed
+ * only when it is verified empty: a manifest was lost, so nothing inside it is
+ * registered and its contents cannot be proven disposable.
+ */
+async function removeOrphan(target: string, info: Awaited<ReturnType<typeof status>> & {}): Promise<string | null> {
+  if (!info.isDirectory() && !info.isFile()) return 'Unsupported temporary artifact type was kept: ' + target;
+  if (info.isDirectory() && (await readdir(target)).length > 0) {
+    return 'Non-empty temporary directory was kept because its contents are unregistered: ' + target;
+  }
+  try {
+    if (info.isDirectory()) await rmdir(target);
+    else await unlink(target);
+    return null;
+  } catch (error) {
+    return 'Leftover temporary path could not be removed: ' + target + ': ' + (error instanceof Error ? error.message : String(error));
+  }
 }
 
 /**
@@ -718,6 +737,91 @@ export async function sweep(root: string, session: string, options: SweepOptions
   return sweepAbandoned(await taskOwner(root, session).then((owner) => owner.root), session, options);
 }
 
+/**
+ * Finds task roots that hold leftover temporary state from earlier sessions:
+ * owner records, manifests, and artifacts whose exact prefix belongs to a
+ * recorded session. A task root outside the project is still reported so that
+ * registered cleanup can use its own manifest guarantees.
+ */
+export async function offlineRoots(project: string, options: {staleMs?: number; now?: number} = {}): Promise<string[]> {
+  const canonical = await realpath(project);
+  const roots = new Set<string>([canonical]);
+  const now = options.now ?? Date.now();
+  const staleMs = options.staleMs ?? DEFAULT_STALE_MS;
+  for (const value of (await readOwners([])).values()) {
+    if (!value.owner.root.toLowerCase().startsWith(canonical.toLowerCase() + path.sep)) continue;
+    const info = await status(value.file);
+    if (info && now - info.mtimeMs <= staleMs) continue;
+    roots.add(value.owner.root);
+  }
+  return [...roots];
+}
+
+/**
+ * Cleans leftovers without reading session transcripts, for a delivery gate:
+ * a manifest is cleaned by its registered exact paths; a lost manifest is
+ * reclaimed only when artifacts carry that session's exact prefix, are older
+ * than the stale window, and (for directories) are verified empty. Anything
+ * else is kept and reported.
+ */
+export async function cleanupOffline(root: string, current: string, options: OfflineOptions = {}): Promise<OfflineReport> {
+  const canonical = await realpath(root);
+  manifestPath(canonical, current);
+  const now = options.now ?? Date.now();
+  const staleMs = options.staleMs ?? DEFAULT_STALE_MS;
+  const report: OfflineReport = {cleaned: 0, sessions: 0, kept: 0, warnings: []};
+  const owners = await readOwners(report.warnings);
+  const tree = sessionTree(current, new Map([...owners].map(([session, value]) => [session, value.owner])));
+  const candidates = new Map<string, {owner: Owner; file: string} | null>();
+  for (const name of await readdir(canonical)) {
+    if (!name.startsWith('.tmp_azskills-') || !name.endsWith('.jsonl')) continue;
+    const file = path.join(canonical, name);
+    const header = await manifestHeader(file);
+    if (!header || !samePath(header.root, canonical) || !samePath(manifestPath(canonical, header.session), file)) {
+      report.warnings.push('Temporary manifest does not belong to this task root and was kept for inspection: ' + file);
+      continue;
+    }
+    candidates.set(header.session, owners.get(header.session) ?? null);
+  }
+  for (const [session, value] of owners) {
+    if (samePath(value.owner.root, canonical) && !candidates.has(session)) candidates.set(session, value);
+  }
+  for (const [session, value] of candidates) {
+    if (tree.has(session)) continue;
+    const file = manifestPath(canonical, session);
+    if (await lockIsLive(file + '.lock') === true) {
+      report.kept += 1;
+      continue;
+    }
+    const activity = await manifestOrArtifact(canonical, session, file);
+    if (now - activity <= staleMs) {
+      report.kept += 1;
+      continue;
+    }
+    try {
+      if (await status(file)) {
+        report.cleaned += await cleanup(canonical, session);
+        report.sessions += 1;
+      } else {
+        const progress: SweepReport = {cleaned: 0, sessions: 0, warnings: report.warnings};
+        const remaining = await sweepOrphans(canonical, session, progress);
+        report.cleaned += progress.cleaned;
+        if (remaining > 0) {
+          report.kept += remaining;
+          continue;
+        }
+        if (progress.cleaned > 0) report.sessions += 1;
+      }
+      if (value) await unlink(value.file).catch((error: unknown) => {
+        report.warnings.push('Session task-root record could not be removed: ' + value.file + ': ' + (error instanceof Error ? error.message : String(error)));
+      });
+    } catch (error) {
+      report.warnings.push('Leftover temporary manifest kept for inspection: ' + file + ': ' + (error instanceof Error ? error.message : String(error)));
+    }
+  }
+  return report;
+}
+
 async function recoverLockFile(file: string): Promise<void> {
   if (!await status(file)) return;
   if ((await lstat(file)).isSymbolicLink()) throw new Error('The lock must be a regular file.');
@@ -738,7 +842,7 @@ async function recoverLockFile(file: string): Promise<void> {
 async function main(): Promise<void> {
   const [command, session, target, kind = 'file', ...extra] = process.argv.slice(2);
   if (!session || extra.length || (kind !== 'file' && kind !== 'directory')) {
-    throw new Error('Usage: temp-manifest.ts init|inspect|clean|recover-lock|sweep <session> OR add <session> <relative-path> [file|directory]');
+    throw new Error('Usage: temp-manifest.ts init|inspect|clean|recover-lock|sweep|offline-clean <session> OR add <session> <relative-path> [file|directory]');
   }
   const owner = await taskOwner(process.cwd(), session);
   if (command === 'init' && !target) process.stdout.write(await initialize(owner.root, session) + '\n');
@@ -755,8 +859,17 @@ async function main(): Promise<void> {
     for (const warning of report.warnings) process.stderr.write('Temporary sweep warning: ' + warning + '\n');
     process.stdout.write(messages.sweepCompleted(report));
   }
+  else if (command === 'offline-clean' && !target) {
+    let total = 0;
+    for (const root of await offlineRoots(owner.root)) {
+      const report = await cleanupOffline(root, session);
+      total += report.cleaned;
+      for (const warning of report.warnings) process.stderr.write('Temporary sweep warning: ' + warning + '\n');
+    }
+    process.stdout.write('Offline temporary cleanup completed for ' + total + ' entries.\n');
+  }
   else if (command === 'add' && target) await register(owner.root, session, {path: target, kind});
-  else throw new Error('Expected init|inspect|clean|recover-lock|sweep <session> OR add <session> <relative-path> [file|directory].');
+  else throw new Error('Expected init|inspect|clean|recover-lock|sweep|offline-clean <session> OR add <session> <relative-path> [file|directory].');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

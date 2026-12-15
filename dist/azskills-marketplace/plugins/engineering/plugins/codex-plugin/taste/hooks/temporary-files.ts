@@ -4,7 +4,7 @@ import path from 'node:path';
 import process from 'node:process';
 import {fileURLToPath} from 'node:url';
 import {context, readStdin, type HookResult} from '../../hooks/hook-result.ts';
-import {artifactPrefix, cleanupSession, initialize, sweepAbandoned, taskOwner} from './temp-manifest.ts';
+import {artifactPrefix, cleanupOffline, cleanupSession, initialize, offlineRoots, sweepAbandoned, taskOwner} from './temp-manifest.ts';
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'temp-manifest.ts');
 
@@ -58,6 +58,10 @@ async function run(raw: string, state: {root: string; session: string}): Promise
   }
   if (eventName === 'Stop') {
     await cleanupSession(owner.root, session, parent);
+    const unresolved = input.stop_hook_active === true ? [] : await unresolvedLeftovers(owner.root, session);
+    if (unresolved.length > 0) {
+      return {stdout: {decision: 'block', reason: stopReason(unresolved, session)}, ...(warnings.length ? {stderr: warnings.map((warning) => 'Temporary sweep warning: ' + warning).join('\n')} : {})};
+    }
     return {stdout: {continue: true}, ...(warnings.length ? {stderr: warnings.map((warning) => 'Temporary sweep warning: ' + warning).join('\n')} : {})};
   }
   const manifest = await initialize(owner.root, session, false);
@@ -67,6 +71,26 @@ async function run(raw: string, state: {root: string; session: string}): Promise
   const childRule = parent !== null ? ' This child manifest is isolated from the parent and siblings; child Stop cleans only this manifest. The parent Stop also collects unfinished child manifests after all child writers have stopped.' : ' Wait for all child agents and stop their writers before the parent Stop collects child manifests.';
   const result = context(eventName, text + childRule);
   return warnings.length ? {...result, stderr: warnings.map((warning) => 'Temporary sweep warning: ' + warning).join('\n')} : result;
+}
+
+/**
+ * Cleans verifiable leftovers from earlier sessions in the task root and
+ * returns what still could not be proven disposable. The Stop hook interrupts
+ * once; a repeated Stop with stop_hook_active set reports instead of looping.
+ */
+async function unresolvedLeftovers(root: string, session: string): Promise<string[]> {
+  const unresolved: string[] = [];
+  for (const candidate of await offlineRoots(root)) {
+    const report = await cleanupOffline(candidate, session);
+    if (report.kept > 0) unresolved.push(candidate + ': ' + report.kept + ' temporary path(s) could not be proven disposable');
+    unresolved.push(...report.warnings);
+  }
+  return unresolved;
+}
+
+function stopReason(unresolved: readonly string[], session: string): string {
+  return 'Temporary-file cleanup is unresolved:\n' + unresolved.join('\n')
+    + '\nInspect the exact paths. Remove registered artifacts with ' + helperCommand(session, 'clean') + ', and register a new temporary path before creating it. Do not leave these files behind.';
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

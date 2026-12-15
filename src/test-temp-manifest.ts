@@ -7,13 +7,16 @@ import {syncBuiltinESMExports} from 'node:module';
 import {mock} from 'node:test';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {artifactPrefix, cleanup, initialize, manifestPath, recoverLock, register as registerEntry, sweepAbandoned, taskOwner, type Entry} from '../plugins/codex-plugin/taste/hooks/temp-manifest.ts';
+import {artifactPrefix, cleanup, cleanupOffline, initialize, manifestPath, offlineRoots, recoverLock, register as registerEntry, sweepAbandoned, taskOwner, type Entry} from '../plugins/codex-plugin/taste/hooks/temp-manifest.ts';
+import {temporaryGateStep} from '../plugins/codex-plugin/taste/hooks/delivery-temporary-gate.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const hook = path.join(root, 'plugins/codex-plugin/taste/hooks/temporary-files.ts');
 const helper = path.join(root, 'plugins/codex-plugin/taste/hooks/temp-manifest.ts');
 const fixture = await mkdtemp(path.join(tmpdir(), 'azskills-temp-manifest-'));
 const pluginData = await mkdtemp(path.join(tmpdir(), 'azskills-temp-manifest-data-'));
+const previousPluginData = process.env.PLUGIN_DATA;
+process.env.PLUGIN_DATA = pluginData;
 const session = "test-$session's`id";
 const helperCommand = (action: string) => "node '" + helper.replaceAll("'", "''") + "' " + action + " '" + session.replaceAll("'", "''") + "'";
 const relative = (name: string, owner = session) => artifactPrefix(owner) + name;
@@ -371,6 +374,7 @@ try {
   await cleanup(fixture, session);
 
   await assertAbandonedSessionSweep();
+  await assertOfflineCleanup();
 
   const init = spawnSync(process.execPath, [helper, 'init', session], {cwd: fixture, env: environment, encoding: 'utf8'});
   assert.equal(init.status, 0, init.stderr);
@@ -395,6 +399,8 @@ try {
 } finally {
   await rm(fixture, {recursive: true, force: true});
   await rm(pluginData, {recursive: true, force: true});
+  if (previousPluginData === undefined) delete process.env.PLUGIN_DATA;
+  else process.env.PLUGIN_DATA = previousPluginData;
 }
 
 async function assertAbandonedSessionSweep(): Promise<void> {
@@ -491,6 +497,91 @@ async function assertAbandonedSessionSweep(): Promise<void> {
   callHook('UserPromptSubmit', {}, env);
   assert.equal(await exists(temporary('tool-leftover.txt', toolLeftover)), false);
   await callHook('Stop', {}, env);
+}
+
+async function assertOfflineCleanup(): Promise<void> {
+  const project = await mkdtemp(path.join(tmpdir(), 'azskills-offline-'));
+  const artifact = (name: string, owner = session) => path.join(project, relative(name, owner));
+  const old = new Date(Date.now() - 5 * 60 * 60 * 1000);
+  const gate = async (command: string): Promise<Record<string, unknown> | undefined> => {
+    const result = await temporaryGateStep(JSON.stringify({hook_event_name: 'PreToolUse', tool_name: 'exec_command', tool_input: {cmd: command}, cwd: project, session_id: session}));
+    return result.stdout?.hookSpecificOutput as Record<string, unknown> | undefined;
+  };
+  try {
+    // Registered leftovers from an inactive session are reclaimed by exact path.
+    const registered = 'offline-registered-session';
+    await initialize(project, registered);
+    await register(project, registered, {path: 'registered.txt', kind: 'file'});
+    await writeFile(artifact('registered.txt', registered), 'registered');
+    await filesystem.utimes(manifestPath(project, registered), old, old);
+    let report = await cleanupOffline(project, session);
+    assert.equal(report.cleaned, 1);
+    assert.equal(await exists(artifact('registered.txt', registered)), false);
+    assert.equal(await exists(manifestPath(project, registered)), false);
+
+    // A session still holding its lock is never reclaimed, even when old.
+    const locked = 'offline-locked-session';
+    await initialize(project, locked);
+    await register(project, locked, {path: 'locked.txt', kind: 'file'});
+    await writeFile(artifact('locked.txt', locked), 'locked');
+    await writeFile(manifestPath(project, locked) + '.lock', JSON.stringify({pid: process.pid}));
+    await filesystem.utimes(manifestPath(project, locked), old, old);
+    report = await cleanupOffline(project, session);
+    assert.ok(report.kept >= 1, 'A live lock must keep its session');
+    assert.equal(await exists(artifact('locked.txt', locked)), true);
+    await unlink(manifestPath(project, locked) + '.lock');
+    report = await cleanupOffline(project, session);
+    assert.equal(await exists(artifact('locked.txt', locked)), false);
+    assert.equal(await exists(manifestPath(project, locked)), false);
+
+    // A lost manifest reclaims only what it can prove disposable: an old
+    // non-empty directory stays and blocks delivery until it is inspected.
+    const orphan = 'offline-orphan-session';
+    await taskOwner(project, orphan);
+    await register(project, orphan, {path: 'orphan-dir', kind: 'directory'});
+    await mkdir(artifact('orphan-dir', orphan));
+    await writeFile(artifact('orphan-dir/unregistered.txt', orphan), 'unregistered');
+    await unlink(manifestPath(project, orphan));
+    await filesystem.utimes(artifact('orphan-dir/unregistered.txt', orphan), old, old);
+    await filesystem.utimes(artifact('orphan-dir', orphan), old, old);
+    report = await cleanupOffline(project, session);
+    assert.ok(report.kept >= 1);
+    assert.equal(await exists(artifact('orphan-dir/unregistered.txt', orphan)), true);
+    assert.equal((await gate('git status --short'))?.permissionDecision, undefined);
+    assert.equal((await gate('git commit -m "x"'))?.permissionDecision, 'deny');
+    assert.equal((await gate('gh pr create --draft'))?.permissionDecision, 'deny');
+
+    await unlink(artifact('orphan-dir/unregistered.txt', orphan));
+    await filesystem.utimes(artifact('orphan-dir', orphan), old, old);
+    report = await cleanupOffline(project, session);
+    assert.equal(report.kept, 0);
+    assert.equal(await exists(artifact('orphan-dir', orphan)), false);
+    assert.equal((await gate('git commit -m "x"'))?.permissionDecision, undefined);
+
+    // Stop interrupts once for an unresolved leftover, then reports instead of looping.
+    const blocking = 'stop-block-session';
+    await taskOwner(project, blocking);
+    await register(project, blocking, {path: 'blocking', kind: 'directory'});
+    await mkdir(artifact('blocking', blocking));
+    await writeFile(artifact('blocking/unregistered.txt', blocking), 'unregistered');
+    await unlink(manifestPath(project, blocking));
+    await filesystem.utimes(artifact('blocking/unregistered.txt', blocking), old, old);
+    await filesystem.utimes(artifact('blocking', blocking), old, old);
+    const firstStop = callHookFully('Stop', {cwd: project, stop_hook_active: false});
+    assert.equal(firstStop.status, 0, firstStop.stderr);
+    const firstOutput = JSON.parse(firstStop.stdout) as Record<string, unknown>;
+    assert.equal(firstOutput.decision, 'block');
+    assert.match(String(firstOutput.reason), /unregistered|kept|temporary/i);
+    const secondStop = callHookFully('Stop', {cwd: project, stop_hook_active: true});
+    assert.equal(secondStop.status, 0, secondStop.stderr);
+    assert.equal((JSON.parse(secondStop.stdout) as Record<string, unknown>).decision, undefined);
+    await unlink(artifact('blocking/unregistered.txt', blocking));
+    await filesystem.utimes(artifact('blocking', blocking), old, old);
+    await cleanupOffline(project, session);
+    assert.equal(await exists(artifact('blocking', blocking)), false);
+  } finally {
+    await rm(project, {recursive: true, force: true});
+  }
 }
 
 async function assertResumableStates(): Promise<void> {

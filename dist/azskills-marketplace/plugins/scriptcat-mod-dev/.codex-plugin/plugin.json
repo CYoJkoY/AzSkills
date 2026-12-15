@@ -1,6 +1,6 @@
 {
   "name": "scriptcat-mod-dev",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Author, review, test, and debug ScriptCat userscripts - page scripts, background scripts, and scheduled scripts - with explicit metadata, API, and verification requirements.",
   "author": {
     "name": "ScriptCat",
