@@ -51,6 +51,12 @@ transport split into the `brotato-wiki` affiliate. Install `writing` for
 MediaWiki drafts, translations, and audits; add `brotato-wiki` for direct API
 CLI reads, previews, and revision-safe saves.
 
+`godot-dev` 2.2.0 advertises `openai/settings` in the MCP `initialize`
+result. Its plugin settings page stores independent Godot 3.x and 4.x
+executable paths in the current user's AzSkills settings directory; the matching
+skill reads its path before runtime verification and falls back to `godot` on
+`PATH` when the field is blank.
+
 `brotato-wiki` 2.5.2 advertises `openai/settings` in the MCP `initialize`
 result so compatible Codex clients render native controls on its plugin
 details page. It deliberately does not implement `server/discover`: the
@@ -114,7 +120,7 @@ codex plugin marketplace upgrade azskills
 ```
 
 Then confirm each installed plugin reports its own catalog version from
-`tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-dev@2.0.0`,
+`tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-dev@2.2.0`,
 `windhawk-mod-dev@0.1.3`, `design@7.15.2`, `visual-assets@7.15.2`,
 `visual-production@7.15.2`, `raea-visual@0.3.0`, `writing@7.18.0`,
 `brotato-wiki@2.5.2`, `scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).

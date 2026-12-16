@@ -161,7 +161,9 @@ it.
 
 ## Final gate
 
-After the static check passes, run the actual Godot 3.6 parser or a headless
-project check when the executable and project are available. Report the exact
+After the static check passes, read `godot_3_executable` with
+`godot_settings_read`. Use that configured executable when non-empty; otherwise
+use `godot` from `PATH`. Run the actual Godot 3.6 parser or a headless project
+check when the executable and project are available. Report the exact
 command, exit code, parser or runtime output, and any remaining unverified
 items. If Godot is unavailable, say so rather than claiming the code parses.

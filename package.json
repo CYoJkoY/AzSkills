@@ -13,7 +13,7 @@
     "node": "^22.18.0 || >=23.6.0"
   },
   "scripts": {
-    "pretest": "python -B -S src/test-brotato-wiki.py",
+    "pretest": "python -B -S src/test-brotato-wiki.py && node src/test-godot-settings.mjs",
     "typecheck": "tsc --noEmit",
     "test:temp-manifest": "node src/test-temp-manifest.ts",
     "test:hook-dispatch": "node src/test-hook-dispatch.ts",

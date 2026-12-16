@@ -72,14 +72,14 @@
     {
       "id": "godot-dev",
       "kind": "standalone",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "source": "plugins/godot-dev",
       "skills": [
         "godot-3-dev",
         "godot-4-dev"
       ],
       "parent": "engineering",
-      "description": "Write, review, and port Godot GDScript and scenes across 3.x (3.6) and 4.x (4.8), with one engine-specific skill that keeps virtual-callback, typed-code, and script-layout guidance from mixing generations.",
+      "description": "Write and verify Godot 3.x and 4.x projects with version-specific guidance and visual settings for both engine executable paths.",
       "icon": "plugins/godot-dev/assets/godot-3-dev.png",
       "brandColor": "#478CBF",
       "category": "Productivity",
@@ -88,6 +88,7 @@
         "Write"
       ],
       "extra": [
+        "plugins/godot-dev/.codex-plugin/mcp.json",
         "plugins/godot-dev/references",
         "plugins/godot-dev/scripts/build-api-index-3x.ts",
         "plugins/godot-dev/scripts/build-api-index-4x.ts",
@@ -96,6 +97,8 @@
         "plugins/godot-dev/scripts/godot3-lexical.ts",
         "plugins/godot-dev/scripts/runtime.ts",
         "plugins/godot-dev/scripts/types.ts",
+        "plugins/godot-dev/scripts/mcp-server.mjs",
+        "plugins/godot-dev/scripts/settings.mjs",
         "plugins/godot-dev/assets/godot-3-dev.png"
       ],
       "hooks": null

@@ -47,6 +47,12 @@ res://*.tscn         Godot 3.x scenes keep the 3.x node type names
 godot --version      must report 3.x, ideally 3.6
 ```
 
+Before runtime verification, call `godot_settings_read` and use
+`godot_3_executable` when it is non-empty. Otherwise, use `godot` from `PATH`.
+Quote the configured executable path when invoking it; verify its reported
+version before checking the project. Set both engine paths from the Godot Dev
+plugin settings page.
+
 If the project is 4.x, stop and say so. Never mix 3.x and 4.x guidance in one
 answer. When the user gives no version and the code shows no marker, ask once.
 
