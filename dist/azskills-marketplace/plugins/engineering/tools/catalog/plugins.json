@@ -329,6 +329,30 @@
       "hooks": null
     },
     {
+      "id": "sound",
+      "kind": "standalone",
+      "version": "0.1.0",
+      "source": "plugins/sound",
+      "skills": [
+        "sound"
+      ],
+      "parent": "visual-production",
+      "description": "Produce, source, synthesize, align, transcribe, and master audio for video: timed SFX cue sheets, Freesound sourcing with license filtering, voice design and cloning, ASR timestamps, and delivery measurement.",
+      "icon": "plugins/sound/assets/sound.png",
+      "brandColor": "#1F7A5C",
+      "category": "Productivity",
+      "capabilities": [
+        "Read",
+        "Write"
+      ],
+      "extra": [
+        "plugins/sound/references",
+        "plugins/sound/assets/sound.png",
+        "plugins/sound/assets/sound.svg"
+      ],
+      "hooks": null
+    },
+    {
       "id": "scriptcat-mod-dev",
       "kind": "standalone",
       "version": "0.4.1",

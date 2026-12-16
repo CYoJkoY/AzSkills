@@ -5,6 +5,11 @@ composing scene motion. The canonical `remotion-production` contract owns scope,
 gates, and output. This reference supplies composition-level motion detail
 only.
 
+For short (10-60 s) product, launch, or UI motion films, also load
+[onetake-motion.md](onetake-motion.md): it adds reference deconstruction,
+concept rounds, rhythm-and-carry beat sheets, camera operation, and the staged
+render and sound discipline those films need.
+
 ## Time the story, then the frames
 
 - Write the beat sheet first (what the viewer learns at each moment), then map

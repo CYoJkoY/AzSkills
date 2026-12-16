@@ -395,6 +395,25 @@ transferable methodology into its own references. Two repositories are
 Apache-2.0 and the rest are MIT; the upstream project is named here and in the
 owning module's References section wherever a concept is retained closely.
 
+## Motion and sound integration (December 2026)
+
+Four upstream skill repositories were studied for motion and audio work, each
+read at a pinned commit. None is mechanically vendored.
+
+| Repository | Pinned commit | License | Where the material landed |
+| :--- | :--- | :--- | :--- |
+| https://github.com/feitangyuan/onetake | `10ca725efa17697e31fd48394df0921b18509d97` | PolyForm Noncommercial 1.0.0 | `remotion-production` motion and video modes: `plugins/remotion-production/references/onetake-motion.md`, linked from `motion-composition.md` and `skills/modules/remotion-production.md`. Idea-level reference only; no text is reproduced because the license is noncommercial. |
+| https://github.com/Shouzhuo03/Shouzhuo-SFX-skill | `ef093457066554da4afbbdcc1d3f03b925de54ac` | MIT | The new `sound` plugin: `plugins/sound/references/sfx-synthesis.md`, `sfx-library.md`, `voice-production.md`, `audio-analysis.md`. |
+| https://github.com/lgwanai/sound-skill | `bb557220451ac5312e8e9c09027d8b7b7f9763c1` | No license file found (pyproject metadata only); treated as reference only | The `sound` plugin: voice production and audio analysis method boundaries recorded in `plugins/sound/skills/sound/SKILL.md` and its references. |
+| https://github.com/vibe-motion/sound | `5cedc7e0fd0f2021221198184c778c50d5228fdd` | No license file found; treated as reference only | The `sound` plugin: SFX timing, library selection, and mix measurement discipline in the same references. |
+
+AzSkills keeps one owner for each capability: `remotion-production` owns the
+motion film, and the standalone `sound` plugin (parent `visual-production`)
+owns audio. The prose, cue-sheet contract, mode table, measurement gates, and
+icon are independently authored. No upstream skill directory, prompt text,
+script, sample, or asset is copied. Upstreams with no license file are credited
+as methodology sources only and are not redistributed.
+
 ## Academic writing plugin (December 2026)
 
 The `academic-writing` standalone plugin was informed by three public

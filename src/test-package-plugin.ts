@@ -276,6 +276,27 @@ try {
   }
   assert.match(academicSkill, /Never invent a citation/);
   assert.match(academicSkill, /attached to the Writing plugin/);
+  const sound = built.plugins.find((plugin) => plugin.id === "sound");
+  assert.ok(sound);
+  assert.equal(sound.kind, "standalone");
+  assert.equal(catalog.plugins.find((entry) => entry.id === sound.id)?.parent, "visual-production");
+  assert.equal(registry.modules.some((module) => module.id === sound.id), false, "Sound is not a canonical module");
+  for (const file of [
+    "skills/sound/SKILL.md",
+    "references/sfx-synthesis.md",
+    "references/sfx-library.md",
+    "references/voice-production.md",
+    "references/audio-analysis.md",
+    "assets/sound.png",
+    "assets/sound.svg",
+  ]) {
+    assert.equal(await exists(path.join(sound.directory, file)), true, "Sound plugin must ship: " + file);
+  }
+  const soundSkill = await readFile(path.join(sound.directory, "skills/sound/SKILL.md"), "utf8");
+  for (const reference of ["sfx-synthesis.md", "sfx-library.md", "voice-production.md", "audio-analysis.md"]) {
+    assert.ok(soundSkill.includes("references/" + reference), "Sound skill must link " + reference);
+  }
+  assert.match(soundSkill, /attached to the\s+`visual-production` plugin/);
   assert.match(wikiSkill, /scripts\/wiki\.ps1 login/);
   assert.match(wikiSkill, /scripts\/wiki\.ps1 check/);
   assert.match(wikiSkill, /scripts\/wiki\.ps1 logout/);

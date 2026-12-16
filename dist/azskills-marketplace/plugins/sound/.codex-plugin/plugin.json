@@ -1,0 +1,33 @@
+{
+  "name": "sound",
+  "version": "0.1.0",
+  "description": "Produce, source, synthesize, align, transcribe, and measure audio for video and interactive work, with cue-sheet evidence and delivery-safe mastering.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "MIT",
+  "keywords": [
+    "sound",
+    "sfx",
+    "audio",
+    "voice",
+    "asr",
+    "foley"
+  ],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Sound",
+    "shortDescription": "Sound effects, voice, transcription, and audio QA",
+    "longDescription": "A specialist for audio that has to match a picture. It extracts real timing, easing, and velocity from animation code, scores motion with a layered SFX palette, and keeps cue sheets aligned to cuts and landings. It sources recorded effects from Freesound by evidence rather than guesswork, filters licenses, and checks duration and energy before trusting a top hit. It designs and clones voices, synthesizes long narration in segments, transcribes with word-level timestamps and optional speaker separation, and validates alignment coverage. Before delivery it measures loudness, true peak, band share, and periodicity, so a mix is quiet where it should be and safe after encoding. An affiliate of visual-production, which keeps authority over narrative, quality, and final delivery.",
+    "developerName": "AzSkills",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#1F7A5C",
+    "composerIcon": "./assets/sound.png",
+    "logo": "./assets/sound.png"
+  }
+}
