@@ -74,10 +74,12 @@ Constraint: what must not be compromised
 Signature: the one or two ideas worth remembering
 ```
 
-Choose one dominant direction from the product context. Spend boldness on the
-signature ideas and keep the rest quiet. Reject interchangeable purple-gradient
-shells, card grids used as the whole composition, decorative glass or glow, and
-emoji standing in for an icon system.
+Choose one dominant direction from the product context using the
+[shared aesthetic standards](../../docs/design-intelligence.md#default-visual-direction).
+Start soft, calm and refined without becoming gray or lifeless; expressive
+product color needs a purpose. Spend boldness on the signature ideas and keep
+the rest quiet. Reject interchangeable shells, plastic gloss, decorative glass
+or glow, card grids used as the whole composition, and emoji as an icon system.
 
 ### 3. Build from tokens and composition
 
@@ -92,10 +94,20 @@ tokens before scattering raw values. Compose the page from task hierarchy,
 reading order, grouping, alignment, density, and focal points. Cards and badges
 are components, not a page architecture.
 
+- Define background, main visual, action accent, supporting and semantic color
+  relationships for this product; no shared example mandates its hue or font.
+- Use generous whitespace, clear hierarchy and meaningful card groups with
+  light corners, fine borders and restrained shadows. Remove surplus decoration.
+- Center short control labels and icon/label groups on both axes unless the
+  user specifies another text/background relationship. Record reading/task
+  alignment for prose, editable values, navigation and numeric data explicitly.
+- Reserve room for icons, labels and feedback; use gap, padding and reflow to
+  prevent unintended overlap at every width and text size.
+
 ### 4. Make the shell fit the work
 
 Follow the shared fallback in [Design Intelligence](../../docs/design-intelligence.md#default-visual-direction).
-For technical tools and dense workflows, adapt the same Wabi Press palette to a workbench shell: compact
+For technical tools and dense workflows, adapt the product's own color roles to a workbench shell: compact
 navigation, contextual sidebar, content-first main region, optional secondary
 panel, and status feedback. Use a region only when it supports a real task.
 
@@ -117,6 +129,11 @@ partial | offline | permission-denied | recovery
 Selection uses a marker or shape plus emphasis. Focus remains visible after the
 pointer leaves. Color never carries status alone. Destructive actions have a
 distinct confirmation or recovery path.
+
+Every enabled action needs immediate visible press/activation feedback for
+pointer, touch and keyboard, then a result or pending state. Hover alone is not
+feedback. Keep disabled states inert. Use subtle, smooth micro-transitions through
+the motion branch; reduced motion retains visible static feedback.
 
 ### 6. Model responsive behavior
 
@@ -156,6 +173,10 @@ and rendered verification. Review and audit modes remain read-only.
 ## Quality gates
 
 - [ ] One visual thesis is visible in the result; decoration does not substitute for hierarchy.
+- [ ] Product color roles express its identity; soft surfaces retain light and readable contrast.
+- [ ] Short labels are centered within controls, or the user/task alignment is explicit.
+- [ ] Controls, text and feedback do not overlap; whitespace separates meaningful groups.
+- [ ] Enabled actions visibly respond to pointer, touch and keyboard activation.
 - [ ] Tokens exist for color, type, spacing, geometry, and state; raw values are not scattered.
 - [ ] Every relevant state is present, distinguishable, and recoverable.
 - [ ] Keyboard order, focus visibility, labels, semantics, and contrast pass.
