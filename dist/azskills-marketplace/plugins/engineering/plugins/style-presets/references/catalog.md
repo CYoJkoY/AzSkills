@@ -22,8 +22,9 @@ nothing here re-states those literals.
 ```text
 1. Explicit preset id or trigger in the request   -> that preset
 2. Authoritative project identity or DESIGN.md    -> project system
-3. No direction at all                            -> wabi-press
-4. Named product with no preset                   -> nearest preset, or a documented one-off
+3. AzSkills repository surface with no direction   -> wabi-press
+4. Other product with no direction                -> product color roles and shared aesthetic standards
+5. Named product with no preset                   -> documented product direction; a preset only when it fits
 ```
 
 State the level you used. A preset is a starting direction, not a claim that the

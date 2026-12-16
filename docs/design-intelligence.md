@@ -7,15 +7,87 @@ quality gates, and output.
 
 ## Default visual direction
 
-When the brief provides no visual direction, use Wabi Press (侘寂刊本) from the
-root [docs/DESIGN.md](DESIGN.md): warm paper, soot ink, cinnabar, moss, hairlines,
-serif headings, CJK sans body, mono technical text and near-zero shadow.
-Explicit user direction, the target project's authoritative identity and
-platform constraints take priority over this fallback. Preserve each format's
-geometry: reading rhythm, dense tool controls, fixed slide stages, native
-Markdown, original identity construction and terminal-owned backgrounds.
-Canonical values and compatibility mappings stay in docs/DESIGN.md and its CSS;
-visual skills reference this rule rather than maintaining competing defaults.
+Define how color is used and what good design must achieve; do not prescribe
+one palette or one visual style for every product. Explicit user direction,
+the target project's authoritative identity and platform constraints take priority
+over any example. With no stronger direction, start calm, restrained and refined:
+soft, low-chroma surfaces with enough light and color to feel alive, clear text,
+generous whitespace, deliberate spacing and one obvious focal point.
+
+Seek the precision of Apple and the product simplicity of Linear as craft
+references, without copying their identity. Elegance and a sense of lasting
+substance come from proportion, typography and measured tonal depth. Avoid
+plastic gloss, inflated controls, ornamental chrome and effects added only to
+look expensive. Small natural corners, fine borders and soft, restrained shadows
+support hierarchy. Every detail should help the task without calling attention
+to its construction.
+
+Build a product direction using the color relationships below. Wabi Press
+(侘寂刊本) in [docs/DESIGN.md](DESIGN.md) is the AzSkills repository identity and
+an available preset, not the automatic skin for other products. Its exact tokens,
+theme API and compatibility mappings remain authoritative for its own examples.
+Preserve each format's geometry: reading rhythm, tool density, fixed slide stages,
+native Markdown and terminal-owned backgrounds.
+
+### Product color relationships
+
+| Role | Responsibility |
+| :--- | :--- |
+| Background and surfaces | Establish atmosphere and quiet separation between canvas, cards and overlays. |
+| Main visual color | Express product identity in meaningful content or a focal region. |
+| Action accent | Identify important actions and information, with legible hover, press and focus states. |
+| Supporting colors | Separate secondary content, groups and data without competing with the primary task. |
+| Semantic colors | Identify success, warning, error and information consistently, always with a label or symbol. |
+
+These roles may share a hue, but identity, action and status remain independently
+defined. A brand accent must not automatically mean error or success. Establish
+the relationships and state variants together instead of choosing a single
+"product color" and tinting everything with it.
+
+| Product context | Possible expression, chosen from the brief |
+| :--- | :--- |
+| Technology | Focused fluorescent accents, gradients or dark backgrounds when they aid identity and legibility. |
+| Business | Composed, restrained combinations with reliable status and action hierarchy. |
+| Creative | Higher saturation and stronger contrasts concentrated around the work or signature idea. |
+| Everyday life | Natural, soft, warm colors with clear, welcoming interactions. |
+| Premium | A confident monochrome direction, subtle material cues and finely resolved light and shade. |
+
+These are options, not category skins. Soft, low-saturation color is the quiet
+starting point, not a ban on vivid color. Adjust by page, component, content and
+scenario while preserving role meanings and a consistent visual language.
+Gradients, transparency, layering and light/dark contrast are available when they
+serve the product; validate text against the actual composited background.
+Avoid muddy gray-on-gray, washed-out body text and arbitrary color changes.
+
+### Layout and alignment
+
+Keep layouts simple and spacious, with one clear first action and progressive
+disclosure for secondary detail. Use cards for meaningful groups, separated by
+whitespace; reading, tables and dense tools keep their appropriate native forms.
+Do not nest decorative boxes or distribute equal emphasis across every item.
+
+Unless the user specifies a different text/background relationship, center
+short UI labels horizontally and vertically within their containing control or
+bounded status element. Center icon-and-label groups as one unit; reserve equal
+space for asymmetric leading/trailing affordances. A user-specified layout takes
+precedence. Long prose, editable values, navigation lists and numeric columns
+use explicit reading/task alignment, recorded in the component contract; do not
+apply page-wide text centering to them.
+
+Separate sibling controls and content with real gap and padding. Prevent
+unintended overlap, clipping and collisions at narrow widths, enlarged text and
+translated labels. Text over imagery or another UI surface requires an explicit
+relationship; intentional overlays must reserve space and preserve legibility.
+
+### Interaction quality
+
+Make the next step obvious and keep paths short. Every enabled action gives
+immediate visible press or activation feedback on pointer, touch and keyboard,
+followed by a clear result or named pending state. Hover alone is insufficient.
+Use subtle micro-animation and smooth, interruptible transitions without bounce,
+large zooms or continuous decoration. Reduced motion preserves static feedback;
+disabled controls do not imitate an enabled press. Motion timing and mechanism
+remain owned by the motion branch of `ui-design`.
 
 ## Visual extensions
 
