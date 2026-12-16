@@ -16,6 +16,8 @@ contract before acting; do not answer from this index alone.
 
 - [Frontend Slides](../../skills/modules/frontend-slides.md)
   Build responsive page-by-page HTML reports or fixed-stage 1920x1080 presentations with deliberate typography and rendered QA. Use for reading-first reports, new decks, PowerPoint conversion, and HTML deck refinement.
+- [Scientific Presentation](../../skills/modules/scientific-presentation.md)
+  Design scientifically rigorous research posters, academic presentations, competition defenses, and thesis talks with evidence-led narrative and discipline-aware visual systems.
 - [Remotion Production](../../skills/modules/remotion-production.md)
   Build deterministic programmatic video and motion graphics with Remotion as the single time authority, clear visual-engine ownership, audio and captions, frame QA, and reliable delivery. Use for rendered time-based artifacts.
 

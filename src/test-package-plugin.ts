@@ -87,7 +87,7 @@ try {
   }
 
   assert.equal(built.plugins.length, catalog.plugins.length);
-  assert.equal(registry.modules.length, 17);
+  assert.equal(registry.modules.length, 18);
 
   const manifest = JSON.parse(await readFile(path.join(built.marketplace, ".agents/plugins/marketplace.json"), "utf8")) as {
     name: string;
@@ -208,6 +208,11 @@ try {
   assert.match(productionRouter, /separately installed `raea-visual` specialist/);
   const charterPath = "plugins/visual-production/references/production-charter.md";
   assert.equal(await exists(path.join(production.directory, charterPath)), true);
+  const scientificGuidePath = "plugins/visual-production/references/scientific-presentation-guide.md";
+  assert.equal(await exists(path.join(production.directory, scientificGuidePath)), true);
+  const scientificContract = await readFile(path.join(production.directory, "skills/modules/scientific-presentation.md"), "utf8");
+  assert.match(scientificContract, /scientific integrity/i);
+  assert.match(scientificContract, /\| `poster` \|/);
   assert.equal(await exists(path.join(production.directory, "skills/raea-visual")), false, "RAEA must stay a separately installed specialist");
 
   const wiki = built.plugins.find((plugin) => plugin.id === "brotato-wiki");

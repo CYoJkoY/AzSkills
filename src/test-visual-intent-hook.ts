@@ -71,6 +71,10 @@ try {
   const chineseProduction = injected(run("visual-production", { prompt: "把这份数据做成幻灯片" }));
   assert.match(chineseProduction, /plugin="visual-production"/);
 
+  assert.match(injected(run("visual-production", { prompt: "为我的科研竞赛答辩制作一套 PPT" })), /plugin="visual-production"/);
+  assert.match(injected(run("visual-production", { prompt: "Design an academic poster for these results." })), /plugin="visual-production"/);
+  assert.match(injected(run("visual-production", { prompt: "Review my thesis defense presentation." })), /plugin="visual-production"/);
+
   assert.equal(run("design", { prompt: "帮我设计一下数据库表结构" }), "");
   assert.equal(run("design", { prompt: "帮我做一个图标" }), "");
 

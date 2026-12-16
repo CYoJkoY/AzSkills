@@ -173,6 +173,13 @@ const MODULES: readonly SkillEntry[] = [
     contract: "One narrative argument. Fixed stage. No overflow. Render every slide.",
   },
   {
+    name: "scientific-presentation",
+    group: "PROD",
+    purpose: "Design rigorous research posters and academic talks around evidence.",
+    when: "Use for scientific posters, conference talks, competitions, or defenses.",
+    contract: "Evidence first. Faithful data. Discipline-aware visuals. Verify the final format.",
+  },
+  {
     name: "remotion-production",
     group: "PROD",
     purpose: "Build deterministic programmatic video with Remotion as the time authority.",
