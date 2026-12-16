@@ -71,6 +71,13 @@ Use elevation only when it explains layering, focus, or a temporary surface.
 Prefer a border or surface step before a shadow. Keep one shadow model. Do not
 combine glow, blur, bevel, and gradient on one surface without a functional reason.
 
+## Color intensity
+
+- Keep vivid color refined: tune hue, lightness, and chroma away from stock values.
+- Budget highlight color for the key action, selection, focal data, small accents, and one motion effect.
+- Balance saturation: saturated elements against quiet backgrounds, bright elements against deeper layers.
+- Reject pure-color clashes, heavy glow, neon bloom, and high-frequency flashing.
+
 ## Visual inspection
 
 Inspect the rendered result at desktop, intermediate, and narrow widths, in every

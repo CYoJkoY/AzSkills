@@ -96,6 +96,10 @@ are components, not a page architecture.
 
 - Define background, main visual, action accent, supporting and semantic color
   relationships for this product; no shared example mandates its hue or font.
+- Refine vivid hues instead of using raw stock values: tune hue, lightness and
+  chroma, spend highlight color on the key action, selection, focal data and a
+  few accents, and balance saturation against quiet surfaces. Avoid pure-color
+  clashes, heavy glow and high-frequency flashing.
 - Use generous whitespace, clear hierarchy and meaningful card groups with
   light corners, fine borders and restrained shadows. Remove surplus decoration.
 - Center short control labels and icon/label groups on both axes unless the
@@ -174,6 +178,7 @@ and rendered verification. Review and audit modes remain read-only.
 
 - [ ] One visual thesis is visible in the result; decoration does not substitute for hierarchy.
 - [ ] Product color roles express its identity; soft surfaces retain light and readable contrast.
+- [ ] Highlight color is refined and sparse; no glare, neon bloom or high-frequency flashing.
 - [ ] Short labels are centered within controls, or the user/task alignment is explicit.
 - [ ] Controls, text and feedback do not overlap; whitespace separates meaningful groups.
 - [ ] Enabled actions visibly respond to pointer, touch and keyboard activation.
