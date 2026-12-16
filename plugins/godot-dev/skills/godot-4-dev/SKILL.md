@@ -43,6 +43,12 @@ res://*.tscn         Godot 4.x scenes use Node3D, CharacterBody2D, and the 4.x n
 godot --version      must report 4.x, ideally 4.8
 ```
 
+Before runtime verification, call `godot_settings_read` and use
+`godot_4_executable` when it is non-empty. Otherwise, use `godot` from `PATH`.
+Quote the configured executable path when invoking it; verify its reported
+version before checking the project. Set both engine paths from the Godot Dev
+plugin settings page.
+
 If the project is 3.x, stop and say so. Never mix 3.x and 4.x guidance in one
 answer. When the user gives no version and the code shows no marker, ask once.
 

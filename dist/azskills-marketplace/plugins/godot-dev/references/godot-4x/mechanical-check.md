@@ -158,8 +158,10 @@ what catches it.
 
 ## Final gate
 
-After the static check passes, run the actual Godot 4.x parser or a headless
-project check when the executable and project are available:
+After the static check passes, read `godot_4_executable` with
+`godot_settings_read`. Use that configured executable when non-empty; otherwise
+use `godot` from `PATH`. Run the actual Godot 4.x parser or a headless project
+check when the executable and project are available:
 
 ```text
 godot --headless --path "<project>" --quit

@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { handleRequest } from "../plugins/godot-dev/scripts/mcp-server.mjs";
+import { DEFAULTS, readSettings, updateSettings } from "../plugins/godot-dev/scripts/settings.mjs";
+
+const directory = await mkdtemp(path.join(os.tmpdir(), "azskills-godot-settings-"));
+const settingsFile = path.join(directory, "settings.json");
+const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../plugins/godot-dev");
+
+try {
+  assert.deepEqual(await readSettings(settingsFile), DEFAULTS);
+  await updateSettings({ godot_3_executable: "C:\\Godot3\\godot.exe" }, settingsFile);
+  const saved = await updateSettings({ godot_4_executable: "D:\\Godot4\\godot.exe" }, settingsFile);
+  assert.deepEqual(saved, {
+    godot_3_executable: "C:\\Godot3\\godot.exe",
+    godot_4_executable: "D:\\Godot4\\godot.exe",
+  });
+  assert.deepEqual(await readSettings(settingsFile), saved);
+
+  await assert.rejects(updateSettings({ godot_5_executable: "godot.exe" }, settingsFile), /Unknown Godot setting/);
+  await assert.rejects(updateSettings({ godot_3_executable: 3 }, settingsFile), /must be a valid path string/);
+  assert.deepEqual(await readSettings(settingsFile), saved, "invalid updates leave persisted settings unchanged");
+
+  const initialized = await handleRequest({ id: 1, method: "initialize", params: { protocolVersion: "2025-11-25" } });
+  const capability = initialized.result.capabilities.extensions["openai/settings"];
+  assert.deepEqual(capability, { readTool: "godot_settings_read", updateTool: "godot_settings_update" });
+  const listed = await handleRequest({ id: 2, method: "tools/list" });
+  assert.deepEqual(new Set(listed.result.tools.map((tool) => tool.name)), new Set(Object.values(capability)));
+  const store = {
+    readSettings: () => readSettings(settingsFile),
+    updateSettings: (changes) => updateSettings(changes, settingsFile),
+  };
+  const read = await handleRequest({ id: 3, method: "tools/call", params: { name: "godot_settings_read", arguments: {} } }, store);
+  assert.equal(read.result.structuredContent.values.godot_3_executable, saved.godot_3_executable);
+  const updated = await handleRequest({ id: 4, method: "tools/call", params: { name: "godot_settings_update", arguments: { set: saved } } }, store);
+  assert.equal(updated.result.isError, false);
+  const invalid = await handleRequest({
+    id: 5,
+    method: "tools/call",
+    params: { name: "godot_settings_update", arguments: { set: { godot_3_executable: 3 } } },
+  }, store);
+  assert.equal(invalid.result.isError, true);
+
+  const config = JSON.parse(await readFile(path.join(pluginRoot, ".codex-plugin/mcp.json"), "utf8"));
+  assert.equal(config.mcpServers["godot-dev"].args[0], "scripts/mcp-server.mjs");
+  console.log("Godot Dev settings tests passed.");
+} finally {
+  await rm(directory, { recursive: true, force: true });
+}
