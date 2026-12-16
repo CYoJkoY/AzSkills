@@ -115,6 +115,31 @@ large zooms or continuous decoration. Reduced motion preserves static feedback;
 disabled controls do not imitate an enabled press. Motion timing and mechanism
 remain owned by the motion branch of `ui-design`.
 
+### Foundational UI principles
+
+Apply these standards across products while letting each product keep its own
+identity, color direction, and page composition. Unify the logic of the system;
+do not make every page look alike.
+
+| Principle | Standard |
+| :--- | :--- |
+| Breathing room | Leave useful open space; separate functional regions; keep a clear focal point and vary layout rhythm with content. Use cards only when grouping helps. |
+| Typography | Define display, heading, body, supporting, and control roles with a deliberate size and weight scale. Set readable line height, measure, tracking and paragraph gaps; check mixed CJK/Latin proportions and font fallback. |
+| Detail restraint | Use a coherent radius family, natural shadows, light borders, one icon language, and aligned icon/text groups. Do not give every element a radius, shadow, gradient and border to make it feel premium. |
+| Complete interaction | Specify the states each real component needs, including button hover/press/disabled/loading, field focus/error/success, menu open/closed/selected, and page loading/empty/error/ready. Feedback is immediate and proportionate. |
+| Purposeful motion | Use smooth transitions for continuity, entry and state change. Avoid gratuitous rotation, bounce, scale, particles, or data motion that obscures the value. Respect reduced-motion preferences. |
+| Coherent system | Reuse color roles, type, spacing/grid, geometry, elevation, icons, components, and interaction rules. Keep those relationships stable while allowing page-specific theme, palette and composition. |
+| Responsive composition | Recompose content, navigation, density, targets, media and input behavior for each width and device. Do not shrink a desktop layout to simulate mobile support. |
+| Accessible use | Check text contrast and size, non-color status cues, recognizable primary actions, keyboard behavior, visible focus, target size, and reduced motion. Beauty never weakens usability. |
+| Lasting visual order | Choose elements for a clear purpose, control color weight, use varied layouts rather than card walls, size corners by component role, and build depth through tonal layers before shadow. Prefer stable craft over trends. |
+
+Keep three tradeoffs explicit: do not sacrifice usability for appearance; do not
+sacrifice product expression for uniform page styling; do not sacrifice visual
+order for richness. A page should retain quality through layout, proportion,
+type, details, and hierarchy even without vivid color, ornate decoration, or
+complex animation. Aim for refinement, simplicity, breathing room, depth,
+order, detail, flexibility, consistency, interaction, and comfort.
+
 ## Visual extensions
 
 ### Typography is structural

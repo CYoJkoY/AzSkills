@@ -100,8 +100,12 @@ are components, not a page architecture.
   chroma, spend highlight color on the key action, selection, focal data and a
   few accents, and balance saturation against quiet surfaces. Avoid pure-color
   clashes, heavy glow and high-frequency flashing.
-- Use generous whitespace, clear hierarchy and meaningful card groups with
-  light corners, fine borders and restrained shadows. Remove surplus decoration.
+- Establish readable type roles and a deliberate size/weight scale; check line
+  height, measure, paragraph rhythm and mixed CJK/Latin proportions. Use
+  generous whitespace, clear hierarchy and varied composition; cards group
+  content only when useful.
+- Keep radii, borders, shadows, icons and components coherent and role-based.
+  Build depth through tonal layers before shadows; do not decorate every surface.
 - Center short control labels and icon/label groups on both axes unless the
   user specifies another text/background relationship. Record reading/task
   alignment for prose, editable values, navigation and numeric data explicitly.
@@ -179,9 +183,14 @@ and rendered verification. Review and audit modes remain read-only.
 - [ ] One visual thesis is visible in the result; decoration does not substitute for hierarchy.
 - [ ] Product color roles express its identity; soft surfaces retain light and readable contrast.
 - [ ] Highlight color is refined and sparse; no glare, neon bloom or high-frequency flashing.
+- [ ] Type hierarchy reads clearly; whitespace and layout rhythm support the task without card overuse.
+- [ ] Radius, border, shadow, icon and component rules are coherent without blanket decoration.
 - [ ] Short labels are centered within controls, or the user/task alignment is explicit.
 - [ ] Controls, text and feedback do not overlap; whitespace separates meaningful groups.
 - [ ] Enabled actions visibly respond to pointer, touch and keyboard activation.
+- [ ] Each real component has the states its task requires; motion is purposeful, proportionate and reduced-motion aware.
+- [ ] Responsive composition and accessibility preserve use across widths, input modes, contrast needs and keyboard focus.
+- [ ] Product expression survives a shared system; usability and visual order are not traded for uniformity or richness.
 - [ ] Tokens exist for color, type, spacing, geometry, and state; raw values are not scattered.
 - [ ] Every relevant state is present, distinguishable, and recoverable.
 - [ ] Keyboard order, focus visibility, labels, semantics, and contrast pass.
