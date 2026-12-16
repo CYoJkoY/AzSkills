@@ -560,6 +560,11 @@ non-loader motion earns its place stays with `ui-motion`.
 - [ ] Shared aesthetic standards, product color relationships and alignment rules match `docs/design-intelligence.md`.
 - [ ] Product color relationships define background, main visual, action, supporting and semantic roles, and soft surfaces stay bright enough to read.
 - [ ] Highlight color stays sparse and refined, with no glare, neon bloom or high-frequency flashing.
+- [ ] Layout breathes and has a clear focal point; typography has readable, consistent roles and rhythm.
+- [ ] Component details are coherent and role-based; cards, borders, radii and shadows are not used as blanket decoration.
+- [ ] Required component states are covered, with purposeful motion and reduced-motion support.
+- [ ] Responsive composition and accessibility work across widths, keyboard, contrast, target size and non-color status cues.
+- [ ] Shared design logic permits product-specific expression without sacrificing usability or visual order.
 - [ ] Short control labels are centered, or the user/task alignment is explicit; prose and data keep readable alignment.
 - [ ] Controls, text and feedback do not overlap at narrow widths, enlarged text or translated labels.
 - [ ] Enabled actions respond immediately to pointer, touch and keyboard activation.
