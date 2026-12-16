@@ -126,6 +126,18 @@
       "category": "Productivity"
     },
     {
+      "name": "sound",
+      "source": {
+        "source": "local",
+        "path": "./plugins/sound"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
       "name": "scriptcat-mod-dev",
       "source": {
         "source": "local",
