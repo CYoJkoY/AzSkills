@@ -31,6 +31,7 @@ so grouping never hides a capability behind an unrelated name.
 | `julia-dev` | julia-dev | Julia packages and research simulations: package structure, type stability, benchmarks, and reproducible environments. |
 | `zig-dev` | zig-dev | Zig 0.17.1: official documentation, allocator ownership, explicit I/O, comptime, C boundaries, builds, migration, and tests. |
 | `raea-visual` | raea-visual | RAEA video, frame-pure compositions, GPU 3D, footage, sound, and render checks under `visual-production`. |
+| `sound` | sound | Sound effects timed to motion, Freesound sourcing with license filtering, voice design and cloning, narration, ASR timestamps, and audio mastering under `visual-production`. |
 
 Every workflow plugin ships one router skill that lists its member contracts, so
 selecting the plugin exposes each contract inside it.
@@ -45,6 +46,9 @@ package scaffold and performance audit alongside its references.
 Install `raea-visual` alongside `visual-production` for RAEA work. The umbrella
 owns story, quality, and delivery; the affiliate owns engine mechanics and
 returns renders and check evidence. The RAEA CLI is installed separately.
+
+Install `sound` alongside `visual-production` for audio work: it owns the cue
+sheet, voice and transcript manifests, attribution, and the measured mix.
 
 `engineering` ships one dispatcher process per hook event. It runs the GPT with
 Taste steering on `SessionStart`, `UserPromptSubmit`, and `SubagentStart`, the
@@ -76,8 +80,6 @@ linked contract; the contract is not an alternative entry point.
   then install only the plugins a task needs.
 - Local build: `node src/package-plugin.ts --output <dir>`, then add
   `<dir>/azskills-marketplace`.
-- Local build: `node src/package-plugin.ts --output <dir>`, then add
-  `<dir>/azskills-marketplace` with the Codex plugin marketplace.
 
 Installing a plugin never grants permission to publish, deploy, merge, send
 messages, or change client settings. See the [README](../README.md).

@@ -13,7 +13,7 @@ Every plugin ships with its own manifest, skill entry, trigger description, refe
 | Kind | Plugins | Count |
 | :--- | :--- | :--- |
 | Workflow | engineering, design, visual-assets, visual-production, writing | 5 |
-| Standalone | scriptcat-mod-dev, julia-dev, zig-dev, godot-dev, windhawk-mod-dev, raea-visual, brotato-wiki, academic-writing | 8 |
+| Standalone | scriptcat-mod-dev, julia-dev, zig-dev, godot-dev, windhawk-mod-dev, raea-visual, brotato-wiki, academic-writing, sound | 9 |
 
 Each workflow plugin bundles the related contracts that a single job needs, and ships one router skill so selecting the plugin exposes every member contract:
 
@@ -34,6 +34,15 @@ workspace, frame-pure composition, GPU 3D, footage, sound, and rendering tools.
 The umbrella routes to the specialist, and the specialist returns inspected
 renders and check evidence to the umbrella. Installing these plugins does not
 install the RAEA application or CLI.
+
+`sound` is a standalone audio specialist also affiliated with
+`visual-production`. The umbrella keeps the story, visual direction, and
+delivery contract; `sound` owns the audio layers and their evidence: SFX cue
+sheets timed to real motion, recorded-effect sourcing with license filtering,
+voice design and cloning, narration, timestamped transcription with optional
+speaker separation, and loudness/true-peak measurement before delivery. It
+pairs with `remotion-production` or `raea-visual` when the picture already has a
+timeline.
 
 `brotato-wiki` is a standalone specialist affiliated with `writing`. Writing
 keeps the editorial contract for Brotato Wiki pages; `brotato-wiki` moves text
@@ -108,6 +117,7 @@ Ask naturally, for example:
 - "Optimize this Julia simulation and package it for reproduction." matches the `julia-dev` plugin.
 - "Migrate this Zig package to 0.17.1 and check allocation cleanup." matches the `zig-dev` plugin.
 - "Verify this reference list and tighten my results section." matches the `academic-writing` plugin.
+- "Add whooshes and clicks to this UI animation and master the mix." matches the `sound` plugin.
 
 You may name a workflow such as `plugins/architecture/frontend` or a legacy name such as `frontend-architecture`; both resolve to the workflow plugin that owns the contract. Read [routing](skills/routing.md) for outcomes and modes; the [catalog index](skills/SKILL.md) lists every plugin.
 

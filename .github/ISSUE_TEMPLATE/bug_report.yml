@@ -20,6 +20,7 @@ body:
         - visual-assets
         - visual-production
         - raea-visual
+        - sound
         - writing
         - brotato-wiki
         - academic-writing
