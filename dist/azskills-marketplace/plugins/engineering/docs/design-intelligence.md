@@ -59,6 +59,32 @@ Gradients, transparency, layering and light/dark contrast are available when the
 serve the product; validate text against the actual composited background.
 Avoid muddy gray-on-gray, washed-out body text and arbitrary color changes.
 
+### Highlight without glare
+
+Vivid color is allowed; raw stock saturation is not the goal. For fluorescent
+green, electric blue, bright purple or orange-red, adjust hue, lightness and
+chroma until the color reads refined and translucent rather than harsh. Prefer a
+slightly quieter, deeper or lighter variant over the purest value a display can
+show.
+
+Spend highlight color on a small set of jobs: the key action, the current
+selection, the important data point or focal area, a few decorative accents, and
+one specific motion effect. Keep highlighted areas small and sparse. Avoid large
+fields, many bright elements at once, and repeated accents that become noise.
+
+Balance the palette. Pair saturated elements with quieter backgrounds and bright
+elements with deeper layers. Neighboring colors should transition naturally
+instead of competing for attention; decide which color leads on each surface and
+let the rest support it.
+
+Avoid pure-color clashes, strong glow, blooming neon halos and unnecessary
+high-frequency flashing. Glow, gradient and translucency earn their place
+through function or material meaning, not decoration.
+
+The target feel is refined rather than showy, vivid rather than glaring, rich
+rather than cluttered, individual yet ordered. Users should notice the design
+first and the color second.
+
 ### Layout and alignment
 
 Keep layouts simple and spacious, with one clear first action and progressive

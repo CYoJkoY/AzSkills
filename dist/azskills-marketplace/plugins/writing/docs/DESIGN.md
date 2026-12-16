@@ -559,6 +559,7 @@ non-loader motion earns its place stays with `ui-motion`.
 - [ ] `docs/DESIGN.md`, CSS tokens, theme controller, and preview describe the same Wabi Press default and tool adaptation.
 - [ ] Shared aesthetic standards, product color relationships and alignment rules match `docs/design-intelligence.md`.
 - [ ] Product color relationships define background, main visual, action, supporting and semantic roles, and soft surfaces stay bright enough to read.
+- [ ] Highlight color stays sparse and refined, with no glare, neon bloom or high-frequency flashing.
 - [ ] Short control labels are centered, or the user/task alignment is explicit; prose and data keep readable alignment.
 - [ ] Controls, text and feedback do not overlap at narrow widths, enlarged text or translated labels.
 - [ ] Enabled actions respond immediately to pointer, touch and keyboard activation.
