@@ -11,6 +11,7 @@ Choose the plugin by the requested job, then select the matching workflow contra
 | `visual-assets` | [logo-generator](modules/logo-generator.md) | Logos, product marks, character marks, and identity systems. | mark, character, system |
 | `visual-assets` | [photo-abstract-editorial](modules/photo-abstract-editorial.md) | Photograph-preserving abstract editorial diptychs. | treatment, audit |
 | `visual-production` | [frontend-slides](modules/frontend-slides.md) | Responsive HTML reports, fixed-stage presentations, and rendered QA. | new, convert, enhance, report |
+| `visual-production` | [scientific-presentation](modules/scientific-presentation.md) | Scientifically rigorous research posters and presentations with evidence-led narrative and discipline-aware visual systems. | poster, conference, competition, defense, review |
 | `visual-production` | [remotion-production](modules/remotion-production.md) | Deterministic programmatic video and render delivery. | video, data, 3d, ui-showcase, motion, av |
 | `writing` | [document-writing](modules/document-writing.md) | GitHub README architecture, visuals, links, QA, Steam Workshop BBCode, Brotato Wiki MediaWiki pages, medical manuscripts, and bilingual delivery. | readme, readme-rewrite, readme-audit, steam-player, steam-developer, steam-audit, wiki-write, wiki-translate, wiki-audit, manuscript-write, manuscript-audit, manuscript-revise |
 | `writing` | [localization](modules/localization.md) | Game CSV localization with locale completeness and markup safety. | translate, audit |

@@ -326,6 +326,25 @@
       ]
     },
     {
+      "id": "scientific-presentation",
+      "path": "skills/modules/scientific-presentation.md",
+      "status": "module",
+      "family": "production",
+      "modes": [
+        "poster",
+        "conference",
+        "competition",
+        "defense",
+        "review"
+      ],
+      "role": "Scientifically rigorous research posters and presentations with evidence-led narrative and discipline-aware visual systems.",
+      "composes": [
+        "frontend-slides",
+        "scientific-figures",
+        "design-system"
+      ]
+    },
+    {
       "id": "remotion-production",
       "path": "skills/modules/remotion-production.md",
       "status": "module",
