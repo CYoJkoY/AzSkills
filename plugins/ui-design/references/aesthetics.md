@@ -55,6 +55,19 @@ Distinctive does not mean noisy. Restrained precision is valid.
 | Refine state or motion | Check purpose, frequency, feedback | Add animation as decoration |
 | Refine depth or lighting | Check whether layering needs explanation | Stack shadows and blur |
 
+## Design tradeoffs
+
+| Avoid | Prefer |
+| :--- | :--- |
+| Adding elements just to fill space | Elements that clarify purpose, grouping, or orientation |
+| Saturated color across large areas | A considered highlight budget and clear color hierarchy |
+| Cards as the default container for every section | Layout structures chosen for the content and task |
+| Oversized radii on every component | A consistent radius family sized by component role |
+| Heavy shadows on every surface | Tonal depth and shadows only where layering needs explanation |
+| Complex motion that competes with content | Natural, smooth feedback that respects reduced motion |
+| Identical styling on every page | Consistent design logic with room for product expression |
+| Short-lived visual trends as the system | Stable standards of hierarchy, proportion and craft |
+
 ## Component craftsmanship
 
 - Align to one grid; correct optical edges by eye.
@@ -64,6 +77,7 @@ Distinctive does not mean noisy. Restrained precision is valid.
 - Keep focus, selected, hover, and pressed visually distinct.
 - Use icons from one family and one optical weight.
 - Keep labels stable across states; do not shift layout on hover.
+- Align icons and text as a group; keep primary, supporting and body type roles distinct.
 
 ## Depth and lighting
 
