@@ -5,15 +5,21 @@ description: Repository-owned Wabi Press visual contract for AzSkills. Warm pape
 
 # AzSkills Wabi Press Design System
 
-Wabi Press (侘寂刊本) is the default visual language across AzSkills. Warm paper,
-soot ink, cinnabar, moss, hairline rules and near-zero shadow support calm,
-legible content. Serif titles establish hierarchy; CJK sans serves body text
-and labels; mono identifies code and technical metadata.
+This file is the AzSkills repository identity, expressed as Wabi Press
+(侘寂刊本), and an optional preset for projects that want it. It is not a
+mandatory style for every product. Warm paper, soot ink, cinnabar, moss,
+hairline rules and near-zero shadow support calm, legible content. Serif titles
+establish hierarchy; CJK sans serves body text and labels; mono identifies code
+and technical metadata.
 
-Default precedence is maintained in [Design Intelligence](design-intelligence.md#default-visual-direction).
-An explicit user direction, an authoritative target-project identity or platform
-constraints take priority. Adapt composition to the task rather than copying
-application chrome into every output.
+General design standards and product color relationships are maintained in
+[Design Intelligence](design-intelligence.md#default-visual-direction). An
+explicit user direction, an authoritative target-project identity or platform
+constraints take priority. Product work defines its own palette and typography;
+it should not copy this file's hues, serif headings or application chrome.
+Other products are judged by the shared aesthetic standard: soft, low-chroma
+surfaces that stay bright and alive, generous space, clear hierarchy and
+immediate interaction feedback.
 
 The executable authority is `plugins/design-system/wabi-press.css`, its existing theme
 controller, the HTML preview and the TUI preview. Material tokens apply at
@@ -144,14 +150,17 @@ One primitive ramp, three application tiers. Never invent an off-ramp value for 
 
 ### Radius tiers
 
-Paper-like corners stay restrained. The existing `--wb-radius-sm/md/lg` names
-all resolve to 2px; `--wb-radius-pill` remains 999px for compact count/status
-chips only. Do not use pill controls or large rounded hero frames as decoration.
-Depth comes from hairlines and adjacent paper tones, not stacked shadows.
+Corners are natural and light, never inflated. The `--wb-radius-sm/md/lg` names
+resolve to 4px, 6px and 10px for small, medium and large surfaces;
+`--wb-radius-pill` remains 999px for compact count/status chips only. Presets
+may choose their own small radius set, but nested elements follow containment
+(inner radius equals outer radius minus padding). Do not use pill controls or
+large rounded hero frames as decoration. Depth comes from hairlines and
+adjacent surface tones before any shadow.
 
 ### Typography and density
 
-- Use editorial serif headings at weight 500; native CJK sans for UI labels and body text. Reserve monospace for code, shortcuts, IDs, and technical metadata.
+- Repository surfaces use editorial serif headings at weight 500; native CJK sans for UI labels and body text. Other products choose type roles from their brief. Reserve monospace for code, shortcuts, IDs, and technical metadata.
 - Comfortable density is the default for first-use clarity; compact density is an explicit mode for repeated technical work.
 - Comfortable rows are 34px with 32px controls; compact rows and controls are 26px. Touch targets on touch-first surfaces should approach 44px.
 - Use the spacing ramp in [Spacing scale](#spacing-scale). Use 12–24px tool gutters; reading composition follows the reading contract below.
@@ -173,10 +182,13 @@ Changing density must not hide labels, remove focus indicators, or reduce touch 
 - Provide a global search or command entry for finding skills, actions, and documentation. Support `Ctrl/Cmd+K` when it does not conflict with the host platform.
 - Navigation, tabs, tree rows, filters, and panel toggles must work with keyboard alone and expose visible `:focus-visible` styling.
 - Distinguish hover, selected, active, focused, disabled, loading, modified, success, warning, and error states.
+- Center short UI labels horizontally and vertically inside their control or bounded status element unless the user specifies another text/background relationship. Center icon-and-label groups as one unit and balance leading/trailing affordances. Long prose, editable values, navigation lists and numeric columns use explicit reading/task alignment.
+- Keep sibling elements from overlapping: use gap and padding, and let content reflow at narrow widths, enlarged text and translated labels. Any overlay reserves space and keeps its text legible over the underlying surface.
+- Give every enabled action immediate visible press or activation feedback on pointer, touch and keyboard, followed by a result or named pending state. Hover alone is not feedback; disabled controls stay inert.
 - Use contextual actions near the item they affect. Avoid icon-only actions without an accessible name or tooltip.
 - Preserve sidebar selection, search query, filters, and panel visibility while switching between related views where feasible.
 - Provide empty, no-results, loading, and failure states with a next action; do not leave blank panels.
-- Respect `prefers-reduced-motion`. Use short state transitions (typically 100–180ms); do not animate layout for decoration.
+- Respect `prefers-reduced-motion`. Use short, smooth state transitions (typically 100–180ms) without bounce or exaggerated zoom; do not animate layout for decoration. Reduced motion keeps visible static feedback.
 - Avoid modal dialogs when an inline or side-panel interaction can accomplish the same task without blocking context.
 
 ## Content and navigation
@@ -372,7 +384,7 @@ Empty state     reason plus one next action
 | :--- | :--- |
 | Canvas and surface fills | Terminal default background; no full-screen fill |
 | 2px focus ring | Reverse video or underline plus brackets |
-| 2px paper corner | No radius; single-cell rules and spacing |
+| Small natural corner | No radius; single-cell rules and spacing |
 | 4px spacing ramp | 1-cell inline gap; 1-2 row group gap |
 | 24px icon grid | 1-cell glyph with an ASCII fallback |
 | 34/26px row height | One terminal row |
@@ -389,16 +401,17 @@ Empty state     reason plus one next action
 
 ## Scenario adaptation
 
-Wabi Press supplies the fallback visual direction across visual skills. Surface
+The shared aesthetic standard supplies the fallback visual direction across
+visual skills; Wabi Press is the repository's reference identity. Surface
 geometry and platform rules remain specific to the task.
 
 | Surface | Shared material | Composition and constraints |
 | :--- | :--- | :--- |
-| Workbench and editor UI | Paper/ink, cinnabar actions, serif headings | Search, navigation, selection, 34/26px rows; sans labels |
+| Workbench and editor UI | Product color roles; Wabi Press when it is the identity | Search, navigation, selection, 34/26px rows; sans labels |
 | README and long-form docs | Serif art titles, paper/ink SVGs, hairlines | Native Markdown, readable hierarchy, theme-aware picture assets; no fake controls |
 | Slide decks | Paper/ink, serif titles, restrained pigments | Fixed 1920x1080 stage; no application chrome; narrative spacing |
 | Reading-first HTML reports | Canonical tokens and reading rhythm | Natural height, CJK sans body, single column on phones; no fixed-stage scaling |
-| Logo and identity | Restrained palette and contrast when brief permits | Original mark geometry; target identity takes precedence |
+| Logo and identity | Product palette with sufficient contrast | Original mark geometry; target identity takes precedence |
 | Hero and illustration art | Paper/ink, subtle rules and minimal depth | Editorial composition serving the subject; no invented UI behavior |
 | Motion | Quiet transitions and reduced-motion parity | ui-motion owns timing and mechanism; no continuous decoration |
 | Terminal UI | Semantic cinnabar/moss/ochre roles and state cues | Terminal-owned background/font; integer cells, ANSI fallback, NO_COLOR |
@@ -516,16 +529,17 @@ The reference contributes proven workbench structure and interaction patterns. A
 
 ## Style presets
 
-Wabi Press is the default and the only direction that owns `:root`. Other named
-styles ship as opt-in presets with their own prefixed token pack, and each one
-needs an explicit request, a trigger keyword, or a project identity that already
-points at it. The entry point is
+Wabi Press owns `:root` as the repository reference and is one direction among
+many. Other named styles ship as opt-in presets with their own prefixed token
+pack, and each one needs an explicit request, a trigger keyword, or a project
+identity that already points at it. A product without a preset still defines its
+own color relationships from the shared aesthetic standard. The entry point is
 [`style-presets`](../skills/modules/style-presets.md); the list is
 [`plugins/style-presets/references/catalog.md`](../plugins/style-presets/references/catalog.md).
 
 | Preset | Scope | Standing |
 | :--- | :--- | :--- |
-| `wabi-press` | `:root` and `.wabi-*` / `.wb-*` primitives | Default for every AzSkills-owned surface |
+| `wabi-press` | `:root` and `.wabi-*` / `.wb-*` primitives | AzSkills repository identity; opt-in elsewhere |
 | `cobalt-kit` | `[data-style="cobalt-kit"]` | Opt-in; bright cobalt research canvas |
 
 A preset supplies color roles, type roles, spacing rhythm, radius tiers, border
@@ -543,6 +557,11 @@ non-loader motion earns its place stays with `ui-motion`.
 ## Visual QA
 
 - [ ] `docs/DESIGN.md`, CSS tokens, theme controller, and preview describe the same Wabi Press default and tool adaptation.
+- [ ] Shared aesthetic standards, product color relationships and alignment rules match `docs/design-intelligence.md`.
+- [ ] Product color relationships define background, main visual, action, supporting and semantic roles, and soft surfaces stay bright enough to read.
+- [ ] Short control labels are centered, or the user/task alignment is explicit; prose and data keep readable alignment.
+- [ ] Controls, text and feedback do not overlap at narrow widths, enlarged text or translated labels.
+- [ ] Enabled actions respond immediately to pointer, touch and keyboard activation.
 - [ ] Light/dark themes and compact/comfortable density are represented in the preview.
 - [ ] Sidebar, content, optional panel, and status regions have clear priority.
 - [ ] Search, selection, focus, disabled, loading, success, warning, and error states are visible and distinguishable.

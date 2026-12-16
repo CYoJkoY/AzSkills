@@ -61,6 +61,8 @@ canvas -> surface -> text -> muted -> accent -> focus -> selection -> status
 ```
 
 - Map colors by observed role, not by names such as `primary`.
+- Define background, main visual, action accent, supporting and semantic roles
+  separately; choose their relationships from the product, not a universal hue.
 - Map type into display, page title, section heading, body, label, metadata, numeric, and code roles.
 - Map spacing into a reusable scale; keep one-off values local only when the source treats them as exceptions.
 - Map motion into duration, easing, distance, and reduced-motion roles.
@@ -70,6 +72,9 @@ canvas -> surface -> text -> muted -> accent -> focus -> selection -> status
 Use component -> variant -> state. Cover only real components, but include every
 state the source or product supports: rest, hover, focus-visible, active, selected,
 disabled, loading, empty, error, success, expanded, offline, and recovery.
+Record label alignment, text/background relationships, gap and padding, and
+immediate activation feedback. Center short control labels by default; document
+user-directed or reading/task alignment and any intentional overlay explicitly.
 
 ### 5. Normalize into the AzSkills form
 
@@ -119,17 +124,20 @@ CJK and RTL, and narrow widths. Fix the mapping before polishing one component.
 
 Use the shared fallback and precedence in
 [Design Intelligence](../../docs/design-intelligence.md#default-visual-direction).
-Wabi Press is one palette with format-specific geometry:
+The shared standard governs aesthetic quality; each target product defines its
+own color relationships. Wabi Press remains the AzSkills repository identity
+and an optional preset for other projects, with format-specific geometry:
 
 | Surface | Adaptation | Root attribute |
 | :--- | :--- | :--- |
 | Reading documents and demos | Paper/ink, reading rhythm | None; editorial remains compatible |
 | Dense tools | Same material via --wb-*; compact controls | data-surface="workbench" |
-| README art and slides | Same fallback, native format geometry | None required |
+| AzSkills README art and slides | Repository identity, native format geometry | None required |
 | Terminal or CLI | Semantic roles, terminal-owned background | None; ANSI at runtime |
 
-The CSS palette applies at :root. Preserve existing paths, classes, theme API
-and aliases. Do not introduce an independent workbench palette or framework.
+The reference CSS palette applies at :root for its consumers. Preserve existing
+paths, classes, theme API and aliases. Other products use their own semantic
+tokens; do not copy the reference palette into them without a product reason.
 
 New or changed AzSkills UI must pass the conformance gate in `DESIGN.md`: token-only
 spacing, the icon grid, explicit state layering, a non-color selection cue, and no
@@ -149,6 +157,7 @@ the source of truth.
 - [ ] Source format is classified and the original evidence is preserved.
 - [ ] Token and prose evidence are distinguished; unresolved values are labeled.
 - [ ] Raw values map to semantic roles and component states.
+- [ ] Product color relationships, alignment, non-overlap and activation feedback are explicit.
 - [ ] Responsive, accessibility, and motion rules are executable.
 - [ ] Existing product identity and stack are preserved.
 - [ ] Multi-source conflicts have an explicit authority and precedence record.

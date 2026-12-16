@@ -45,8 +45,9 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual e
 For reading-first reports, choose `report` even when the user describes the result
 as PPT-like. Read [references/html-report.md](../../plugins/frontend-slides/references/html-report.md) and use
 [assets/report.html](../../plugins/frontend-slides/assets/report.html) with [assets/report.css](../../plugins/frontend-slides/assets/report.css).
-Use Wabi-Press with serif headings, CJK-capable sans body and mono technical
-text unless the user explicitly overrides them. Retain logical pages, visible
+Use the target product's visual identity and the shared aesthetic standard;
+Wabi Press is the AzSkills reference template, not a universal palette or font
+requirement. Retain logical pages, visible
 page numbers and navigation on desktop and mobile. Use natural page height and a single column
 on phones; never shrink a desktop stage to simulate mobile support. Body text
 is 1.125rem (18px at the normal root), captions at least 1rem, with 1.8 body
@@ -86,10 +87,11 @@ page breaks.
 ### 2. Choose one visual thesis
 
 State purpose, tone, constraint, and one or two signature ideas. Choose an art
-direction from the subject and audience. AzSkills-owned narrative decks use
-the [shared Wabi Press fallback](../../docs/design-intelligence.md#default-visual-direction) when no stronger brief exists; it
-is a default, not a mandatory skin. Interactive chrome uses the same paper/ink palette through --wb-* compatibility tokens
-from `DESIGN.md`.
+direction from the subject and audience using the
+[shared aesthetic standard](../../docs/design-intelligence.md#default-visual-direction).
+AzSkills-owned narrative decks retain the repository identity when no stronger
+brief exists. Interactive chrome uses the same semantic roles as its content;
+the reference template exposes --wb-* compatibility tokens from `DESIGN.md`.
 
 ### 3. Build the slide system
 

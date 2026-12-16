@@ -38,13 +38,14 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md); visual e
 
 ## Preset registry
 
-Two maintained presets ship today. Wabi Press is the repository default; Cobalt
-Kit is an opt-in sibling. The catalog is
+Two maintained presets ship today. Wabi Press is the repository identity; Cobalt
+Kit is an opt-in sibling. Other products follow the shared aesthetic standard
+and their own color relationships without having to select a preset. The catalog is
 [`plugins/style-presets/references/catalog.md`](../../plugins/style-presets/references/catalog.md).
 
 | Preset id | Standing |
 | :--- | :--- |
-| `wabi-press` | Default for owned surfaces; contract lives in `DESIGN.md` |
+| `wabi-press` | AzSkills repository identity or explicit opt-in; contract lives in `DESIGN.md` |
 | `cobalt-kit` | Opt-in only; never becomes the default |
 
 Trigger phrases are not restated here. They live in the catalog table and in
@@ -62,8 +63,9 @@ the repository default.
 1. Read the request for a preset id, a trigger keyword, or a named reference
    product before inventing a direction. A named product resolves to its
    registered preset, not to an imitation of that product.
-2. Precedence: an explicit preset request, then an authoritative project
-   identity, then the Wabi Press default, then a documented one-off direction.
+2. Precedence: explicit user direction or preset request, then an authoritative
+   project identity, then a product direction built from the shared aesthetic
+   standard. Wabi Press is the default only for AzSkills repository surfaces.
    Record which level you used.
 3. A preset is opt-in per artifact. Two presets never share one artifact, and a
    preset never rewrites `:root` of a host application.
@@ -82,7 +84,7 @@ the repository default.
 ```text
 Requested preset, keyword, or reference product:
 Resolved preset id:
-Resolution level: explicit | project identity | default | one-off
+Resolution level: explicit | project identity | repository default | product direction
 Target surface: web app | report | deck | README | loader only
 ```
 

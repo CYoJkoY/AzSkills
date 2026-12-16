@@ -77,7 +77,7 @@
   --reading-section-gap: clamp(2rem, 5vw, 4rem);
 
   /* [Paper geometry] */
-  --radius-subtle: 2px;                              /* hand-cut paper corner */
+  --radius-subtle: 4px;                              /* small natural corner */
   --shadow-press: 0 1px 2px rgba(40, 36, 32, 0.04);  /* near-zero paper seating */
 }
 
@@ -169,9 +169,9 @@
   --wb-section-gap: var(--wb-space-48);
 
   /* [Radius tiers · surface role, not taste] */
-  --wb-radius-sm: 2px;
-  --wb-radius-md: 2px;
-  --wb-radius-lg: 2px;
+  --wb-radius-sm: 4px;
+  --wb-radius-md: 6px;
+  --wb-radius-lg: 10px;
   --wb-radius-pill: 999px;
 
   /* [Chrome geometry] */
@@ -181,6 +181,14 @@
   --wb-control-height: 32px;
   --wb-content-gap: var(--wb-space-16);
   --wb-transition: 140ms var(--ease-ink);
+  --wb-press-duration: 90ms;
+}
+
+/* Press feedback: one quick, subtle compression; no bounce. */
+@keyframes wb-press {
+  from { transform: scale(1); }
+  55%  { transform: scale(0.985); }
+  to   { transform: scale(1); }
 }
 
 [data-density="comfortable"] {
@@ -390,6 +398,10 @@ a {
   transition: background var(--wb-transition), color var(--wb-transition);
 }
 
+.wb-list-item:active {
+  background: var(--wb-surface-active);
+}
+
 .wb-list-item:hover {
   background: var(--wb-surface-subtle);
   color: var(--wb-text);
@@ -546,6 +558,7 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-align: center;
   gap: var(--wb-gap-inline);
   min-height: var(--wb-control-height);
   padding: var(--wb-inset-control);
@@ -556,7 +569,7 @@ a {
   font: inherit;
   font-weight: 500;
   cursor: pointer;
-  transition: background var(--wb-transition), border-color var(--wb-transition), color var(--wb-transition);
+  transition: background var(--wb-transition), border-color var(--wb-transition), color var(--wb-transition), box-shadow var(--wb-transition);
 }
 
 .wb-button:hover {
@@ -567,6 +580,8 @@ a {
 .wb-button:active {
   border-color: var(--wb-border-strong);
   background: var(--wb-surface-active);
+  box-shadow: inset 0 1px 2px rgb(40 36 32 / 8%);
+  animation: wb-press var(--wb-press-duration) var(--ease-ink);
 }
 
 .wb-button--primary {
@@ -623,6 +638,12 @@ a {
   color: var(--wb-on-accent);
   font-weight: 600;
   cursor: pointer;
+  transition: background var(--wb-transition), border-color var(--wb-transition);
+}
+
+.wb-pill:active {
+  background: var(--wb-accent-active);
+  border-color: var(--wb-accent-active);
 }
 
 .wb-kbd {
@@ -658,6 +679,7 @@ a {
 .wb-chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--wb-space-6);
   min-height: 22px;
   padding: 0 var(--wb-space-8);
@@ -666,6 +688,7 @@ a {
   background: var(--wb-surface);
   font-size: 11px;
   font-weight: 600;
+  text-align: center;
 }
 
 .wb-chip::before {
@@ -1084,6 +1107,8 @@ html:not([data-surface="workbench"]) ::selection {
 .wabi-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  text-align: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
   background: var(--bg-surface);
@@ -1107,6 +1132,7 @@ html:not([data-surface="workbench"]) ::selection {
   background: var(--bg-overlay);
   border-color: var(--text-secondary);
   box-shadow: inset 0 1px 0 rgba(40, 36, 32, 0.06);
+  animation: wb-press var(--wb-press-duration) var(--ease-ink);
 }
 
 .wabi-button--primary {
@@ -1273,5 +1299,10 @@ html:not([data-surface="workbench"]) ::selection {
   .wabi-fade {
     opacity: 1;
     transform: none;
+  }
+
+  .wb-button:active,
+  .wabi-button:active {
+    animation: none;
   }
 }
