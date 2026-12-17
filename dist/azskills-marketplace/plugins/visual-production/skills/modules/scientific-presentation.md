@@ -1,7 +1,7 @@
 ---
 name: scientific-presentation
 description: Design scientifically rigorous research posters, academic presentations, competition defenses, and thesis talks with evidence-led narrative and discipline-aware visual systems.
-version: 1.0.0
+version: 2.0.0
 status: module
 family: production
 modes: [poster, conference, competition, defense, review]
@@ -60,18 +60,20 @@ Talks and defenses follow the spoken argument and may keep supporting detail in
 backup slides. Competitions address the judging criteria, not only technical
 details.
 
-### 3. Choose a research-specific visual direction
+### 3. Define the project design system
 
-Set typography, color roles, spacing, grid, image treatment, and recurring
-figure language from the discipline and subject. One project color may keep an
-experimental group identifiable across figures; a new project may establish a
-new palette. Do not impose one palette or one template on every field.
+Before building pages, record project tokens for canvas, grid and margins,
+spacing, type roles, background and text roles, accents, data series, semantic
+states, image treatment, and chart language. Choose values from the discipline,
+subject, real assets, audience, and venue. Keep semantic color mappings stable
+throughout the deck; do not impose one palette or one template on every field.
 
-Vary composition to fit the content: use a strong scene for context, a route
-diagram for methods, large readable figures for results, and a clear evidence
-chain for mechanism or validation. Keep a consistent design language while
-varying page structure. Avoid repeated card grids, decorative icons, generic
-technology backgrounds, and effects without explanatory value.
+Use 16:9 (13.333 x 7.5 in) for talks unless the venue specifies otherwise.
+Use a 12-column grid, 0.55 in horizontal margins, 0.40 in top and 0.35 in
+bottom margins, and 8 pt spacing increments as starting defaults. The detailed
+guide gives initial type scales and controlled exceptions. Vary composition to
+fit the evidence while keeping shared typography, alignment logic, and figure
+language stable. Avoid repeating the same composition three slides in a row.
 
 ### 4. Design evidence, imagery, and text
 
@@ -92,10 +94,12 @@ sufficient-resolution original photographs and microscopy images.
 Check scientific symbols, subscripts, fonts, links, media, animation, reading
 order, text contrast, image alt text where supported, and compatibility on the
 target presentation setup. Export both PPTX and PDF when that serves delivery or
-review. Inspect rendered slides or a full-size poster, plus the exported file;
-check clipping, image distortion, readability at viewing distance, and source
-traceability. Motion should reveal a complex relationship or evidence in a
-useful sequence; keep it consistent and nonessential to understanding.
+review. Render every slide and inspect both the full-deck thumbnail sequence
+and the pages with the densest text, most complex chart, most images, mechanism,
+cover, and conclusion. Check clipping, overlap, font substitution, image
+distortion, readability at viewing distance, and source traceability. Motion
+should reveal a complex relationship or evidence in a useful sequence; keep it
+consistent and nonessential to understanding.
 
 ## Quality gates
 
@@ -105,9 +109,12 @@ useful sequence; keep it consistent and nonessential to understanding.
 - [ ] Charts answer a scientific question and preserve relevant scales, units, sample sizes, uncertainty, and conditions.
 - [ ] The visual system fits the subject, keeps data encodings consistent, and uses effects only when they help understanding.
 - [ ] Text, figures, reading order, and contrast work at real viewing or print size and do not rely on color alone.
-- [ ] The requested final format renders correctly and its sources and assets are traceable.
+- [ ] Project design tokens define canvas, layout, typography, color roles, and figure language; exceptions have a content or venue reason.
+- [ ] The complete deck has been rendered and reviewed as both individual pages and a thumbnail sequence; the requested final format and its sources and assets are traceable.
 
-For internal review, score scientific accuracy (25), research logic (20), visual design (15), figures and research imagery (15), information communication (10), style consistency (5), presentation experience (5), and file delivery (5). A total above 90 is an aspiration, not a substitute for judgment; a material scientific error is a blocking defect regardless of the total.
+For internal review, score scientific accuracy (25), research logic and narrative (20), composition and layout (15), charts and research imagery (15), color and typography (10), deck consistency (5), presentation experience (5), and file quality (5). A score of 80-84 requires revision; 85-89 is acceptable with only minor defects; 90-100 is excellent; below 80 is rejected. A material scientific error, missing page, severe overflow, or distorted chart blocks delivery regardless of score.
+
+Read [the detailed production standard](../../plugins/visual-production/references/scientific-presentation-guide.md) for P0/P1/P2 rules, token schema, layout and typography defaults, visual reference priorities, and the complete review rubric.
 
 ## Output contract
 
