@@ -8,5 +8,5 @@
   <path d="M148 240 L200 222 L252 232 L304 182 L352 168" fill="none" stroke="#4338A3" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M250 316 L244 352 L284 330 Z" fill="#FAF6EC"/>
   <rect x="220" y="296" width="228" height="112" rx="56" fill="#FAF6EC"/>
-  <text x="262" y="374" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="58" font-weight="700" fill="#1B1B1F">Doc</text>
+  <text x="334" y="373" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="58" font-weight="700" fill="#1B1B1F">Doc</text>
 </svg>
