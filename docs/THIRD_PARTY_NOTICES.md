@@ -414,6 +414,36 @@ icon are independently authored. No upstream skill directory, prompt text,
 script, sample, or asset is copied. Upstreams with no license file are credited
 as methodology sources only and are not redistributed.
 
+## Motion systems study (December 2026)
+
+The Wabi Press motion grammar in `plugins/ui-motion/references/wabi-press-motion.md`
+and its Remotion cross-links were informed by the following public repositories,
+reviewed at pinned commits. AzSkills paraphrases transferable methods; it does
+not include upstream source, examples, prompts, artwork, animation files, or
+runtime code. Listed licenses describe the reviewed repositories and do not
+grant rights to material outside their scope.
+
+| Repository | Pinned commit | License observed | Where the method landed |
+| :--- | :--- | :--- | :--- |
+| https://github.com/flohoeller/affectui | `df12def2ae3a1d9ac4078e19d58c5b6e9d8a4ab5` | MIT | Task-specific agent status and calm component motion in the grammar's meaning and stillness rules. |
+| https://github.com/airbnb/lottie-web | `bede03d25d232826e0c9dca1733d542d8a7754fb` | MIT | Authored asset and segment control guidance for deterministic placement. |
+| https://github.com/motion-canvas/motion-canvas | `7b91435c301d530351dcf5ebb91dd139c002e405` | MIT | Composable timing, parallel/serial flow, tween and spring concepts. |
+| https://github.com/juliangarnier/anime | `271ec6787976305647d63cb4d406a8b3ca4fe447` | MIT | Property choreography and ordered staggering. |
+| https://github.com/mattdesl/gifenc | `27db5b982dba701ca440b55ea36fad3999040973` | MIT | Explicit quantize, palette, frame-delay and encoded-output checks. |
+| https://github.com/remotion-dev/skills | `5aa7ec5dea3e3f8dcb97345393b05a4f43648e1a` | No license file found at reviewed commit; methodology reference only | Frame-local derivation, renderer constraints, and render verification. No text or skill files are redistributed. |
+| https://github.com/konvajs/konva | `b836e3c6a0cdda3995e67a6f8a3acf62213e270b` | MIT in repository; GitHub SPDX metadata was NOASSERTION | Scene graph, interaction, layer, and export boundaries. |
+| https://github.com/franciscop/ola | `b269059c570405421acfcc55c84b3347cbeb0674` | MIT | Small numeric interpolation as a focused technique, not a required dependency. |
+| https://github.com/motiondivision/motion | `95c12c662dafdc03a923567d930a132b33e585f4` | MIT | Gesture, layout, and scroll-linked motion as optional interaction capabilities. |
+| https://github.com/jonobr1/two.js | `47dc4f43974fc439a5f74bb800362a17bd5779e4` | MIT | Renderer-agnostic 2D scene representation and output choice. |
+| https://github.com/lume/lume | `6336e365f1c02af6316017bcd6d7f79bd2efe13b` | MIT | Composable HTML graphics and reusable behavior boundaries. |
+| https://github.com/ManimCommunity/manim | `637c86fd63af247eee6adde55fb9280a8e2ac422` | MIT | Semantic animation groups, succession, and lagged starts. |
+| https://github.com/CreateJS/TweenJS | `6df2b9ce7e68d3d824cc490b67cab2bc3204810a` | MIT | Deterministic timed steps separated from discrete side-effect actions. |
+| https://github.com/jeremyckahn/shifty | `cfef1157a8f9278e7ca4d4e5723c53faad8ed31e` | MIT | Small interpolation core and explicit lifecycle concepts. |
+
+The project retains one owner per concern: `ui-motion` governs live interface
+motion and its accessibility contract; `remotion-production` governs rendered
+composition time. No library is installed or promoted to a universal engine.
+
 ## Academic writing plugin (December 2026)
 
 The `academic-writing` standalone plugin was informed by three public

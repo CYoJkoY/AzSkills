@@ -13,6 +13,8 @@ This reference defines the responsibility boundary between Remotion and speciali
 | Three.js / R3F | 3D / WebGL | frame-driven scene state | @remotion/three where applicable | 3D scenes, materials, camera, shaders | GPU memory, renderer state, nondeterministic clocks |
 | GSAP | choreography | controlled scene choreography | @remotion/gsap or explicit frame adapter | complex sequencing | do not create a competing global timeline |
 | Anime.js | procedural motion | isolated effect helper | frame-adapted only | concise procedural effects | imperative playback can become a second clock |
+| Motion Canvas | scene choreography | scheduling vocabulary only, or a frame-resolved adapter | no parallel player clock | generator-based parallel, sequential, and delayed motion | its own player clock must not decide rendered frames |
+| Motion (Motion One) | interactive web motion | frame-resolved values only | isolate from render timeline | gesture, layout, scroll and spring behavior | live playback may not match a captured frame |
 | Popmotion | interpolation / physics | value calculation | derive values from frame | physics and value utilities | animation runner must not own render time |
 | Framer Motion | React motion primitives | component-level visual behavior | no dedicated Remotion timing authority; use only when frame-resolvable and verified | React-oriented motion patterns | live browser animation can desynchronize from render frames |
 | Rive | authored vector / state-machine asset | placed animation asset | @remotion/rive | designer-authored interactive/vector animation | external runtime state must remain deterministic in render |
@@ -21,6 +23,11 @@ This reference defines the responsibility boundary between Remotion and speciali
 | WAAPI | imperative browser animation | style layer | non-authoritative only unless explicitly frame-seekable | script-level browser control | independent document timeline can drift from Remotion |
 | Flubber | SVG geometry interpolation | frame-resolved path geometry | pure interpolation | shape morphing | normalize compatible paths and avoid excessive geometry complexity |
 | Canvas | custom raster graphics | per-frame drawing surface | frame-driven renderer | particles, effects, dense pixels | fill rate, resolution, and CPU/GPU pressure |
+| Konva | interactive Canvas scene graph | frame-driven drawing layer if verified | frame-set scene state | events, grouped transforms, caching, export | its animation loop cannot own render time |
+| Two.js | 2D scene graph | frame-driven geometry and rendering | choose SVG, Canvas, or WebGL explicitly | renderer-agnostic vector scene | autostart/update loops can introduce a second clock |
+| LUME | HTML elements with CSS3D/WebGL | frame-set scene properties | use only on a verified render path | composable graphics and behaviors | browser feature support and autonomous behavior timing |
+| gifenc | GIF encoding | encode already rendered frames | output stage | explicit indexed palette and frame control | palette flicker, transparency, and format limits |
+| TweenJS / Shifty / Ola | tweening and interpolation | pure calculations from frame | no free-running ticker | compact numeric transitions and timed steps | callbacks, tickers, or timers may be nondeterministic |
 
 ## Selection rule
 
