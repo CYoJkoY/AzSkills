@@ -76,6 +76,24 @@ with its source, comparisons align by dimension, and status has both a semantic
 label and a non-color cue. These are defaults, not bans on a deliberate,
 evidence-based art direction or an explicit user request.
 
+The quieter template deserves the same scrutiny: a uniform grid of white or gray
+cards, one default blue accent, tinted icon squares repeated down every row,
+tracked uppercase labels, gratuitous accent words, status dots without a status,
+and whitespace that leaves the task below the fold. A match is a question, not a
+finding. Verify that it harms the product's hierarchy or specificity before
+changing it; real brand conventions and useful status patterns can stay when
+their job is clear. Hide the logo and name as a quick specificity check, then
+ask whether a close neighbor product would plausibly use the same composition.
+Use the product's real content and tasks to guide any distinction; never invent
+claims or add decoration to manufacture uniqueness.
+
+Review truth alongside appearance: an empty state means a successful empty
+response, failed requests remain errors, partial content is identified, and
+visible labels and totals agree with their source. Task blockers, misleading
+feedback and access failures outrank polish. Code heuristics and static scans
+are leads to verify; a code-only review cannot claim a rendered or profiled
+result.
+
 Before adding a component or effect, record its job in the design rationale:
 what relationship or action it communicates, how it improves first-read
 comprehension, and which existing system rule it follows. If removal makes the

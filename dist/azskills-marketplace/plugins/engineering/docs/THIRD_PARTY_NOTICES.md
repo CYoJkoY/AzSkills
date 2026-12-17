@@ -484,7 +484,7 @@ the official sources.
 
 ## UI craft tool review (December 2026)
 
-Fourteen public repositories were reviewed at pinned commits for the UI craft
+Fifteen public repositories were reviewed at pinned commits for the UI craft
 round. None is installed, vendored, or shipped as a plugin dependency. The
 table records what each source contributed and whether AzSkills uses it
 directly, suggests it only for a target project that already has the matching
@@ -493,6 +493,7 @@ stack, or deliberately does not adopt it. The selection rationale lives in
 
 | Repository | Pinned commit | License observed | Disposition |
 | :--- | :--- | :--- | :--- |
+| https://github.com/erkamyaman/unslop-anything | `645fc9898720588c8d4a0d2c4ef3035bbaea280a` | MIT | Absorbed method: scoped diagnosis, staged treatment, truth checks, false-positive triage, task-wiring preservation, and product-specificity review in `ui-design`; detector, scripts, and report machinery are not adopted. |
 | https://github.com/Leonxlnx/taste-skill | `952435f63acece7d2fcb4b4d3c1786c1c43603e0` | MIT | Absorbed method: house rules and the real-browser gate in `ui-design` craft and art direction. |
 | https://github.com/nextlevelbuilder/ui-ux-pro-max-skill | `b8120d26abb98dd435d8fdc47f780e44475b357b` | MIT | Absorbed method: design intelligence and token architecture; its broad data packs are not copied. |
 | https://github.com/pbakaus/impeccable | `476a2f7f355f3787f9239d553344305d546c070d` | Apache-2.0 | Absorbed method: concrete anti-slop fixes and critique/audit framing; no CLI is brought in. |
@@ -508,7 +509,6 @@ stack, or deliberately does not adopt it. The selection rationale lives in
 | https://github.com/GoogleChrome/lighthouse | `4e27b45319cd1cea5229a1c0100d7901e985491d` | Apache-2.0 | Conditional verification for a target Web product; not run against this preview. |
 | https://github.com/dequelabs/axe-core | `2c38c3e16dc302b228424e60f42b3e8fa34c43ce` | MPL-2.0 | Conditional accessibility check for a target Web product; not run against this preview. |
 
-The request mentioned fifteen links; the supplied list contained fourteen, so
-fourteen were reviewed. Upstream text, code, assets, and directory structure are
-not reproduced. Licenses describe the reviewed repositories, not AzSkills'
-own material.
+The supplied links covered fifteen repositories. Upstream text, code, assets,
+detector, and directory structure are not reproduced. Licenses describe the
+reviewed repositories, not AzSkills' own material.
