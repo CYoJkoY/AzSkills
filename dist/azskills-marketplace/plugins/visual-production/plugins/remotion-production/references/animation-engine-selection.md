@@ -4,6 +4,9 @@
 
 Use this reference before introducing a non-Remotion animation library into a rendered composition.
 
+For the shared Wabi Press motion grammar across interactive UI and rendered
+compositions, load [wabi-press-motion.md](../../ui-motion/references/wabi-press-motion.md).
+
 ## Selection protocol
 
 Answer these questions in order:
@@ -27,10 +30,17 @@ If question 4 has no satisfactory answer, the library must not own render-critic
 | Three.js / R3F | 3D | @remotion/three, frame-driven | free-running clock |
 | GSAP | sophisticated choreography | @remotion/gsap or explicit adapter | global competing timeline |
 | Anime.js | compact procedural effects | isolated frame-controlled effect | long-lived playback clock |
+| Motion Canvas | generator-based scene choreography | borrow scheduling concepts; adapt state to the requested frame | its own player/thread clock |
+| Motion (Motion One) | gesture, layout, and scroll-linked UI behavior | frame-resolved values where useful | live browser playback clock |
 | Popmotion | spring / physics / interpolation values | calculate from frame | independent animation runner |
 | Framer Motion | React motion patterns | frame-resolvable component layer only | hidden browser master clock |
 | Rive | authored vector animation | @remotion/rive | arbitrary external state machine timing |
 | Lottie | authored animation | @remotion/lottie | unsupported features assumed without render test |
+| Konva | interactive Canvas scene graph | draw scene from frame when its backend is verified | Konva animation loop as render clock |
+| Two.js | renderer-agnostic 2D scene graph | update graph from frame; select SVG/Canvas/WebGL per output | autostart/update loop as render clock |
+| LUME | composable HTML and CSS3D/WebGL elements | frame-set properties on a verified scene | autonomous element behaviors as render clock |
+| gifenc | indexed-frame GIF encoding | final encoding stage after frame generation | animation or palette design authority |
+| TweenJS / Shifty / Ola | timed tween steps or numeric interpolation | pure/frame-addressable values only | ticker, timers, or playback promise |
 | CSS Keyframes | very simple browser effects | static / verified-only | authoritative video timeline |
 | WAAPI | imperative browser effects | explicit frame-seekable integration only | independent document timeline |
 | Flubber | SVG shape morphing | pure path interpolation | scene orchestration |

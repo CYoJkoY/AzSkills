@@ -554,6 +554,12 @@ single-element primitives in
 `--sp-*` tokens. Each carries a status label and a reduced-motion pose. Whether
 non-loader motion earns its place stays with `ui-motion`.
 
+Wabi Press motion follows the same editorial restraint as the page: stillness is
+the base state, movement clarifies one change at a time, and a stable pose remains
+legible without motion. The executable motion grammar and its UI/Remotion split
+live in [`wabi-press-motion.md`](../plugins/ui-motion/references/wabi-press-motion.md);
+this identity document does not introduce a parallel timing scale.
+
 ## Visual QA
 
 - [ ] `docs/DESIGN.md`, CSS tokens, theme controller, and preview describe the same Wabi Press default and tool adaptation.

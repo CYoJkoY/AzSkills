@@ -211,3 +211,4 @@ Unverified items:
 - [rare-patterns.md](../../plugins/ui-motion/references/rare-patterns.md) - pattern catalog.
 - [svg-animation.md](../../plugins/ui-motion/references/svg-animation.md) - SVG-specific construction and optimization guide.
 - [icon-morphing.md](../../plugins/ui-motion/references/icon-morphing.md) - semantic SVG icon morphing, geometry, interruption, and QA.
+- [wabi-press-motion.md](../../plugins/ui-motion/references/wabi-press-motion.md) - restrained Wabi Press motion grammar and cross-medium technique selection.

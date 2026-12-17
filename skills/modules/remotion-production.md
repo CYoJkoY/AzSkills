@@ -185,6 +185,7 @@ synchronization, assets, performance, and delivery.
 - [onetake-motion.md](../../plugins/remotion-production/references/onetake-motion.md) - short product, launch, and UI motion films: reference deconstruction, concept rounds, rhythm and carry, camera operation, staged rendering, sound palette, and verification.
 - [react-video-architecture.md](../../plugins/remotion-production/references/react-video-architecture.md) - project structure, composition boundaries, props, and metadata.
 - [animation-engine-selection.md](../../plugins/remotion-production/references/animation-engine-selection.md) - engine selection and rejection.
+- [wabi-press-motion.md](../../plugins/ui-motion/references/wabi-press-motion.md) - shared visual grammar for restrained UI and frame-deterministic rendered motion.
 - [asset-pipeline.md](../../plugins/remotion-production/references/asset-pipeline.md) - fonts, images, video, audio, SVG, 3D, and provenance.
 - [render-performance.md](../../plugins/remotion-production/references/render-performance.md) - render speed, memory, concurrency, and frame sampling.
 - [audio-video-production.md](../../plugins/remotion-production/references/audio-video-production.md) - narration, music, sound, captions, and synchronization.
