@@ -1,0 +1,23 @@
+{
+  "name": "ppt",
+  "version": "0.1.0",
+  "description": "Create and revise evidence-grounded, editable PPTX decks, paper talks, thesis defenses, and print posters with source ledgers and final-file render QA.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "MIT",
+  "keywords": ["ppt", "pptx", "slides", "academic", "defense", "poster"],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "PPT",
+    "shortDescription": "Evidence-led decks, editable PPTX, and print posters",
+    "longDescription": "Turn papers, research notes, data, and existing templates into editable presentations. Plan a claim-to-evidence narrative, preserve figure provenance and scientific uncertainty, lock page briefs and design tokens, and build native objects where editability matters. Supports paper talks, thesis defenses, template-safe revisions, and true-size print posters. Inspect renders of the final PPTX, not only intermediate artwork, and deliver honest structural, visual, and playback verification evidence. A standalone affiliate of visual-production; no external renderer or presentation application is bundled.",
+    "developerName": "AzSkills",
+    "category": "Productivity",
+    "capabilities": ["Read", "Write"],
+    "brandColor": "#4338A3",
+    "composerIcon": "./assets/ppt.png",
+    "logo": "./assets/ppt.png"
+  }
+}

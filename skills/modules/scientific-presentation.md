@@ -1,7 +1,7 @@
 ---
 name: scientific-presentation
 description: Design scientifically rigorous research posters, academic presentations, competition defenses, and thesis talks with evidence-led narrative and discipline-aware visual systems.
-version: 2.0.0
+version: 2.0.1
 status: module
 family: production
 modes: [poster, conference, competition, defense, review]
@@ -11,8 +11,11 @@ modes: [poster, conference, competition, defense, review]
 
 Turn research into a clear, credible visual argument. Use this contract for the
 scientific communication layer; use `frontend-slides` when the deliverable is
-an HTML deck or reading-first report, and use the requested native presentation
-tool when the deliverable is PPTX or another format.
+an HTML deck or reading-first report. For editable PPTX, template-safe defense
+decks, or print production, hand off to the separately installed `ppt` specialist
+when available; otherwise use the requested native presentation tool. This
+contract keeps scientific communication and review policy; `ppt` owns the
+source ledger, page briefs, editable objects, and final-file acceptance evidence.
 
 ## Contract
 

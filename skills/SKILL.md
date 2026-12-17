@@ -32,43 +32,43 @@ so grouping never hides a capability behind an unrelated name.
 | `zig-dev` | zig-dev | Zig 0.17.1: official documentation, allocator ownership, explicit I/O, comptime, C boundaries, builds, migration, and tests. |
 | `raea-visual` | raea-visual | RAEA video, frame-pure compositions, GPU 3D, footage, sound, and render checks under `visual-production`. |
 | `sound` | sound | Sound effects timed to motion, Freesound sourcing with license filtering, voice design and cloning, narration, ASR timestamps, and audio mastering under `visual-production`. |
+| `ppt` | ppt | Evidence-grounded editable PPTX, paper talks, defenses, native-template edits, print posters, notes, and final-file render QA under `visual-production`. |
 
 Every workflow plugin ships one router skill that lists its member contracts, so
 selecting the plugin exposes each contract inside it.
 
-`scriptcat-mod-dev`, `julia-dev`, `zig-dev`, `godot-dev`, and `windhawk-mod-dev` are standalone
-plugins affiliated with `engineering`. Each bundles its own icon, skill entries,
-and references and installs from the Codex plugin marketplace; a skills root
+`scriptcat-mod-dev`, `julia-dev`, `zig-dev`, `godot-dev`, and `windhawk-mod-dev`
+are standalone plugins affiliated with `engineering`. Each bundles its own icon,
+skill entries, and references and installs from the marketplace; a skills root
 cannot carry their CLI or hook configuration. `scriptcat-mod-dev` ships
-`scriptcat-userscript` for ScriptCat userscripts, and `julia-dev` ships a
-package scaffold and performance audit alongside its references.
+`scriptcat-userscript`, and `julia-dev` ships a package scaffold and audit.
 
 Install `raea-visual` alongside `visual-production` for RAEA work. The umbrella
 owns story, quality, and delivery; the affiliate owns engine mechanics and
 returns renders and check evidence. The RAEA CLI is installed separately.
 
-Install `sound` alongside `visual-production` for audio work: it owns the cue
-sheet, voice and transcript manifests, attribution, and the measured mix.
+Install `ppt` alongside `visual-production` for editable PowerPoint and print
+posters (source ledgers, page briefs, native/template production, final-file
+checks), and `sound` for audio (cue sheet, voice and transcript manifests,
+attribution, and the measured mix).
 
-`engineering` ships one dispatcher process per hook event. It runs the GPT with
-Taste steering on `SessionStart`, `UserPromptSubmit`, and `SubagentStart`, the
-delivery guard on `PreToolUse`, and a `PreToolUse` guard that keeps Windows
-terminal work on PowerShell 7 by denying other shells.
+`engineering` ships one dispatcher process per hook event: GPT with Taste
+steering on `SessionStart`, `UserPromptSubmit`, and `SubagentStart`; the delivery
+guard on `PreToolUse`; and a `PreToolUse` guard that keeps Windows terminal work
+on PowerShell 7 by denying other shells.
 
-`scriptcat-mod-dev` ships one `UserPromptSubmit` pointer to its userscript
-skill.
+`scriptcat-mod-dev` ships a `UserPromptSubmit` pointer to its userscript skill.
 
 The same dispatcher carries the delivery-loop guard: a `PreToolUse` step that
 permits reviewer sub-agents only inside an `azflow review-open` window and
-auto-approves repeated reads, tests, and a goal's own `--allow` patterns, and a
-`Stop` step that restarts a turn stuck in a dead loop, continues an active goal,
-and repairs a stalled run within bounds, so independent review and loop control
-install with the workflow that runs the longest turns.
+auto-approves repeated reads, tests, and a goal's own `--allow` patterns, plus a
+`Stop` step that restarts a dead loop, continues an active goal, and repairs a
+stalled run within bounds.
 
 `design`, `visual-assets`, and `visual-production` ship a `UserPromptSubmit`
 hook that matches a visual request, in English or Chinese, against their own
-keywords and injects a pointer to the plugin's router skill. The hook guarantees the pointer is
-visible; it does not guarantee the model follows it.
+keywords and injects a pointer to the router skill. The hook guarantees the
+pointer is visible, not that the model follows it.
 
 `tools/catalog/plugins.json` is the distribution registry; `skills.json` stays the
 canonical module and alias source. A module plugin ships the workflow of the
