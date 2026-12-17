@@ -2,6 +2,28 @@
 
 AzSkills includes Skills that were independently rewritten or synthesized after studying public third-party methodologies, plus a small set of reusable visual assets. These notices make provenance explicit without mechanically vendoring unrelated repositories.
 
+## PPT methodology studies
+
+The independently authored `plugins/ppt/` contracts synthesize eight repositories
+inspected on December 17, 2026. Pinned revisions, practice-by-practice adoption,
+and rejected defaults are recorded in
+[source-practices.md](../plugins/ppt/references/source-practices.md).
+
+- [MoSwwzc/evidence-slides](https://github.com/MoSwwzc/evidence-slides): no license grant found in the inspected snapshot.
+- [Gabberflast/academic-pptx-skill](https://github.com/Gabberflast/academic-pptx-skill): root MIT license; skill frontmatter also states proprietary terms, so the snapshot has conflicting license signals.
+- [M1n-n9/academic-ppt-master](https://github.com/M1n-n9/academic-ppt-master): root MIT license.
+- [MicDZ/paper-presentation-slides-skill](https://github.com/MicDZ/paper-presentation-slides-skill): root MIT license.
+- [fangyuanopus/literature-report-ppt-builder](https://github.com/fangyuanopus/literature-report-ppt-builder): root MIT license.
+- [MohamedBayan/scientific-poster-skill](https://github.com/MohamedBayan/scientific-poster-skill): no license grant found in the inspected snapshot.
+- [jexinstar/research-presentation](https://github.com/jexinstar/research-presentation): no license grant found in the inspected snapshot.
+- [zouchenzhen/thesis-defense-pptx-skill](https://github.com/zouchenzhen/thesis-defense-pptx-skill): root Apache-2.0 license.
+
+Only public methodology was studied. No upstream prompt prose, scripts,
+templates, example decks, fonts, figures, or other assets are distributed with
+the PPT plugin. Its prose and icon are original AzSkills work. The plugin does
+not imply affiliation, upstream endorsement, or permission to reuse figures
+from user-supplied papers.
+
 ## GPT with Taste
 
 The Codex plugin includes GPT with Taste's Main, Sub, and Independent recipes, its three steering prompts, and adapted Codex hook routing from https://github.com/NB-Corp/gpt-with-taste. Copyright (c) NB-Corp. These files are distributed under the upstream MIT License in `plugins/codex-plugin/taste/LICENSE`. The hook integration is adapted for AzSkills packaging and automatic Codex lifecycle events; the upstream installer and unrelated client adapters are not included.
