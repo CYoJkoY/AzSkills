@@ -191,7 +191,7 @@
     {
       "id": "visual-production",
       "kind": "module",
-      "version": "7.16.0",
+      "version": "7.17.0",
       "modules": [
         "frontend-slides",
         "scientific-presentation",
