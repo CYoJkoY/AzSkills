@@ -118,6 +118,18 @@ Focus uses a solid 2px indigo outline with 2px offset, without glow.
 Success, warning and danger map to moss, ochre and cinnabar respectively;
 words and glyphs distinguish destructive/error states from primary actions.
 
+State feedback is executable in the preview, not only described here. A pending
+action keeps its verb, exposes `aria-busy="true"`, shows a ring, and returns a
+result in a polite live region. Loading uses a skeleton inside an `aria-busy`
+region; empty, no-results, error and offline share one calm frame with a next
+action, and partial data keeps what loaded beside a named notice. Each state
+carries a word or glyph, so none depends on colour alone.
+
+Scrollable regions use `scrollbar-gutter: stable`, contained overscroll, thin
+scrollbars and an edge shadow that disappears at each end; sticky headers sit
+inside the scroller rather than on the page. View changes use one short settle
+(`wb-view-in`), not slides or zoom.
+
 ### Spacing scale
 
 One primitive ramp, three application tiers. Never invent an off-ramp value for a one-off gap; take the nearest step or add a named semantic token.
@@ -189,6 +201,8 @@ Changing density must not hide labels, remove focus indicators, or reduce touch 
 - Preserve sidebar selection, search query, filters, and panel visibility while switching between related views where feasible.
 - Provide empty, no-results, loading, and failure states with a next action; do not leave blank panels.
 - Respect `prefers-reduced-motion`. Use short, smooth state transitions (typically 100–180ms) without bounce or exaggerated zoom; do not animate layout for decoration. Reduced motion keeps visible static feedback.
+- Keep loading, empty, no-results, error, offline, partial and disabled states distinguishable without colour; every blocked state names a recovery path.
+- Scroll containers own their boundaries: stable gutter, contained overscroll, and an edge cue that vanishes at the end.
 - Avoid modal dialogs when an inline or side-panel interaction can accomplish the same task without blocking context.
 
 ## Content and navigation
@@ -577,6 +591,10 @@ this identity document does not introduce a parallel timing scale.
 - [ ] Light/dark themes and compact/comfortable density are represented in the preview.
 - [ ] Sidebar, content, optional panel, and status regions have clear priority.
 - [ ] Search, selection, focus, disabled, loading, success, warning, and error states are visible and distinguishable.
+- [ ] Pending, loading, empty, no-results, error, offline, partial and disabled states are demonstrated in the preview, each with a next action and a non-colour cue.
+- [ ] Scroll regions keep a stable gutter, contain overscroll and show an edge cue only while content continues.
+- [ ] View transitions are one short settle; reduced motion lands on the final state with static feedback intact.
+- [ ] Touch-first layouts approach 44px targets without changing the desktop composition.
 - [ ] Keyboard-only navigation and command/search entry are documented and usable.
 - [ ] Narrow viewport has no horizontal overflow and preserves access to navigation.
 - [ ] Long technical content remains readable; dense lists do not waste vertical space.

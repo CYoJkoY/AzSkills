@@ -38,7 +38,10 @@
 .editorial-pigments .clay{color:var(--accent-clay)}
 .preview-help{margin:var(--wb-space-4) 0 0;font-size:12px;color:var(--wb-danger)}
 .preview-is-focus{outline:2px solid var(--wb-focus);outline-offset:2px}
-.preview-empty{display:grid;gap:var(--wb-space-8);margin-top:var(--wb-space-8)}
+.preview-scroll{max-height:240px;border:1px solid var(--wb-border);border-radius:var(--wb-radius-md);background:var(--wb-surface)}
+.preview-sticky{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:var(--wb-gap-inline);padding:var(--wb-space-8) var(--wb-space-12);border-bottom:1px solid var(--wb-border);background:var(--wb-surface)}
+.preview-stage{display:grid;gap:var(--wb-space-4);margin-bottom:var(--wb-space-8);padding:var(--wb-space-12);border:1px solid var(--wb-border);border-radius:var(--wb-radius-md);background:var(--wb-surface-subtle)}
+.preview-stage p{margin:0;font-size:12px;color:var(--wb-text-secondary)}
 .preview-drawer-toggle{display:none}
 .preview-editorial .wabi-input{min-width:0;max-width:100%;box-sizing:border-box}
 .preview-editorial{padding-block:var(--wb-space-40);background:var(--bg-canvas)}
@@ -97,8 +100,9 @@ html:not([data-surface="workbench"]) .preview-density{display:none}
         <li class="wb-list-item" role="option" tabindex="-1" aria-selected="false">UI Motion</li>
         <li class="wb-list-item" role="option" tabindex="-1" aria-selected="false">README Craft</li>
       </ul>
-      <div id="no-results" class="preview-empty" role="status" hidden>
-        <p class="preview-label" style="margin:0">No matching skills.</p>
+      <div id="no-results" class="wb-empty" role="status" hidden>
+        <p class="wb-empty__title">No matching skills</p>
+        <p class="wb-empty__body">Try a shorter query, or clear the search to see every skill.</p>
         <button class="wb-button" type="button" id="clear-search">Clear search</button>
       </div>
     </div>
@@ -241,6 +245,100 @@ html:not([data-surface="workbench"]) .preview-density{display:none}
         <label class="preview-label" for="skill-name">Skill name</label>
         <input id="skill-name" class="wb-input" value="ui-design" aria-invalid="true" aria-describedby="skill-name-error" style="max-width:220px">
         <p id="skill-name-error" class="preview-help">A skill with this name already exists.</p>
+      </div>
+    </section>
+
+    <section class="preview-section" aria-labelledby="feedback-heading">
+      <h2 id="feedback-heading">Executable states</h2>
+      <div class="preview-grid">
+        <div class="preview-card">
+          <p class="preview-label">Button · pressed, pending, disabled</p>
+          <div class="preview-row">
+            <button class="wb-button" type="button" aria-pressed="true">Pressed</button>
+            <button class="wb-button wb-button--primary" type="button" aria-busy="true">Validating…</button>
+            <button class="wb-button" type="button" disabled>Unavailable</button>
+          </div>
+          <p class="preview-state-note">Pending keeps the verb, adds a ring and exposes `aria-busy`; disabled stays inert.</p>
+        </div>
+        <div class="preview-card">
+          <p class="preview-label">Pending → result · live region</p>
+          <div class="preview-row">
+            <button class="wb-button wb-button--primary" id="validate-action" type="button">Validate bundle</button>
+            <span id="validate-result" class="wb-state" role="status" aria-live="polite"></span>
+          </div>
+          <p class="preview-state-note">The result is announced once, and the action returns to rest.</p>
+        </div>
+      </div>
+      <div class="preview-grid" style="margin-top:var(--wb-space-12)">
+        <div class="preview-card">
+          <p class="preview-label">Loading · skeleton with aria-busy</p>
+          <div aria-busy="true" aria-live="polite" aria-label="Loading skill details">
+            <span class="wb-skeleton wb-skeleton--title"></span>
+            <span class="wb-skeleton wb-skeleton--text"></span>
+            <span class="wb-skeleton wb-skeleton--text wb-skeleton--short"></span>
+          </div>
+        </div>
+        <div class="preview-card">
+          <p class="preview-label">Empty · no results</p>
+          <div class="wb-empty">
+            <span class="wb-empty__icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/></svg></span>
+            <p class="wb-empty__title">Nothing matches “motion”</p>
+            <p class="wb-empty__body">Shorten the query or clear the filter. Every skill is still available.</p>
+            <button class="wb-button" type="button">Clear filter</button>
+          </div>
+        </div>
+        <div class="preview-card">
+          <p class="preview-label">Error · recovery</p>
+          <div class="wb-empty wb-empty--error" role="alert">
+            <span class="wb-empty__icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 20h18z"/><path d="M12 10v4"/><path d="M12 17.5h.01"/></svg></span>
+            <p class="wb-empty__title">Validation failed</p>
+            <p class="wb-empty__body">Three skills reference a missing icon. The rest of the bundle is intact.</p>
+            <button class="wb-button" type="button">Retry validation</button>
+          </div>
+        </div>
+        <div class="preview-card">
+          <p class="preview-label">Offline · partial data</p>
+          <div class="wb-empty wb-empty--offline">
+            <span class="wb-empty__icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a9 9 0 0 1 14 0"/><path d="M8 15.5a5 5 0 0 1 8 0"/><path d="M12 18.5h.01"/><path d="m3 3 18 18"/></svg></span>
+            <p class="wb-empty__title">Working offline</p>
+            <p class="wb-empty__body">Cached skills stay available; new results appear when the connection returns.</p>
+          </div>
+          <div class="wb-notice" role="status" style="margin-top:var(--wb-space-8)">
+            <span class="wb-notice__text">Showing 12 of 18 skills · 6 not synced</span>
+            <button class="wb-button wb-button--ghost" type="button">Retry sync</button>
+          </div>
+        </div>
+      </div>
+      <div class="preview-grid" style="margin-top:var(--wb-space-12)">
+        <div class="preview-card">
+          <p class="preview-label">Scroll · sticky toolbar, stable gutter, edge shadow</p>
+          <div class="wb-scroll wb-scroll--edges preview-scroll" tabindex="0" role="region" aria-label="Scrollable skill index">
+            <div class="preview-sticky"><strong>Skill index</strong><span class="wb-badge">12</span></div>
+            <ul class="wb-list">
+              <li class="wb-list-item" aria-selected="true">ui-design</li>
+              <li class="wb-list-item">design-system</li>
+              <li class="wb-list-item">ui-motion</li>
+              <li class="wb-list-item">readme-craft</li>
+              <li class="wb-list-item">frontend-slides</li>
+              <li class="wb-list-item">diagrams</li>
+              <li class="wb-list-item">style-presets</li>
+              <li class="wb-list-item">logic-symbols</li>
+              <li class="wb-list-item">visual-assets</li>
+              <li class="wb-list-item">remotion-production</li>
+              <li class="wb-list-item">academic-writing</li>
+              <li class="wb-list-item">sound</li>
+            </ul>
+          </div>
+          <p class="preview-state-note">The edge shadow fades at each end; the gutter does not shift when the list grows.</p>
+        </div>
+        <div class="preview-card">
+          <p class="preview-label">Transition · replay view settle</p>
+          <div id="transition-stage" class="preview-stage wb-view-in">
+            <strong>Panel B</strong>
+            <p>One short settle, no slide theatre. Reduced motion shows the final state immediately.</p>
+          </div>
+          <button class="wb-button" id="replay-transition" type="button">Replay transition</button>
+        </div>
       </div>
     </section>
 
@@ -449,6 +547,32 @@ document.querySelector("#rail-search").addEventListener("click", () => {
 
 document.querySelector("#rail-validation").addEventListener("click", () => {
   document.querySelector("#state-heading").scrollIntoView({ block: "start" });
+});
+
+/* Pending -> result: the button keeps its verb, exposes aria-busy, and the
+   outcome is announced once in a polite live region. */
+const validateAction = document.querySelector("#validate-action");
+const validateResult = document.querySelector("#validate-result");
+validateAction.addEventListener("click", () => {
+  if (validateAction.getAttribute("aria-busy") === "true") return;
+  validateAction.setAttribute("aria-busy", "true");
+  validateAction.disabled = true;
+  validateResult.textContent = "";
+  window.setTimeout(() => {
+    validateAction.removeAttribute("aria-busy");
+    validateAction.disabled = false;
+    validateResult.className = "wb-state wb-state--success";
+    validateResult.textContent = "✓ Bundle validated · 12 skills";
+  }, 900);
+});
+
+/* Replay one view settle so the transition can be judged, and let reduced
+   motion settle immediately instead of replaying movement. */
+const transitionStage = document.querySelector("#transition-stage");
+document.querySelector("#replay-transition").addEventListener("click", () => {
+  transitionStage.classList.remove("wb-view-in");
+  void transitionStage.offsetWidth;
+  transitionStage.classList.add("wb-view-in");
 });
 </script>
 </body>

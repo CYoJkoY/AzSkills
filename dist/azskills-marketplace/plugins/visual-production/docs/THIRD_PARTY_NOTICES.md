@@ -481,3 +481,34 @@ profile, exemplar, or script is copied. Several official reporting checklists
 cited by the upstream material carry their own licenses, some non-commercial;
 the AzSkills reference summarizes items in its own words and points authors to
 the official sources.
+
+## UI craft tool review (December 2026)
+
+Fourteen public repositories were reviewed at pinned commits for the UI craft
+round. None is installed, vendored, or shipped as a plugin dependency. The
+table records what each source contributed and whether AzSkills uses it
+directly, suggests it only for a target project that already has the matching
+stack, or deliberately does not adopt it. The selection rationale lives in
+`docs/decisions/implemented/architecture/2026-12-17-ui-craft-tool-selection.md`.
+
+| Repository | Pinned commit | License observed | Disposition |
+| :--- | :--- | :--- | :--- |
+| https://github.com/Leonxlnx/taste-skill | `952435f63acece7d2fcb4b4d3c1786c1c43603e0` | MIT | Absorbed method: house rules and the real-browser gate in `ui-design` craft and art direction. |
+| https://github.com/nextlevelbuilder/ui-ux-pro-max-skill | `b8120d26abb98dd435d8fdc47f780e44475b357b` | MIT | Absorbed method: design intelligence and token architecture; its broad data packs are not copied. |
+| https://github.com/pbakaus/impeccable | `476a2f7f355f3787f9239d553344305d546c070d` | Apache-2.0 | Absorbed method: concrete anti-slop fixes and critique/audit framing; no CLI is brought in. |
+| https://github.com/fontsource/fontsource | `07ceae59982cd7baeaf7761be70e8da88c92ff1f` | MIT | Conditional suggestion for a target project that needs self-hosted fonts; AzSkills has no font runtime. |
+| https://github.com/shadcn-ui/ui | `a934a52d241f9c6648a153680ea52bd13eb924a1` | MIT | Conditional suggestion for an existing React/Tailwind product; not applicable to AzSkills plugins. |
+| https://github.com/lucide-icons/lucide | `4efd7845f98665cbc764c055fa90f3ac526ffc90` | ISC in the repository; GitHub metadata reported NOASSERTION | Icon consistency reference only; the repository keeps its own 24px SVG family. |
+| https://github.com/radix-ui/primitives | `3c6720f26f784c0136162a41419627d0bf7ca6fa` | MIT | Conditional suggestion for a React product that needs unstyled accessible primitives; no dependency added. |
+| https://github.com/emilkowalski/skills | `2f93ed7588b98677c9c7906ff60f9691dc4dd50a` | MIT | Absorbed method: motion construction, review, audit, and vocabulary in `ui-motion`. |
+| https://github.com/motiondivision/motion | `95c12c662dafdc03a923567d930a132b33e585f4` | MIT | Absorbed as an optional interaction capability; no runtime is bundled. |
+| https://github.com/emilkowalski/sonner | `54696217303eb4ba3b14ff6abd9aa7d69e3a38ec` | MIT | Absorbed method: toast and feedback semantics in the preview's pending/result states; no React component is copied. |
+| https://github.com/microsoft/playwright | `d4b2d94168e1ccf49a2e1105cef3f2fec7f342a0` | Apache-2.0 | Verification tool for rendered QA; used locally, not shipped. |
+| https://github.com/storybookjs/storybook | `59de6900fe45553a36cfc356b23db5397286b2a7` | MIT | Not adopted: AzSkills has no component library large enough to justify it. |
+| https://github.com/GoogleChrome/lighthouse | `4e27b45319cd1cea5229a1c0100d7901e985491d` | Apache-2.0 | Conditional verification for a target Web product; not run against this preview. |
+| https://github.com/dequelabs/axe-core | `2c38c3e16dc302b228424e60f42b3e8fa34c43ce` | MPL-2.0 | Conditional accessibility check for a target Web product; not run against this preview. |
+
+The request mentioned fifteen links; the supplied list contained fourteen, so
+fourteen were reviewed. Upstream text, code, assets, and directory structure are
+not reproduced. Licenses describe the reviewed repositories, not AzSkills'
+own material.
