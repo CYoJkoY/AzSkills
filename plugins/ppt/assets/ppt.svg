@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="PPT plugin icon: a slide with a chart and a Doc badge">
+  <rect x="60" y="52" width="392" height="380" rx="100" fill="#4338A3"/>
+  <rect x="110" y="100" width="292" height="220" rx="30" fill="#FAF6EC"/>
+  <rect x="142" y="132" width="140" height="14" rx="7" fill="#4338A3"/>
+  <rect x="154" y="200" width="28" height="74" rx="4" fill="#A79BE8"/>
+  <rect x="210" y="178" width="28" height="96" rx="4" fill="#A79BE8"/>
+  <rect x="266" y="196" width="28" height="78" rx="4" fill="#A79BE8"/>
+  <path d="M148 240 L200 222 L252 232 L304 182 L352 168" fill="none" stroke="#4338A3" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M250 316 L244 352 L284 330 Z" fill="#FAF6EC"/>
+  <rect x="220" y="296" width="228" height="112" rx="56" fill="#FAF6EC"/>
+  <text x="262" y="374" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="58" font-weight="700" fill="#1B1B1F">Doc</text>
+</svg>

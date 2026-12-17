@@ -13,7 +13,7 @@ Every plugin ships with its own manifest, skill entry, trigger description, refe
 | Kind | Plugins | Count |
 | :--- | :--- | :--- |
 | Workflow | engineering, design, visual-assets, visual-production, writing | 5 |
-| Standalone | scriptcat-mod-dev, julia-dev, zig-dev, godot-dev, windhawk-mod-dev, raea-visual, brotato-wiki, academic-writing, sound | 9 |
+| Standalone | scriptcat-mod-dev, julia-dev, zig-dev, godot-dev, windhawk-mod-dev, raea-visual, brotato-wiki, academic-writing, sound, ppt | 10 |
 
 Each workflow plugin bundles the related contracts that a single job needs, and ships one router skill so selecting the plugin exposes every member contract:
 
@@ -34,6 +34,17 @@ workspace, frame-pure composition, GPU 3D, footage, sound, and rendering tools.
 The umbrella routes to the specialist, and the specialist returns inspected
 renders and check evidence to the umbrella. Installing these plugins does not
 install the RAEA application or CLI.
+
+`ppt` is a standalone presentation specialist affiliated with `visual-production`.
+It owns evidence ledgers, takeaway-led storyboards, editable PPTX production,
+paper talks, thesis defenses, template-safe revisions, speaker notes, and
+true-size print posters. It distinguishes package checks from rendered and
+target-application acceptance. Install it for PowerPoint work; the umbrella
+keeps scientific communication and overall quality policy, while HTML-only
+decks remain with `frontend-slides`. No renderer or presentation app is bundled.
+Its icon uses the `Doc` corner badge. See the
+[skill contract](plugins/ppt/skills/ppt/SKILL.md) and
+[eight-source distillation](plugins/ppt/references/source-practices.md).
 
 `sound` is a standalone audio specialist also affiliated with
 `visual-production`. The umbrella keeps the story, visual direction, and
@@ -118,6 +129,7 @@ Ask naturally, for example:
 - "Migrate this Zig package to 0.17.1 and check allocation cleanup." matches the `zig-dev` plugin.
 - "Verify this reference list and tighten my results section." matches the `academic-writing` plugin.
 - "Add whooshes and clicks to this UI animation and master the mix." matches the `sound` plugin.
+- "Turn this paper into a 12-minute editable PPTX with source figures, speaker notes, and a rendered review." matches the `ppt` plugin.
 
 You may name a workflow such as `plugins/architecture/frontend` or a legacy name such as `frontend-architecture`; both resolve to the workflow plugin that owns the contract. Read [routing](skills/routing.md) for outcomes and modes; the [catalog index](skills/SKILL.md) lists every plugin.
 

@@ -191,7 +191,7 @@
     {
       "id": "visual-production",
       "kind": "module",
-      "version": "7.18.0",
+      "version": "7.18.1",
       "modules": [
         "frontend-slides",
         "scientific-presentation",
@@ -325,6 +325,25 @@
         "plugins/academic-writing/references",
         "plugins/academic-writing/assets/academic-writing.png",
         "plugins/academic-writing/assets/academic-writing.svg"
+      ],
+      "hooks": null
+    },
+    {
+      "id": "ppt",
+      "kind": "standalone",
+      "version": "0.1.0",
+      "source": "plugins/ppt",
+      "skills": ["ppt"],
+      "parent": "visual-production",
+      "description": "Create and revise evidence-grounded, editable PPTX decks, paper talks, thesis defenses, and true-size scientific posters with source ledgers, template-safe edits, speaker notes, and final-file render QA.",
+      "icon": "plugins/ppt/assets/ppt.png",
+      "brandColor": "#4338A3",
+      "category": "Productivity",
+      "capabilities": ["Read", "Write"],
+      "extra": [
+        "plugins/ppt/references",
+        "plugins/ppt/assets/ppt.png",
+        "plugins/ppt/assets/ppt.svg"
       ],
       "hooks": null
     },
