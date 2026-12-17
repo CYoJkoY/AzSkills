@@ -59,6 +59,29 @@ Gradients, transparency, layering and light/dark contrast are available when the
 serve the product; validate text against the actual composited background.
 Avoid muddy gray-on-gray, washed-out body text and arbitrary color changes.
 
+### Anti-template defaults
+
+Treat familiar AI-generated treatments as exceptions that need a stated job,
+not as default polish. In particular, do not mark every quotation, note, or
+callout with a saturated vertical bar or tinted box. Use quotation typography,
+spacing, a clear label, or a quiet rule when those choices express the content
+relationship. Reserve a bar for a real, repeated semantic distinction or an
+established product pattern, and apply it consistently.
+
+Also reject the automatic recipe of icon + short uppercase label + rounded card
+for every section; three equal cards for unrelated ideas; pills for ordinary
+metadata; one accent hue per section; and decoration added solely to fill open
+space. Prefer the form implied by the content: prose stays prose, evidence stays
+with its source, comparisons align by dimension, and status has both a semantic
+label and a non-color cue. These are defaults, not bans on a deliberate,
+evidence-based art direction or an explicit user request.
+
+Before adding a component or effect, record its job in the design rationale:
+what relationship or action it communicates, how it improves first-read
+comprehension, and which existing system rule it follows. If removal makes the
+content clearer without losing function, remove it. Inspect the page once with
+color and ornament reduced; its hierarchy and grouping must still read.
+
 ### Highlight without glare
 
 Vivid color is allowed; raw stock saturation is not the goal. For fluorescent

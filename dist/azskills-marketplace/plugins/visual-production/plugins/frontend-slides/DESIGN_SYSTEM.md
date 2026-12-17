@@ -262,6 +262,8 @@ Reject these unless the user explicitly requests them:
 - spring/bounce entrances or scale-pop micro-states
 - animations on every element
 - internal generation notes visible in the presentation
+- saturated quote bars and tinted callout boxes used as generic emphasis
+- assigning an unrelated accent color to every section
 
 ## 12. Refinement Pass
 

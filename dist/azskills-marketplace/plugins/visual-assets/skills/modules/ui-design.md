@@ -100,6 +100,11 @@ are components, not a page architecture.
   chroma, spend highlight color on the key action, selection, focal data and a
   few accents, and balance saturation against quiet surfaces. Avoid pure-color
   clashes, heavy glow and high-frequency flashing.
+- Do not use saturated left bars or tinted boxes as the default treatment for
+  quotes, notes, and callouts. Lead with type, spacing, a semantic label, or a
+  quiet rule; use a stripe only for a real recurring distinction in the product.
+- Reject the habitual icon + uppercase label + rounded card treatment for every
+  section. Choose each structure from its content relationship and task.
 - Establish readable type roles and a deliberate size/weight scale; check line
   height, measure, paragraph rhythm and mixed CJK/Latin proportions. Use
   generous whitespace, clear hierarchy and varied composition; cards group
@@ -183,6 +188,7 @@ and rendered verification. Review and audit modes remain read-only.
 - [ ] One visual thesis is visible in the result; decoration does not substitute for hierarchy.
 - [ ] Product color roles express its identity; soft surfaces retain light and readable contrast.
 - [ ] Highlight color is refined and sparse; no glare, neon bloom or high-frequency flashing.
+- [ ] Quotes and callouts have no habitual accent stripe or tint; any such treatment has a named semantic role.
 - [ ] Type hierarchy reads clearly; whitespace and layout rhythm support the task without card overuse.
 - [ ] Radius, border, shadow, icon and component rules are coherent without blanket decoration.
 - [ ] Short labels are centered within controls, or the user/task alignment is explicit.
