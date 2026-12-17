@@ -182,6 +182,9 @@
   --wb-content-gap: var(--wb-space-16);
   --wb-transition: 140ms var(--ease-ink);
   --wb-press-duration: 90ms;
+  --wb-transition-enter: 220ms var(--ease-paper);
+  --wb-transition-exit: 140ms var(--ease-ink);
+  --wb-scroll-shadow: 14px;
 }
 
 /* Press feedback: one quick, subtle compression; no bounce. */
@@ -703,6 +706,211 @@ a {
 .wb-chip--warning { color: var(--wb-warning); }
 .wb-chip--error { color: var(--wb-danger); }
 .wb-chip--neutral { color: var(--wb-text-secondary); }
+
+/* ============================================================================
+   Workbench feedback · pending, skeleton, empty, error and recovery
+   Every state pairs a tone with a word or glyph; none relies on colour alone.
+   ============================================================================ */
+
+/* Pending: the label keeps the verb, the ring only repeats it visibly. */
+.wb-button[aria-busy="true"],
+.wb-button[data-pending="true"] {
+  cursor: progress;
+}
+
+.wb-button[aria-busy="true"]::before,
+.wb-button[data-pending="true"]::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: wb-spin 720ms linear infinite;
+}
+
+@keyframes wb-spin {
+  to { transform: rotate(1turn); }
+}
+
+/* Skeleton: one sheen, never a rainbow; static tone is the reduced fallback. */
+.wb-skeleton {
+  display: block;
+  position: relative;
+  min-height: 1em;
+  overflow: hidden;
+  border-radius: var(--wb-radius-sm);
+  background: var(--wb-surface-subtle);
+}
+
+.wb-skeleton + .wb-skeleton { margin-top: var(--wb-space-8); }
+
+.wb-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--wb-surface) 72%, transparent),
+    transparent
+  );
+  animation: wb-sheen 1400ms var(--ease-paper) infinite;
+}
+
+.wb-skeleton--text { height: 0.8em; }
+.wb-skeleton--title { width: 45%; height: 1.1em; }
+.wb-skeleton--short { width: 65%; }
+
+@keyframes wb-sheen {
+  to { transform: translateX(100%); }
+}
+
+/* Empty, no-results, offline and error share one calm frame; only the
+   message, tone and recovery action change. */
+.wb-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--wb-space-8);
+  padding: var(--wb-space-24) var(--wb-space-16);
+  border: 1px dashed var(--wb-border);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  color: var(--wb-text-secondary);
+  text-align: center;
+}
+
+.wb-empty__icon {
+  display: inline-flex;
+  color: var(--wb-text-muted);
+}
+
+.wb-empty__title {
+  margin: 0;
+  color: var(--wb-text);
+  font-weight: 600;
+}
+
+.wb-empty__body {
+  max-width: 40ch;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.wb-empty--error {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--wb-danger) 35%, var(--wb-border));
+  background: color-mix(in srgb, var(--wb-danger) 4%, var(--wb-surface));
+}
+
+.wb-empty--error .wb-empty__icon,
+.wb-empty--error .wb-empty__title {
+  color: var(--wb-danger);
+}
+
+.wb-empty--offline {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--wb-warning) 35%, var(--wb-border));
+}
+
+.wb-empty--offline .wb-empty__icon {
+  color: var(--wb-warning);
+}
+
+/* Inline recovery strip for partial data: keep what loaded, name what did not. */
+.wb-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wb-space-8);
+  padding: var(--wb-space-8) var(--wb-space-12);
+  border-left: 2px solid var(--wb-warning);
+  background: var(--wb-surface-subtle);
+  color: var(--wb-text-secondary);
+  font-size: 12px;
+}
+
+.wb-notice--error { border-left-color: var(--wb-danger); }
+
+.wb-notice__text { min-width: 0; flex: 1 1 14ch; }
+
+/* ============================================================================
+   Workbench scrolling · stable gutter, contained overscroll, edge shadows
+   ============================================================================ */
+
+.wb-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wb-border-strong) transparent;
+  scroll-padding-block: var(--wb-space-12);
+}
+
+.wb-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.wb-scroll::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: var(--wb-radius-pill);
+  background: var(--wb-border-strong);
+  background-clip: padding-box;
+}
+
+.wb-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Edge shadows appear only while content continues in that direction:
+   the local gradients cover the shadow once the edge is reached. */
+.wb-scroll--edges {
+  background:
+    linear-gradient(var(--wb-canvas) 30%, transparent) local top,
+    linear-gradient(transparent, var(--wb-canvas) 70%) local bottom,
+    radial-gradient(farthest-side at 50% 0, color-mix(in srgb, var(--wb-text) 14%, transparent), transparent) scroll top,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--wb-text) 14%, transparent), transparent) scroll bottom;
+  background-repeat: no-repeat;
+  background-size: 100% var(--wb-scroll-shadow), 100% var(--wb-scroll-shadow), 100% 6px, 100% 6px;
+  background-attachment: local, local, scroll, scroll;
+}
+
+/* ============================================================================
+   Workbench view transitions · one short ink settle, no slide theatre
+   ============================================================================ */
+
+@keyframes wb-view-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.wb-view-in {
+  animation: wb-view-in var(--wb-transition-enter) both;
+}
+
+.wb-view-in--fast {
+  animation-duration: var(--wb-transition-exit);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wb-scroll {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Touch-first surfaces approach the 44px target without changing layouts. */
+@media (pointer: coarse) {
+  .wb-button,
+  .wb-input,
+  .wb-activity-button,
+  .wb-select {
+    min-height: 44px;
+  }
+}
 
 /* ============================================================================
    Workbench responsiveness
@@ -1303,6 +1511,23 @@ html:not([data-surface="workbench"]) ::selection {
 
   .wb-button:active,
   .wabi-button:active {
+    animation: none;
+  }
+
+  /* Pending keeps its ring as a static outline; the skeleton drops its sheen
+     and keeps the flat tone, so loading is still visible without movement. */
+  .wb-button[aria-busy="true"]::before,
+  .wb-button[data-pending="true"]::before {
+    animation: none;
+    border-top-color: currentColor;
+    opacity: 0.6;
+  }
+
+  .wb-skeleton::after {
+    display: none;
+  }
+
+  .wb-view-in {
     animation: none;
   }
 }

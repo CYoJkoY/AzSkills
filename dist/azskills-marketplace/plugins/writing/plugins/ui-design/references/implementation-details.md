@@ -382,6 +382,32 @@ Use at least one static cue for important state changes. Motion can reinforce th
 
 Never make hover a prerequisite for an action.
 
+### Pending, loading, and recovery
+
+- A pending action keeps its verb and its width, sets `aria-busy="true"`, and
+  blocks a second submit; the result then replaces the pending state in a live
+  region. Do not swap the label for a spinner alone.
+- Loading placeholders mirror the final layout (title, lines, short line) inside
+  an `aria-busy` region. A skeleton without reduced size is better than a jump
+  when data arrives.
+- Empty, no-results, error and offline share one frame: what happened, why, and
+  the next action. Error states are announced; recoverable errors keep the
+  user's input and offer retry.
+- Partial data is a first-class state: keep what loaded, name what did not, and
+  place the notice beside the affected region rather than replacing the page.
+- Disabled controls stay inert and explain the reason through nearby text or a
+  tooltip; they never look pressable.
+
+### Scroll and view transitions
+
+- Scrollable regions own their boundary: `scrollbar-gutter: stable`,
+  `overscroll-behavior: contain`, a thin scrollbar, and an edge shadow that
+  disappears once the end is reached. Sticky headers live inside the scroller.
+- Keep scroll position across back navigation and preserve the focused item
+  when lists filter or reflow.
+- View changes use one short settle (enter 180–240ms, exit 120–180ms). Avoid
+  slides and zooms between peer views; reduced motion lands on the final state.
+
 ## 14. Forms and task flows
 
 Use native semantics first:
