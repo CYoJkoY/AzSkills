@@ -174,6 +174,12 @@ without color, the composition is not finished.
 
 For reviews, rank findings by user impact and give one smallest corrective action
 per finding. Separate observation, principle, recommendation, and tradeoff.
+When refining a product, use the scoped diagnosis and staged workflow in
+[implementation details](../../plugins/ui-design/references/implementation-details.md#24-anti-template-refinement-workflow).
+Treat visual heuristics as leads to verify, preserve the task wiring, and do not
+change navigation, business behavior, analytics, or product identity without
+authorization. A logo-hidden specificity check can reveal generic composition;
+it does not justify adding novelty without evidence from the product.
 
 ## Motion branch
 

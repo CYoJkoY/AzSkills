@@ -590,3 +590,49 @@ Before calling a surface complete, inspect:
 - reduced motion
 
 A UI that only works with ideal content is unfinished.
+
+## 24. Anti-template refinement workflow
+
+Use this workflow for broad polish, critique, anti-template requests, and visual
+refinement. Keep the scope to the named screens; when none are named, inspect
+the entry screen and the main task path rather than sweeping the whole product.
+
+1. **Read the product first.** Identify the top task, user, use context, current
+   brand and design source. Inspect the actual running surface when available.
+   Walk the task as a new user, a returning user in a hurry, and a keyboard or
+   assistive-technology user with enlarged text.
+2. **Diagnose before styling.** Rank task friction, truthfulness, access and
+   responsive failures ahead of generic-looking composition. Record what works
+   so a refinement preserves it. Heuristics and automated scans point to places
+   to inspect; confirm each finding in context. For code-only review, mark
+   rendered appearance and runtime performance as unverified.
+3. **Choose the change size.** For a healthy surface, state that and stop after
+   offering a few precise optional refinements. For a mostly coherent surface,
+   fix only confirmed issues. For pervasive hierarchy, identity, interaction,
+   or state failures, write a short product-grounded direction before editing:
+   purpose, use context, character, focal content, and one repeatable signature.
+   Pause for agreement when the task did not already authorize implementation
+   or a substantial identity change.
+4. **Protect the task wiring.** Before editing, note the routes, links, fields,
+   handlers, analytics hooks, keyboard actions, accessible names, and test IDs
+   affected by the scope. Preserve business logic, data flow, navigation, and
+   frequently used controls. Do not silently change a control's location or
+   meaning; ask first when the task requires it.
+5. **Refine in layers.** Remove unnecessary elements first. Then work through
+   tokens, shared components, scoped screens from highest impact to lowest,
+   state and accessibility details, and motion last. On each screen establish
+   spacing and grouping before color, icons, copy, type, layout, component
+   detail, and motion. Keep real content prominent; do not replace one familiar
+   template with a quieter card-and-badge template.
+6. **Verify what changed.** Re-run the task through the changed controls, check
+   the recorded wiring, inspect relevant themes and viewports, and review the
+   result without relying on color or motion. Check empty, loading, error,
+   disabled, and recovery states when applicable. Use a fresh-context visual
+   review when available; give it the product purpose and rendered result, then
+   resolve actionable findings. State checks that could not be run.
+
+For substantial visual changes, the handoff records the scope, confirmed
+findings, retained working patterns, direction, wiring compatibility, checks
+actually run, unresolved limits, and any rewritten product copy at its source.
+Do not create a score or a saved audit artifact unless the product's workflow
+already uses one.

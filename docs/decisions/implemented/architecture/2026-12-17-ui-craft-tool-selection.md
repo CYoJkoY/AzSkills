@@ -33,6 +33,11 @@ TypeScript hooks/guards 和一份 CSS 设计系统组成。现有设计契约已
   本机已有 Playwright，但没有它自带的 Chromium 或 headless shell，因此本次
   通过 Playwright 驱动系统 Microsoft Edge 做真实渲染检查；
   Lighthouse 与 axe 只在目标是 Web 产品时按需调用。
+- 新增复核 `unslop-anything`（MIT，commit
+  `645fc9898720588c8d4a0d2c4ef3035bbaea280a`）的方法取舍：吸收其先诊断再治疗、
+  按影响选择改动幅度、真实性优先、把检测结果当线索核实、保护页面 wiring、
+  identity-hidden / neighbor specificity checks 和 fresh-context 复核；这些规则并入
+  `ui-design` 已有参考，不另建插件或复刻检测器、评分报告、项目状态目录。
 - Wabi Press 保持纸墨身份与现有类名、主题 API、别名兼容。新增的能力是
   可执行的状态与滚动层：`wb-skeleton`、`wb-empty`（含 error/offline）、
   `wb-notice`、`wb-scroll`（稳定滚动槽、contained overscroll、边缘阴影）、
@@ -52,6 +57,10 @@ TypeScript hooks/guards 和一份 CSS 设计系统组成。现有设计契约已
   兼容性；在现有 CSS 中增量补齐状态层，代价更小、证据更直接。
 - 把 Playwright、Storybook、Lighthouse 纳入常规依赖：对单页预览而言过重，
   Storybook 需要组件库规模，Lighthouse 只在 Web 交付时有意义。
+- 安装或复制 `unslop-anything` 的检测器与自动报告：其跨 Web 和原生的
+  JavaScript 规则引擎、访问目录约定与本仓库 Markdown/CSS 契约无直接运行时接口；
+  检测会跳过大量路径，模式命中还需人工确认。吸收可迁移方法并使用已有验证栈，
+  更符合插件边界，也避免把启发式当成设计结论。
 
 ## Consequences
 
@@ -62,3 +71,8 @@ TypeScript hooks/guards 和一份 CSS 设计系统组成。现有设计契约已
 明暗主题与 reduced-motion 下检查，结果记录在对应 issue/PR。
 尚存缺口：预览是静态示例，不替代真实产品中的数据流；axe 与 Lighthouse
 未对预览运行，因为它们不是本次交付目标的 Web 产品。
+
+后续补强：针对平静、浅色的“新模板”补上审查提示，并明确提示只是假设；
+真实度、任务路径、既有 wiring 与产品差异由 ui-design 工作流负责检查，
+并记录实际运行的验证与未检查事项。该增量继续使用现有 Node、TypeScript、
+Markdown/CSS 和插件打包方式，不增加运行时依赖。
