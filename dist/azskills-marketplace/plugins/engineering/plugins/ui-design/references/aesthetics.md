@@ -34,6 +34,9 @@ Reject unless the product context specifically justifies it:
 - purple-gradient SaaS defaults
 - interchangeable card grids used as the whole page
 - excessive rounded containers, pills, badges, and dividers
+- colored left bars or saturated fills used by default for quotes, notes, and callouts
+- the repeated icon + uppercase label + card recipe for ordinary sections
+- one unrelated accent color per section or component
 - arbitrary glass, glow, blur, bevel, chrome, or 3D
 - generic hero sections added to component-level work
 - invented metrics, testimonials, badges, or CTAs
@@ -62,6 +65,8 @@ Distinctive does not mean noisy. Restrained precision is valid.
 | Adding elements just to fill space | Elements that clarify purpose, grouping, or orientation |
 | Saturated color across large areas | A considered highlight budget and clear color hierarchy |
 | Cards as the default container for every section | Layout structures chosen for the content and task |
+| A saturated stripe as the default quote or callout treatment | Typography, spacing, semantic labels, or a quiet rule; keep a stripe only for a real recurring distinction |
+| A new accent hue for every section | A small role-based palette with one clear visual lead |
 | Oversized radii on every component | A consistent radius family sized by component role |
 | Heavy shadows on every surface | Tonal depth and shadows only where layering needs explanation |
 | Complex motion that competes with content | Natural, smooth feedback that respects reduced motion |
@@ -116,6 +121,7 @@ Before returning a visual change, answer:
 4. Which state is missing or indistinguishable?
 5. What happens with long text, CJK, RTL, and 200 percent zoom?
 6. Is the change smaller than the defect requires?
+7. Did a stripe, tint, badge, or icon enter by habit? Name its semantic job or remove it.
 
 ## Output
 

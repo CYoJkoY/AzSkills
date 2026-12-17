@@ -129,7 +129,7 @@
     {
       "id": "design",
       "kind": "module",
-      "version": "7.15.5",
+      "version": "7.17.0",
       "modules": [
         "design-system",
         "ui-design",
@@ -162,7 +162,7 @@
     {
       "id": "visual-assets",
       "kind": "module",
-      "version": "7.15.5",
+      "version": "7.16.0",
       "modules": [
         "logo-generator",
         "photo-abstract-editorial",
@@ -191,7 +191,7 @@
     {
       "id": "visual-production",
       "kind": "module",
-      "version": "7.17.0",
+      "version": "7.18.0",
       "modules": [
         "frontend-slides",
         "scientific-presentation",
@@ -253,7 +253,7 @@
     {
       "id": "writing",
       "kind": "module",
-      "version": "7.18.3",
+      "version": "7.19.0",
       "modules": [
         "document-writing",
         "localization",

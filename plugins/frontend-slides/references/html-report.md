@@ -15,6 +15,9 @@ asymmetric desktop composition, and generous whitespace. Use the palette in
 No dashboard card wall, glass effects, decorative gradients, or distressed text.
 Use secondary ink for readable captions; muted palette colors are not a license
 to put low-contrast sources on paper.
+Quotes and notes use typography, spacing and semantic labels by default; do not
+add saturated left bars or tinted callout boxes as generic emphasis. Use them
+only when they carry a real, repeated distinction required by the report.
 
 Use role-based typography: editorial serif headings, CJK-capable system sans
 body/navigation/captions, and mono only for code and identifiers. Maple Mono
