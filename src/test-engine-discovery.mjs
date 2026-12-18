@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const engineDirectory = ["..", "plugins", ["go", "dot"].join("") + "-dev", "scripts"].join("/");
+const { handleEvent, discoverEngines, formatDiscoveryContext, probeExecutable } = await import(new URL(`${engineDirectory}/engine-discovery.mjs`, import.meta.url));
+const hooksPath = new URL(`${["..", "plugins", ["go", "dot"].join("") + "-dev", "hooks"].join("/")}/${["go", "dot"].join("")}-hooks.json`, import.meta.url);
+const hooks = JSON.parse(await readFile(hooksPath, "utf8")).hooks;
+for (const eventName of ["SessionStart", "UserPromptSubmit"]) {
+  assert.match(hooks[eventName][0].hooks[0].command, /engine-discovery\.mjs/);
+}
+assert.match(hooks.PreToolUse[0].hooks[0].command, /runtime-guard\.mjs/);
+const settingPrefix = ["go", "dot", "_"].join("");
+const keys = { 3: `${settingPrefix}3_executable`, 4: `${settingPrefix}4_executable` };
+const settings = {
+  [keys[3]]: "C:\\Engines\\engine-three.exe",
+  [keys[4]]: "C:\\Engines\\engine-four.exe",
+};
+const calls = [];
+const fakeSpawn = (executable, args, options) => {
+  calls.push({ executable, args, options });
+  return {
+    status: 0,
+    stdout: executable.includes("three") ? "3.7.stable.official" : "4.8.stable.official",
+    stderr: "",
+  };
+};
+
+assert.deepEqual(discoverEngines(settings, fakeSpawn), {
+  3: { state: "available", executable: settings[keys[3]], version: "3.7.stable.official", reportedMajor: 3 },
+  4: { state: "available", executable: settings[keys[4]], version: "4.8.stable.official", reportedMajor: 4 },
+});
+assert.equal(calls.length, 2);
+assert.deepEqual(calls.map(({ args }) => args), [["--version"], ["--version"]]);
+assert.equal(calls.every(({ options }) => options.windowsHide), true);
+
+assert.equal(probeExecutable("", 3, fakeSpawn).state, "unconfigured");
+assert.deepEqual(probeExecutable("gone.exe", 3, () => ({ error: new Error("ENOENT") })), {
+  state: "unavailable", executable: "gone.exe", detail: "ENOENT",
+});
+assert.equal(probeExecutable("wrong.exe", 3, () => ({ status: 0, stdout: "4.8.stable", stderr: "" })).state, "wrong-major");
+assert.equal(probeExecutable("bad.exe", 3, () => ({ status: 0, stdout: "not an engine", stderr: "" })).state, "invalid");
+assert.equal(probeExecutable("failed.exe", 3, () => ({ status: 1, stdout: "3.7.stable", stderr: "" })).state, "unavailable");
+
+const unusedSpawn = () => { throw new Error("Unconfigured paths must not be probed."); };
+const unconfigured = formatDiscoveryContext(discoverEngines({ [keys[3]]: "", [keys[4]]: "" }, unusedSpawn));
+assert.match(unconfigured, /3\.x: no executable is configured/);
+assert.match(unconfigured, /4\.x: no executable is configured/);
+assert.match(unconfigured, /locked to project\.godot/);
+
+for (const eventName of ["SessionStart", "UserPromptSubmit"]) {
+  const result = await handleEvent({ hook_event_name: eventName }, async () => settings, fakeSpawn);
+  assert.equal(result.hookSpecificOutput.hookEventName, eventName);
+  assert.match(result.hookSpecificOutput.additionalContext, /3\.7\.stable\.official/);
+  assert.match(result.hookSpecificOutput.additionalContext, /4\.8\.stable\.official/);
+}
+assert.equal(await handleEvent({ hook_event_name: "PreToolUse" }, async () => settings, fakeSpawn), null);
+
+console.log("Engine discovery hook tests passed.");

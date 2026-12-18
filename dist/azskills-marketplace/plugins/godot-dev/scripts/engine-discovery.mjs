@@ -1,0 +1,78 @@
+import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
+
+const engineName = ["Go", "dot"].join("");
+const settingPrefix = ["go", "dot", "_"].join("");
+const { readSettings } = await import(new URL("./settings.mjs", import.meta.url));
+const settingKeys = { 3: `${settingPrefix}3_executable`, 4: `${settingPrefix}4_executable` };
+
+export function probeExecutable(executable, expectedMajor, spawnSyncImpl = spawnSync) {
+  if (!executable) return { state: "unconfigured", executable: "" };
+  const result = spawnSyncImpl(executable, ["--version"], { encoding: "utf8", windowsHide: true });
+  if (result.error) return { state: "unavailable", executable, detail: result.error.message };
+  if (result.status !== 0) return { state: "unavailable", executable, detail: `Version check exited with status ${result.status}.` };
+  const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`.trim();
+  const match = /\b(3|4)\.\d+(?:\.\d+)?\b/.exec(output);
+  if (!match) return { state: "invalid", executable, detail: "The executable did not report a supported engine version." };
+  const reportedMajor = Number(match[1]);
+  const version = output.split(/\r?\n/, 1)[0];
+  if (reportedMajor !== expectedMajor) return { state: "wrong-major", executable, version, reportedMajor };
+  return { state: "available", executable, version, reportedMajor };
+}
+
+export function discoverEngines(settings, spawnSyncImpl = spawnSync) {
+  return Object.fromEntries([3, 4].map((major) => [
+    major,
+    probeExecutable(settings[settingKeys[major]]?.trim() ?? "", major, spawnSyncImpl),
+  ]));
+}
+
+function describe(major, result) {
+  const label = `${engineName} ${major}.x`;
+  if (result.state === "available") return `${label}: available at ${result.executable} (${result.version}).`;
+  if (result.state === "unconfigured") return `${label}: no executable is configured.`;
+  if (result.state === "wrong-major") return `${label}: configured path reported ${engineName} ${result.reportedMajor}.x; unavailable for this project major (${result.executable}).`;
+  return `${label}: configured executable is ${result.state} (${result.executable})${result.detail ? `: ${result.detail}` : ""}.`;
+}
+
+export function formatDiscoveryContext(results) {
+  return [
+    `${engineName} Dev local runtime discovery:`,
+    describe(3, results[3]),
+    describe(4, results[4]),
+    "Project runtime remains locked to project.godot; use the configured matching executable only.",
+  ].join("\n");
+}
+
+export async function handleEvent(event, settingsReader = readSettings, spawnSyncImpl = spawnSync) {
+  if (!event || !["SessionStart", "UserPromptSubmit"].includes(event.hook_event_name)) return null;
+  const results = discoverEngines(await settingsReader(), spawnSyncImpl);
+  return {
+    continue: true,
+    hookSpecificOutput: {
+      hookEventName: event.hook_event_name,
+      additionalContext: formatDiscoveryContext(results),
+    },
+  };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  let event;
+  try {
+    event = JSON.parse(await new Promise((resolve, reject) => {
+      let input = "";
+      process.stdin.setEncoding("utf8");
+      process.stdin.on("data", (chunk) => { input += chunk; });
+      process.stdin.on("end", () => resolve(input));
+      process.stdin.on("error", reject);
+    }));
+  } catch {
+    process.exit(0);
+  }
+  try {
+    const result = await handleEvent(event);
+    if (result) process.stdout.write(`${JSON.stringify(result)}\n`);
+  } catch {
+    process.exit(0);
+  }
+}
