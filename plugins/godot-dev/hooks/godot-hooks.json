@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/scripts/runtime-guard.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Enforcing the Godot project-version lock"
+          }
+        ]
+      }
+    ]
+  }
+}
