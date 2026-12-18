@@ -161,12 +161,22 @@ it.
 
 ## Final gate
 
-After the static check passes, read `godot_3_executable` with
-`godot_settings_read`. Use that configured executable when non-empty; only when
-the setting is blank, use an already-installed `godot` from `PATH`. Never
-download or install Godot, an SDK, or a toolchain for verification. If the
-selected local executable is unavailable or reports the wrong version, report
-runtime verification as unavailable and keep the static-check result separate.
-Run the actual Godot 3.6 parser or a headless project check when the selected
-executable and project are available. Report the exact command, exit code,
-parser or runtime output, and any remaining unverified items.
+Project-specific engine commands must go through the Godot Dev runtime lock:
+
+```text
+node "<plugin-root>/scripts/project-runtime.mjs" --project "<project>" -- --headless --quit
+```
+
+The runner detects `config_version=4`, binds `--path` and the working directory
+to the project, and uses only `godot_3_executable` (or an already-installed
+`godot` from `PATH` when that setting is blank). It checks the executable's
+reported major version before launch and never falls back to Godot 4. The
+PreToolUse hook denies direct Godot executable calls. If any `.uid` metadata is
+present in a Godot 3 project, runtime launch is refused; do not open the project
+with Godot 4 to inspect or remove it.
+
+After the static check passes, use the project-runtime command above to run the
+actual Godot 3.6 parser or a headless project check. The runner reads the engine
+settings, never downloads or installs Godot, and reports an unavailable runtime
+when the matching local executable is absent or invalid. Report its exact
+command, exit code, output, and remaining unverified items.
