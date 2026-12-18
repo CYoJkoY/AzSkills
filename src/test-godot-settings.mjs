@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { handleRequest } from "../plugins/godot-dev/scripts/mcp-server.mjs";
-import { DEFAULTS, readSettings, updateSettings } from "../plugins/godot-dev/scripts/settings.mjs";
+import { DEFAULTS, PROPERTIES, readSettings, updateSettings } from "../plugins/godot-dev/scripts/settings.mjs";
 
 const directory = await mkdtemp(path.join(os.tmpdir(), "azskills-godot-settings-"));
 const settingsFile = path.join(directory, "settings.json");
@@ -12,6 +12,21 @@ const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".
 
 try {
   assert.deepEqual(await readSettings(settingsFile), DEFAULTS);
+  for (const property of Object.values(PROPERTIES)) {
+    assert.match(property.description, /已有的 godot/);
+    assert.match(property.description, /不要下载或安装 Godot/);
+    assert.match(property.description, /仅做静态检查/);
+  }
+  for (const skillPath of [
+    path.join(pluginRoot, "skills/godot-3-dev/SKILL.md"),
+    path.join(pluginRoot, "skills/godot-4-dev/SKILL.md"),
+  ]) {
+    const skill = await readFile(skillPath, "utf8");
+    assert.match(skill, /Only when that setting is blank/);
+    assert.match(skill, /Never download\nor install Godot/);
+    assert.match(skill, /continue with static checks/);
+    assert.doesNotMatch(skill, /ideally 3\.6|ideally 4\.8/);
+  }
   await updateSettings({ godot_3_executable: "C:\\Godot3\\godot.exe" }, settingsFile);
   const saved = await updateSettings({ godot_4_executable: "D:\\Godot4\\godot.exe" }, settingsFile);
   assert.deepEqual(saved, {

@@ -14,12 +14,12 @@ export const PROPERTIES = Object.freeze({
   godot_3_executable: {
     type: "string",
     title: "Godot 3.x 可执行文件",
-    description: "Godot 3.x 可执行文件的完整路径；留空时使用 PATH 中的 godot 命令。",
+    description: "Godot 3.x 可执行文件的完整路径；仅留空时使用 PATH 中已有的 godot。不要下载或安装 Godot；不可用时仅做静态检查。",
   },
   godot_4_executable: {
     type: "string",
     title: "Godot 4.x 可执行文件",
-    description: "Godot 4.x 可执行文件的完整路径；留空时使用 PATH 中的 godot 命令。",
+    description: "Godot 4.x 可执行文件的完整路径；仅留空时使用 PATH 中已有的 godot。不要下载或安装 Godot；不可用时仅做静态检查。",
   },
 });
 

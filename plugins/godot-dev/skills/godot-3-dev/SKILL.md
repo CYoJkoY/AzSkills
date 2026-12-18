@@ -44,13 +44,17 @@ writing a line:
 ```text
 project.godot        config_version=4 is a Godot 3.x project; 5 is Godot 4.x
 res://*.tscn         Godot 3.x scenes keep the 3.x node type names
-godot --version      must report 3.x, ideally 3.6
+godot --version      must report 3.x; never change or install an engine to match the checker
 ```
 
 Before runtime verification, call `godot_settings_read` and use
-`godot_3_executable` when it is non-empty. Otherwise, use `godot` from `PATH`.
-Quote the configured executable path when invoking it; verify its reported
-version before checking the project. Set both engine paths from the Godot Dev
+`godot_3_executable` when it is non-empty. Only when that setting is blank,
+use an already-installed `godot` from `PATH`. Quote the selected executable
+path and verify its reported version before checking the project. Never download
+or install Godot, an SDK, or a toolchain to satisfy this task. If the configured
+executable is unusable, or no matching executable is available from `PATH`,
+continue with static checks and report runtime verification as unavailable; do
+not substitute another executable. Configure engine paths in the Godot Dev
 plugin settings page.
 
 If the project is 4.x, stop and say so. Never mix 3.x and 4.x guidance in one
@@ -208,7 +212,8 @@ Name each virtual override and why it is safe, and each engine symbol with the
 
 ## Quality gates
 
-- [ ] The engine version is established as Godot 3.x before any code is written.
+- [ ] The engine version is established as Godot 3.x before any code is written; runtime checks use only the configured executable or, when its setting is blank, an already-installed `godot` on `PATH`.
+- [ ] No Godot engine, SDK, or toolchain was downloaded or installed for the task; unavailable local runtime verification is reported while static checks continue.
 - [ ] No engine-dispatched virtual is re-called from its own override, or from any other override.
 - [ ] The bundled Godot 3.6 mechanical checker was run; its command, exit code, errors, warnings, and unverified items are reported.
 - [ ] Every engine symbol used resolves in the official Godot 3.6 class reference or the 3.6 source tree.

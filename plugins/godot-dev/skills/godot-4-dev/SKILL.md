@@ -40,13 +40,17 @@ before editing. Establish Godot 4.x before writing a line:
 ```text
 project.godot        config_version=5 is a Godot 4.x project; 4 is Godot 3.x
 res://*.tscn         Godot 4.x scenes use Node3D, CharacterBody2D, and the 4.x names
-godot --version      must report 4.x, ideally 4.8
+godot --version      must report 4.x; never change or install an engine to match the checker
 ```
 
 Before runtime verification, call `godot_settings_read` and use
-`godot_4_executable` when it is non-empty. Otherwise, use `godot` from `PATH`.
-Quote the configured executable path when invoking it; verify its reported
-version before checking the project. Set both engine paths from the Godot Dev
+`godot_4_executable` when it is non-empty. Only when that setting is blank,
+use an already-installed `godot` from `PATH`. Quote the selected executable
+path and verify its reported version before checking the project. Never download
+or install Godot, an SDK, or a toolchain to satisfy this task. If the configured
+executable is unusable, or no matching executable is available from `PATH`,
+continue with static checks and report runtime verification as unavailable; do
+not substitute another executable. Configure engine paths in the Godot Dev
 plugin settings page.
 
 If the project is 3.x, stop and say so. Never mix 3.x and 4.x guidance in one
@@ -197,7 +201,8 @@ verify.
 
 ## Quality gates
 
-- [ ] The engine version is established as Godot 4.x before any code is written.
+- [ ] The engine version is established as Godot 4.x before any code is written; runtime checks use only the configured executable or, when its setting is blank, an already-installed `godot` on `PATH`.
+- [ ] No Godot engine, SDK, or toolchain was downloaded or installed for the task; unavailable local runtime verification is reported while static checks continue.
 - [ ] Every `super._virtual()` call has an ancestor script definition.
 - [ ] Every single-level callback that overrides base work calls `super` once.
 - [ ] The bundled Godot 4.8 checker was run; its command, exit code, errors, warnings, and unverified items are reported.
