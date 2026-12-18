@@ -158,20 +158,24 @@ what catches it.
 
 ## Final gate
 
-After the static check passes, read `godot_4_executable` with
-`godot_settings_read`. Use that configured executable when non-empty; only when
-the setting is blank, use an already-installed `godot` from `PATH`. Never
-download or install Godot, an SDK, or a toolchain for verification. If the
-selected local executable is unavailable or reports the wrong version, report
-runtime verification as unavailable and keep the static-check result separate.
-Run the actual Godot 4.x parser or a headless project check when the selected
-executable and project are available:
+Project-specific engine commands must go through the Godot Dev runtime lock:
 
 ```text
-godot --headless --path "<project>" --quit
-godot --headless --path "<project>" --script "res://run_check.gd"
+node "<plugin-root>/scripts/project-runtime.mjs" --project "<project>" -- --headless --quit
 ```
 
-Report the exact command, exit code, parser or runtime output, and any
-remaining unverified items. If Godot is unavailable, say so rather than
-claiming the code parses.
+The runner detects `config_version=5`, binds `--path` and the working directory
+to the project, and uses only `godot_4_executable` (or an already-installed
+`godot` from `PATH` when that setting is blank). It checks the executable's
+reported major version before launch and never falls back to Godot 3. The
+PreToolUse hook denies direct Godot executable calls.
+
+After the static check passes, use the project-runtime command above to run the
+actual Godot 4.x parser or a headless project check. The runner reads the engine
+settings, never downloads or installs Godot, and reports an unavailable runtime
+when the matching local executable is absent or invalid. Keep this separate
+from the static-check result and report the exact command, output, and remaining
+unverified items.
+
+For a script check, pass its engine arguments after `--`, for example
+`-- --headless --script res://run_check.gd`.

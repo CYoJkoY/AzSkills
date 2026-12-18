@@ -471,8 +471,11 @@ try {
   assert.equal(await exists(path.join(godot.directory, "references/godot-4x/api-4.8.json")), true);
   assert.equal(await exists(path.join(godot.directory, "skills/godot-3-dev/SKILL.md")), true);
   assert.equal(await exists(path.join(godot.directory, "skills/godot-4-dev/SKILL.md")), true);
-  assert.equal(await exists(path.join(godot.directory, "codex-plugin/hooks/godot-3-dev-hooks.json")), false, "godot-dev must not ship a hook manifest");
-  assert.equal(await exists(path.join(godot.directory, "codex-plugin/hooks/godot3-guard.ts")), false, "the Godot guard hook is retired");
+  assert.equal(await exists(path.join(godot.directory, "hooks/godot-hooks.json")), true, "godot-dev must ship the direct-runtime guard hook");
+  assert.equal(await exists(path.join(godot.directory, "scripts/runtime-guard.mjs")), true, "godot-dev must package the runtime guard");
+  assert.equal(await exists(path.join(godot.directory, "scripts/project-runtime.mjs")), true, "godot-dev must package the version-locked runner");
+  const godotHooks = JSON.parse(await readFile(path.join(godot.directory, "hooks/godot-hooks.json"), "utf8")) as { hooks: Record<string, unknown[]> };
+  assert.deepEqual(Object.keys(godotHooks.hooks), ["PreToolUse"]);
 
   const scriptCat = built.plugins.find((plugin) => plugin.id === "scriptcat-mod-dev");
   assert.ok(scriptCat);

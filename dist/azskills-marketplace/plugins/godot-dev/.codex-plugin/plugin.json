@@ -1,6 +1,6 @@
 {
   "name": "godot-dev",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Write, review, and port Godot GDScript and scenes across 3.x (3.6) and 4.x (4.8) with explicit mechanical and runtime verification.",
   "author": {
     "name": "AzSkills",
@@ -16,11 +16,12 @@
     "static-analysis"
   ],
   "skills": "./skills",
+  "hooks": "./hooks/godot-hooks.json",
   "mcpServers": "./.codex-plugin/mcp.json",
   "interface": {
     "displayName": "Godot Dev",
     "shortDescription": "Write and audit Godot 3.x and 4.x GDScript",
-    "longDescription": "Author, review, down-port, and upgrade GDScript and scenes for Godot 3.x (3.6) and 4.x (4.8), with one skill per engine generation so 3.x and 4.x guidance never mix. Configure separate Godot executables in plugin settings; each skill uses its matching path for runtime verification, or an existing PATH executable only when that setting is blank. Godot is never downloaded or installed for a task; if no suitable local executable is available, the skill runs static checks and reports runtime verification as unavailable. Each skill also runs its bundled static checks after coherent edits. Checks catch re-called engine-dispatched virtuals, super calls without an ancestor definition, cross-generation syntax and symbols, scene drift, broken resource paths, untyped 4.x exports, and noncanonical mod script layout.",
+    "longDescription": "Author, review, down-port, and upgrade GDScript and scenes for Godot 3.x (3.6) and 4.x (4.8), with one skill per engine generation so 3.x and 4.x guidance never mix. Configure separate Godot executables in plugin settings; the project-version-locked runner reads project.godot, selects and verifies only the matching major, and binds execution to that project root. A PreToolUse guard blocks direct Godot invocation. Godot is never downloaded or installed; unavailable local runtimes leave static checks available. Godot 3 projects containing Godot 4 .uid metadata are blocked before runtime tests. Each skill also runs its bundled static checks after coherent edits.",
     "developerName": "AzSkills",
     "category": "Productivity",
     "capabilities": [

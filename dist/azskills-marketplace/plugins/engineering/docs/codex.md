@@ -51,13 +51,18 @@ transport split into the `brotato-wiki` affiliate. Install `writing` for
 MediaWiki drafts, translations, and audits; add `brotato-wiki` for direct API
 CLI reads, previews, and revision-safe saves.
 
-`godot-dev` 2.3.0 advertises `openai/settings` in the MCP `initialize`
+`godot-dev` 2.4.0 advertises `openai/settings` in the MCP `initialize`
 result. Its plugin settings page stores independent Godot 3.x and 4.x
 executable paths in the current user's AzSkills settings directory; the matching
-skill reads its path before runtime verification and uses an already-installed
-`godot` on `PATH` only when the matching field is blank. Godot is not downloaded
-or installed for a task; if no suitable local executable is available, the
-skill continues static checks and reports runtime verification as unavailable.
+skill delegates every project runtime/editor command to `scripts/project-runtime.mjs`.
+The runner detects `project.godot`, binds execution to the project root, selects
+only the matching configured major, and validates the executable's reported
+version. An already-installed `godot` on `PATH` is considered only when that
+major's setting is blank. A PreToolUse hook blocks direct engine invocation;
+there is no cross-major fallback. Godot 3 projects with `.uid` metadata are
+blocked before runtime launch. Godot is not downloaded or installed for a task;
+if no suitable local executable is available, static checks continue and
+runtime verification is reported as unavailable.
 
 `brotato-wiki` 2.5.2 advertises `openai/settings` in the MCP `initialize`
 result so compatible Codex clients render native controls on its plugin
@@ -89,8 +94,9 @@ Hooks ship with:
 - `design`, `visual-assets`, `visual-production`: a `UserPromptSubmit` pointer
   to their router skill when an English or Chinese prompt looks visual.
 
-`godot-dev` and `scriptcat-mod-dev` ship no Codex hook. Their skills carry the
-check and workflow steps the agent runs explicitly. `raea-visual` bundles the
+`godot-dev` ships a focused PreToolUse guard for direct engine execution;
+`scriptcat-mod-dev` has no Codex hook and its skill carries the workflow steps.
+`raea-visual` bundles the
 upstream `raea hook codex` CLI for pending-note delivery at session/prompt
 boundaries and the RAEA brief goal gate at turn end; it does not install or
 modify user-level Codex configuration.
@@ -99,7 +105,7 @@ modify user-level Codex configuration.
 
 | Plugin | Decision | Reason |
 | :--- | :--- | :--- |
-| `godot-dev` | No AzSkills Codex hook | Agent discovery from `.gd`, `.tscn`, `project.godot`, and Godot 3.x or 4.x terms is reliable, and the agent runs the matching deterministic checker itself after coherent edits and before delivery. A write hook cannot prove the project parses or runs and adds a second, partial gate. |
+| `godot-dev` | Plugin-bundled `PreToolUse` guard blocks direct Godot executables | Runtime/editor commands use a project-aware runner that binds `project.godot` major, executable major, and project root; the separate 3.x and 4.x deterministic checkers remain skill-driven. |
 | `windhawk-mod-dev` | No AzSkills Codex hook | Its skill already targets Windhawk work; mod correctness depends on the target process, ABI, and runtime lifecycle, which a prompt or write hook cannot prove. Windhawk's in-mod function hooks remain part of the skill. |
 | `scriptcat-mod-dev` | No AzSkills Codex hook | The skill is discovered from `.user.js` files, userscript metadata, GM/CAT APIs, and Chinese terms; the pointer hook added no routing the agent lacked. The agent runs the checker explicitly instead. |
 | `raea-visual` | Plugin-bundled `SessionStart`, `UserPromptSubmit`, and `Stop` hooks invoke `raea hook codex`; no MCP server | The hooks use the installed RAEA CLI for its native inbox and brief-goal behavior. The Mac-only `PreToolUse` media redirect is not useful on this Windows host, and RAEA checks should not run on every tool call. The direct CLI removes the former MCP handshake failure mode. `visual-production` owns shared video routing and acceptance. |
@@ -122,7 +128,7 @@ codex plugin marketplace upgrade azskills
 ```
 
 Then confirm each installed plugin reports its own catalog version from
-`tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-dev@2.3.0`,
+`tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-dev@2.4.0`,
 `windhawk-mod-dev@0.1.3`, `design@7.15.2`, `visual-assets@7.15.2`,
 `visual-production@7.15.2`, `raea-visual@0.3.0`, `writing@7.18.0`,
 `brotato-wiki@2.5.2`, `scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).

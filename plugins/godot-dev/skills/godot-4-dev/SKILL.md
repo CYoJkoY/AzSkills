@@ -40,18 +40,27 @@ before editing. Establish Godot 4.x before writing a line:
 ```text
 project.godot        config_version=5 is a Godot 4.x project; 4 is Godot 3.x
 res://*.tscn         Godot 4.x scenes use Node3D, CharacterBody2D, and the 4.x names
-godot --version      must report 4.x; never change or install an engine to match the checker
+project-runtime      must verify 4.x; never change or install an engine to match the checker
 ```
 
 Before runtime verification, call `godot_settings_read` and use
 `godot_4_executable` when it is non-empty. Only when that setting is blank,
-use an already-installed `godot` from `PATH`. Quote the selected executable
-path and verify its reported version before checking the project. Never download
+the runner may use an already-installed `godot` from `PATH`. The runner quotes
+the selected executable and verifies its reported version before launch. Never download
 or install Godot, an SDK, or a toolchain to satisfy this task. If the configured
 executable is unusable, or no matching executable is available from `PATH`,
 continue with static checks and report runtime verification as unavailable; do
 not substitute another executable. Configure engine paths in the Godot Dev
 plugin settings page.
+
+Project execution is hard-locked: invoke `node "<plugin-root>/scripts/project-runtime.mjs"
+--project "<project-root>" -- --headless --quit` (replace engine arguments as
+needed). The runner reads `project.godot`, binds `--path` and working directory
+to that project, selects only `godot_4_executable` (or `godot` from `PATH` only
+when the setting is blank), and verifies the executable reports Godot 4.x
+before launch. Never invoke a Godot binary directly; the plugin's PreToolUse
+guard denies direct engine commands. A Godot 3 executable is never a fallback,
+even if the Godot 4 executable is missing or invalid.
 
 If the project is 3.x, stop and say so. Never mix 3.x and 4.x guidance in one
 answer. When the user gives no version and the code shows no marker, ask once.
@@ -201,7 +210,8 @@ verify.
 
 ## Quality gates
 
-- [ ] The engine version is established as Godot 4.x before any code is written; runtime checks use only the configured executable or, when its setting is blank, an already-installed `godot` on `PATH`.
+- [ ] The project major is established from `project.godot`; runtime checks use `scripts/project-runtime.mjs`, which binds the project root and verifies the matching Godot 4.x executable.
+- [ ] Direct Godot executable invocation is blocked by the PreToolUse guard; Godot 3 is never used on a Godot 4 project.
 - [ ] No Godot engine, SDK, or toolchain was downloaded or installed for the task; unavailable local runtime verification is reported while static checks continue.
 - [ ] Every `super._virtual()` call has an ancestor script definition.
 - [ ] Every single-level callback that overrides base work calls `super` once.
