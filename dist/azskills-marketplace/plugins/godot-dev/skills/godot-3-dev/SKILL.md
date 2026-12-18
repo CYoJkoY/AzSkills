@@ -44,18 +44,30 @@ writing a line:
 ```text
 project.godot        config_version=4 is a Godot 3.x project; 5 is Godot 4.x
 res://*.tscn         Godot 3.x scenes keep the 3.x node type names
-godot --version      must report 3.x; never change or install an engine to match the checker
+project-runtime      must verify 3.x; never change or install an engine to match the checker
 ```
 
 Before runtime verification, call `godot_settings_read` and use
 `godot_3_executable` when it is non-empty. Only when that setting is blank,
-use an already-installed `godot` from `PATH`. Quote the selected executable
-path and verify its reported version before checking the project. Never download
+the runner may use an already-installed `godot` from `PATH`. The runner quotes
+the selected executable and verifies its reported version before launch. Never download
 or install Godot, an SDK, or a toolchain to satisfy this task. If the configured
 executable is unusable, or no matching executable is available from `PATH`,
 continue with static checks and report runtime verification as unavailable; do
 not substitute another executable. Configure engine paths in the Godot Dev
 plugin settings page.
+
+Project execution is hard-locked: invoke `node "<plugin-root>/scripts/project-runtime.mjs"
+--project "<project-root>" -- --headless --quit` (replace engine arguments as
+needed). The runner reads `project.godot`, binds `--path` and working directory
+to that project, selects only `godot_3_executable` (or `godot` from `PATH` only
+when the setting is blank), and verifies the executable reports Godot 3.x
+before launch. Never invoke a Godot binary directly; the plugin's PreToolUse
+guard denies direct engine commands. A Godot 4 executable is never a fallback,
+even if the Godot 3 executable is missing or invalid. Godot 3 projects that
+contain any `.uid` metadata are rejected before launch; do not load them in
+Godot 4 to inspect or clean them. Handle existing UID files only by a deliberate
+migration/cleanup outside runtime testing.
 
 If the project is 4.x, stop and say so. Never mix 3.x and 4.x guidance in one
 answer. When the user gives no version and the code shows no marker, ask once.
@@ -212,7 +224,9 @@ Name each virtual override and why it is safe, and each engine symbol with the
 
 ## Quality gates
 
-- [ ] The engine version is established as Godot 3.x before any code is written; runtime checks use only the configured executable or, when its setting is blank, an already-installed `godot` on `PATH`.
+- [ ] The project major is established from `project.godot`; runtime checks use `scripts/project-runtime.mjs`, which binds the project root and verifies the matching Godot 3.x executable.
+- [ ] Direct Godot executable invocation is blocked by the PreToolUse guard; Godot 4 is never used on a Godot 3 project.
+- [ ] A Godot 3 project containing `.uid` metadata is blocked before runtime launch.
 - [ ] No Godot engine, SDK, or toolchain was downloaded or installed for the task; unavailable local runtime verification is reported while static checks continue.
 - [ ] No engine-dispatched virtual is re-called from its own override, or from any other override.
 - [ ] The bundled Godot 3.6 mechanical checker was run; its command, exit code, errors, warnings, and unverified items are reported.
