@@ -159,9 +159,13 @@ what catches it.
 ## Final gate
 
 After the static check passes, read `godot_4_executable` with
-`godot_settings_read`. Use that configured executable when non-empty; otherwise
-use `godot` from `PATH`. Run the actual Godot 4.x parser or a headless project
-check when the executable and project are available:
+`godot_settings_read`. Use that configured executable when non-empty; only when
+the setting is blank, use an already-installed `godot` from `PATH`. Never
+download or install Godot, an SDK, or a toolchain for verification. If the
+selected local executable is unavailable or reports the wrong version, report
+runtime verification as unavailable and keep the static-check result separate.
+Run the actual Godot 4.x parser or a headless project check when the selected
+executable and project are available:
 
 ```text
 godot --headless --path "<project>" --quit
