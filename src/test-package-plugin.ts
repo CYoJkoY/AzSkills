@@ -472,10 +472,17 @@ try {
   assert.equal(await exists(path.join(godot.directory, "skills/godot-3-dev/SKILL.md")), true);
   assert.equal(await exists(path.join(godot.directory, "skills/godot-4-dev/SKILL.md")), true);
   assert.equal(await exists(path.join(godot.directory, "hooks/godot-hooks.json")), true, "godot-dev must ship the direct-runtime guard hook");
+  assert.equal(await exists(path.join(godot.directory, "scripts/engine-discovery.mjs")), true, "godot-dev must package the engine discovery hook");
   assert.equal(await exists(path.join(godot.directory, "scripts/runtime-guard.mjs")), true, "godot-dev must package the runtime guard");
   assert.equal(await exists(path.join(godot.directory, "scripts/project-runtime.mjs")), true, "godot-dev must package the version-locked runner");
-  const godotHooks = JSON.parse(await readFile(path.join(godot.directory, "hooks/godot-hooks.json"), "utf8")) as { hooks: Record<string, unknown[]> };
-  assert.deepEqual(Object.keys(godotHooks.hooks), ["PreToolUse"]);
+  const godotHooks = JSON.parse(await readFile(path.join(godot.directory, "hooks/godot-hooks.json"), "utf8")) as {
+    hooks: Record<string, Array<{ hooks: Array<{ command: string }> }>>;
+  };
+  assert.deepEqual(Object.keys(godotHooks.hooks), ["SessionStart", "UserPromptSubmit", "PreToolUse"]);
+  for (const event of ["SessionStart", "UserPromptSubmit"]) {
+    assert.ok(godotHooks.hooks[event]?.[0]?.hooks[0]?.command.includes("engine-discovery.mjs"), "godot-dev must discover configured engines on " + event);
+  }
+  assert.ok(godotHooks.hooks.PreToolUse?.[0]?.hooks[0]?.command.includes("runtime-guard.mjs"), "godot-dev must keep the runtime guard on PreToolUse");
 
   const scriptCat = built.plugins.find((plugin) => plugin.id === "scriptcat-mod-dev");
   assert.ok(scriptCat);

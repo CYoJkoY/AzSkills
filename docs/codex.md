@@ -94,7 +94,7 @@ Hooks ship with:
 - `design`, `visual-assets`, `visual-production`: a `UserPromptSubmit` pointer
   to their router skill when an English or Chinese prompt looks visual.
 
-`godot-dev` ships a focused PreToolUse guard for direct engine execution;
+`godot-dev` probes configured 3.x and 4.x executables on `SessionStart` and `UserPromptSubmit`, then injects their paths and detected versions. Its `PreToolUse` guard blocks direct engine execution;
 `scriptcat-mod-dev` has no Codex hook and its skill carries the workflow steps.
 `raea-visual` bundles the
 upstream `raea hook codex` CLI for pending-note delivery at session/prompt
@@ -165,3 +165,5 @@ scoring itself.
 
 Uninstall the plugins you no longer need in Codex, then remove the marketplace
 with `codex plugin marketplace remove azskills` when it is no longer used.
+
+Godot Dev runs a SessionStart and UserPromptSubmit discovery hook that probes each configured local executable with --version and supplies its path and detected major to the session. Discovery does not launch a project; runtime execution still uses the project-version-locked runner.

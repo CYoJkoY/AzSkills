@@ -1,5 +1,31 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/scripts/engine-discovery.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Discovering configured engine runtimes"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/scripts/engine-discovery.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Refreshing configured engine runtimes"
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": ".*",
@@ -8,7 +34,7 @@
             "type": "command",
             "command": "node \"${PLUGIN_ROOT}/scripts/runtime-guard.mjs\"",
             "timeout": 10,
-            "statusMessage": "Enforcing the Godot project-version lock"
+            "statusMessage": "Enforcing the project-version runtime lock"
           }
         ]
       }
