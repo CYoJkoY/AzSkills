@@ -4,6 +4,7 @@ import path from 'node:path';
 import process from 'node:process';
 import {fileURLToPath} from 'node:url';
 import {context, readStdin, type HookResult} from '../../hooks/hook-result.ts';
+import {reclaimMergedBranches} from './branch-cleanup.ts';
 import {artifactPrefix, cleanupOffline, cleanupSession, initialize, offlineRoots, sweepAbandoned, taskOwner} from './temp-manifest.ts';
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'temp-manifest.ts');
@@ -48,6 +49,9 @@ async function run(raw: string, state: {root: string; session: string}): Promise
   state.root = owner.root;
   const parent = owner.parent;
   const warnings: string[] = [];
+  if (!child && ['SessionStart', 'UserPromptSubmit', 'Stop'].includes(eventName)) {
+    warnings.push(...await reclaimMergedBranches(owner.root));
+  }
   if (!child && (eventName === 'SessionStart' || eventName === 'UserPromptSubmit')) {
     try {
       const report = await sweepAbandoned(owner.root, session);
