@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { githubPolicyStep, type PolicyIO } from "../plugins/codex-plugin/hooks/github-policy.ts";
+import { githubPolicyStep, mergeModeViolation, type PolicyIO } from "../plugins/codex-plugin/hooks/github-policy.ts";
 import { checkGitPublication } from "../plugins/codex-plugin/hooks/publication-git-hook.ts";
 import { attributionViolation, contributorViolation } from "./guards/attribution.ts";
 import { githubRemoteViolation } from "./guards/github-remote.ts";
@@ -52,6 +52,18 @@ message = "Generated with Codex";
 for (const command of ["git commit -F message.txt", "gh pr create --body-file body.md", "gh api repos/owner/repo/issues --input request.json"]) assert.equal(denied(await run(command)), true, command);
 assert.notEqual(await checkGitPublication("commit-msg", "message.txt", root, runtime), null);
 message = "fix: validate metadata";
+for (const command of ["gh pr merge 1", "gh pr merge 1 --auto", "gh pr merge 1 --merge", "gh pr merge 1 --rebase", "gh pr merge 1 --squash --edit", "git merge issue/topic", "git merge --no-ff issue/topic"]) {
+  assert.equal(denied(await run(command)), true, command);
+}
+for (const command of ["gh pr merge 1 --squash", "gh pr merge 1 --squash --auto", "gh pr merge 1 --squash --match-head-commit abc123", "git merge --squash issue/topic", 'git commit -m "merge"', 'gh pr comment 1 --body "merge"', "gh api repos/owner/repo/pulls/1/merge", "gh api -X PUT repos/owner/repo/pulls/1/merge -f merge_method=squash", "git merge --abort"]) {
+  assert.equal(denied(await run(command)), false, command);
+}
+for (const command of ["gh api -X PUT repos/owner/repo/pulls/1/merge", "gh api -X PUT repos/owner/repo/pulls/1/merge -f merge_method=rebase", "gh api -X PUT repos/owner/repo/pulls/1/merge -f merge_method=merge"]) {
+  assert.equal(denied(await run(command)), true, command);
+}
+assert.match(mergeModeViolation(["gh", "pr", "merge", "1", "--merge"]) ?? "", /Non-squash merges are blocked/);
+assert.match(mergeModeViolation(["gh", "pr", "merge", "1"]) ?? "", /explicit squash merge is required/);
+assert.equal(mergeModeViolation(["gh", "pr", "view", "1"]), null);
 identity = "Codex <bot@example.org> 1700000000 +0000";
 assert.equal(denied(await run('git commit -m "fix: validate metadata"')), true);
 assert.notEqual(await checkGitPublication("commit-msg", "message.txt", root, runtime), null);
@@ -69,11 +81,13 @@ assert.equal(denied(await githubPolicyStep(JSON.stringify({ hook_event_name: "Pr
 const failedIO: PolicyIO = { read: async () => { throw new Error("missing"); }, git: () => { throw new Error("missing"); } };
 assert.equal(denied(await githubPolicyStep(JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "exec_command", tool_input: { cmd: "git commit -F missing.txt" } }), failedIO)), true);
 for (const event of ["SessionStart", "UserPromptSubmit", "SubagentStart"]) {
-  assert.match(JSON.stringify(await githubPolicyStep(JSON.stringify({ hook_event_name: event }))), /must use gh CLI/);
+  const policyContext = JSON.stringify(await githubPolicyStep(JSON.stringify({ hook_event_name: event })));
+  assert.match(policyContext, /must use gh CLI/);
+  assert.match(policyContext, /squash merge/);
 }
 for (const handler of ["plugins/codex-plugin/hooks/github-policy.ts", "plugins/codex-plugin/hooks/dispatch.ts"]) {
   const result = spawnSync(process.execPath, [path.join(root, handler)], { cwd: root, encoding: "utf8", input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "mcp__github__create_issue", tool_input: {} }) });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(denied({ stdout: JSON.parse(result.stdout) as Record<string, unknown> }), true);
 }
-console.log("GitHub policy tests passed: CLI routing, connector/HTTP denial, signatures, human credit, file-backed metadata, identity/history, Git hooks, nested/batched tools, context, and dispatcher.");
+console.log("GitHub policy tests passed: CLI routing, squash-only merges, connector/HTTP denial, signatures, human credit, file-backed metadata, identity/history, Git hooks, nested/batched tools, context, and dispatcher.");

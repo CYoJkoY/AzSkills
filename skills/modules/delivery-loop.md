@@ -207,7 +207,7 @@ A self review, or an EGM round with no attested reviewer, injects a P2 that caps
 11. Autonomy is `full` (`autonomy`); the loop merges on green evidence and does not ask again. Set autonomy to `manual` for an explicit human ship.
 12. The PR head has the configured consecutive completely clean EGM reviews (`review-convergence`).
 
-On a pass the loop merges with `mergeStrategy` (squash by default), records the merge, closes the linked issue, and fast-forwards the base.
+On a pass the loop squash-merges (`mergeStrategy` is fixed to `squash`), records the merge, closes the linked issue, and fast-forwards the base.
 It verifies `gh issue view --json state` reads `CLOSED`, retrying once and exiting 1 otherwise.
 Merge is never delegated to a manual `gh pr merge`; the guard denies it so gates cannot be skipped.
 

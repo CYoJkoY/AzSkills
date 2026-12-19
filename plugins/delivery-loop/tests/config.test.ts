@@ -19,7 +19,10 @@ assert.equal(DEFAULT_CONFIG.maxParallel, 3, "the source configuration is not mut
 assert.deepEqual(applyConfigPatch(DEFAULT_CONFIG, { checks: [" npm test "] }).checks, ["npm test"]);
 assert.deepEqual(applyConfigPatch(DEFAULT_CONFIG, { allowFrameworks: [] }).allowFrameworks, []);
 assert.equal(applyConfigPatch(DEFAULT_CONFIG, { reviewEngine: "self" }).reviewEngine, "self");
-assert.equal(applyConfigPatch(DEFAULT_CONFIG, { mergeStrategy: "rebase" }).mergeStrategy, "rebase");
+assert.equal(applyConfigPatch(DEFAULT_CONFIG, { mergeStrategy: "squash" }).mergeStrategy, "squash");
+for (const value of ["merge", "rebase"]) {
+  assert.throws(() => applyConfigPatch(DEFAULT_CONFIG, { mergeStrategy: value }), /fixed to squash/);
+}
 assert.equal(applyConfigPatch(DEFAULT_CONFIG, { leaseTtlMinutes: 15 }).leaseTtlMinutes, 15);
 assert.equal(applyConfigPatch(DEFAULT_CONFIG, { reviewThreshold: 4.95 }).reviewThreshold, 4.95);
 assert.equal(DEFAULT_CONFIG.requiredCleanReviews, 1);
@@ -37,7 +40,7 @@ assert.throws(() => applyConfigPatch(DEFAULT_CONFIG, { remote: "upstream" }), /n
 assert.throws(() => applyConfigPatch(DEFAULT_CONFIG, { maxParallel: 0 }), /positive integer/);
 assert.throws(() => applyConfigPatch(DEFAULT_CONFIG, { maxParallel: 2.5 }), /positive integer/);
 assert.throws(() => applyConfigPatch(DEFAULT_CONFIG, { autonomy: "sometimes" }), /must be one of/);
-assert.throws(() => applyConfigPatch(DEFAULT_CONFIG, { mergeStrategy: "fast-forward" }), /must be one of/);
+assert.throws(() => applyConfigPatch(DEFAULT_CONFIG, { mergeStrategy: "fast-forward" }), /fixed to squash/);
 assert.throws(() => applyConfigPatch(DEFAULT_CONFIG, { reviewThreshold: 5.5 }), /between 0 and 5/);
 assert.throws(() => applyConfigPatch(DEFAULT_CONFIG, { checks: [""] }), /non-empty strings/);
 assert.throws(() => applyConfigPatch(DEFAULT_CONFIG, { leaseTtlMinutes: -1 }), /positive integer/);

@@ -12,6 +12,11 @@ trailers, or automated Git author/committer identities to commits, issues,
 pull requests, comments, reviews, or merge messages. Keep existing human
 credit and required third-party license notices.
 
+Always merge pull requests with squash (`gh pr merge --squash`). Do not use
+merge commits or rebase merges: they clutter the base history with intermediate
+commits and make each change harder to review. Treat squash as the only valid
+PR merge strategy, including delivery automation and delegated work.
+
 These instructions apply to work in this repository. They set the default route
 so ordinary work does not stop to ask for authorization it already has.
 

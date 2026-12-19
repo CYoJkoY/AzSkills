@@ -84,7 +84,7 @@ export interface FlowConfig {
   /** The review engine the loop uses: EGM fresh-context review or legacy self-review. */
   reviewEngine: "egm" | "self";
   leaseTtlMinutes: number;
-  mergeStrategy: "squash" | "merge" | "rebase";
+  mergeStrategy: "squash";
   allowFrameworks: string[];
   /** Static checks `azflow commit` runs before it records a stage. */
   checks: string[];
@@ -157,6 +157,7 @@ export async function readState(project: string): Promise<FlowState | null> {
   if (!isFlowState(parsed)) {
     throw new Error("Invalid ledger at " + statePath(project));
   }
+  parsed.config.mergeStrategy = "squash";
   // A ledger written before checks existed keeps working with no checks.
   if (!Array.isArray(parsed.config.checks)) parsed.config.checks = [];
   // The pre-gate default threshold is migrated, not preserved: keeping 4.9 would
@@ -210,9 +211,7 @@ function isConfig(value: Record<string, unknown>): boolean {
     value.reviewThreshold >= 0 &&
     value.reviewThreshold <= 5 &&
     isPositiveInt(value.leaseTtlMinutes) &&
-    (value.mergeStrategy === "squash" ||
-      value.mergeStrategy === "merge" ||
-      value.mergeStrategy === "rebase") &&
+    (value.mergeStrategy === "squash" || value.mergeStrategy === "merge" || value.mergeStrategy === "rebase") &&
     isStringArray(value.allowFrameworks) &&
     (value.reviewEngine === undefined || value.reviewEngine === "egm" || value.reviewEngine === "self") &&
     (value.checks === undefined || isStringArray(value.checks)) &&

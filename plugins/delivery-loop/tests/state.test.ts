@@ -10,6 +10,7 @@ import {
   makeTask,
   newTaskId,
   planWaves,
+  readState,
   statePath,
   touchConflict,
   withLock,
@@ -89,6 +90,12 @@ try {
     JSON.stringify(freshState()),
     "utf8",
   );
+
+  const legacy = JSON.parse(JSON.stringify(freshState())) as { config: { mergeStrategy: string } };
+  legacy.config.mergeStrategy = "merge";
+  await writeFile(statePath(project), JSON.stringify(legacy), "utf8");
+  assert.equal((await readState(project))?.config.mergeStrategy, "squash", "legacy merge strategies are migrated safely");
+  await writeFile(statePath(project), JSON.stringify(freshState()), "utf8");
 
   await withLock(project, async (state) => {
     state.tasks.push(makeTask(newTaskId(state), "first", ["a.ts"]));
