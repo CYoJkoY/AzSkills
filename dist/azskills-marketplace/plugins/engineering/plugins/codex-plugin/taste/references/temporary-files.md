@@ -2,12 +2,19 @@
 
 When a coding session starts, a prompt arrives, or the session stops, the same
 lifecycle hook also prunes stale `origin` tracking refs and reclaims safe local
-task branches. It removes a branch only when the checkout is clean, the branch
-is merged into the configured `origin/HEAD` base, `gh` confirms its pull request
-is merged into that same base from the repository configured as `origin`, and
-no worktree has the branch checked out. The current branch is always kept. Git
-deletion uses `branch -d`; uncertain PR or Git state keeps the branch and reports
-a warning.
+task branches. It removes a branch only when the checkout is clean, `gh`
+confirms its pull request is merged into the configured `origin/HEAD` base from
+the repository configured as `origin`, the branch still points at that pull
+request's head commit, and no worktree has the branch checked out. The current
+branch is always kept.
+
+Git deletion uses `branch -D` because squash merges rewrite the branch into one
+new commit on the base, so the branch tip is normally not an ancestor and
+`branch -d` would refuse. The verified merged pull request is the deletion
+authority; when the tip is not an ancestor of the base, the reclaimed branch is
+reported as rewritten history. Uncertain PR or Git state, a mismatched head
+commit, an open pull request, or a dirty checkout keeps the branch and reports a
+warning.
 
 When a task creates screenshots, scratch fixtures, or build probes, register their exact paths before creating them. The first registration creates a separate manifest for the session; Engineering's hooks clean only its registered artifacts when the assistant finishes.
 
