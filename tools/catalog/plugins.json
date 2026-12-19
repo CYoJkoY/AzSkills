@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.22.6",
+      "version": "7.22.7",
       "modules": [
         "architecture",
         "az-clean-code",
@@ -36,6 +36,7 @@
         "plugins/codex-plugin/taste/hooks/steer.ts",
         "plugins/codex-plugin/taste/hooks/temp-manifest.ts",
         "plugins/codex-plugin/taste/hooks/temporary-files.ts",
+        "plugins/codex-plugin/taste/hooks/branch-cleanup.ts",
         "plugins/codex-plugin/taste/hooks/delivery-temporary-gate.ts",
         "plugins/codex-plugin/taste/references/temporary-files.md",
         "plugins/codex-plugin/hooks/dispatch.ts",

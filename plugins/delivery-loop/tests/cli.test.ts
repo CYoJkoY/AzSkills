@@ -153,6 +153,7 @@ async function setup(): Promise<{
   git(work, ["init", "--initial-branch=main", project]);
   git(project, ["config", "user.email", "test@example.com"]);
   git(project, ["config", "user.name", "Delivery Loop"]);
+  git(project, ["config", "core.hooksPath", path.join(project, ".azskills-test-hooks-disabled")]);
   await writeFile(path.join(project, "README.md"), "# demo\n", "utf8");
   git(project, ["add", "."]);
   git(project, ["commit", "-m", "init"]);
