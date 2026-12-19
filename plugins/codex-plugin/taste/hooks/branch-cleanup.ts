@@ -14,6 +14,7 @@ interface MergedPullRequest {
   readonly headRefName: string;
   readonly baseRefName: string;
   readonly state: string;
+  readonly headRefOid?: string;
   readonly headRepository?: { readonly nameWithOwner?: string } | null;
 }
 
@@ -21,11 +22,12 @@ function branchIsCheckedOut(worktrees: string, branch: string): boolean {
   return worktrees.split(/\r?\n/).some((line) => line === "branch refs/heads/" + branch);
 }
 
-function mergedPullRequest(raw: string, branch: string, base: string, repository: string): boolean {
+function mergedPullRequest(raw: string, branch: string, base: string, repository: string, tip: string): boolean {
   const value: unknown = JSON.parse(raw);
   if (!Array.isArray(value)) throw new Error("gh pr list returned an unexpected shape");
   return value.some((entry: MergedPullRequest) => entry !== null && typeof entry === "object"
     && entry.headRefName === branch && entry.baseRefName === base && entry.state === "MERGED"
+    && entry.headRefOid === tip
     && entry.headRepository?.nameWithOwner?.toLowerCase() === repository.toLowerCase());
 }
 
@@ -41,7 +43,15 @@ function defaultBase(branch: string): string {
   return branch.slice(prefix.length);
 }
 
-/** Reclaims only local branches whose merged PR and Git ancestry both agree. */
+/**
+ * Reclaims local branches whose pull request is verified merged.
+ *
+ * Squash merges rewrite history, so a merged branch is normally not an
+ * ancestor of the base. The merged PR of the same head, base, origin
+ * repository, and head commit is the deletion authority; missing ancestry
+ * only produces a warning. A dirty checkout, an unverified PR, or a branch
+ * held by a worktree keeps the branch.
+ */
 export async function reclaimMergedBranches(project: string, runtime: BranchCleanupIO = io): Promise<string[]> {
   const warnings: string[] = [];
   try {
@@ -60,17 +70,24 @@ export async function reclaimMergedBranches(project: string, runtime: BranchClea
     const current = runtime.git(project, ["branch", "--show-current"]);
     const base = defaultBase(runtime.git(project, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]));
     const repository = githubRepository(runtime.git(project, ["remote", "get-url", "origin"]));
-    const branches = runtime.git(project, ["for-each-ref", "--format=%(refname:short)", "refs/heads/"]).split(/\r?\n/).filter(Boolean);
+    const branches = runtime.git(project, ["for-each-ref", "--format=%(refname:short)" + "%00%(objectname)", "refs/heads/"])
+      .split(/\r?\n/).filter(Boolean).map((line) => {
+        const [name = "", tip = ""] = line.split("\0");
+        return { name, tip };
+      });
     const worktrees = runtime.git(project, ["worktree", "list", "--porcelain"]);
-    const candidates = runtime.git(project, ["branch", "--merged", "refs/remotes/origin/" + base, "--format=%(refname:short)"])
+    const ancestors = runtime.git(project, ["branch", "--merged", "refs/remotes/origin/" + base, "--format=%(refname:short)"])
       .split(/\r?\n/).filter(Boolean);
 
-    for (const branch of branches) {
-      if (branch === current || branch === base || !candidates.includes(branch) || branchIsCheckedOut(worktrees, branch)) continue;
+    for (const { name: branch, tip } of branches) {
+      if (branch === current || branch === base || branchIsCheckedOut(worktrees, branch)) continue;
       try {
-        const pullRequests = runtime.gh(project, ["pr", "list", "--state", "merged", "--head", branch, "--json", "headRefName,baseRefName,state,headRepository"]);
-        if (!mergedPullRequest(pullRequests, branch, base, repository)) continue;
-        runtime.git(project, ["branch", "-d", "--", branch]);
+        const pullRequests = runtime.gh(project, ["pr", "list", "--state", "merged", "--head", branch, "--json", "headRefName,baseRefName,state,headRefOid,headRepository"]);
+        if (!mergedPullRequest(pullRequests, branch, base, repository, tip)) continue;
+        runtime.git(project, ["branch", "-D", "--", branch]);
+        if (!ancestors.includes(branch)) {
+          warnings.push("Local branch " + branch + " was reclaimed after its merged pull request; the branch tip was not an ancestor of " + base + " (rewritten history).");
+        }
       } catch (error) {
         warnings.push("Local branch " + branch + " was kept: " + message(error));
       }
