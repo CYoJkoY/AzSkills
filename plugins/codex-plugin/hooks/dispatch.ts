@@ -7,6 +7,7 @@ import { deliveryPromptStep } from "./delivery-prompt.ts";
 import { deliverySessionStep } from "./delivery-session.ts";
 import { deliveryStopStep } from "./delivery-stop.ts";
 import { runWorkflowHook } from "./engineering-workflow.ts";
+import { githubPolicyStep } from "./github-policy.ts";
 import { allow, isRecord, readStdin, type HookResult } from "./hook-result.ts";
 import { powershellGuardStep } from "./powershell-guard.ts";
 import { steerStep } from "../taste/hooks/steer.ts";
@@ -66,6 +67,7 @@ export async function dispatch(raw: string): Promise<HookResult> {
   const event = eventName(input);
   if (event === null) return allow();
   const steps: HookResult[] = [];
+  steps.push(await githubPolicyStep(raw));
   if (event === "SessionStart") {
     steps.push(await deliverySessionStep(raw));
     steps.push(await runWorkflowHook(input));

@@ -4,6 +4,18 @@ Engineering includes decision notes and automatic native Codex goal selection.
 Read this workflow before choosing a specialist contract. It applies without a
 manual skill invocation or a manual request to enter Goal mode.
 
+## GitHub and contributor identity
+
+Use `gh` CLI for GitHub reads/writes and `gh api` for API endpoints. Use `git`
+for repository transport. GitHub MCP/connectors, browser automation, direct HTTP
+clients, and custom API scripts are not alternative transports. A missing CLI
+or authentication failure is a blocker to report, not a reason to switch tools.
+
+Never add automated signatures, generated-by footers, AI co-author trailers,
+or automated author/committer identities. Human credit and required third-party
+license notices remain intact. The [GitHub policy](github-policy.md) describes
+tool enforcement, Git hooks, installation, and verification.
+
 ## Automatic goal selection
 
 At the start of each engineering request, assess the actual work, not its word

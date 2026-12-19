@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.22.5",
+      "version": "7.22.6",
       "modules": [
         "architecture",
         "az-clean-code",
@@ -39,6 +39,9 @@
         "plugins/codex-plugin/taste/hooks/delivery-temporary-gate.ts",
         "plugins/codex-plugin/taste/references/temporary-files.md",
         "plugins/codex-plugin/hooks/dispatch.ts",
+        "plugins/codex-plugin/hooks/github-policy.ts",
+        "plugins/codex-plugin/hooks/publication-git-hook.ts",
+        "tools/git-hooks",
         "plugins/codex-plugin/hooks/engineering-hooks.json",
         "plugins/codex-plugin/hooks/engineering-workflow.ts",
         "plugins/codex-plugin/hooks/hook-result.ts",
@@ -61,6 +64,8 @@
         "src/guards/delivery-session.ts",
         "src/guards/delivery-stop.ts",
         "src/guards/powershell.ts",
+        "src/guards/github-remote.ts",
+        "src/guards/attribution.ts",
         "src/guards/steer.ts",
         "src/runtime.ts",
         "src/types.ts",

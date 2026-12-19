@@ -48,3 +48,10 @@ Regression coverage exercises the pure validators and CLI paths for issue,
 commit, push retry, PR, review-comment, and merge. Validation: `npm run typecheck`,
 `node plugins/delivery-loop/tests/message.test.ts`, and
 `node plugins/delivery-loop/tests/cli.test.ts`.
+
+The engineering-wide [GitHub policy](../../../../plugins/engineering/references/github-policy.md)
+extends contributor checks to raw CLI calls and final Git commit/push hooks.
+GitHub API traffic uses `gh` and repository transport uses `git`, so the same
+CLI boundaries can be checked without depending on connector availability.
+The general guard permits technical product references; the stricter public
+metadata restrictions above continue to apply to Delivery Loop commands.
