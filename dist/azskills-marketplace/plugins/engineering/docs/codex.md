@@ -91,6 +91,8 @@ Hooks ship with:
   delivery-state guard that admits reviewer sub-agents only inside an open
   review window and continues an active goal, plus a `PreToolUse` guard that
   keeps Windows terminal work on PowerShell 7.
+  It also enforces [GitHub CLI routing and contributor checks](../plugins/engineering/references/github-policy.md)
+  before tool use, including file-backed publication metadata.
 - `design`, `visual-assets`, `visual-production`: a `UserPromptSubmit` pointer
   to their router skill when an English or Chinese prompt looks visual.
 

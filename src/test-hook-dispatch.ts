@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { combine } from "../plugins/codex-plugin/hooks/dispatch.ts";
 import type { HookResult } from "../plugins/codex-plugin/hooks/hook-result.ts";
+import "./test-github-policy.ts";
 
 const contextOf = (result: HookResult): string | undefined => {
   const output = result.stdout?.hookSpecificOutput;

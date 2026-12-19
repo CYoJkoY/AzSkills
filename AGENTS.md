@@ -1,5 +1,17 @@
 # Repository instructions
 
+## GitHub transport and contributor identity
+
+All GitHub remote work MUST use `gh` CLI (`gh api` included) and `git` commands.
+Do not use GitHub MCP/connectors, browser automation, direct HTTP clients, or
+custom API scripts as alternatives. If authentication or a CLI fails, report
+the blocker; do not switch transports.
+
+Never add Codex/AI signatures, generated-by footers, automated co-author
+trailers, or automated Git author/committer identities to commits, issues,
+pull requests, comments, reviews, or merge messages. Keep existing human
+credit and required third-party license notices.
+
 These instructions apply to work in this repository. They set the default route
 so ordinary work does not stop to ask for authorization it already has.
 

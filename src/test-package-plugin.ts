@@ -441,6 +441,9 @@ try {
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/prompts/user-steer.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/taste/recipe/main.md")), true);
   assert.equal(await exists(path.join(engineering.directory, "src/runtime.ts")), true);
+  for (const policyFile of ["plugins/codex-plugin/hooks/github-policy.ts", "plugins/codex-plugin/hooks/publication-git-hook.ts", "src/guards/github-remote.ts", "src/guards/attribution.ts", "tools/git-hooks/commit-msg", "tools/git-hooks/pre-push"]) {
+    assert.equal(await readFile(path.join(engineering.directory, policyFile), "utf8"), await readFile(path.join(root, policyFile), "utf8"));
+  }
   // Godot support is its own plugin, so engineering must stop shipping it.
   assert.equal(await exists(path.join(engineering.directory, "plugins/codex-plugin/hooks/godot3-guard.ts")), false, "Godot guard must move to godot-dev");
   assert.equal(await exists(path.join(engineering.directory, "godot-3-dev/scripts/check-godot-3x.ts")), false, "Godot checker must move to godot-dev");
