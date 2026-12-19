@@ -36,6 +36,34 @@ export function auditHistory(cwd: string, args: readonly string[], io: PolicyIO)
   return null;
 }
 
+const MERGE_MODES = ["--squash", "--merge", "--rebase"];
+
+export function mergeModeViolation(tokens: readonly string[]): string | null {
+  const head = executableName(tokens[0] ?? "");
+  const isPullMergeApi = head === "gh" && tokens.includes("api") && tokens.some((token) => /\/pulls\/\d+\/merge(?:\?|$)/.test(token));
+  if (isPullMergeApi) {
+    const method = option(tokens, ["-X", "--method"]);
+    if (method === null || method.toUpperCase() === "GET") return null;
+    const mergeMethod = option(tokens, ["-f", "-F", "--field", "--raw-field"]);
+    if (mergeMethod?.toLowerCase() === "merge_method=squash") return null;
+    return "GitHub API pull request merges must explicitly set 'merge_method=squash'; merge commits and rebase merges pollute the base branch with intermediate commits.";
+  }
+  const gitCommandIndex = head === "git" ? tokens.findIndex((token, index) => index > 0 && ["add", "branch", "checkout", "cherry-pick", "commit", "fetch", "log", "merge", "pull", "push", "rebase", "reset", "revert", "show", "switch", "tag"].includes(token)) : -1;
+  const mergeIndex = head === "git"
+    ? tokens[gitCommandIndex] === "merge" ? gitCommandIndex : -1
+    : head === "gh" ? tokens.findIndex((token, index) => index > 0 && ["pr", "pull-request"].includes(tokens[index - 1] ?? "") && token === "merge") : -1;
+  if (mergeIndex === -1) return null;
+  const args = tokens.slice(mergeIndex + 1);
+  const modes = args.filter((arg) => MERGE_MODES.includes(arg));
+  if (modes.includes("--merge") || modes.includes("--rebase") || args.includes("--edit")) {
+    return "Non-squash merges are blocked. Merge with 'gh pr merge N --squash' or 'git merge --squash', because a merge commit or rebase merge pollutes the base branch with unreadable intermediate commits.";
+  }
+  if (modes.includes("--squash")) return null;
+  if (args.includes("-i") || args.includes("--interactive")) return null;
+  if (["--abort", "--quit", "--continue"].some((flag) => args.includes(flag))) return null;
+  return "An explicit squash merge is required. Use 'gh pr merge N --squash' (or 'git merge --squash') so the base branch keeps one readable commit per change.";
+}
+
 async function shellViolation(command: string, initialCwd: string, io: PolicyIO): Promise<string | null> {
   let cwd = initialCwd;
   for (const segment of shellSegments(command)) {
@@ -63,6 +91,8 @@ async function shellViolation(command: string, initialCwd: string, io: PolicyIO)
     if (head === "git" && /core\.hooksPath/i.test(segment) && !tokens.includes("--get")) {
       return "Changing the active publication hooks from an agent tool call is blocked. Keep attribution enforcement enabled.";
     }
+    const mergeViolation = mergeModeViolation(tokens);
+    if (mergeViolation !== null) return mergeViolation;
     if (gitSubcommand === undefined && !ghWrite) continue;
     if (tokens.includes("--no-verify") || tokens.includes("-n") && gitSubcommand === "commit") {
       return "Bypassing publication hooks is blocked. Keep commit and push attribution checks enabled.";

@@ -1815,9 +1815,9 @@ async function ship(args: Args): Promise<void> {
   if (content === null) throw new Error("Cannot refresh an unlinked pull request.");
   prEdit(project, prNumber, { body: content.body });
   if (!args.flags.has("json")) {
-    print("Merging PR #" + String(prNumber) + " with " + state.config.mergeStrategy);
+    print("Squash-merging PR #" + String(prNumber));
   }
-  prMerge(project, prNumber, state.config.mergeStrategy, pr.headRefOid);
+  prMerge(project, prNumber, "squash", pr.headRefOid);
   // The merge cannot be undone, so the issue is closed and proven CLOSED before
   // the ledger calls the delivery done. A pull request whose issue stays open
   // keeps the distinct status merged-issue-open, which --verify-issue finishes.

@@ -66,7 +66,8 @@ export function applyConfigPatch(config: FlowConfig, patch: unknown): FlowConfig
         next.autonomy = requireOneOf(key, value, ["full", "manual"] as const);
         break;
       case "mergeStrategy":
-        next.mergeStrategy = requireOneOf(key, value, ["squash", "merge", "rebase"] as const);
+        if (value !== "squash") throw new Error("Config mergeStrategy is fixed to squash: other merge shapes pollute the base branch with unreadable intermediate commits.");
+        next.mergeStrategy = "squash";
         break;
       case "reviewEngine":
         next.reviewEngine = requireOneOf(key, value, ["egm", "self"] as const);

@@ -253,9 +253,11 @@ A failing gate exits with code 2, and it does so under `--dry-run` too: a prefli
 reports the same non-zero status, so CI cannot read a clean dry-run exit as a
 mergeable pull request.
 
-The merge uses `mergeStrategy` from the ledger: `squash` by default, or `merge`
-or `rebase`. The merge cannot be undone, so `ship` closes the linked issue and
-re-reads it with `gh issue view --json state` before it records the delivery. When
+The merge is always a squash merge (`mergeStrategy` is fixed to `squash`):
+`merge` and `rebase` are refused because they leave a chain of intermediate
+commits that is hard to read. The merge cannot be undone, so `ship` closes the
+linked issue and re-reads it with `gh issue view --json state` before it records
+the delivery. When
 the issue is not `CLOSED` after one retry, the task lands in the distinct status
 `merged-issue-open` and `ship` exits 1. Rerun `azflow ship <task> --verify-issue`
 once the issue can close; that command repairs only that one status, proving the
@@ -390,11 +392,15 @@ under the same lock as every other ledger write instead of a hand edit of
 - `azflow config set <key> <value>` validates the value, then stores it. A bad
   value is refused and nothing is written.
 
-Editable keys are `autonomy`, `mergeStrategy`, `maxParallel`, `reviewThreshold`,
+Editable keys are `autonomy`, `maxParallel`, `reviewThreshold`,
 `reviewEngine`, `requiredCleanReviews`, `leaseTtlMinutes`, `checks`, and `allowFrameworks`. `base` and
 `remote` are not editable: they change what git means rather than how the loop
 behaves, so they stay in `azflow init`. Lists (`checks`, `allowFrameworks`) are
 comma-separated on the command line.
+
+`mergeStrategy` accepts only `squash`. It stays a configuration key so an
+existing ledger keeps validating, but `azflow config set mergeStrategy merge`
+or `rebase` is refused.
 
 `requiredCleanReviews` defaults to 1 and accepts integers from 1 through 5 for
 additional consecutive reviews. Existing explicit settings are preserved.

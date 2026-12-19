@@ -422,14 +422,13 @@ export function remoteBranchExists(cwd: string, remote: string, branch: string):
 export function prMerge(
   cwd: string,
   pr: number,
-  strategy: "squash" | "merge" | "rebase",
+  strategy: "squash",
   reviewedHead: string,
 ): void {
   const live = prView(cwd, pr);
   if (live.headRefOid !== reviewedHead) throw new Error("Pull request head changed before merge.");
   checkPullRequest(live);
-  const args = ["pr", "merge", String(pr), "--" + strategy, "--match-head-commit", reviewedHead];
-  if (strategy === "squash") args.push("--subject", live.title, "--body", live.body);
+  const args = ["pr", "merge", String(pr), "--squash", "--match-head-commit", reviewedHead, "--subject", live.title, "--body", live.body];
   publish(cwd, args);
 }
 
