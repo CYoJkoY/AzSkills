@@ -1,6 +1,6 @@
 {
   "name": "godot-dev",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "description": "Write, review, and port Godot GDScript and scenes across 3.x (3.6) and 4.x (4.8) with explicit mechanical and runtime verification.",
   "author": {
     "name": "AzSkills",

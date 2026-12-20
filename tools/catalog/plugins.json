@@ -78,7 +78,7 @@
     {
       "id": "godot-dev",
       "kind": "standalone",
-      "version": "2.4.1",
+      "version": "2.5.0",
       "source": "plugins/godot-dev",
       "skills": [
         "godot-3-dev",
@@ -132,6 +132,35 @@
       "extra": [
         "plugins/windhawk-mod-dev/references",
         "plugins/windhawk-mod-dev/assets/windhawk-mod-dev.png"
+      ],
+      "hooks": null
+    },
+    {
+      "id": "autohotkey-dev",
+      "kind": "standalone",
+      "version": "0.1.0",
+      "source": "plugins/autohotkey-dev",
+      "skills": [
+        "autohotkey-dev"
+      ],
+      "parent": "engineering",
+      "description": "Develop, review, validate, and run AutoHotkey v1 and v2 scripts with official references and explicitly configured executables.",
+      "icon": "plugins/autohotkey-dev/assets/autohotkey-dev.png",
+      "brandColor": "#8B5CF6",
+      "category": "Developer Tools",
+      "capabilities": [
+        "Read",
+        "Write"
+      ],
+      "extra": [
+        "plugins/autohotkey-dev/.codex-plugin/mcp.json",
+        "plugins/autohotkey-dev/hooks/autohotkey-hooks.json",
+        "plugins/autohotkey-dev/references",
+        "plugins/autohotkey-dev/scripts",
+        "plugins/autohotkey-dev/assets/ahk-logo.svg",
+        "plugins/autohotkey-dev/assets/ahk-logo.png",
+        "plugins/autohotkey-dev/assets/autohotkey-dev.svg",
+        "plugins/autohotkey-dev/assets/autohotkey-dev.png"
       ],
       "hooks": null
     },

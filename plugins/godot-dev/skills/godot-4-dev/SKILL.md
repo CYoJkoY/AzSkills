@@ -43,21 +43,13 @@ res://*.tscn         Godot 4.x scenes use Node3D, CharacterBody2D, and the 4.x n
 project-runtime      must verify 4.x; never change or install an engine to match the checker
 ```
 
-Before runtime verification, call `godot_settings_read` and use
-`godot_4_executable` when it is non-empty. Only when that setting is blank,
-the runner may use an already-installed `godot` from `PATH`. The runner quotes
-the selected executable and verifies its reported version before launch. Never download
-or install Godot, an SDK, or a toolchain to satisfy this task. If the configured
-executable is unusable, or no matching executable is available from `PATH`,
-continue with static checks and report runtime verification as unavailable; do
-not substitute another executable. Configure engine paths in the Godot Dev
+Before runtime verification, call `godot_settings_read` and use the matching executable setting when it is non-empty. A blank setting means that engine generation is not currently needed: do static checks only, and never search PATH, the registry, or the disk for an engine. The runner quotes the configured executable and verifies its reported version before launch. Never download or install Godot, an SDK, or a toolchain to satisfy this task. If the configured executable is unusable, continue with static checks and report runtime verification as unavailable; do not substitute another executable. Configure engine paths in the Godot Dev
 plugin settings page.
 
 Project execution is hard-locked: invoke `node "<plugin-root>/scripts/project-runtime.mjs"
 --project "<project-root>" -- --headless --quit` (replace engine arguments as
 needed). The runner reads `project.godot`, binds `--path` and working directory
-to that project, selects only `godot_4_executable` (or `godot` from `PATH` only
-when the setting is blank), and verifies the executable reports Godot 4.x
+to that project, selects only `godot_4_executable` (a blank setting means no runtime work), and verifies the executable reports Godot 4.x
 before launch. Never invoke a Godot binary directly; the plugin's PreToolUse
 guard denies direct engine commands. A Godot 3 executable is never a fallback,
 even if the Godot 4 executable is missing or invalid.

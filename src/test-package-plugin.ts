@@ -488,6 +488,30 @@ try {
   }
   assert.ok(godotHooks.hooks.PreToolUse?.[0]?.hooks[0]?.command.includes("runtime-guard.mjs"), "godot-dev must keep the runtime guard on PreToolUse");
 
+  const autoHotkey = built.plugins.find((plugin) => plugin.id === "autohotkey-dev");
+  assert.ok(autoHotkey);
+  assert.equal(await exists(path.join(autoHotkey.directory, "skills/autohotkey-dev/SKILL.md")), true);
+  assert.equal(await exists(path.join(autoHotkey.directory, "references/autohotkey-v1.md")), true, "autohotkey-dev must ship the v1 reference");
+  assert.equal(await exists(path.join(autoHotkey.directory, "references/autohotkey-v2.md")), true, "autohotkey-dev must ship the v2 reference");
+  assert.equal(await exists(path.join(autoHotkey.directory, "references/runtime.md")), true, "autohotkey-dev must document executable configuration");
+  assert.equal(await exists(path.join(autoHotkey.directory, "assets/autohotkey-dev.png")), true, "autohotkey-dev must ship its Dev-badged icon");
+  assert.equal(await exists(path.join(autoHotkey.directory, "assets/autohotkey-dev.svg")), true, "autohotkey-dev must ship the editable icon source");
+  assert.equal(await exists(path.join(autoHotkey.directory, "hooks/autohotkey-hooks.json")), true, "autohotkey-dev must ship the direct-runtime guard hook");
+  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/settings.mjs")), true, "autohotkey-dev must package the executable settings reader");
+  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/engine-discovery.mjs")), true, "autohotkey-dev must package the engine discovery hook");
+  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/runtime-guard.mjs")), true, "autohotkey-dev must package the runtime guard");
+  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/run-script.mjs")), true, "autohotkey-dev must package the configured-executable runner");
+  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/mcp-server.mjs")), true, "autohotkey-dev must package its documentation MCP server");
+  assert.equal(await exists(path.join(autoHotkey.directory, ".codex-plugin/mcp.json")), true, "autohotkey-dev must register its MCP server");
+  const autoHotkeyHooks = JSON.parse(await readFile(path.join(autoHotkey.directory, "hooks/autohotkey-hooks.json"), "utf8")) as {
+    hooks: Record<string, Array<{ hooks: Array<{ command: string }> }>>;
+  };
+  assert.deepEqual(Object.keys(autoHotkeyHooks.hooks), ["SessionStart", "UserPromptSubmit", "PreToolUse"]);
+  for (const event of ["SessionStart", "UserPromptSubmit"]) {
+    assert.ok(autoHotkeyHooks.hooks[event]?.[0]?.hooks[0]?.command.includes("engine-discovery.mjs"), "autohotkey-dev must discover configured engines on " + event);
+  }
+  assert.ok(autoHotkeyHooks.hooks.PreToolUse?.[0]?.hooks[0]?.command.includes("runtime-guard.mjs"), "autohotkey-dev must keep the runtime guard on PreToolUse");
+
   const scriptCat = built.plugins.find((plugin) => plugin.id === "scriptcat-mod-dev");
   assert.ok(scriptCat);
   for (const skill of ["scriptcat-userscript"]) {

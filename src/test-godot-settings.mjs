@@ -13,7 +13,7 @@ const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".
 try {
   assert.deepEqual(await readSettings(settingsFile), DEFAULTS);
   for (const property of Object.values(PROPERTIES)) {
-    assert.match(property.description, /已有的 godot/);
+    assert.match(property.description, /不搜索 PATH 或系统/);
     assert.match(property.description, /不要下载或安装 Godot/);
     assert.match(property.description, /仅做静态检查/);
   }
@@ -22,8 +22,9 @@ try {
     path.join(pluginRoot, "skills/godot-4-dev/SKILL.md"),
   ]) {
     const skill = await readFile(skillPath, "utf8");
-    assert.match(skill, /Only when that setting is blank/);
-    assert.match(skill, /Never download\nor install Godot/);
+    assert.match(skill, /A blank setting means that engine generation is not currently needed/);
+    assert.doesNotMatch(skill, /from `PATH`/);
+    assert.match(skill, /Never download or install Godot/);
     assert.match(skill, /continue with static checks/);
     assert.doesNotMatch(skill, /ideally 3\.6|ideally 4\.8/);
   }

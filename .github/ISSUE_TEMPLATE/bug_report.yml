@@ -17,6 +17,7 @@ body:
         - godot-dev
         - windhawk-mod-dev
         - winc-dev
+        - autohotkey-dev
         - design
         - visual-assets
         - visual-production

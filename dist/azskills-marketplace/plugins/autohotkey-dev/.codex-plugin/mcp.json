@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "autohotkey-dev": {
+      "command": "node",
+      "args": ["scripts/mcp-server.mjs"],
+      "cwd": "."
+    }
+  }
+}

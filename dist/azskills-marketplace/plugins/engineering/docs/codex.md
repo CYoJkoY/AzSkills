@@ -30,13 +30,14 @@ directly without building first:
 codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
 ```
 
-The marketplace lists 10 independent plugins, each with its own skill entry and
+The marketplace lists independent plugins, each with its own skill entry and
 reference closure:
 
 - Workflow plugins: `engineering`, `design`, `visual-assets`,
   `visual-production`, `writing`.
-- Standalone plugins: `godot-dev`, `windhawk-mod-dev`, `winc-dev`,
-  `scriptcat-mod-dev`, `julia-dev`, `raea-visual`, `brotato-wiki`.
+- Standalone plugins: `autohotkey-dev`, `godot-dev`, `windhawk-mod-dev`,
+  `winc-dev`, `scriptcat-mod-dev`, `julia-dev`, `zig-dev`, `raea-visual`,
+  `brotato-wiki`, `academic-writing`, `sound`, `ppt`.
   These carry focused skills and references, with tooling or hooks where needed,
   and install through the marketplace.
 
@@ -51,18 +52,26 @@ transport split into the `brotato-wiki` affiliate. Install `writing` for
 MediaWiki drafts, translations, and audits; add `brotato-wiki` for direct API
 CLI reads, previews, and revision-safe saves.
 
-`godot-dev` 2.4.0 advertises `openai/settings` in the MCP `initialize`
+`godot-dev` 2.5.0 advertises `openai/settings` in the MCP `initialize`
 result. Its plugin settings page stores independent Godot 3.x and 4.x
 executable paths in the current user's AzSkills settings directory; the matching
 skill delegates every project runtime/editor command to `scripts/project-runtime.mjs`.
 The runner detects `project.godot`, binds execution to the project root, selects
 only the matching configured major, and validates the executable's reported
-version. An already-installed `godot` on `PATH` is considered only when that
-major's setting is blank. A PreToolUse hook blocks direct engine invocation;
+version. A blank generation setting means that generation is not currently
+needed; the plugin never searches `PATH` or the system for an executable.
+A PreToolUse hook blocks direct engine invocation;
 there is no cross-major fallback. Godot 3 projects with `.uid` metadata are
 blocked before runtime launch. Godot is not downloaded or installed for a task;
 if no suitable local executable is available, static checks continue and
 runtime verification is reported as unavailable.
+
+Install **AutoHotkey Dev** (`autohotkey-dev`) from the AzSkills marketplace.
+In its plugin settings, optionally enter the absolute `.exe` path for v1,
+v2, or both. The session and prompt hooks report the configured paths; blanks
+stay unconfigured. The shell guard routes recognizable direct interpreter
+calls to the plugin's runner, which verifies the major before loading a script.
+See the plugin's own `references/runtime.md` for executable configuration.
 
 `brotato-wiki` 2.5.2 advertises `openai/settings` in the MCP `initialize`
 result so compatible Codex clients render native controls on its plugin
@@ -96,7 +105,8 @@ Hooks ship with:
 - `design`, `visual-assets`, `visual-production`: a `UserPromptSubmit` pointer
   to their router skill when an English or Chinese prompt looks visual.
 
-`godot-dev` probes configured 3.x and 4.x executables on `SessionStart` and `UserPromptSubmit`, then injects their paths and detected versions. Its `PreToolUse` guard blocks direct engine execution;
+`godot-dev` probes configured 3.x and 4.x executables on `SessionStart` and `UserPromptSubmit`, then injects their paths and detected versions. A blank setting means no current need and never triggers a system-wide search. Its `PreToolUse` guard blocks direct engine execution;
+`autohotkey-dev` applies the same optional-setting rule to AutoHotkey v1/v2 and blocks direct interpreter execution;
 `scriptcat-mod-dev` has no Codex hook and its skill carries the workflow steps.
 `raea-visual` bundles the
 upstream `raea hook codex` CLI for pending-note delivery at session/prompt
@@ -109,6 +119,7 @@ modify user-level Codex configuration.
 | :--- | :--- | :--- |
 | `godot-dev` | Plugin-bundled `PreToolUse` guard blocks direct Godot executables | Runtime/editor commands use a project-aware runner that binds `project.godot` major, executable major, and project root; the separate 3.x and 4.x deterministic checkers remain skill-driven. |
 | `windhawk-mod-dev` | No AzSkills Codex hook | Its skill already targets Windhawk work; mod correctness depends on the target process, ABI, and runtime lifecycle, which a prompt or write hook cannot prove. Windhawk's in-mod function hooks remain part of the skill. |
+| `autohotkey-dev` | Plugin-bundled `PreToolUse` guard blocks direct AutoHotkey interpreters | Scripts run only through the controlled runner with the configured v1 or v2 executable. Blank settings mean no current need and never trigger executable discovery, so the hook keeps the agent from silently substituting another interpreter. |
 | `winc-dev` | No AzSkills Codex hook | The skill covers manifest authoring, the `winc plugin` CLI, install routes, and registry publication. Winc's own `winc plugin check` is the authoritative validator, and it needs the Winc executable plus a complete plugin directory, so the agent runs it explicitly instead. |
 | `scriptcat-mod-dev` | No AzSkills Codex hook | The skill is discovered from `.user.js` files, userscript metadata, GM/CAT APIs, and Chinese terms; the pointer hook added no routing the agent lacked. The agent runs the checker explicitly instead. |
 | `raea-visual` | Plugin-bundled `SessionStart`, `UserPromptSubmit`, and `Stop` hooks invoke `raea hook codex`; no MCP server | The hooks use the installed RAEA CLI for its native inbox and brief-goal behavior. The Mac-only `PreToolUse` media redirect is not useful on this Windows host, and RAEA checks should not run on every tool call. The direct CLI removes the former MCP handshake failure mode. `visual-production` owns shared video routing and acceptance. |
@@ -131,7 +142,7 @@ codex plugin marketplace upgrade azskills
 ```
 
 Then confirm each installed plugin reports its own catalog version from
-`tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-dev@2.4.0`,
+`tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-dev@2.5.0`, `autohotkey-dev@0.1.0`,
 `windhawk-mod-dev@0.1.3`, `winc-dev@0.1.0`, `design@7.15.2`, `visual-assets@7.15.2`,
 `visual-production@7.15.2`, `raea-visual@0.3.0`, `writing@7.18.0`,
 `brotato-wiki@2.5.2`, `scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).
@@ -169,4 +180,4 @@ scoring itself.
 Uninstall the plugins you no longer need in Codex, then remove the marketplace
 with `codex plugin marketplace remove azskills` when it is no longer used.
 
-Godot Dev runs a SessionStart and UserPromptSubmit discovery hook that probes each configured local executable with --version and supplies its path and detected major to the session. Discovery does not launch a project; runtime execution still uses the project-version-locked runner.
+Godot Dev runs a SessionStart and UserPromptSubmit discovery hook that probes only configured local executables with --version and supplies its path and detected major to the session. Blank settings are reported as unconfigured and never cause a PATH or system-wide search. Discovery does not launch a project; runtime execution still uses the project-version-locked runner.
