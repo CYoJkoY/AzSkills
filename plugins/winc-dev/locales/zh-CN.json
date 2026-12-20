@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Winc Dev",
+  "plugin.description": "在当前项目中运行 Rust 工作区检查、测试并启动 Winc。",
+  "command.check": "Cargo 检查",
+  "command.test": "Cargo 测试",
+  "command.run": "启动 Winc",
+  "command.plugin-check": "检查 Winc 插件"
+}
