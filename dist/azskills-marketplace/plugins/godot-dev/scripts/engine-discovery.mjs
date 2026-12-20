@@ -1,13 +1,13 @@
 import { spawnSync } from "node:child_process";
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const engineName = ["Go", "dot"].join("");
-const settingPrefix = ["go", "dot", "_"].join("");
 const { readSettings } = await import(new URL("./settings.mjs", import.meta.url));
-const settingKeys = { 3: `${settingPrefix}3_executable`, 4: `${settingPrefix}4_executable` };
 
 export function probeExecutable(executable, expectedMajor, spawnSyncImpl = spawnSync) {
   if (!executable) return { state: "unconfigured", executable: "" };
+  if (!path.isAbsolute(executable)) return { state: "invalid", executable, detail: "Expected an absolute executable path." };
   const result = spawnSyncImpl(executable, ["--version"], { encoding: "utf8", windowsHide: true });
   if (result.error) return { state: "unavailable", executable, detail: result.error.message };
   if (result.status !== 0) return { state: "unavailable", executable, detail: `Version check exited with status ${result.status}.` };
@@ -21,16 +21,17 @@ export function probeExecutable(executable, expectedMajor, spawnSyncImpl = spawn
 }
 
 export function discoverEngines(settings, spawnSyncImpl = spawnSync) {
+  const configuredPaths = [settings.godot_3_executable, settings.godot_4_executable];
   return Object.fromEntries([3, 4].map((major) => [
     major,
-    probeExecutable(settings[settingKeys[major]]?.trim() ?? "", major, spawnSyncImpl),
+    probeExecutable(configuredPaths[major - 3]?.trim() ?? "", major, spawnSyncImpl),
   ]));
 }
 
 function describe(major, result) {
   const label = `${engineName} ${major}.x`;
   if (result.state === "available") return `${label}: available at ${result.executable} (${result.version}).`;
-  if (result.state === "unconfigured") return `${label}: no executable is configured.`;
+  if (result.state === "unconfigured") return `${label}: no executable is configured; this generation is not currently needed. Never search PATH or the system for it.`;
   if (result.state === "wrong-major") return `${label}: configured path reported ${engineName} ${result.reportedMajor}.x; unavailable for this project major (${result.executable}).`;
   return `${label}: configured executable is ${result.state} (${result.executable})${result.detail ? `: ${result.detail}` : ""}.`;
 }

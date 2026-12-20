@@ -1,0 +1,35 @@
+{
+  "name": "autohotkey-dev",
+  "version": "0.1.0",
+  "description": "Develop, validate, and run AutoHotkey v1 and v2 scripts from the official language references with explicit executable paths.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "MIT",
+  "keywords": [
+    "autohotkey",
+    "ahk",
+    "ahk-v1",
+    "ahk-v2",
+    "automation",
+    "static-analysis"
+  ],
+  "skills": "./skills",
+  "hooks": "./hooks/autohotkey-hooks.json",
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "interface": {
+    "displayName": "AutoHotkey Dev",
+    "shortDescription": "Develop and validate AutoHotkey v1 and v2 scripts",
+    "longDescription": "Develop, review, validate, and run AutoHotkey v1 and v2 scripts from the official AutoHotkey documentation. Configure zero, one, or both version-specific executables; a blank setting means that version is not currently needed and is never searched for. The controlled runner uses only configured paths, and a PreToolUse hook blocks direct interpreter invocation.",
+    "developerName": "AzSkills",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#8B5CF6",
+    "composerIcon": "./assets/autohotkey-dev.png",
+    "logo": "./assets/autohotkey-dev.png"
+  }
+}

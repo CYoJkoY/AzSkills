@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 const engineDirectory = ["..", "plugins", ["go", "dot"].join("") + "-dev", "scripts"].join("/");
 const { handleEvent, discoverEngines, formatDiscoveryContext, probeExecutable } = await import(new URL(`${engineDirectory}/engine-discovery.mjs`, import.meta.url));
@@ -9,11 +10,12 @@ for (const eventName of ["SessionStart", "UserPromptSubmit"]) {
   assert.match(hooks[eventName][0].hooks[0].command, /engine-discovery\.mjs/);
 }
 assert.match(hooks.PreToolUse[0].hooks[0].command, /runtime-guard\.mjs/);
-const settingPrefix = ["go", "dot", "_"].join("");
-const keys = { 3: `${settingPrefix}3_executable`, 4: `${settingPrefix}4_executable` };
+const { DEFAULTS } = await import(new URL(`${engineDirectory}/settings.mjs`, import.meta.url));
+const [firstKey, secondKey] = Object.keys(DEFAULTS);
+const keys = { 3: firstKey, 4: secondKey };
 const settings = {
-  [keys[3]]: "C:\\Engines\\engine-three.exe",
-  [keys[4]]: "C:\\Engines\\engine-four.exe",
+  [keys[3]]: path.resolve("engine-three.exe"),
+  [keys[4]]: path.resolve("engine-four.exe"),
 };
 const calls = [];
 const fakeSpawn = (executable, args, options) => {
@@ -34,14 +36,15 @@ assert.deepEqual(calls.map(({ args }) => args), [["--version"], ["--version"]]);
 assert.equal(calls.every(({ options }) => options.windowsHide), true);
 
 assert.equal(probeExecutable("", 3, fakeSpawn).state, "unconfigured");
-assert.deepEqual(probeExecutable("gone.exe", 3, () => ({ error: new Error("ENOENT") })), {
-  state: "unavailable", executable: "gone.exe", detail: "ENOENT",
+assert.deepEqual(probeExecutable(path.resolve("gone.exe"), 3, () => ({ error: new Error("ENOENT") })), {
+  state: "unavailable", executable: path.resolve("gone.exe"), detail: "ENOENT",
 });
-assert.equal(probeExecutable("wrong.exe", 3, () => ({ status: 0, stdout: "4.8.stable", stderr: "" })).state, "wrong-major");
-assert.equal(probeExecutable("bad.exe", 3, () => ({ status: 0, stdout: "not an engine", stderr: "" })).state, "invalid");
-assert.equal(probeExecutable("failed.exe", 3, () => ({ status: 1, stdout: "3.7.stable", stderr: "" })).state, "unavailable");
+assert.equal(probeExecutable(path.resolve("wrong.exe"), 3, () => ({ status: 0, stdout: "4.8.stable", stderr: "" })).state, "wrong-major");
+assert.equal(probeExecutable(path.resolve("bad.exe"), 3, () => ({ status: 0, stdout: "not an engine", stderr: "" })).state, "invalid");
+assert.equal(probeExecutable(path.resolve("failed.exe"), 3, () => ({ status: 1, stdout: "3.7.stable", stderr: "" })).state, "unavailable");
 
 const unusedSpawn = () => { throw new Error("Unconfigured paths must not be probed."); };
+assert.equal(probeExecutable("engine.exe", 3, unusedSpawn).state, "invalid");
 const unconfigured = formatDiscoveryContext(discoverEngines({ [keys[3]]: "", [keys[4]]: "" }, unusedSpawn));
 assert.match(unconfigured, /3\.x: no executable is configured/);
 assert.match(unconfigured, /4\.x: no executable is configured/);

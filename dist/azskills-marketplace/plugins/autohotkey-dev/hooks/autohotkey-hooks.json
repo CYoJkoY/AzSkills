@@ -1,0 +1,43 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/scripts/engine-discovery.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Discovering configured AutoHotkey runtimes"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/scripts/engine-discovery.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Refreshing configured AutoHotkey runtimes"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|PowerShell|Shell|terminal|exec_command|.*__exec_command)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/scripts/runtime-guard.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Enforcing configured AutoHotkey executables"
+          }
+        ]
+      }
+    ]
+  }
+}

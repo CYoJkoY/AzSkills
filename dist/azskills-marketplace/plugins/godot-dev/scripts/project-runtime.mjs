@@ -72,8 +72,10 @@ export async function runProject(argv = process.argv.slice(2), settingsReader = 
     if (uids.length > 0) throw new Error(`Refusing to load this Godot 3 project: found ${uids.length} Godot 4 UID metadata file(s), including '${uids[0]}'. Remove or migrate these files deliberately before runtime verification.`);
   }
   const settings = await settingsReader();
-  const key = `godot_${major}_executable`;
-  const executable = settings[key].trim() || "godot";
+  const settingKeys = { 3: "godot_3_executable", 4: "godot_4_executable" };
+  const executable = settings[settingKeys[major]]?.trim() ?? "";
+  if (!executable) throw new Error("No executable is configured for the detected project major; static checks only.");
+  if (!path.isAbsolute(executable)) throw new Error("The configured executable must be an absolute path; static checks only.");
   const version = engineVersion(executable);
   assertEngineMajor(major, version);
   const args = [...engineArgs, "--path", project];
