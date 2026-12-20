@@ -18,10 +18,6 @@
       <stop offset="0" stop-color="#8fb0ff"/>
       <stop offset="1" stop-color="#3a66f5"/>
     </linearGradient>
-    <linearGradient id="devBadge" x1="756" y1="747" x2="944" y2="950" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#6d9aff"/>
-      <stop offset="1" stop-color="#3158e8"/>
-    </linearGradient>
     <path id="wShape" d="M178 448c-4-23 15-43 41-48 34-9 69 2 82 29 15 35 38 104 56 150l67-132c16-34 44-49 80-50 43-2 75 15 91 48 17 36 41 96 60 141l55-119c12-27 29-37 49-34 31 2 58 17 66 41 5 13-2 29-8 43l-63 141c-17 42-48 71-90 72-46 3-80-19-99-59-19-43-36-104-52-148l-58 131c-20 49-50 75-91 76-46 3-78-16-97-51-21-39-58-143-85-215-3-7-4-12-4-16z"/>
     <path id="middleFace" d="m357 579 67-132c5-10 11-17 18-20 19-4 37 15 49 40 9 19 16 39 22 56l-63 140c-13 6-28 4-41-1-23-9-38-44-52-83z"/>
     <clipPath id="wClip"><use href="#wShape"/></clipPath>
@@ -34,9 +30,6 @@
       <path d="m655 586 55-119c12-27 29-37 49-34 31 2 58 17 66 41 5 13-2 29-8 43l-63 141c-3 6-10 9-18 10-22 4-40-7-54-23-11-13-20-37-27-59z" fill="url(#rightFold)"/>
     </g>
   </g>
-  <g>
-    <path d="M717 818a139 139 0 0 1 139-139h15a139 139 0 0 1 139 139v15a139 139 0 0 1-139 139h-15a139 139 0 0 1-139-139z" fill="#08090e" fill-opacity=".72"/>
-    <path d="M704 805a139 139 0 0 1 139-139h15a139 139 0 0 1 139 139v15a139 139 0 0 1-139 139h-15a139 139 0 0 1-139-139z" fill="url(#devBadge)" stroke="#fff" stroke-opacity=".92" stroke-width="12"/>
-    <text x="851" y="813" fill="#fff" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="132" font-weight="700" letter-spacing="2" text-anchor="middle" dominant-baseline="central">DEV</text>
-  </g>
+  <rect x="456" y="688" width="464" height="232" rx="116" fill="#FFFFFF"/>
+  <text x="688" y="851" text-anchor="middle" font-family="Arial, sans-serif" font-size="132" font-weight="700" fill="#111827">Dev</text>
 </svg>
