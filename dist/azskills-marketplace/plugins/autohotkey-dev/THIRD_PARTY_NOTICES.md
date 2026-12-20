@@ -3,12 +3,12 @@
 ## AutoHotkey logo
 
 `assets/ahk-logo.svg`, `assets/autohotkey-dev.svg`, and
-`assets/autohotkey-dev.png` use the official AutoHotkey modern logo from
-https://www.autohotkey.com/static/ahk_logo.svg. The logo artwork remains the
-property of its respective authors and is distributed with the attribution and
-license information provided by the official AutoHotkey project. The SVG and
-PNG add an `Dev` badge for this development plugin; the plugin's text and code
-are MIT licensed.
+`assets/autohotkey-dev.png` use the official AutoHotkey application icon from
+https://github.com/AutoHotkey/AutoHotkey/blob/alpha/source/resources/icons.svg.
+The source icon is distributed under the AutoHotkey project's GPL-2.0 license;
+the repository source and license are available at
+https://github.com/AutoHotkey/AutoHotkey. The SVG and PNG add a `DEV` badge for
+this development plugin; the plugin's text and code are MIT licensed.
 
 ## AutoHotkey documentation
 
