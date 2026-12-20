@@ -1,8 +1,0 @@
-{
-  "plugin.name": "Winc Dev",
-  "plugin.description": "Run common Rust workspace checks and launch Winc from the current project.",
-  "command.check": "Cargo Check",
-  "command.test": "Cargo Test",
-  "command.run": "Run Winc",
-  "command.plugin-check": "Check Winc Plugin"
-}

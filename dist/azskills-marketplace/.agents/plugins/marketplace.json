@@ -42,6 +42,18 @@
       "category": "Productivity"
     },
     {
+      "name": "winc-dev",
+      "source": {
+        "source": "local",
+        "path": "./plugins/winc-dev"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
       "name": "design",
       "source": {
         "source": "local",

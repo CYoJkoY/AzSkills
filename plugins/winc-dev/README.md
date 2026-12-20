@@ -1,25 +1,24 @@
 # Winc Dev
 
-开发 Winc 时，打开 Winc 仓库即可在编辑器工具栏中使用 **Cargo Check**、**Cargo Test** 和 **Run Winc**。插件通过 Winc 的声明式命令启动 Cargo，不会在后台自动运行构建或测试。
+A Codex plugin for developing or installing Winc editor plugins. The skill covers
+the declarative manifest, contribution targets, localization, permissions, the
+`winc plugin` authoring commands, local development loading, and publication
+through winc-registry.
 
-## 命令
+## Modes
 
-- **Cargo Check** runs `cargo check --workspace --all-targets` in a terminal tab.
-- **Cargo Test** runs `cargo test --workspace` in a terminal tab.
-- **Run Winc** runs `cargo run -- --new-instance` in a terminal tab.
-- **Check Winc Plugin** runs `winc plugin check` against the current project root.
+- `author`: scaffold and write a new plugin, then check and pack it.
+- `review`: audit an existing plugin manifest and rank defects by load failure.
+- `install`: choose the right source and walk through the install and trust steps.
+- `publish`: pin a commit and register the plugin in winc-registry.
 
-The toolbar buttons appear in projects containing `Cargo.toml` or `rust-toolchain.toml`. Commands remain available in the command palette.
+## References
 
-## Requirements
-
-- Rust and Cargo, using the toolchain configured by the project.
-- `winc` on `PATH` to use **Check Winc Plugin**.
-
-## Install for development
-
-In Winc, open **Settings > Plugins > Add Plugin > Load Development Plugin** and select this directory. Restart Winc to unload the development plugin.
+- `references/manifest.md`: required and optional fields, contributions, permissions, locales.
+- `references/authoring.md`: `winc plugin new`, `check`, `pack`, and `import-vscode`.
+- `references/install.md`: marketplace, manual sources, development plugins, directory layout.
+- `references/registry.md`: repository layout, registration, build and verify, licensing.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

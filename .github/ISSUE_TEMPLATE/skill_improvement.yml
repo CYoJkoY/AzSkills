@@ -15,6 +15,7 @@ body:
         - engineering
         - godot-dev
         - windhawk-mod-dev
+        - winc-dev
         - design
         - visual-assets
         - visual-production
