@@ -2,5 +2,6 @@
 
 ## 0.1.0
 
-- Add Winc development commands for Cargo checks, tests, launching Winc, and validating plugins.
-- Show the official Winc icon with a Dev badge on the Cargo Check toolbar button.
+- Replace the former Winc editor plugin with a Codex plugin that helps develop or install Winc plugins.
+- Document the manifest schema, contribution targets, authoring commands, install routes, and registry publication.
+- Keep the official Winc icon and add a Dev badge.

@@ -136,6 +136,30 @@
       "hooks": null
     },
     {
+      "id": "winc-dev",
+      "kind": "standalone",
+      "version": "0.1.0",
+      "source": "plugins/winc-dev",
+      "skills": [
+        "winc-dev"
+      ],
+      "parent": "engineering",
+      "description": "Develop, validate, package, and install Winc editor plugins with the manifest schema, contribution targets, and registry rules.",
+      "icon": "plugins/winc-dev/assets/winc-dev.png",
+      "brandColor": "#3A66F5",
+      "category": "Productivity",
+      "capabilities": [
+        "Read",
+        "Write"
+      ],
+      "extra": [
+        "plugins/winc-dev/references",
+        "plugins/winc-dev/assets/winc-dev.png",
+        "plugins/winc-dev/assets/winc-dev.svg"
+      ],
+      "hooks": null
+    },
+    {
       "id": "design",
       "kind": "module",
       "version": "7.17.0",

@@ -1,0 +1,31 @@
+{
+  "name": "winc-dev",
+  "version": "0.1.0",
+  "description": "Develop, validate, package, and install Winc editor plugins with the manifest schema and registry rules.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "MIT",
+  "keywords": [
+    "winc",
+    "plugin-development",
+    "manifest",
+    "winc-registry"
+  ],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Winc Dev",
+    "shortDescription": "Develop, validate, and install Winc plugins",
+    "longDescription": "Develop, validate, package, and install Winc editor plugins: declarative manifests, contribution targets, localization, permissions, the winc plugin CLI, local development loading, and winc-registry publication.",
+    "developerName": "AzSkills",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "brandColor": "#3A66F5",
+    "composerIcon": "./assets/winc-dev.png",
+    "logo": "./assets/winc-dev.png"
+  }
+}

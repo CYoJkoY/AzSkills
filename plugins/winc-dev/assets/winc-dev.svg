@@ -37,6 +37,6 @@
   <g>
     <path d="M717 818a139 139 0 0 1 139-139h15a139 139 0 0 1 139 139v15a139 139 0 0 1-139 139h-15a139 139 0 0 1-139-139z" fill="#08090e" fill-opacity=".72"/>
     <path d="M704 805a139 139 0 0 1 139-139h15a139 139 0 0 1 139 139v15a139 139 0 0 1-139 139h-15a139 139 0 0 1-139-139z" fill="url(#devBadge)" stroke="#fff" stroke-opacity=".92" stroke-width="12"/>
-    <path d="m772 754-68 77 68 77h31l-68-77 68-77h-31zm158 0-68 77 68 77h31l-68-77 68-77h-31zm-56 0-45 154h-25l45-154h25z" fill="#fff"/>
+    <text x="851" y="813" fill="#fff" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="132" font-weight="700" letter-spacing="2" text-anchor="middle" dominant-baseline="central">DEV</text>
   </g>
 </svg>

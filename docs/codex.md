@@ -35,8 +35,8 @@ reference closure:
 
 - Workflow plugins: `engineering`, `design`, `visual-assets`,
   `visual-production`, `writing`.
-- Standalone plugins: `godot-dev`, `windhawk-mod-dev`, `scriptcat-mod-dev`,
-  `julia-dev`, `raea-visual`, `brotato-wiki`.
+- Standalone plugins: `godot-dev`, `windhawk-mod-dev`, `winc-dev`,
+  `scriptcat-mod-dev`, `julia-dev`, `raea-visual`, `brotato-wiki`.
   These carry focused skills and references, with tooling or hooks where needed,
   and install through the marketplace.
 
@@ -109,6 +109,7 @@ modify user-level Codex configuration.
 | :--- | :--- | :--- |
 | `godot-dev` | Plugin-bundled `PreToolUse` guard blocks direct Godot executables | Runtime/editor commands use a project-aware runner that binds `project.godot` major, executable major, and project root; the separate 3.x and 4.x deterministic checkers remain skill-driven. |
 | `windhawk-mod-dev` | No AzSkills Codex hook | Its skill already targets Windhawk work; mod correctness depends on the target process, ABI, and runtime lifecycle, which a prompt or write hook cannot prove. Windhawk's in-mod function hooks remain part of the skill. |
+| `winc-dev` | No AzSkills Codex hook | The skill covers manifest authoring, the `winc plugin` CLI, install routes, and registry publication. Winc's own `winc plugin check` is the authoritative validator, and it needs the Winc executable plus a complete plugin directory, so the agent runs it explicitly instead. |
 | `scriptcat-mod-dev` | No AzSkills Codex hook | The skill is discovered from `.user.js` files, userscript metadata, GM/CAT APIs, and Chinese terms; the pointer hook added no routing the agent lacked. The agent runs the checker explicitly instead. |
 | `raea-visual` | Plugin-bundled `SessionStart`, `UserPromptSubmit`, and `Stop` hooks invoke `raea hook codex`; no MCP server | The hooks use the installed RAEA CLI for its native inbox and brief-goal behavior. The Mac-only `PreToolUse` media redirect is not useful on this Windows host, and RAEA checks should not run on every tool call. The direct CLI removes the former MCP handshake failure mode. `visual-production` owns shared video routing and acceptance. |
 | `julia-dev` | No AzSkills Codex hook | The doctor audits a complete Julia project; running it on every edit would inspect transient trees and still could not verify type stability or measured performance. |
@@ -131,7 +132,7 @@ codex plugin marketplace upgrade azskills
 
 Then confirm each installed plugin reports its own catalog version from
 `tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-dev@2.4.0`,
-`windhawk-mod-dev@0.1.3`, `design@7.15.2`, `visual-assets@7.15.2`,
+`windhawk-mod-dev@0.1.3`, `winc-dev@0.1.0`, `design@7.15.2`, `visual-assets@7.15.2`,
 `visual-production@7.15.2`, `raea-visual@0.3.0`, `writing@7.18.0`,
 `brotato-wiki@2.5.2`, `scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).
 
