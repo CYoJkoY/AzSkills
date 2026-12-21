@@ -59,16 +59,14 @@ speaker separation, and loudness/true-peak measurement before delivery. It
 pairs with `remotion-production` or `raea-visual` when the picture already has a
 timeline.
 
-`brotato-wiki` is a standalone specialist affiliated with `writing`. Writing
-keeps the editorial contract for Brotato Wiki pages; `brotato-wiki` moves text
-in and out of the wiki through a minimal MediaWiki API client written for that
-one site with the Python standard library, driven by a PowerShell CLI for
-credential setup, access checks, reads, history, templates, drafts, diffs,
-previews, and revision-safe saves. `config` stores a bot login and password as
-user environment variables, and `check` verifies site reachability, login, and
-edit rights without changing any page. Install `writing` for drafts and audits,
-and add `brotato-wiki` when a task needs terminal transport, authentication, or
-publication. The plugin requires only Python 3.10+ and installs no packages.
+`brotato-wiki` is a standalone, read-only advisor affiliated with `writing`.
+It reads Brotato Wiki pages, revisions, templates, and file metadata through a
+minimal MediaWiki client with a PowerShell CLI, then helps prepare copyable
+wikitext, diffs, and previews. It has no MCP server or page-write commands, and
+the transport blocks wiki mutation actions. It can explain how the user can
+apply changes manually in the browser, but it never publishes pages. Login
+sessions use encrypted local storage. The plugin requires Python 3.10+ and
+installs no packages.
 
 `academic-writing` is a standalone specialist affiliated with `writing` too.
 Writing keeps the journal-facing IMRAD and reporting-guideline contract for

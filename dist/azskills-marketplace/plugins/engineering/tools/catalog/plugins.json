@@ -344,27 +344,25 @@
     {
       "id": "brotato-wiki",
       "kind": "standalone",
-      "version": "2.9.0",
+      "version": "3.0.0",
       "source": "plugins/brotato-wiki",
       "skills": [
         "brotato-wiki"
       ],
       "parent": "writing",
-      "description": "Configure shared preferences in Codex settings or the local login page, reuse an encrypted MediaWiki session, read, preview, or publish Brotato Wiki pages with revision-safe edits, and prepare image uploads as a manual checklist for the human.",
+      "description": "Research Brotato Wiki pages, inspect revisions and templates, and prepare copyable wikitext guidance. The read-only advisor never edits wiki pages; users make changes manually in the browser.",
       "icon": "plugins/brotato-wiki/assets/brotato-wiki.png",
       "brandColor": "#B0442B",
       "category": "Productivity",
       "capabilities": [
-        "Read",
-        "Write"
+        "Read"
       ],
       "extra": [
         "plugins/brotato-wiki/references",
         "plugins/brotato-wiki/scripts",
         "plugins/brotato-wiki/assets/brotato-wiki.png"
       ],
-      "hooks": null,
-      "mcpServers": ".codex-plugin/mcp.json"
+      "hooks": null
     },
     {
       "id": "academic-writing",

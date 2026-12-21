@@ -3,7 +3,6 @@
 import ast
 import contextlib
 import http.server
-import importlib
 import io
 import json
 import os
@@ -25,9 +24,8 @@ from wiki_lib import (  # noqa: E402
 )
 from wiki_lib.errors import ApiError, CliError  # noqa: E402
 
-mcp = importlib.import_module("mcp_server")
-
-PACKAGE_FILES = sorted((SCRIPTS / "wiki_lib").glob("*.py")) + [SCRIPTS / "wiki.py", SCRIPTS / "mcp_server.py"]
+PACKAGE_FILES = sorted((SCRIPTS / "wiki_lib").glob("*.py")) + [SCRIPTS / "wiki.py"]
+PLUGIN_ROOT = SCRIPTS.parent
 
 
 class IsolatedSettingsTest(unittest.TestCase):
@@ -48,10 +46,10 @@ class SettingsTests(IsolatedSettingsTest):
         self.assertEqual(result["values"], settings.DEFAULTS)
         self.assertFalse(settings.SETTINGS_FILE.exists())
         self.assertEqual(set(result["schema"]["properties"]), set(result["values"]))
-        tools = {item["tool"] for group in result["layout"] for item in group["items"] if item["kind"] == "tool"}
-        self.assertTrue(tools <= {tool["name"] for tool in mcp.TOOLS})
+        kinds = {item["kind"] for group in result["layout"] for item in group["items"]}
+        self.assertEqual(kinds, {"property"})
 
-    def test_partial_update_persists_and_changes_api_cli_mcp_defaults(self):
+    def test_partial_update_persists_and_changes_api_cli_defaults(self):
         settings.update_settings({"search_limit": 23, "request_timeout": 15})
         values = settings.update_settings({"read_attempts": 2})
         self.assertEqual(values["search_limit"], 23)
@@ -63,11 +61,6 @@ class SettingsTests(IsolatedSettingsTest):
             self.assertEqual((override.timeout, override.retries), (8, 1))
         self.assertEqual(cli.parse_args(["--command", "search"]).limit, 23)
         self.assertEqual(cli.parse_args(["--command", "search", "--limit", "4"]).limit, 4)
-        with patch.object(mcp, "run_cli", return_value=(0, "ok")) as run:
-            mcp.call_tool("wiki_search", {"query": "Weapons"})
-            self.assertEqual(run.call_args.kwargs["limit"], 23)
-            mcp.call_tool("wiki_search", {"query": "Weapons", "limit": 7})
-            self.assertEqual(run.call_args.kwargs["limit"], 7)
 
     def test_invalid_updates_are_atomic(self):
         settings.update_settings({"search_limit": 12})
@@ -95,40 +88,14 @@ class SettingsTests(IsolatedSettingsTest):
         self.assertEqual(settings.read_settings()["search_limit"], 14)
         self.assertEqual(list(settings.SETTINGS_FILE.parent.glob("*.tmp")), [])
 
-    def test_mcp_settings_handshake_read_update_and_error(self):
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            mcp.handle({"id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}})
-            for request_id, name, arguments in [
-                (2, "wiki_settings_read", {}),
-                (3, "wiki_settings_update", {"set": {"search_limit": 20}}),
-                (4, "wiki_settings_update", {"set": {"search_limit": 0}}),
-            ]:
-                mcp.handle({"id": request_id, "method": "tools/call", "params": {"name": name, "arguments": arguments}})
-        replies = [json.loads(line)["result"] for line in output.getvalue().splitlines()]
-        self.assertEqual(replies[0]["protocolVersion"], "2025-11-25")
-        self.assertEqual(replies[0]["capabilities"]["experimental"]["openai/settings"], mcp.SETTINGS_CAPABILITY)
-        self.assertEqual(replies[1]["structuredContent"]["values"]["search_limit"], 10)
-        self.assertEqual(replies[2]["structuredContent"]["values"]["search_limit"], 20)
-        self.assertTrue(replies[3]["isError"])
+    def test_mcp_server_and_manifest_entry_are_removed(self):
+        self.assertFalse((SCRIPTS / "mcp_server.py").exists())
+        self.assertFalse((PLUGIN_ROOT / ".codex-plugin" / "mcp.json").exists())
+        manifest = json.loads((PLUGIN_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        self.assertNotIn("mcpServers", manifest)
+        self.assertEqual(manifest["interface"]["capabilities"], ["Read"])
+        # MCP server is intentionally absent.
 
-    def test_discovery_falls_back_to_initialize_and_keeps_settings_available(self):
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            mcp.handle({"id": 1, "method": "server/discover"})
-            mcp.handle({"id": 2, "method": "initialize", "params": {"protocolVersion": "2026-07-28"}})
-            mcp.handle({"id": 3, "method": "tools/list"})
-            mcp.handle({"id": 4, "method": "tools/call", "params": {"name": "wiki_settings_read", "arguments": {}}})
-        replies = [json.loads(line) for line in output.getvalue().splitlines()]
-        self.assertEqual(replies[0]["error"]["code"], -32601)
-        initialized = replies[1]["result"]
-        self.assertEqual(initialized["protocolVersion"], "2025-11-25")
-        for location in ("extensions", "experimental"):
-            self.assertEqual(initialized["capabilities"][location]["openai/settings"], mcp.SETTINGS_CAPABILITY)
-        names = {tool["name"] for tool in replies[2]["result"]["tools"]}
-        self.assertTrue(set(mcp.SETTINGS_CAPABILITY.values()) <= names)
-        self.assertFalse(replies[3]["result"]["isError"])
-        self.assertEqual(replies[3]["result"]["structuredContent"]["values"], settings.DEFAULTS)
 
 
 def page(text="old", revid=42):
@@ -185,15 +152,12 @@ class TransportTests(IsolatedSettingsTest):
             result = cli.main(["--command", command, *options])
         return result, output.getvalue(), errors.getvalue()
 
-    def publish(self, *options):
-        with patch.object(cli, "read_draft", return_value="new土豆"):
-            return self.run_command("publish", "--title", "Weapons", "--path", "draft", "--summary", "Fix value", *options)
-
     def test_check_ready_never_edits(self):
         result, output, _ = self.run_command("check")
         self.assertEqual(result, 0)
         self.assertIn("successful as User", output)
-        self.assertIn("create-page right: yes", output)
+        self.assertIn("wiki edit right (informational): yes", output)
+        self.assertIn("read-only check: ready; no wiki page was changed", output)
         self.client.request.assert_not_called()
 
     def test_check_incomplete_credentials(self):
@@ -212,8 +176,12 @@ class TransportTests(IsolatedSettingsTest):
         self.client.login.side_effect = CliError("incorrect credentials")
         self.assertEqual(self.run_command("check")[0], 1)
 
-    def test_check_anonymous_lacks_right_or_blocked(self):
-        for identity in ({"anon": True}, {"name": "User", "rights": []},
+    def test_check_read_only_account_succeeds_and_blocked_account_fails(self):
+        self.client.whoami.return_value = {"name": "User", "rights": []}
+        result, output, _ = self.run_command("check")
+        self.assertEqual(result, 0)
+        self.assertIn("wiki edit right (informational): no", output)
+        for identity in ({"anon": True},
                          {"name": "User", "rights": ["edit"], "blockid": 1}):
             with self.subTest(identity=identity):
                 self.client.whoami.return_value = identity
@@ -222,61 +190,6 @@ class TransportTests(IsolatedSettingsTest):
     def test_check_network_failure(self):
         self.client.siteinfo.side_effect = CliError("offline")
         self.assertEqual(self.run_command("check")[0], 1)
-
-    def test_publish_sends_server_conflict_protection_and_verifies(self):
-        self.client.page.side_effect = [page(), page("new土豆", 43)]
-        self.client.csrf.return_value = "csrf"
-        self.client.request.return_value = {"edit": {"result": "Success", "title": "Weapons", "newrevid": 43}}
-        self.assertEqual(self.publish("--base", "42")[0], 0)
-        params = self.client.request.call_args.args[0]
-        self.assertEqual(params["baserevid"], 42)
-        self.assertEqual(params["basetimestamp"], "2026-12-12T00:00:00Z")
-        self.assertEqual(params["assert"], "user")
-        self.assertEqual(params["nocreate"], "1")
-        self.assertEqual(params["token"], "csrf")
-        self.assertEqual(params["text"], "new土豆")
-
-    def test_publish_reuses_saved_session(self):
-        self.client.has_saved_session = True
-        self.client.page.side_effect = [page(), page("new土豆", 43)]
-        self.client.csrf.return_value = "csrf"
-        self.client.request.return_value = {"edit": {"result": "Success", "title": "Weapons", "newrevid": 43}}
-        self.assertEqual(self.publish("--base", "42")[0], 0)
-        self.client.login.assert_not_called()
-
-    def test_stale_base_refuses_before_write(self):
-        self.client.page.return_value = page()
-        self.assertEqual(self.publish("--base", "41")[0], 2)
-        self.client.request.assert_not_called()
-
-    def test_force_keeps_concurrent_edit_protection(self):
-        self.client.page.side_effect = [page(), page("new土豆", 43)]
-        self.client.request.return_value = {"edit": {"result": "Success", "newrevid": 43}}
-        self.assertEqual(self.publish("--base", "41", "--force")[0], 0)
-        self.assertEqual(self.client.request.call_args.args[0]["baserevid"], 42)
-
-    def test_create_only_and_deleted_draft(self):
-        self.client.page.return_value = {"missing": True, "title": "Weapons"}
-        self.assertEqual(self.publish("--base", "42")[0], 2)
-        self.client.request.assert_not_called()
-        self.client.page.side_effect = [{"missing": True, "title": "Weapons"}, page("new土豆", 43)]
-        self.client.request.return_value = {"edit": {"result": "Success", "newrevid": 43}}
-        self.assertEqual(self.publish()[0], 0)
-        params = self.client.request.call_args.args[0]
-        self.assertEqual(params["createonly"], "1")
-        self.assertNotIn("basetimestamp", params)
-
-    def test_server_conflict_and_readback_mismatch_are_failures(self):
-        self.client.page.return_value = page()
-        self.client.request.side_effect = ApiError("editconflict", "Changed")
-        self.assertEqual(self.publish()[0], 1)
-        self.client.request.side_effect = None
-        self.client.request.return_value = {"edit": {"result": "Success", "newrevid": 43}}
-        self.assertEqual(self.publish()[0], 2)
-
-    def test_publish_summary_required(self):
-        self.assertEqual(self.run_command("publish")[0], 2)
-        self.client.login.assert_not_called()
 
     def test_get_download_diff_preview(self):
         self.client.page.return_value = page()
@@ -290,13 +203,6 @@ class TransportTests(IsolatedSettingsTest):
             self.client.request.return_value = {"parse": {"text": "<p>new</p>"}}
             self.assertIn("<p>new</p>", self.run_command("preview", "--title", "Weapons", "--path", "draft")[1])
             self.assertEqual(self.client.request.call_args.args[0]["action"], "parse")
-
-    def test_config_is_deprecated_and_opens_login(self):
-        with patch.object(cli, "open_login", return_value=("User", "http://127.0.0.1/")):
-            result, output, errors = self.run_command("config")
-        self.assertEqual(result, 0)
-        self.assertIn("config is deprecated", errors)
-        self.assertIn("saved encrypted session for User", output)
 
     def test_get_entry_reports_revision_and_exact_entry(self):
         self.client.page.return_value = data_page()
@@ -326,45 +232,51 @@ class TransportTests(IsolatedSettingsTest):
             2,
         )
 
-    def test_edit_entry_saves_one_entry_and_keeps_the_rest(self):
-        replacement = "|flaming bat = {{#switch:{{lc:{{{2|}}}}}\n\t|rarity=3\n}}\n"
-        saved_text = entry_editor.replace_entry("Template:Weapon Data", "flaming bat", DATA_TEXT, replacement)
-        self.client.page.side_effect = [data_page(), data_page(), data_page(saved_text, 43)]
-        self.client.csrf.return_value = "csrf"
-        self.client.request.return_value = {"edit": {"result": "Success", "title": "Template:Weapon Data", "newrevid": 43}}
+    def test_preview_add_entry_and_section_only_parse_or_read(self):
+        self.client.page.return_value = data_page(
+            "{{#switch:{{{1|}}}\n|flaming bat = 1\n|#default=-\n}}\n"
+        )
+        self.client.request.return_value = {"parse": {"text": "<p>preview</p>"}}
         result, output, _ = self.run_command(
-            "edit-entry", "--title", "Template:Weapon Data", "--key", "flaming bat",
-            "--text", replacement, "--base", "42", "--summary", "Update Flaming Bat rarity",
+            "preview-add-entry", "--title", "Template:Weapon Data", "--key", "new key",
+            "--text", "|new key = 1\n", "--base", "42",
         )
         self.assertEqual(result, 0)
-        self.assertIn("revid=43", output)
-        params = self.client.request.call_args.args[0]
-        self.assertEqual(params["baserevid"], 42)
-        self.assertEqual(params["summary"], "Update Flaming Bat rarity")
-        self.assertIn("|rarity=3", params["text"])
-        self.assertIn("|spiky shield =", params["text"])
-        self.assertEqual(params["text"].count("|flaming bat ="), 1)
-
-    def test_edit_entry_refuses_stale_base_before_any_write(self):
-        self.client.page.return_value = data_page()
-        result, _, errors = self.run_command(
-            "edit-entry", "--title", "Template:Weapon Data", "--key", "flaming bat",
-            "--text", "|flaming bat = x\n", "--base", "41", "--summary", "s",
-        )
-        self.assertEqual(result, 2)
-        self.assertIn("Revision moved", errors)
+        self.assertIn("+", output)
         self.client.request.assert_not_called()
 
-    def test_edit_entry_requires_key_base_and_summary(self):
-        for options in (
-            ["--title", "Template:Weapon Data", "--text", "|flaming bat = x\n", "--base", "42", "--summary", "s"],
-            ["--title", "Template:Weapon Data", "--key", "flaming bat", "--text", "|flaming bat = x\n", "--summary", "s"],
-            ["--title", "Template:Weapon Data", "--key", "flaming bat", "--text", "|flaming bat = x\n", "--base", "42"],
-        ):
-            with self.subTest(options=options):
-                self.assertEqual(self.run_command("edit-entry", *options)[0], 2)
-        self.client.page.assert_not_called()
+        article = page("== Stats ==\nold stats\n== Update History ==\nold history\n")
+        self.client.page.return_value = article
+        result, output, _ = self.run_command(
+            "preview-section", "--title", "Weapons", "--section", "Stats",
+            "--text", "new stats\n", "--base", "42",
+        )
+        self.assertEqual(result, 0)
+        self.assertIn("+new stats", output)
+        self.assertEqual(self.client.request.call_args.args[0]["action"], "parse")
 
+        self.client.request.reset_mock()
+        self.client.page.return_value = page(INDEX_TEXT)
+        result, output, _ = self.run_command(
+            "preview-row", "--title", "Items", "--kind", "item", "--key", "Axe",
+            "--anchor", "Acid", "--base", "42",
+        )
+        self.assertEqual(result, 0)
+        self.assertIn("Axe", output)
+        self.client.request.assert_not_called()
+
+    def test_write_commands_are_absent(self):
+        for command in ("publish", "edit-entry", "add-entry", "edit-section", "add-row",
+                         "create", "config", "upload", "upload-many", "update-file"):
+            with self.subTest(command=command):
+                self.assertNotIn(command, cli.COMMANDS)
+                with self.assertRaises(SystemExit):
+                    self.run_command(command)
+        for name in ("save_text", "require_summary", "cmd_publish", "cmd_edit_entry",
+                     "cmd_add_entry", "cmd_edit_section", "cmd_add_row", "cmd_create",
+                     "cmd_config"):
+            with self.subTest(name=name):
+                self.assertFalse(hasattr(cli, name))
 
 class EntryEditorTests(unittest.TestCase):
     def test_entry_boundaries_skip_indented_inner_lines(self):
@@ -546,16 +458,24 @@ class ApiTests(IsolatedSettingsTest):
                 self.assertEqual(len(api.entries({"titles": "Weapons"}, key=key, page_property=prop)), 2)
                 self.assertEqual(api.request.call_args.args[0]["tlcontinue"], "next")
 
-    def test_read_retries_but_edit_and_login_never_retry(self):
-        for action, attempts in (("query", 3), ("edit", 1), ("login", 1)):
+    def test_read_retries_but_login_never_retries_and_write_actions_are_blocked(self):
+        for action, attempts in (("query", 3), ("parse", 3), ("login", 1)):
             with self.subTest(action=action):
                 api = api_client.Api()
                 api._send = Mock(side_effect=urllib.error.URLError("TLS EOF"))
                 with patch.object(api_client.time, "sleep"), self.assertRaises(CliError):
                     api.request({"action": action}, post=True)
                 self.assertEqual(api._send.call_count, attempts)
+        for action in ("edit", "createaccount", "upload", "delete", "move", "protect", "block"):
+            with self.subTest(blocked=action):
+                api = api_client.Api()
+                api._send = Mock()
+                with self.assertRaises(CliError) as caught:
+                    api.request({"action": action}, post=True)
+                self.assertIn("blocked", str(caught.exception))
+                api._send.assert_not_called()
 
-    def test_cookie_login_token_and_utf8_post(self):
+    def test_cookie_login_token_and_read_only_posts(self):
         received = []
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self, *args):
@@ -566,8 +486,8 @@ class ApiTests(IsolatedSettingsTest):
                 received.append((params, self.headers.get("Cookie")))
                 if params["action"] == ["login"]:
                     body = {"login": {"result": "Success"}}
-                elif params["action"] == ["edit"]:
-                    body = {"edit": {"result": "Success", "newrevid": 43}}
+                elif params["action"] == ["parse"]:
+                    body = {"parse": {"text": "<p>preview</p>"}}
                 else:
                     token_type = params["type"][0]
                     body = {"query": {"tokens": {token_type + "token": "token+\\"}}}
@@ -582,9 +502,11 @@ class ApiTests(IsolatedSettingsTest):
         try:
             api = api_client.Api(f"http://127.0.0.1:{server.server_port}/api.php")
             api.login("User@AzSkills", "secret")
-            api.request({"action": "edit", "text": "土豆&+", "token": api.csrf()}, post=True)
             self.assertEqual(received[1][0]["lgtoken"], ["token+\\"])
             self.assertEqual(received[1][1], "session=present")
+            with self.assertRaises(CliError):
+                api.csrf()
+            api.request({"action": "parse", "text": "土豆&+", "title": "Weapons"}, post=True)
             self.assertEqual(received[-1][0]["text"], ["土豆&+"])
             self.assertEqual(received[-1][1], "session=present")
         finally:
@@ -614,16 +536,28 @@ class ApiTests(IsolatedSettingsTest):
             self.assertTrue(session_store.delete_session())
             self.assertFalse(session_store.load_session(http.cookiejar.CookieJar()))
 
-    def test_upload_is_blocked_before_any_request(self):
+    def test_write_and_upload_actions_are_blocked_before_any_request(self):
         api = api_client.Api()
         api.opener.open = Mock()
-        for params in ({"action": "upload", "filename": "A.png"},
-                       {"action": "upload", "stash": "1", "filename": "A.png", "offset": 0}):
+        self.assertEqual(api_client.READ_ONLY_ACTIONS, {"query", "parse", "login"})
+        for params in (
+            {"action": "edit", "title": "Weapons", "text": "x"},
+            {"action": "upload", "filename": "A.png"},
+            {"action": "upload", "stash": "1", "filename": "A.png", "offset": 0},
+            {"action": "delete", "title": "Weapons"},
+            {"action": "move", "from": "A", "to": "B"},
+            {"action": "protect", "title": "Weapons"},
+        ):
             with self.subTest(params=params), self.assertRaises(CliError) as caught:
                 api.request(params, post=True)
             self.assertIn("blocked", str(caught.exception))
+            self.assertIn("read-only advisor", str(caught.exception))
         with self.assertRaises(CliError):
             api.request_multipart({"action": "upload"}, {"file": ("A.png", b"x", "image/png")})
+        with self.assertRaises(CliError):
+            api.request({"action": None})
+        with self.assertRaises(CliError):
+            api.csrf()
         api.opener.open.assert_not_called()
         self.assertFalse(hasattr(api_client, "secrets"))
 
@@ -681,7 +615,7 @@ class UploadTests(IsolatedSettingsTest):
                 )
 
 
-class UploadCliAndMcpTests(IsolatedSettingsTest):
+class UploadCliTests(IsolatedSettingsTest):
     def setUp(self):
         super().setUp()
         self.env = patch.dict(os.environ, {
@@ -745,37 +679,6 @@ class UploadCliAndMcpTests(IsolatedSettingsTest):
         ):
             with self.subTest(options=options):
                 self.assertEqual(self.run_command("plan-upload", *options)[0], 2)
-
-    def test_mcp_file_tools_validate_and_dispatch(self):
-        tools = {tool["name"]: tool for tool in mcp.TOOLS}
-        self.assertTrue(tools["wiki_file_info"]["annotations"]["readOnlyHint"])
-        for name in ("wiki_upload_file", "wiki_upload_files", "wiki_update_file_description"):
-            with self.subTest(name=name):
-                self.assertNotIn(name, tools)
-                self.assertTrue(mcp.call_tool(name, {})[0])
-        with patch.object(mcp, "run_cli", return_value=(0, "ok")) as run:
-            self.assertEqual(mcp.call_tool("wiki_file_info", {"name": "A.png"}), (False, "ok"))
-            self.assertEqual(run.call_args.args[0], "file-info")
-            self.assertEqual(mcp.call_tool("wiki_plan_upload", {
-                "files": ["a.png", "b.png"], "names": ["A.png", "B.png"],
-                "output": "docs/x.md", "purpose": "p", "source": "s", "note": "n", "force": True,
-            }), (False, "ok"))
-            self.assertEqual(run.call_args.args[0], "plan-upload")
-            kwargs = run.call_args.kwargs
-            self.assertEqual((kwargs["files"], kwargs["name"], kwargs["output"]),
-                             (["a.png", "b.png"], ["A.png", "B.png"], "docs/x.md"))
-            self.assertEqual((kwargs["purpose"], kwargs["source"], kwargs["note"], kwargs["force"]),
-                             ("p", "s", "n", True))
-        for name, arguments in (
-            ("wiki_file_info", {}),
-            ("wiki_plan_upload", {"files": [], "output": "docs/x.md"}),
-            ("wiki_plan_upload", {"files": ["a.png"]}),
-            ("wiki_plan_upload", {"files": ["a.png"], "names": [], "output": "docs/x.md"}),
-            ("wiki_plan_upload", {"files": ["a.png"], "output": " ", "note": 1}),
-            ("wiki_upload_file", {"path": "a.png"}),
-        ):
-            with self.subTest(name=name, arguments=arguments):
-                self.assertTrue(mcp.call_tool(name, arguments)[0])
 
 
 class LoginServerTests(IsolatedSettingsTest):
@@ -867,7 +770,7 @@ class LoginServerTests(IsolatedSettingsTest):
         self.assertTrue(state.logged_out)
         self.assertTrue(state.done.wait(1))
 
-    def test_login_saves_encrypted_session_and_checks_rights(self):
+    def test_login_saves_encrypted_read_only_session_without_edit_right(self):
         client = Mock()
         client.whoami.return_value = {"name": "User", "rights": ["edit"]}
         with patch.object(login_page, "Api", return_value=client), patch.object(login_page, "save_session") as save:
@@ -875,9 +778,16 @@ class LoginServerTests(IsolatedSettingsTest):
         client.login.assert_called_once_with("User@AzSkills", "secret")
         save.assert_called_once_with(client.cookies)
         client.whoami.return_value = {"name": "User", "rights": []}
-        with patch.object(login_page, "Api", return_value=client), patch.object(login_page, "save_session") as save, self.assertRaises(CliError):
-            login_page.login("User@AzSkills", "secret")
-        save.assert_not_called()
+        with patch.object(login_page, "Api", return_value=client), patch.object(login_page, "save_session") as save:
+            self.assertEqual(login_page.login("User@AzSkills", "secret"), "User")
+        save.assert_called_once_with(client.cookies)
+        for identity in ({"name": "User", "anon": True}, {"name": "User", "rights": [], "blockid": 1}):
+            with self.subTest(identity=identity), patch.object(login_page, "Api", return_value=client), \
+                    patch.object(login_page, "save_session") as save:
+                client.whoami.return_value = identity
+                with self.assertRaises(CliError):
+                    login_page.login("User@AzSkills", "secret")
+                save.assert_not_called()
 
     def test_cli_login_opens_the_same_browser_page(self):
         with patch.object(cli, "open_login", return_value=("User", "http://127.0.0.1/")) as opener, \
@@ -929,116 +839,6 @@ class LoginServerTests(IsolatedSettingsTest):
         self.assertIn(90, waits)
         self.assertEqual(settings.read_settings()["search_limit"], 18)
 
-    def test_mcp_handshake_lists_tools_and_reads_manifest_version(self):
-        requests = [
-            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
-            {"jsonrpc": "2.0", "method": "notifications/initialized"},
-            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
-            {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "wiki_login", "arguments": {}}},
-            {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "wiki_get", "arguments": {"title": "Weapons"}}},
-        ]
-        stdin = io.StringIO("".join(json.dumps(item) + "\n" for item in requests))
-        stdout = io.StringIO()
-        stdin.reconfigure = Mock()
-        stdout.reconfigure = Mock()
-        with patch.object(mcp.sys, "stdin", stdin), patch.object(mcp.sys, "stdout", stdout), \
-                patch.object(mcp, "open_login", return_value=("User", "http://127.0.0.1/")), \
-                patch.object(mcp, "run_cli", return_value=(0, "<!-- Weapons revid=42 -->\nold")):
-            mcp.main()
-        replies = [json.loads(line) for line in stdout.getvalue().splitlines()]
-        manifest = json.loads((SCRIPTS.parent / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(replies[0]["result"]["serverInfo"]["name"], "brotato-wiki")
-        self.assertEqual(replies[0]["result"]["serverInfo"]["version"], manifest["version"])
-        names = [tool["name"] for tool in replies[1]["result"]["tools"]]
-        self.assertEqual(names, [
-            "wiki_login", "wiki_check", "wiki_get", "wiki_search",
-            "wiki_get_entry", "wiki_preview_entry", "wiki_edit_entry",
-            "wiki_add_data_entry", "wiki_edit_section", "wiki_insert_index_row",
-            "wiki_create_page", "wiki_plan_new_entry",
-            "wiki_logout", "wiki_settings_read", "wiki_settings_update",
-            "wiki_file_info", "wiki_plan_upload",
-        ])
-        self.assertFalse(replies[2]["result"]["isError"])
-        self.assertIn("User", replies[2]["result"]["content"][0]["text"])
-        self.assertFalse(replies[3]["result"]["isError"])
-        self.assertIn("revid=42", replies[3]["result"]["content"][0]["text"])
-
-    def test_mcp_exposes_no_write_tools(self):
-        names = {tool["name"] for tool in mcp.TOOLS}
-        self.assertNotIn("wiki_publish", names)
-        self.assertNotIn("wiki_edit", names)
-        self.assertFalse({"wiki_upload_file", "wiki_upload_files",
-                          "wiki_update_file_description"} & names)
-
-    def test_mcp_entry_tools_validate_arguments_and_delegate(self):
-        tools = {tool["name"]: tool for tool in mcp.TOOLS}
-        self.assertTrue(tools["wiki_get_entry"]["annotations"]["readOnlyHint"])
-        self.assertTrue(tools["wiki_preview_entry"]["annotations"]["readOnlyHint"])
-        self.assertTrue(tools["wiki_edit_entry"]["annotations"]["destructiveHint"])
-        self.assertEqual(
-            set(tools["wiki_edit_entry"]["inputSchema"]["required"]),
-            {"title", "key", "base_revid", "replacement", "summary"},
-        )
-        calls = []
-        with patch.object(mcp, "run_cli", side_effect=lambda command, **options: calls.append((command, options)) or (0, "ok")):
-            self.assertEqual(mcp.call_tool("wiki_get_entry", {"title": "Template:Weapon Data", "key": "flaming bat"}),
-                             (False, "ok"))
-            self.assertEqual(mcp.call_tool("wiki_preview_entry", {
-                "title": "Template:Weapon Data", "key": "flaming bat", "base_revid": 42, "replacement": "|flaming bat = x\n",
-            }), (False, "ok"))
-            self.assertEqual(mcp.call_tool("wiki_edit_entry", {
-                "title": "Template:Weapon Data", "key": "flaming bat", "base_revid": 42,
-                "replacement": "|flaming bat = x\n", "summary": "Update one entry",
-            }), (False, "ok"))
-        self.assertEqual([command for command, _ in calls], ["get-entry", "preview-entry", "edit-entry"])
-        self.assertEqual(calls[2][1]["summary"], "Update one entry")
-        self.assertEqual(calls[2][1]["base"], 42)
-        for name, arguments in (
-            ("wiki_get_entry", {"title": "Template:Weapon Data"}),
-            ("wiki_preview_entry", {"title": "T", "key": "k", "base_revid": 0, "replacement": "x"}),
-            ("wiki_preview_entry", {"title": "T", "key": "k", "base_revid": 1, "replacement": " "}),
-            ("wiki_edit_entry", {"title": "T", "key": "k", "base_revid": 1, "replacement": "x", "summary": " "}),
-        ):
-            with self.subTest(name=name, arguments=arguments):
-                self.assertTrue(mcp.call_tool(name, arguments)[0])
-
-    def test_mcp_page_tools_validate_and_delegate(self):
-        tools = {tool["name"]: tool for tool in mcp.TOOLS}
-        self.assertTrue(tools["wiki_plan_new_entry"]["annotations"]["readOnlyHint"])
-        for name in ("wiki_add_data_entry", "wiki_edit_section", "wiki_insert_index_row", "wiki_create_page"):
-            self.assertTrue(tools[name]["annotations"]["destructiveHint"], name)
-        calls = []
-        with patch.object(mcp, "run_cli",
-                          side_effect=lambda command, **options: calls.append((command, options)) or (0, "ok")):
-            cases = [
-                ("wiki_add_data_entry", {"title": "Template:Item Data", "key": "Axe", "base_revid": 9,
-                                         "entry": "|Axe = 1\n", "summary": "Add Axe"}, "add-entry"),
-                ("wiki_edit_section", {"title": "Items", "section": "Items List", "base_revid": 9,
-                                       "replacement": "body\n", "summary": "Rewrite list"}, "edit-section"),
-                ("wiki_insert_index_row", {"title": "Items", "kind": "item", "name": "Axe", "anchor": "Acid",
-                                           "base_revid": 9, "summary": "Add row"}, "add-row"),
-                ("wiki_create_page", {"title": "Axe", "kind": "item", "summary": "New item"}, "create"),
-                ("wiki_plan_new_entry", {"kind": "weapon", "title": "Bat"}, "plan-entry"),
-            ]
-            for name, arguments, command in cases:
-                with self.subTest(name=name):
-                    self.assertEqual(mcp.call_tool(name, arguments), (False, "ok"))
-                    self.assertEqual(calls[-1][0], command)
-        self.assertEqual(calls[2][1]["anchor"], "Acid")
-        self.assertEqual(calls[2][1]["kind"], "item")
-        self.assertEqual(calls[3][1]["kind"], "item")
-        self.assertNotIn("text", calls[3][1])
-        for name, arguments in (
-            ("wiki_add_data_entry", {"title": "T", "key": "k", "base_revid": 0, "entry": "x", "summary": "s"}),
-            ("wiki_add_data_entry", {"title": "T", "key": " ", "base_revid": 1, "entry": "x", "summary": "s"}),
-            ("wiki_edit_section", {"title": "T", "section": " ", "base_revid": 1, "replacement": "x", "summary": "s"}),
-            ("wiki_insert_index_row", {"title": "T", "kind": "boss", "name": "n", "anchor": "a",
-                                       "base_revid": 1, "summary": "s"}),
-            ("wiki_create_page", {"title": "T", "kind": "npc", "summary": "s"}),
-            ("wiki_plan_new_entry", {"kind": "boss", "title": "T"}),
-        ):
-            with self.subTest(name=name, arguments=arguments):
-                self.assertTrue(mcp.call_tool(name, arguments)[0])
 
 
 if __name__ == "__main__":

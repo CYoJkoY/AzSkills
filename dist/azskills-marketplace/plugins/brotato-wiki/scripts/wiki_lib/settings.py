@@ -1,4 +1,4 @@
-"""Validated preferences shared by Codex settings, the browser page, and CLI."""
+"""Validated preferences shared by the browser page and read-only CLI."""
 
 from __future__ import annotations
 
@@ -14,11 +14,11 @@ SETTINGS_FILE = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roamin
 DEFAULTS = {"search_limit": 10, "request_timeout": 60, "read_attempts": 3, "login_timeout": 300}
 PROPERTIES = {
     "search_limit": {"type": "integer", "title": "默认结果数量", "minimum": 1, "maximum": 50,
-                     "description": "CLI 搜索、历史记录及 MCP 搜索未指定数量时使用。"},
+                     "description": "CLI 搜索和历史记录未指定数量时使用。"},
     "request_timeout": {"type": "integer", "title": "请求超时（秒）", "minimum": 5, "maximum": 120,
                         "description": "每次 API 请求的最长等待时间。"},
     "read_attempts": {"type": "integer", "title": "读取尝试次数", "minimum": 1, "maximum": 5,
-                      "description": "包含首次请求；登录和发布始终只提交一次。"},
+                        "description": "包含首次请求；登录始终只提交一次。"},
     "login_timeout": {"type": "integer", "title": "登录页有效期（秒）", "minimum": 60, "maximum": 1800,
                       "description": "下次打开本地登录页时生效。"},
 }
@@ -68,12 +68,7 @@ def settings_result() -> dict:
     return {
         "schema": {"type": "object", "properties": PROPERTIES, "required": list(PROPERTIES)},
         "values": read_settings(),
-        "layout": [
-            {"kind": "group", "title": "搜索与连接", "items": [
-                {"kind": "property", "property": key} for key in PROPERTIES
-            ]},
-            {"kind": "group", "title": "账号与诊断", "items": [
-                {"kind": "tool", "tool": name} for name in ["wiki_login", "wiki_check", "wiki_logout"]
-            ]},
-        ],
+        "layout": [{"kind": "group", "title": "搜索与连接", "items": [
+            {"kind": "property", "property": key} for key in PROPERTIES
+        ]}],
     }

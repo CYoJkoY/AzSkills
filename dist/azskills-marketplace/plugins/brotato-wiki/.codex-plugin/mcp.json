@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "brotato-wiki": {
-      "command": "pwsh",
-      "args": ["-NoLogo", "-NoProfile", "-File", "scripts/run-python.ps1", "mcp_server.py"],
-      "cwd": "."
-    }
-  }
-}

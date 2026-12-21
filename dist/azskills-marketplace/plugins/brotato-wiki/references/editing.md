@@ -15,17 +15,18 @@ guide revision 8618 on December 5, 2026; it is not a frozen specification.
 | Notes, strategy, or update history | The relevant article section and any versioned patch page it cites |
 | Mod content | The existing `Mod:` page, its own data and templates, and the mod author's versioned source |
 
-A change to a shared source can affect several pages. Inspect representative
-consumers and describe that scope; do not duplicate shared values into prose
-merely to make one rendered page appear fixed. A transcluded data value may be
-defined behind another template or Lua module, so trace it to its actual owner.
+A proposed change to a shared source can affect several pages. Inspect
+representative consumers and describe that scope; do not duplicate shared
+values into prose merely to make one rendered page appear fixed. Trace each
+transcluded value to its actual owner, then return a focused patch for the user
+to apply manually.
 
 `Template:Character Data`, `Template:Item Data`, `Template:Weapon Data`,
 `Template:Enemy Data`, `Template:Boss Data`, and `Template:Elite Data` store many
-independent entries in one page. Change them one entry at a time (read entry
-and revision, preview, save against that revision, re-read) rather than
-filling in a whole table at once. A new entry goes in just before the
-top-level `#default` branch; never rewrite the surrounding entries.
+independent entries in one page. Propose changes to one entry at a time (read
+entry and revision, preview, return a focused patch) rather than filling in a
+whole table at once. A new entry goes in just before the top-level `#default`
+branch; never rewrite the surrounding entries.
 
 Article pages also change one section at a time: replace the body of a single
 `== Heading ==` and leave every other section untouched. A parent heading owns
@@ -33,7 +34,8 @@ its subsections, so target the deepest heading you mean to edit. The index
 pages `Items`, `Weapons`, and `Characters` list entries as
 `{{TableRowItem|Name}}`, `{{TableRowWeapon|Name}}`, and
 `{{TableRowCharacter|Name}}` rows; insert a new row before an existing anchor
-rather than regenerating the list.
+rather than regenerating the list. The assistant provides the patch; the user
+applies it in the wiki browser.
 
 ## Page families and compatibility
 
