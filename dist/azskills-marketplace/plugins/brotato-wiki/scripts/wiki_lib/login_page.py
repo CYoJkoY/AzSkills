@@ -1,4 +1,4 @@
-"""One-shot loopback browser login shared by CLI and MCP."""
+"""One-shot loopback browser login for the read-only CLI."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ button {{ margin-top: 1.25rem; padding: .65rem 1.25rem; font: inherit; cursor: p
 <p class="note">Only the encrypted session is saved; the BotPassword is not stored.</p>
 <hr>
 <h2>插件配置</h2>
-<p class="note">保存后，下一次 CLI 或 MCP 操作立即使用新配置。</p>
+<p class="note">保存后，下一次 CLI 操作立即使用新配置。</p>
 <form method="post" action="{action}">
 <input type="hidden" name="nonce" value="{nonce}">
 {settings_fields}
@@ -62,8 +62,6 @@ def login(user: str, password: str) -> str:
     userinfo = api.whoami()
     if userinfo.get("anon") or not userinfo.get("name") or "blockid" in userinfo:
         raise CliError("Login did not produce an authenticated, unblocked account.")
-    if "edit" not in userinfo.get("rights", []):
-        raise CliError("This account lacks the edit right; no session was saved.")
     save_session(api.cookies)
     return str(userinfo["name"])
 
@@ -78,9 +76,7 @@ def session_status() -> str:
             return "A saved session exists, but it is expired or no longer authenticated."
         if "blockid" in userinfo:
             return f"Signed in as {html.escape(str(userinfo['name']))}, but the account is blocked."
-        if "edit" not in userinfo.get("rights", []):
-            return f"Signed in as {html.escape(str(userinfo['name']))}, but the account lacks edit permission."
-        return f"Valid session: signed in as {html.escape(str(userinfo['name']))} with edit permission."
+        return f"Valid read-only session: signed in as {html.escape(str(userinfo['name']))}."
     except Exception as error:
         return f"Could not verify the saved session: {html.escape(str(error))}"
 
@@ -199,7 +195,7 @@ class LoginHandler(http.server.BaseHTTPRequestHandler):
         self._send(200, render_login_page(
             self.state,
             f"<p><strong>Signed in as {html.escape(name)}. The encrypted session is saved; you can close this page.</strong></p>",
-            f"Valid session: signed in as {html.escape(name)} with edit permission.",
+            f"Valid read-only session: signed in as {html.escape(name)}.",
         ))
         self.state.done.set()
 

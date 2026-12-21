@@ -75,6 +75,6 @@ def new_entry_plan(kind: str, title: str, *, anchor: str | None = None) -> dict:
         "kind": page_type,
         "title": name,
         "steps": steps,
-        "safety": "Each step is a separate edit with its own base revision, preview, summary, and readback. Stop and review if any step fails.",
-        "note": "Collect the page image in a manual-upload checklist (plan-upload); the human uploads it in the wiki browser.",
+        "safety": "This is an advisory checklist only. The plugin cannot edit wiki pages; the user makes and reviews each change in the browser.",
+        "note": "Collect the page image in a manual-upload checklist (plan-upload); the user uploads it in the wiki browser.",
     }

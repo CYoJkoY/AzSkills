@@ -22,7 +22,7 @@ pwsh plugins/brotato-wiki/scripts/wiki.ps1 plan-upload `
 - `-Source`：来源与许可。
 - `-Note` 或 `-DescriptionPath`：其他需要上传者知道的信息。
 
-MCP 中对应工具为 `wiki_plan_upload`。
+此清单只写入本地 `docs/` 文件，不会修改 Wiki。
 
 ## 清单格式
 

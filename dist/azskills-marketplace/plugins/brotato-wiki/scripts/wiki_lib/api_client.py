@@ -15,8 +15,8 @@ from .session_store import load_session
 from .settings import read_settings
 
 API_URL = "https://brotato.wiki.spellsandguns.com/api.php"
-USER_AGENT = "AzSkills-brotato-wiki/2.9 (https://github.com/CYoJkoY/AzSkills)"
-BLOCKED_ACTIONS = {"upload"}
+USER_AGENT = "AzSkills-brotato-wiki/3.0 (https://github.com/CYoJkoY/AzSkills)"
+READ_ONLY_ACTIONS = {"query", "parse", "login"}
 
 
 class Api:
@@ -32,13 +32,13 @@ class Api:
         self.opener = urllib.request.build_opener(
             urllib.request.HTTPCookieProcessor(self.cookies)
         )
-        self.token: str | None = None
 
     def request(self, params: dict[str, object], *, post: bool = False) -> dict:
-        if params.get("action") in BLOCKED_ACTIONS:
+        action = params.get("action")
+        if action not in READ_ONLY_ACTIONS:
             raise CliError(
-                f"action={params['action']} is blocked: file uploads are done by the human "
-                "in the wiki browser. Use 'plan-upload' to write the upload checklist."
+                f"action={action} is blocked: this plugin is a read-only advisor. "
+                "It can explain wiki changes, but the user must make them in the browser."
             )
         payload = {"format": "json", "formatversion": "2", **params}
         encoded = urllib.parse.urlencode(payload, doseq=True).encode("utf-8")
@@ -46,24 +46,23 @@ class Api:
             url, data = self.url, encoded
         else:
             url, data = f"{self.url}?{encoded.decode('ascii')}", None
-        attempts = 1 if params.get("action") in {"edit", "login"} else self.retries
+        attempts = 1 if action == "login" else self.retries
         for attempt in range(1, attempts + 1):
             try:
                 return self._send(url, data)
             except (urllib.error.URLError, OSError, http.client.HTTPException) as error:
                 retryable = not isinstance(error, urllib.error.HTTPError) or error.code in {429, 502, 503, 504}
                 if attempt == attempts or not retryable:
-                    hint = "; re-read the page before retrying" if params.get("action") == "edit" else ""
                     reason = getattr(error, "reason", str(error))
-                    raise CliError(f"cannot reach {self.url}: {reason}{hint}") from error
+                    raise CliError(f"cannot reach {self.url}: {reason}") from error
                 time.sleep(attempt)
         raise AssertionError("unreachable")
 
     def request_multipart(self, params: dict[str, object], files: dict[str, tuple[str, bytes, str]]) -> dict:
-        """Refuse file uploads: the human uploads files in the wiki browser."""
+        """Refuse multipart requests because this plugin cannot modify the wiki."""
         raise CliError(
-            "File uploads are disabled in this plugin. The human uploads the files "
-            "(see the checklist from 'plan-upload'), then File: pages can be read with 'file-info'."
+            "Multipart requests are disabled in this read-only plugin. "
+            "The user must make wiki changes in the browser."
         )
 
     def _send(self, url: str, data: bytes | None) -> dict:
@@ -95,17 +94,12 @@ class Api:
         if result.get("result") != "Success":
             reason = f"{result.get('result', 'unknown')} {result.get('reason', '')}".strip()
             raise CliError(f"login failed: {reason}")
-        self.token = None
 
     def whoami(self) -> dict:
         return self.query(meta="userinfo", uiprop="rights|groups|blockinfo")["userinfo"]
 
     def csrf(self) -> str:
-        if self.token is None:
-            self.token = self.request(
-                {"action": "query", "meta": "tokens", "type": "csrf"}, post=True
-            )["query"]["tokens"]["csrftoken"]
-        return self.token
+        raise CliError("CSRF tokens are unavailable because wiki editing is disabled in this plugin.")
 
     def page(self, title: str) -> dict:
         data = self.query(

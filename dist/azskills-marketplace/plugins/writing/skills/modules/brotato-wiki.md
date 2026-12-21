@@ -12,12 +12,13 @@ modes: [write, translate, audit]
 This is the Brotato Wiki editorial branch of `document-writing` inside Writing.
 Use it for `wiki-write`, `wiki-translate`, and `wiki-audit` after loading the
 [document contract](document-writing.md). The attached `brotato-wiki` plugin
-owns a site-specific standard-library API CLI; the plugin is also installable on its own.
+provides read-only research and preview tooling; it cannot publish wiki edits.
 
-Deliver edits that fit the existing community wiki, with native MediaWiki
-wikitext and traceable game facts. Editorial judgment stays with this Skill;
-authenticated transport belongs to a permitted wiki CLI or the MediaWiki
-Action API, and structural wikitext changes belong to a parser.
+Prepare proposed edits that fit the existing community wiki, with native
+MediaWiki wikitext and traceable game facts. The assistant is a guide only and
+must never change a live wiki page, even when directly asked. Give the user
+copyable wikitext and instructions for applying it in the browser. Do not use a
+different API client, CLI, browser automation, or tool to bypass this rule.
 
 Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md).
 
@@ -46,19 +47,21 @@ Shared rules R01-R12 apply. Read [SKILL-SYSTEM.md](../SKILL-SYSTEM.md).
 
 | Owner | Owns | Does not own |
 | :--- | :--- | :--- |
-| This Skill (Codex) | Research, source reconciliation, template semantics, wording, diff review, edit summary, approval request | Authenticated transport or silent publication |
-| Brotato Wiki plugin (direct API) | Page and revision reads, persistent login session, preview parsing, saving with `baserevid`, returning the saved revision | Editorial decisions, or credentials inside the deliverable |
+| This Skill (Codex) | Research, source reconciliation, template semantics, wording, diff review, exact proposed wikitext, browser instructions | Editing or publishing a live page |
+| Brotato Wiki plugin | Page and revision reads, persistent login session, preview parsing, local diffs, manual upload checklists | Wiki edits, page creation, uploads, or any other live page change |
 | Wikitext parser (`mwparserfromhell` or equivalent) | Locating templates and parameters, preserving unrelated nodes and whitespace | Guessing template names or inventing parameters |
 | Bot password (user-owned) | Least-privilege API credentials kept outside the repository | Appearing in a page, patch, log, commit, or chat transcript |
 
-The default posture is read-only. Making a local draft is free; editing the
-live page requires an explicit user request and a permitted authenticated tool.
+The plugin and assistant remain read-only for live wiki content. User requests
+for publication never authorize the assistant to save a page. The user applies
+any proposed change manually in the wiki browser.
 
 Shared data templates (`Template:Character Data`, `Template:Item Data`,
 `Template:Weapon Data`) hold many independent entries in one page. Update
 them one entry at a time: read the entry and revision, preview that single
-replacement, save it against that revision, then re-read before touching the
-next entry. Do not assemble a table and write every entry in one save.
+replacement, then give the user the exact patch and browser steps. The user
+reviews and saves it manually before moving to another entry. Do not assemble a
+table and replace every entry at once.
 
 ## Make the edit
 
@@ -101,16 +104,16 @@ version scope. Preview the proposed source through available MediaWiki parse
 or preview tooling; inspect generated tables, icons, tabs, and notices. State
 clearly when only source checks were possible and what remains unverified.
 
-When the user requests publication, run the draft-to-publish loop: fetch the
-current page and revision, apply the local draft, compare old and new source,
-preview through the API's parse support, obtain approval, save with the
-current `baserevid` and a meaningful summary, then re-read the page and
-confirm the returned revision ID and content. On an edit conflict, re-fetch,
-re-apply, and ask again when the new revision changes the intent.
+When the user requests publication, explain that the assistant cannot publish.
+Fetch the current page and revision, compare old and proposed source, preview
+through the API's parse support, then return the exact patch, browser steps,
+and suggested edit summary. The user reviews and saves it themselves. If the
+page revision changed, re-read it and revise the proposal before giving new
+instructions.
 
 For a single entry in a shared data template, use the plugin's
-`get-entry`/`preview-entry`/`edit-entry` commands or the matching MCP tools
-instead of a whole-page draft, and repeat the cycle per entry.
+`get-entry`/`preview-entry` commands instead of a whole-page draft, and give
+manual browser instructions for each entry.
 
 Deliver the page title(s), copyable wikitext or focused diff, a short edit
 summary, the previous and saved revision IDs when a save happened, and
@@ -118,7 +121,6 @@ source/revision evidence for factual changes. Report unresolved questions
 without inserting guessed answers. For an audit-only request, return findings
 with exact page/section anchors and proposed fixes, without editing.
 
-Drafting does not authorize publication. Save or publish to the live wiki only
-when the user requests that action and a permitted authenticated tool exists;
-report success only after it confirms the saved revision. If the live page
-changed since inspection, reconcile the new revision before saving.
+The assistant never saves or publishes to the live wiki, regardless of user
+request or available tools. Report the proposed content and evidence, and let
+the user make any live change in the browser.

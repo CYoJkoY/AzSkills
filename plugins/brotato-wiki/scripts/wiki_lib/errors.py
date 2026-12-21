@@ -1,4 +1,4 @@
-"""Errors shared by the CLI, API client, and MCP tools."""
+"""Errors shared by the read-only CLI and the API client."""
 
 
 class CliError(Exception):

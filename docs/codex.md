@@ -47,10 +47,10 @@ presentation/video engines; the latter implements the work in RAEA and returns
 renders and check evidence. The plugins do not install the RAEA CLI; `raea-visual`
 calls the installed executable directly from its bundled Codex hooks and skill.
 
-Brotato Wiki editing is a document-writing branch inside `writing`, with
-transport split into the `brotato-wiki` affiliate. Install `writing` for
-MediaWiki drafts, translations, and audits; add `brotato-wiki` for direct API
-CLI reads, previews, and revision-safe saves.
+Brotato Wiki editing is a document-writing branch inside `writing`. Its
+`brotato-wiki` affiliate is a read-only advisor for CLI reads, previews, and
+browser editing instructions. It has no MCP server or page-write command, and
+its MediaWiki transport rejects all wiki mutation actions.
 
 `godot-dev` 2.5.0 advertises `openai/settings` in the MCP `initialize`
 result. Its plugin settings page stores independent Godot 3.x and 4.x
@@ -73,18 +73,9 @@ stay unconfigured. The shell guard routes recognizable direct interpreter
 calls to the plugin's runner, which verifies the major before loading a script.
 See the plugin's own `references/runtime.md` for executable configuration.
 
-`brotato-wiki` 2.5.2 advertises `openai/settings` in the MCP `initialize`
-result so compatible Codex clients render native controls on its plugin
-details page. It deliberately does not implement `server/discover`: the
-Desktop client negotiates that method first, and a response the client cannot
-parse aborts the handshake, while a `Method not found` error makes it fall back
-to `initialize` cleanly. Default search quantity,
-API timeout, read attempts, and login-page lifetime persist locally and are
-shared with the CLI. Local Desktop also displays login/configuration, connection
-check, and logout actions. If the client does not show these controls, invoke
-`wiki_login` for the browser configuration page; it saves the same preferences.
-After updating the plugin, reconnect its MCP server to discover the new tools
-and settings capability.
+The `brotato-wiki` plugin keeps search quantity, API timeout, read attempts,
+and login-page lifetime in local settings managed through its CLI login page.
+The plugin no longer includes an MCP server or settings extension.
 
 The `engineering` plugin also carries the delivery-loop hooks: a dead-loop
 restart, a goal-run continuation, and a short-lived review window that admits
@@ -124,7 +115,7 @@ modify user-level Codex configuration.
 | `scriptcat-mod-dev` | No AzSkills Codex hook | The skill is discovered from `.user.js` files, userscript metadata, GM/CAT APIs, and Chinese terms; the pointer hook added no routing the agent lacked. The agent runs the checker explicitly instead. |
 | `raea-visual` | Plugin-bundled `SessionStart`, `UserPromptSubmit`, and `Stop` hooks invoke `raea hook codex`; no MCP server | The hooks use the installed RAEA CLI for its native inbox and brief-goal behavior. The Mac-only `PreToolUse` media redirect is not useful on this Windows host, and RAEA checks should not run on every tool call. The direct CLI removes the former MCP handshake failure mode. `visual-production` owns shared video routing and acceptance. |
 | `julia-dev` | No AzSkills Codex hook | The doctor audits a complete Julia project; running it on every edit would inspect transient trees and still could not verify type stability or measured performance. |
-| `brotato-wiki` | No AzSkills Codex hook | The skill owns a read-only-by-default MediaWiki API CLI; publication is an explicit, user-approved action, so a prompt or write hook would add an unrequested network or save path. The agent runs the CLI explicitly. |
+| `brotato-wiki` | No AzSkills Codex hook | The plugin is strictly read-only. Its CLI and transport cannot publish wiki edits; the user applies any proposed change manually in the browser. |
 
 Add a hook when a narrow Codex event can run reliable deterministic work that
 would otherwise be missed. Keep project-wide checks in the task workflow when
@@ -145,7 +136,7 @@ Then confirm each installed plugin reports its own catalog version from
 `tools/catalog/plugins.json` (`engineering@7.20.10`, `godot-dev@2.5.0`, `autohotkey-dev@0.1.0`,
 `windhawk-mod-dev@0.1.3`, `winc-dev@0.1.0`, `design@7.15.2`, `visual-assets@7.15.2`,
 `visual-production@7.15.2`, `raea-visual@0.3.0`, `writing@7.18.0`,
-`brotato-wiki@2.5.2`, `scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).
+`brotato-wiki@3.0.0`, `scriptcat-mod-dev@0.4.0`, `julia-dev@1.0.1`).
 
 If a cached installation keeps an older version of one plugin while others
 move, bump that plugin with
