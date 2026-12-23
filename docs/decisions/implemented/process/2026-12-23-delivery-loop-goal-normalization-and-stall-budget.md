@@ -19,6 +19,7 @@ delivery-loop 通过 Stop hook 与 `azflow goal` 让长任务跨上下文持续�
 - **共享且有限的恢复预算**：Goal schema 新增 `recoveryPasses`（旧 schema 缺失时按 0 读取）。pending wait 与 transient retry 共用该计数：wait 上限为 `maxNoProgress * WAIT_BUDGET_FACTOR`（默认 4×3=12），transient retry 额外受 `min(MAX_TRANSIENT_RETRIES, waitBudget)`（默认 3）约束；普通 pass、叙述或两类回复交替都不能刷新它，只有真实仓库/ledger 状态变化才清零 `noProgress`、`recoveryPasses`、`diagnosed` 并推进 checkpoint。`azflow goal resume` 与 `reopen` 也会清零 `recoveryPasses`。
 - **Goal 状态优先于 ledger fallback**：Stop hook 在 `AZFLOW_ALLOW_STOP` 下立即允许结束；当 goal 存在且状态不是 `active`/`complete` 时直接允许结束，避免 `stalled`/`paused` 被普通 delivery 续跑复活；`stopContinuationDecision` 在 `goalPresent` 时只采用 goal 判定。
 - **Goal 编写契约标准化**：`engineering-workflow.ts` 与 `plugins/engineering/references/workflow.md` 要求把自然语言请求语义化地写成一组紧凑字段：`Outcome / Scope / Constraints / Done when / Verify / Next / Stop when`。不得用关键词替换冒充理解，不得虚构命令、Issue ID 或结果；无法机器判定的 done-when 保持 manual 并要求证据，不能被弱化为“文件存在”。`goal-verify.ts` 的 issue/pr/commit/file 解析改为整句匹配，避免复合条件被误判为已机器验证。
+- **Native Goal 额度不推断**：`token_budget` 只在用户明确提供精确额度时传入；否则创建 native Goal 时必须完全省略该字段。不得用 `1`、`maxIterations` 或任何 `.azflow` 本地 pass/recovery 预算代替宿主额度；两类预算属于不同生命周期。
 - **决策与提示可见化**：goal compass 显示 `Recovery allowance`，并为每条 done-when 显示验证方式（自动类型或 manual evidence 要求）；continuation/stall/retry/wait 文案明确“未满足条件不是无限循环的许可”，禁止自动 resume/reopen/replace/extend 以规避停滞。
 
 ## Alternatives considered

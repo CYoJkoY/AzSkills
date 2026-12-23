@@ -32,7 +32,9 @@ When a goal is warranted, act directly rather than asking whether to enable it:
    Never overwrite an unrelated unfinished goal or silently resume a paused one.
 2. If no unfinished goal exists, call native `create_goal` with the concrete
    requested outcome and verifiable completion conditions in its objective.
-   Do not set `token_budget` unless the user explicitly supplies one.
+   `token_budget` is opt-in, never a default: omit the field entirely unless
+   the user explicitly supplies an exact budget. Never infer one, use `1`, or
+   translate an `azflow` pass budget into the native Goal token budget.
 3. Keep working toward that outcome. Use native `update_goal` only with the
    statuses and evidence its current tool contract permits. Mark complete only
    after every required result, including authorized delivery, is verified.
