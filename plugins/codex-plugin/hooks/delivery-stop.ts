@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 import { stopContinuationDecision, stopRestartDecision } from "../../../src/guards/delivery-stop.ts";
 import { isRecord, pruneState, withState } from "./session-state.ts";
 import { readTurnSnapshot } from "./transcript.ts";
-import { advanceGoal, findGoalProject } from "../../delivery-loop/scripts/goal.ts";
+import { advanceGoal, findGoalProject, readGoal } from "../../delivery-loop/scripts/goal.ts";
 import { readState } from "../../delivery-loop/scripts/state.ts";
 import { readStdin, type HookResult } from "./hook-result.ts";
 
@@ -85,6 +85,10 @@ export async function deliveryStopStep(raw: string): Promise<HookResult> {
   }
   const input = readInput(parsed);
   if (input === null || input.sessionId === "") return {};
+  if (env("AZFLOW_ALLOW_STOP")) return {};
+  const project = await findGoalProject(process.cwd()).catch(() => null);
+  const goal = project === null ? null : await readGoal(project).catch(() => null);
+  if (goal !== null && goal.status !== "active" && goal.status !== "complete") return {};
 
   const snapshot = await readTurnSnapshot(input.transcriptPath, input.turnId).catch(() => null);
   const now = Date.now();
@@ -115,7 +119,6 @@ export async function deliveryStopStep(raw: string): Promise<HookResult> {
   // The turn's final message is the only reliable description of why it
   // stopped, so a transient failure can be retried instead of counted as a
   // stall.
-  const project = await findGoalProject(process.cwd()).catch(() => null);
   let goalReason: string | null = null;
   if (project !== null) {
     const advance = await advanceGoal(project, Date.now(), { reply: input.message }).catch(() => null);
@@ -127,6 +130,7 @@ export async function deliveryStopStep(raw: string): Promise<HookResult> {
     allowStop: env("AZFLOW_ALLOW_STOP"),
     restartScope,
     goalReason,
+    goalPresent: project !== null,
     flow: scope === null ? null : await readState(scope).catch(() => null),
   });
   if (reason !== null) return { stdout: { decision: "block", reason } };

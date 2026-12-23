@@ -27,7 +27,7 @@ import { createReadStream } from "node:fs";
 import { lstat, mkdir, readFile, readdir, readlink, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { flowRoot, isRecord, planWaves, readState, reviewsRoot, statePath } from "./state.ts";
+import { flowRoot, isRecord, planWaves, readState, reviewsRoot } from "./state.ts";
 import type { FlowState } from "./state.ts";
 import { detectDrift, driftReopenReason } from "./continuity.ts";
 import { describeDoneWhen, parseDoneWhen, verifyDoneWhen } from "./goal-verify.ts";
@@ -55,7 +55,7 @@ export const DIAGNOSE_GRACE = 2;
 export const WAIT_BUDGET_FACTOR = 3;
 /** Recorded once when a pass cannot measure the repository at all. */
 const MARKER_UNAVAILABLE =
-  "Progress marker degraded: git could not be read this pass, so no-progress counting is paused.";
+  "Progress marker degraded: repository progress could not be verified; the bounded no-progress budget still applies.";
 /** Review score below which an automatic repair is not safe. */
 export const MIN_REPAIRABLE_SCORE = 4.0;
 /** Automatic reopens allowed when a complete goal still has open ledger work. */
@@ -93,6 +93,7 @@ export interface GoalState {
   maxIterations: number;
   maxNoProgress: number;
   noProgress: number;
+  recoveryPasses: number;
   nextStep: string;
   progress: GoalProgress[];
   blockers: string[];
@@ -219,6 +220,7 @@ function readGoalState(value: unknown): GoalState | null {
     maxIterations: value.maxIterations,
     maxNoProgress: value.maxNoProgress,
     noProgress,
+    recoveryPasses: nonNegative(value.recoveryPasses),
     nextStep: typeof value.nextStep === "string" ? clip(value.nextStep) : "",
     progress: readProgress(value.progress),
     blockers: isStringArray(value.blockers) ? value.blockers.map((entry) => clip(entry)).filter((entry) => entry !== "").slice(-MAX_BLOCKERS) : [],
@@ -368,6 +370,7 @@ export async function removeTerminalGoal(project: string): Promise<void> {
 /** One git answer, and whether git could be run at all. */
 interface GitAnswer {
   readonly output: string;
+  readonly ok: boolean;
   /** True when the process never ran: no binary, a timeout, a full buffer. */
   readonly unreadable: boolean;
 }
@@ -380,8 +383,8 @@ interface GitAnswer {
  */
 function readGit(cwd: string, args: readonly string[]): GitAnswer {
   const result = spawnSync("git", ["-C", cwd, ...args], { encoding: "utf8", windowsHide: true, timeout: 3000, maxBuffer: 8 * 1024 * 1024 });
-  if (result.error !== undefined) return { output: "", unreadable: true };
-  return { output: result.status === 0 && typeof result.stdout === "string" ? result.stdout : "", unreadable: false };
+  if (result.error !== undefined) return { output: "", ok: false, unreadable: true };
+  return { output: result.status === 0 && typeof result.stdout === "string" ? result.stdout : "", ok: result.status === 0, unreadable: false };
 }
 
 /** The output of one git call, or the empty string when it has nothing to say. */
@@ -428,11 +431,12 @@ interface CheckoutMarker {
  */
 async function checkoutMarker(directory: string): Promise<CheckoutMarker> {
   const head = readGit(directory, ["rev-parse", "HEAD"]);
-  if (head.output.trim() === "") return { marker: "", unreadable: head.unreadable };
   const status = readGit(directory, ["status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"]);
+  if (!head.ok && !status.ok) return { marker: "", unreadable: head.unreadable || status.unreadable };
+  const staged = readGit(directory, ["diff", "--cached", "--raw", "--no-abbrev", "--no-renames", "-z"]);
   const hash = createHash("sha256").update(JSON.stringify([
     head.output,
-    runGit(directory, ["diff", "--cached", "--raw", "--no-abbrev", "--no-renames", "-z"]),
+    staged.output,
     status.output,
   ]));
   for (const entry of status.output.split("\0")) {
@@ -440,7 +444,7 @@ async function checkoutMarker(directory: string): Promise<CheckoutMarker> {
     const file = entry.slice(3);
     hash.update(JSON.stringify([file, await dirtyPathMarker(path.join(directory, file))]));
   }
-  return { marker: hash.digest("hex"), unreadable: head.unreadable || status.unreadable };
+  return { marker: hash.digest("hex"), unreadable: head.unreadable || !status.ok || !staged.ok };
 }
 
 /**
@@ -455,39 +459,25 @@ async function reviewMarker(project: string): Promise<string> {
   const parts: string[] = [];
   for (const name of reports) {
     const file = path.join(directory, name);
-    const info = await stat(file).catch(() => null);
-    if (info === null) continue;
-    // Size and mtime are enough: a rewritten report changes both, and this
-    // runs on every pass, so reading twelve files would be the expensive part.
-    parts.push(name + ":" + String(info.size) + ":" + String(Math.round(info.mtimeMs)));
+    parts.push(name + ":" + await hashFile(file));
   }
   const subject = runGit(project, ["log", "-1", "--format=%H%x00%s"]);
   return createHash("sha256").update(parts.join("\u0000")).update("\u0001").update(subject).digest("hex").slice(0, 16);
 }
 
-/**
- * Fingerprints the evidence a pass *recorded* rather than produced in the working
- * tree: a pull request whose checks went green, a review that landed, an issue
- * that closed. None of it moves the repository, so without this the ledger's own
- * record of it is invisible and honest remote work stacks up as idling.
- *
- * Only authored entries count. The pass bookkeeping `advanceGoal` writes itself
- * (its `(auto)` progress lines, blockers, iteration, timestamps) is excluded, or
- * the marker would move on every pass and no run would ever be idle again.
- */
-async function recordedMarker(project: string): Promise<string> {
-  const goal = await readGoal(project).catch(() => null);
-  if (goal === null) return "";
-  const authored = goal.progress.filter((entry) => !entry.note.startsWith("(auto)"));
-  return createHash("sha256")
-    .update(JSON.stringify([
-      goal.objective,
-      goal.doneWhen,
-      goal.nextStep,
-      authored.map((entry) => [entry.iteration, entry.note, entry.evidence]),
-    ]))
-    .digest("hex")
-    .slice(0, 16);
+async function ledgerMarker(project: string): Promise<string> {
+  const flow = await readFlowSafe(project);
+  if (flow === null) return "";
+  return createHash("sha256").update(JSON.stringify(flow.tasks.map((task) => ({
+    id: task.id,
+    status: task.status,
+    issue: task.issue,
+    pr: task.pr,
+    branch: task.branch,
+    worktree: task.worktree,
+    cleanupPending: task.cleanupPending === true,
+    review: task.review === null ? null : [task.review.headSha, task.review.round, task.review.score, task.review.verdict, task.review.cleanStreak],
+  })))).digest("hex").slice(0, 16);
 }
 
 /**
@@ -517,9 +507,8 @@ export async function progressMarkerDetail(project: string): Promise<ProgressMar
   const base = await checkoutMarker(project);
   let unreadable = base.unreadable;
   if (base.marker !== "") parts.push("base:" + base.marker);
-  parts.push("ledger:" + (await hashFile(statePath(project))));
+  parts.push("ledger:" + await ledgerMarker(project));
   parts.push("reviews:" + await reviewMarker(project));
-  parts.push("recorded:" + await recordedMarker(project));
 
   const worktrees = path.join(flowRoot(project), "worktrees");
   const names = await readdir(worktrees).catch(() => [] as string[]);
@@ -587,6 +576,7 @@ export function goalCompass(goal: GoalState, flow: FlowState | null): string {
   const lines: string[] = [
     (goal.status === "active" ? "ACTIVE GOAL: " : "GOAL: ") + goal.objective,
     "Status: " + goal.status + " | pass " + goal.iteration + " of " + goal.maxIterations + " | no-progress " + goal.noProgress + " of " + goal.maxNoProgress,
+    "Recovery allowance: " + goal.recoveryPasses + " of " + Math.max(1, goal.maxNoProgress) * WAIT_BUDGET_FACTOR + " passes since verified progress (shared by waits and retries).",
   ];
   if (goal.checkpoint !== null) {
     lines.push("Resume from: " + goal.checkpoint.sha.slice(0, 12) + (goal.checkpoint.step === "" ? "" : " - " + goal.checkpoint.step));
@@ -602,7 +592,10 @@ export function goalCompass(goal: GoalState, flow: FlowState | null): string {
     lines.push("Done when: (no explicit criteria; infer them from the objective)");
   } else {
     lines.push("Done when:");
-    goal.doneWhen.forEach((criterion, index) => lines.push("  " + (index + 1) + ". " + criterion));
+    goal.doneWhen.forEach((criterion, index) => {
+      lines.push("  " + (index + 1) + ". " + criterion);
+      lines.push("     Verification: " + (parseDoneWhen(criterion).kind === "manual" ? "manual evidence required; name the command or artifact and expected result" : "azflow goal verify (" + parseDoneWhen(criterion).kind + ")"));
+    });
   }
   if (goal.progress.length > 0) {
     lines.push("Recent progress:");
@@ -623,12 +616,12 @@ export function goalCompass(goal: GoalState, flow: FlowState | null): string {
 export function continuationReason(goal: GoalState, flow: FlowState | null): string {
   return [
     "AZFLOW GOAL RUN - CONTINUE (pass " + goal.iteration + " of " + goal.maxIterations + ").",
-    "You are driving one long-horizon goal and you are not finished yet. Do not stop while any done-when criterion is still unmet.",
+    "Continue only within the recorded progress and recovery budgets. An unmet criterion is not permission to loop indefinitely.",
     "",
     goalCompass(goal, flow),
     "",
     "Do the next step now. Prefer real, verifiable progress (edits, commits, ledger changes) over narration.",
-    "After each meaningful step, record it: `azflow goal note \"<what changed>\" --evidence \"<command output or commit sha>\"`.",
+    "After each meaningful step, record it: `azflow goal note \"<what changed>\" --evidence \"<command output or commit sha>\"`. Notes and next-step rewrites do not replenish any budget.",
     "Only when every done-when criterion is verified true in the current repository and ledger, run `azflow goal complete --summary \"<result>\"` and then give the user the final report.",
     "If the user told you to stop or pause, or only the user can unblock you, run `azflow goal pause --reason \"<why>\"` and explain what you need.",
     "Never invent completion and never repeat a step that already failed; change the approach.",
@@ -638,7 +631,7 @@ export function continuationReason(goal: GoalState, flow: FlowState | null): str
 function stallReason(goal: GoalState, flow: FlowState | null): string {
   return [
     "AZFLOW GOAL STALLED: " + goal.maxNoProgress + " passes produced no measurable change to the repository or ledger.",
-    "The goal is stalled and will not continue until the user resumes it with `azflow goal resume`.",
+    "The goal is stalled. Do not resume, reopen, replace, or extend it automatically; only a new user instruction may authorize `azflow goal resume`.",
     "",
     goalCompass(goal, flow),
     "",
@@ -810,7 +803,7 @@ function retryReason(goal: GoalState, flow: FlowState | null, count: number): st
     "The last pass ended on a failure that is usually temporary: " + (goal.retry?.note ?? "unknown"),
     "",
     "Wait about " + wait + " seconds (for example `Start-Sleep -Seconds " + wait + "`), then retry the",
-    "same step once. Do not re-plan the work and do not count this as a stall.",
+    "same step once. This spends the shared recovery allowance, which only verified state progress replenishes.",
     "If the retry fails with the same error, change the route: re-read the log, check the",
     "tool's auth/network, or pick an equivalent path before trying again.",
     "",
@@ -839,7 +832,7 @@ function waitReason(goal: GoalState, flow: FlowState | null, count: number, budg
   return [
     "AZFLOW GOAL RUN - WAITING FOR CHECKS (" + count + " of " + budget + " wait passes).",
     "The last pass ended while checks outside the run were still in flight. Waiting is not idling,",
-    "so this pass does not spend the no-progress budget - but the wait is bounded, and once it is",
+    "so this pass spends the shared recovery allowance instead of the no-progress budget; once it is",
     "spent the pass counts like any other.",
     "",
     "Do not re-plan and do not repeat the command that is waiting. Check the real state once",
@@ -912,6 +905,7 @@ async function reopenOnDrift(project: string, goal: GoalState, now: number): Pro
     status: "active",
     driftReopens: goal.driftReopens + 1,
     noProgress: 0,
+    recoveryPasses: 0,
     retry: null,
     lastMarker: marker,
     updatedAt: at,
@@ -945,10 +939,6 @@ export async function advanceGoal(project: string, now: number, signal: AdvanceS
       () => ({ marker: goal.lastMarker, unreadable: true }),
     );
     const marker = detail.marker;
-    // A repository this pass cannot read is *unknown*, not unchanged. Scoring an
-    // unreadable pass against the no-progress budget is how an honest run in a
-    // large or slow checkout stalled while it was working, so the pass carries
-    // on and the iteration budget stays the only bound.
     const measurable = !detail.unreadable;
     const changed = measurable && goal.lastMarker !== "" && marker !== goal.lastMarker;
     const blockers = !measurable && !goal.blockers.some((entry) => entry.startsWith(MARKER_UNAVAILABLE))
@@ -959,9 +949,16 @@ export async function advanceGoal(project: string, now: number, signal: AdvanceS
     const task = currentTask(flow);
     const worktree = task?.worktree === null || task?.worktree === undefined ? project : path.resolve(project, task.worktree);
     const sha = headOf(worktree) || headOf(project);
+    const progress = changed
+      ? [...goal.progress.slice(-(MAX_PROGRESS_ENTRIES - 1)), { at, iteration, note: "(auto) repository or ledger state advanced", evidence: marker.slice(0, 12) }]
+      : goal.progress;
+    const checkpoint = changed
+      ? { sha: sha === "" ? goal.checkpoint?.sha ?? "" : sha, step: nextStepFor(goal, flow), at }
+      : goal.checkpoint;
 
     const record = (next: GoalState, pass = iteration): GoalState => ({
       ...next,
+      ...(changed ? { recoveryPasses: 0, diagnosed: false, lastProgressAt: at, lastProgressIteration: iteration, progress: next.status === "complete" ? next.progress : progress, checkpoint } : {}),
       iteration: pass,
       lastMarker: measurable ? marker : goal.lastMarker,
       updatedAt: at,
@@ -1018,15 +1015,16 @@ export async function advanceGoal(project: string, now: number, signal: AdvanceS
     // a wait pass does not spend the no-progress budget. The wait itself is
     // bounded, so a run that only ever waits still reaches the stall rules.
     const pendingWait = isPendingChecks(signal.reply);
-    const waitCount = pendingWait ? (goal.retry?.count ?? 0) + 1 : 0;
+    const waitCount = goal.recoveryPasses + 1;
     const waitBudget = Math.max(1, goal.maxNoProgress) * WAIT_BUDGET_FACTOR;
-    if (pendingWait && waitCount <= waitBudget) {
+    if (!changed && measurable && pendingWait && waitCount <= waitBudget) {
       const waitNote = (signal.reply ?? "").replace(/\s+/g, " ").trim().slice(-180);
       const next = record({
         ...goal,
         maxIterations,
         extensions,
         noProgress: goal.noProgress,
+        recoveryPasses: waitCount,
         retry: { count: waitCount, at, note: waitNote },
         blockers,
       });
@@ -1037,30 +1035,22 @@ export async function advanceGoal(project: string, now: number, signal: AdvanceS
     // A transient failure is retried without spending the no-progress budget,
     // so a flaky network cannot stall a run that is otherwise healthy.
     const transient = isTransientFailure(signal.reply);
-    const retryCount = transient ? (goal.retry?.count ?? 0) + 1 : 0;
-    if (transient && retryCount <= MAX_TRANSIENT_RETRIES) {
+    const retryCount = goal.recoveryPasses + 1;
+    if (!changed && measurable && !pendingWait && transient && retryCount <= Math.min(MAX_TRANSIENT_RETRIES, waitBudget)) {
       const note = (signal.reply ?? "").replace(/\s+/g, " ").trim().slice(-180);
       const next = record({
         ...goal,
         maxIterations,
         extensions,
         noProgress: goal.noProgress,
+        recoveryPasses: retryCount,
         retry: { count: retryCount, at, note },
       });
       await writeGoal(project, next);
       return { action: "continue", reason: retryReason(next, flow, retryCount), goal: next };
     }
 
-    const noProgress = !measurable ? goal.noProgress : changed ? 0 : goal.noProgress + 1;
-    const progress = changed
-      ? [
-          ...goal.progress.slice(-(MAX_PROGRESS_ENTRIES - 1)),
-          { at, iteration, note: "(auto) repository or ledger state advanced", evidence: marker.slice(0, 12) },
-        ]
-      : goal.progress;
-    const checkpoint = changed
-      ? { sha: sha === "" ? goal.checkpoint?.sha ?? "" : sha, step: nextStepFor(goal, flow), at }
-      : goal.checkpoint;
+    const noProgress = changed ? 0 : goal.noProgress + 1;
 
     if (noProgress >= goal.maxNoProgress) {
       if (!goal.diagnosed) {
@@ -1197,12 +1187,10 @@ export async function createGoal(
     maxIterations,
     maxNoProgress,
     noProgress: 0,
+    recoveryPasses: 0,
     nextStep: clip(input.nextStep ?? ""),
     progress: [],
     blockers: [],
-    // Filled below, after the file exists: the marker also fingerprints the goal's
-    // recorded evidence, so a marker taken before the write would differ from the
-    // very next pass and every new goal would start by looking like progress.
     lastMarker: "",
     lastProgressAt: "",
     lastProgressIteration: 0,

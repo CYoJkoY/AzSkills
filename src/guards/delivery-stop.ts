@@ -156,6 +156,7 @@ export interface StopContinuationInput {
    * goal records progress and must not run on a turn that was just restarted.
    */
   readonly goalReason: string | null;
+  readonly goalPresent?: boolean;
   /** The delivery ledger for this project, or null when it could not be read. */
   readonly flow: FlowState | null;
 }
@@ -173,6 +174,8 @@ export interface StopContinuationInput {
  * half-delivered without any error -- this resumes it once from the ledger.
  */
 export function stopContinuationDecision(input: StopContinuationInput): string | null {
+  if (input.allowStop) return null;
+  if (input.goalPresent === true) return input.goalReason;
   // A complete goal still blocks once, so the model reports it; a missing or
   // erroring goal file lets the turn end as usual.
   if (input.goalReason !== null) return input.goalReason;
@@ -180,7 +183,6 @@ export function stopContinuationDecision(input: StopContinuationInput): string |
   // Continue once from the ledger; the stop_hook_active flag ends the retry and
   // an explicit escape keeps a deliberate stop possible.
   if (input.stopHookActive) return null;
-  if (input.allowStop) return null;
   if (!input.restartScope) return null;
   const flow = input.flow;
   if (flow === null || flow.config.autonomy !== 'full') return null;

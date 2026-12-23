@@ -79,6 +79,11 @@ try {
   assert.match(context, /never overwrite.*paused/s);
   assert.match(context, /higher-priority tool restrictions/);
   assert.match(context, /pause, stop, and cancellation/);
+  assert.match(context, /GOAL CONTRACT: Translate informal requests semantically/);
+  for (const field of ["Outcome:", "Scope:", "Constraints:", "Done when:", "Verify:", "Next:", "Stop when:"]) assert.ok(context.includes(field));
+  assert.match(context, /Preserve manual criteria rather than weakening them/);
+  assert.doesNotMatch(workflowContext("SubagentStart", true), /GOAL CONTRACT:/);
+  assert.doesNotMatch(workflowContext("UserPromptSubmit", false), /GOAL CONTRACT:/);
   assert.match(context, /czm15053\/write-notes-like-deepseek/);
   assert.doesNotMatch(workflowContext("SubagentStart", true), /AUTOMATIC GOAL SELECTION/);
   assert.match(workflowContext("SubagentStart", true), /do not create or replace/);

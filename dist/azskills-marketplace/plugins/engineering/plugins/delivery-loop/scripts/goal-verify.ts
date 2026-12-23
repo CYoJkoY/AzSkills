@@ -53,19 +53,19 @@ export function parseDoneWhen(criterion: string): DoneWhenCheck {
   const text = criterion.trim();
   const base = { criterion: text } as const;
 
-  const issue = /^(?:gh\s+)?issue\s*#?(\d+)\s+(?:is\s+|was\s+)?(?:merged|closed|resolved|done)\b/i.exec(text);
+  const issue = /^(?:gh\s+)?issue\s*#?(\d+)\s+(?:is\s+|was\s+)?(?:merged|closed|resolved|done)[.!]?$/i.exec(text);
   if (issue !== null && issue[1] !== undefined) return { ...base, kind: "issue", target: issue[1] };
 
-  const pr = /^(?:gh\s+)?(?:pr|pull request)\s*#?(\d+)\s+(?:is\s+|was\s+|has been\s+)?merged\b/i.exec(text);
+  const pr = /^(?:gh\s+)?(?:pr|pull request)\s*#?(\d+)\s+(?:is\s+|was\s+|has been\s+)?merged[.!]?$/i.exec(text);
   if (pr !== null && pr[1] !== undefined) return { ...base, kind: "pr", target: pr[1] };
 
   const tag = /^(?:tag|release)\s+([^\s]+)\s*(?:is\s+)?(?:published|pushed|exists|created)?$/i.exec(text);
   if (tag !== null && tag[1] !== undefined) return { ...base, kind: "tag", target: trim(tag[1]) };
 
-  const commit = /^(?:commit\s+)?([0-9a-f]{7,40})\s+(?:is\s+|was\s+)?(?:merged|landed|pushed|on\s+[^\s]+)\b/i.exec(text);
+  const commit = /^(?:commit\s+)?([0-9a-f]{7,40})\s+(?:is\s+|was\s+)?(?:merged|landed|pushed|on\s+[^\s]+)[.!]?$/i.exec(text);
   if (commit !== null && commit[1] !== undefined) return { ...base, kind: "commit", target: commit[1] };
 
-  const file = /^(?:file\s+)?([^\s]+\.[A-Za-z0-9]+)\s+(?:exists|is\s+present|present)\b/i.exec(text);
+  const file = /^(?:file\s+)?([^\s]+\.[A-Za-z0-9]+)\s+(?:exists|is\s+present|present)[.!]?$/i.exec(text);
   if (file !== null && file[1] !== undefined) return { ...base, kind: "file", target: trim(file[1]) };
 
   return { ...base, kind: "manual", target: "" };
@@ -88,9 +88,10 @@ function runGit(project: string, args: readonly string[]): { status: number; std
  * Reads only `state` from GitHub. Missing `gh`, no auth, or a network failure
  * all return null, which means "unverifiable" rather than "not done".
  */
-function ghState(args: readonly string[]): string | null {
+function ghState(project: string, args: readonly string[]): string | null {
   const result = spawnSync("gh", args, {
     encoding: "utf8",
+    cwd: project,
     windowsHide: true,
     timeout: VERIFY_TIMEOUT_MS,
     maxBuffer: 4 * 1024 * 1024,
@@ -126,13 +127,13 @@ async function verifyOne(project: string, check: DoneWhenCheck): Promise<DoneWhe
   }
 
   if (check.kind === "issue") {
-    const state = ghState(["issue", "view", check.target, "--json", "state"]);
+    const state = ghState(project, ["issue", "view", check.target, "--json", "state"]);
     if (state === null) return { check, verified: null, detail: "gh unavailable; issue state unknown" };
     const closed = state === "CLOSED";
     return { check, verified: closed, detail: "issue state " + state };
   }
 
-  const state = ghState(["pr", "view", check.target, "--json", "state"]);
+  const state = ghState(project, ["pr", "view", check.target, "--json", "state"]);
   if (state === null) return { check, verified: null, detail: "gh unavailable; pull request state unknown" };
   const merged = state === "MERGED";
   return { check, verified: merged, detail: "pull request state " + state };

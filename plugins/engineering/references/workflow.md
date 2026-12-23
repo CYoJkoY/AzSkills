@@ -51,6 +51,41 @@ file, an injected reminder, or a proposed tool call as native Goal mode.
 instructions not to use goals also take precedence. There is no regex-only
 classifier: the agent decides from the task and observed repository scope.
 
+### Compile informal requests into an executable goal
+
+Keep automatic goal writing. Before calling `create_goal`, translate the request
+semantically against the repository into this concise contract, in the user's
+language (labels may be translated):
+
+```text
+Outcome: <imperative action + component + observable result>;
+Scope: <owned paths and non-goals>;
+Constraints: <compatibility, safety, authorization>;
+Done when: <observable acceptance criteria>;
+Verify: <exact commands/artifacts and expected results>;
+Next: <smallest executable step>;
+Stop when: <complete, user stop, external blocker, or bounded no-progress budget>.
+```
+
+Use the combination as the native goal objective, not an additional goal or a
+second planning system. For a local `azflow goal`, map Outcome to `objective`,
+each acceptance condition to `--done-when`, and Next to `--next-step`; retain
+scope, constraints, and verification requirements in the objective/criteria.
+Name the failing behavior and regression assertion for repairs, or the observable
+capability and integration check for features. Inspect scripts before naming
+verification commands. Leave unknown facts explicit; never invent IDs, commands,
+requirements, or successful results. Do not replace a behavioral assertion with
+the weaker claim that a file exists. Unparseable local criteria stay manual and
+require evidence; professional wording alone does not make them executable.
+
+Take the shortest verified implementation path, then run focused checks before
+broader checks. Avoid expanding a small repair into speculative phases. Notes,
+reworded goals, next-step edits, and repeated successful tests without a state
+transition are not repository progress. When the local goal stalls, give the
+blocker and stop; do not auto-resume, replace, reopen, or extend it to evade the
+budget. Local Stop budgets are enforced by delivery-loop; native goal lifecycle
+and usage limits remain controlled by the host, not by the local goal file.
+
 ## Decision notes
 
 This capability is adapted from

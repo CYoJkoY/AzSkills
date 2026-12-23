@@ -80,6 +80,9 @@ try {
   assert.equal(parseDoneWhen("a1b2c3d merged").kind, "commit");
   assert.deepEqual(parseDoneWhen("file README.md exists"), { criterion: "file README.md exists", kind: "file", target: "README.md" });
   assert.equal(parseDoneWhen("Tests pass").kind, "manual");
+  for (const compound of ["file README.md exists and tests pass", "issue #123 closed after deployment", "PR #45 merged and docs verified", "a1b2c3d merged and tests pass"]) {
+    assert.equal(parseDoneWhen(compound).kind, "manual", "compound criteria must not silently lose an acceptance condition");
+  }
 
   // Verification reads the real repository: a present file and a real tag pass,
   // a missing file fails, and a prose criterion keeps the goal manual.

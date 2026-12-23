@@ -2131,7 +2131,7 @@ async function goalCommand(args: Args): Promise<void> {
       const updated = await updateGoal(project, (goal) => {
         if (goal.status !== "paused" && goal.status !== "stalled") throw new Error("Only a paused or stalled goal can be resumed.");
         if (goal.iteration >= goal.maxIterations) throw new Error("Extend the exhausted goal budget before resuming.");
-        return { ...goal, status: "active", noProgress: 0, retry: null, diagnosed: false, lastMarker: marker, updatedAt: at };
+        return { ...goal, status: "active", noProgress: 0, recoveryPasses: 0, retry: null, diagnosed: false, lastMarker: marker, updatedAt: at };
       });
       if (updated === null) throw new Error("No goal at " + flowRoot(project) + ".");
       print("Goal resumed (pass " + updated.iteration + " of " + updated.maxIterations + ").");
@@ -2197,6 +2197,8 @@ async function goalCommand(args: Args): Promise<void> {
         status: "active",
         driftReopens: current.driftReopens + 1,
         noProgress: 0,
+        recoveryPasses: 0,
+        diagnosed: false,
         retry: null,
         lastMarker: marker,
         updatedAt: at,
