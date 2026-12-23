@@ -419,13 +419,20 @@ whole compass re-injected from disk, so a compacted session is re-grounded in th
 goal rather than a faded memory of it, and a SessionStart hook injects the same
 compass when a session opens or resumes.
 
-Progress is measured from real state - the base HEAD and working tree, the
-ledger, and every live worktree - never from the model saying it advanced. A run
-that keeps talking but never changes the repository stalls itself, and a pass
-budget pauses the run before it can spin. These guards run after the loop guard,
-so a dead or repeated reply is corrected first. A goal needs no ledger and a
-ledger needs no goal; when both exist the next step is read from the ledger.
-Nothing activates unless an active .azflow/goal.json resolves from the working
-directory, so the plugin never changes a repository that never started a goal.
-See [goal-run.md](goal-run.md) for the state file, the continuation rules, and
-the full command set.
+Progress is measured from verifiable repository and delivery-ledger state - the
+base HEAD and working tree, every live worktree, delivery-state task fields, and
+review report content - never from the model saying it advanced. Goal notes,
+next-step rewrites, lease renewals, task notes, timestamps, and identical review
+rewrites do not move the marker. A run that keeps talking but never changes state
+stalls itself, including when the marker is unreadable, and a pass budget pauses
+the run before it can spin. Pending waits and transient retries share a finite
+recovery allowance (`WAIT_BUDGET_FACTOR` (3) times `maxNoProgress`, twelve by
+default; transient retries additionally capped at `MAX_TRANSIENT_RETRIES`, three)
+that only verified state progress replenishes. A non-active goal is never revived
+by the ledger fallback, and `AZFLOW_ALLOW_STOP=1` ends the turn immediately.
+These guards run after the loop guard, so a dead or repeated reply is corrected
+first. A goal needs no ledger and a ledger needs no goal; when both exist the
+next step is read from the ledger. Nothing activates unless an active
+.azflow/goal.json resolves from the working directory, so the plugin never
+changes a repository that never started a goal. See [goal-run.md](goal-run.md) for
+the state file, the continuation rules, and the full command set.

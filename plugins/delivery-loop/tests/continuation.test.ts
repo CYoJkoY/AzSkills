@@ -20,7 +20,7 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,6 +30,7 @@ import {
   findGoalProject,
   progressMarkerDetail,
   readGoal,
+  updateGoal,
 } from "../scripts/goal.ts";
 import { DEFAULT_CONFIG, makeTask, writeState, type FlowState, type Task } from "../scripts/state.ts";
 
@@ -105,14 +106,15 @@ try {
   await createGoal(idleRoot, { objective: "Keep going without a marker", doneWhen: ["Ship it"] });
   const startMarker = (await readGoal(idleRoot))?.lastMarker ?? "";
   assert.ok(startMarker !== "", "the goal starts with a known marker");
-  for (let pass = 1; pass <= 6; pass += 1) {
+  for (let pass = 1; pass <= 5; pass += 1) {
     const advanced = await withoutGit(() => advanceGoal(idleRoot, Date.now()));
     assert.equal(advanced.action, "continue", "pass " + pass + " continues instead of stalling");
-    assert.match(advanced.reason ?? "", /AZFLOW GOAL RUN - CONTINUE/);
   }
+  const blindStall = await withoutGit(() => advanceGoal(idleRoot, Date.now()));
+  assert.equal(blindStall.action, "stall", "an unreadable marker gets a finite repair window, not 1000 blind passes");
   const idleGoal = await readGoal(idleRoot);
-  assert.equal(idleGoal?.status, "active", "an unreadable marker never stalls the goal");
-  assert.equal(idleGoal?.noProgress, 0, "an unreadable marker spends no no-progress budget");
+  assert.equal(idleGoal?.status, "stalled", "unverifiable progress eventually stops continuation");
+  assert.equal(idleGoal?.noProgress, 4, "an unreadable marker spends the no-progress budget");
   assert.equal(idleGoal?.lastMarker, startMarker, "the last known marker is kept, not overwritten by emptiness");
   const markerNotes = (idleGoal?.blockers ?? []).filter((entry) => /progress marker/i.test(entry));
   assert.equal(markerNotes.length, 1, "the unreadable marker is reported once, not once per pass");
@@ -223,7 +225,76 @@ try {
   assert.equal(noted.status, 0, "recording remote evidence succeeds: " + String(noted.stderr));
   const afterNote = await advanceGoal(remoteRoot, Date.now());
   assert.equal(afterNote.action, "continue", "the pass after recorded evidence continues");
-  assert.equal(afterNote.goal?.noProgress, 0, "recorded remote evidence is progress, not idling");
+  assert.equal(afterNote.goal?.noProgress, 2, "self-reported evidence cannot reset the no-progress budget");
+  assert.equal(afterNote.goal?.checkpoint, null);
+  assert.equal(afterNote.goal?.lastProgressIteration, 0);
+  for (let pass = 0; pass < 4; pass += 1) {
+    await updateGoal(remoteRoot, (goal) => ({
+      ...goal,
+      nextStep: "Reworded next action " + pass,
+      objective: "Reworded objective " + pass,
+      progress: [...goal.progress, { at: new Date().toISOString(), iteration: goal.iteration, note: "Claimed progress " + pass, evidence: "unverified output " + pass }],
+    }));
+    await advanceGoal(remoteRoot, Date.now());
+  }
+  assert.equal((await readGoal(remoteRoot))?.status, "stalled", "narration and next-step churn still terminate");
+
+  const mixedRoot = await freshRepo();
+  await createGoal(mixedRoot, { objective: "Bound alternating reply classifications", doneWhen: ["Ship it"], maxNoProgress: 2 });
+  let mixedPasses = 0;
+  for (const reply of Array.from({ length: 20 }, (_, index) => ["checks are still running", "Error: read ECONNRESET", "Investigating another route"][index % 3])) {
+    const outcome = await advanceGoal(mixedRoot, Date.now(), { reply });
+    mixedPasses += 1;
+    if (outcome.action === "stall") break;
+  }
+  assert.ok(mixedPasses <= 10, "reply alternation cannot replenish the shared six recovery passes and four idle passes");
+  assert.equal((await readGoal(mixedRoot))?.status, "stalled");
+
+  const resetRoot = await freshRepo();
+  await createGoal(resetRoot, { objective: "Replenish only on measured work", doneWhen: ["Ship it"], maxNoProgress: 2 });
+  await advanceGoal(resetRoot, Date.now(), { reply: "checks are still running" });
+  const recoverySpent = await advanceGoal(resetRoot, Date.now(), { reply: "Error: read ECONNRESET" });
+  assert.equal(recoverySpent.goal?.recoveryPasses, 2);
+  await advanceGoal(resetRoot, Date.now());
+  const sameError = await advanceGoal(resetRoot, Date.now(), { reply: "Error: read ECONNRESET" });
+  assert.equal(sameError.goal?.recoveryPasses, 3, "a normal pass does not reset the retry allowance");
+  await writeFile(path.join(resetRoot, "seed.txt"), "real change\n");
+  const reset = await advanceGoal(resetRoot, Date.now(), { reply: "checks are still running" });
+  assert.equal(reset.goal?.noProgress, 0);
+  assert.equal(reset.goal?.recoveryPasses, 0);
+  assert.equal(reset.goal?.retry, null);
+  assert.equal(reset.goal?.lastProgressIteration, reset.goal?.iteration);
+  assert.ok(reset.goal?.checkpoint !== null, "progress is checkpointed even if the reply reports waiting");
+
+  const metadataRoot = await freshRepo();
+  const metadataFlow = flowWith("active");
+  await writeState(metadataRoot, metadataFlow);
+  await createGoal(metadataRoot, { objective: "Ignore lease and timestamp churn", doneWhen: ["Ship it"] });
+  const metadataMarker = await progressMarkerDetail(metadataRoot);
+  const metadataTask = metadataFlow.tasks[0]!;
+  metadataTask.updatedAt = "2030-01-01T00:00:00.000Z";
+  metadataTask.notes = "Still investigating";
+  metadataTask.lease = { owner: "test", token: "new-token", heartbeatAt: metadataTask.updatedAt, expiresAt: "2030-01-02T00:00:00.000Z" };
+  await writeState(metadataRoot, metadataFlow);
+  assert.deepEqual(await progressMarkerDetail(metadataRoot), metadataMarker, "lease renewal, notes, and timestamps are not delivery transitions");
+  metadataTask.status = "review";
+  await writeState(metadataRoot, metadataFlow);
+  assert.notEqual((await progressMarkerDetail(metadataRoot)).marker, metadataMarker.marker, "a delivery stage transition is measurable");
+
+  const reviewedMarker = await progressMarkerDetail(reviewRoot);
+  const reportContents = await readFile(reviewFile, "utf8");
+  await writeFile(reviewFile, reportContents);
+  await utimes(reviewFile, new Date("2030-01-01"), new Date("2030-01-01"));
+  assert.deepEqual(await progressMarkerDetail(reviewRoot), reviewedMarker, "rewriting an identical report or touching its timestamp is not progress");
+
+  const unbornRoot = await mkdtemp(path.join(tmpdir(), "azskills-unborn-"));
+  dirs.push(unbornRoot);
+  git(unbornRoot, ["init", "-q"]);
+  await createGoal(unbornRoot, { objective: "Measure before the first commit", doneWhen: ["Ship it"] });
+  await writeFile(path.join(unbornRoot, "first.txt"), "work\n");
+  const unbornProgress = await advanceGoal(unbornRoot, Date.now());
+  assert.equal(unbornProgress.goal?.noProgress, 0);
+  assert.equal(unbornProgress.goal?.lastProgressIteration, 1, "an unborn checkout can still show real file changes");
 
   // --- Gate 7: an active goal continues across turns, then pauses on budget -
   // The point of the whole hook: several Stop rounds inside the budget, and a
@@ -241,7 +312,7 @@ try {
 
   console.log(
     "continuation.test.ts: fail-open marker, unknown marker, pinned project, bounded CI wait, blind pass, " +
-      "review-only progress, recorded remote evidence, cross-turn budget passed",
+      "review-only progress, bounded narration, shared recovery, metadata stability, unborn checkout, cross-turn budget passed",
   );
 } finally {
   for (const dir of dirs) await rm(dir, { recursive: true, force: true });

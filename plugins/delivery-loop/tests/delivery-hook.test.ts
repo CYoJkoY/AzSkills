@@ -378,6 +378,41 @@ try {
     assert.equal(cli("resume").status, 0);
     assert.match(cli("status").stdout, /Status: active.*no-progress 0 of 4/);
 
+    await writeLedger(goalProject, {}, [{ ...deliveryTask, worktree: null }]);
+    assert.equal(cli("start", "Bound a goal with open ledger work", "--done-when", "Regression verified", "--max-no-progress", "1", "--replace").status, 0);
+    const escapedGoal = stopIn(goalProject, {
+      session_id: "bounded-goal",
+      turn_id: "bounded-goal-turn",
+      last_assistant_message: "checks are still running",
+    }, { AZFLOW_ALLOW_STOP: "1" });
+    assert.equal(escapedGoal.decision, undefined, "the explicit escape also applies to an active goal");
+    assert.match(cli("status").stdout, /pass 0 of/);
+    for (const expected of [/AUTO-DIAGNOSIS/, /AZFLOW GOAL STALLED/]) {
+      const bounded = stopIn(goalProject, {
+        session_id: "bounded-goal",
+        turn_id: "bounded-goal-turn",
+        last_assistant_message: "I re-read the same unchanged files.",
+      });
+      assert.equal(bounded.decision, "block");
+      assert.match(bounded.reason ?? "", expected);
+    }
+    for (const turnId of ["bounded-goal-turn", "later-turn"]) {
+      const terminal = stopIn(goalProject, {
+        session_id: "bounded-goal",
+        turn_id: turnId,
+        last_assistant_message: "I re-read the same unchanged files.",
+      });
+      assert.equal(terminal.decision, undefined, "neither repeated-reply restart nor ledger fallback may revive a stalled goal");
+    }
+    assert.equal(cli("resume").status, 0);
+    assert.equal(cli("pause", "Needs a user decision").status, 0);
+    assert.equal(stopIn(goalProject, {
+      session_id: "bounded-goal",
+      turn_id: "paused-goal-turn",
+      last_assistant_message: "Paused with open work.",
+    }).decision, undefined, "open ledger work does not override a paused goal");
+    await writeLedger(goalProject, {}, []);
+
     const completed = spawnSync(process.execPath, [azflowCli, "goal", "complete", "--summary", "done", "--project", goalProject], {
       cwd: root,
       encoding: "utf8",

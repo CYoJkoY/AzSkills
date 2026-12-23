@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -9,6 +9,7 @@ import {
   estimateBudget,
   findGoalProject,
   goalCompass,
+  goalPath,
   nextStepFor,
   readGoal,
   updateGoal,
@@ -56,6 +57,10 @@ try {
   const reread = await readGoal(root);
   assert.ok(reread !== null);
   assert.equal(reread?.objective, "Ship the feature");
+  const legacy: Record<string, unknown> = JSON.parse(await readFile(goalPath(root), "utf8"));
+  delete legacy.recoveryPasses;
+  await writeFile(goalPath(root), JSON.stringify(legacy));
+  assert.equal((await readGoal(root))?.recoveryPasses, 0, "existing schema-1 goals acquire the bounded recovery allowance on read");
   assert.equal(await findGoalProject(root), root, "findGoalProject resolves the repo that holds the goal");
 
   await assert.rejects(() => createGoal(root, { objective: "  ", doneWhen: ["x"] }), /non-empty objective/);
@@ -78,6 +83,8 @@ try {
   const compass = goalCompass(goal, flowWith("active"));
   assert.match(compass, /ACTIVE GOAL: Ship the feature/);
   assert.match(compass, /1\. Tests pass/);
+  assert.match(compass, /Verification: manual evidence required/);
+  assert.match(compass, /Recovery allowance: 0 of 12/);
   assert.match(compass, /Next step: Continue task T-0001/);
 
   const first = await advanceGoal(root, Date.now());
