@@ -43,6 +43,8 @@ assert.deepEqual(Object.keys(mcp), ["context-mode"]);
 assert.equal(mcp["context-mode"].default_tools_approval_mode, undefined);
 assert.deepEqual(Object.keys(context.hooks).sort(), ["PostToolUse", "PreToolUse", "SessionStart", "UserPromptSubmit"]);
 assert.deepEqual(Object.keys(token.hooks).sort(), ["PostToolUse", "SessionEnd", "SessionStart", "Stop", "UserPromptSubmit"]);
+assert.deepEqual(token, await json(path.join(root, "plugins/tokeneconomizer/hooks/codex.json")));
+assert.equal(token.hooks.SessionEnd[0].hooks[0].timeout, 3, "Codex caps SessionEnd hooks at 3 seconds");
 for (const groups of Object.values({ ...context.hooks, ...token.hooks, contextPostToolUse: context.hooks.PostToolUse,
   contextSessionStart: context.hooks.SessionStart, contextUserPromptSubmit: context.hooks.UserPromptSubmit }) as { hooks: unknown[] }[][]) {
   assert.equal(groups.length, 1);

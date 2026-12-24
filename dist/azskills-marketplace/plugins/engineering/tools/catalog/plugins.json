@@ -538,7 +538,7 @@
     {
       "id": "tokeneconomizer",
       "kind": "standalone",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source": "plugins/tokeneconomizer",
       "parent": "engineering",
       "description": "Learn lightweight repository facts and track Codex session usage locally without pruning tools or taking over turn completion.",
