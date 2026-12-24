@@ -3,7 +3,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { isDeliveryBoundary } from '../../hooks/guard.ts';
 import { bashCommand, isShellTool } from '../../hooks/guard.ts';
-import { isRecord, permission, type HookResult } from '../../hooks/hook-result.ts';
+import { isRecord, permission, withDisposition, type HookResult } from '../../hooks/hook-result.ts';
 import { cleanupOffline, offlineRoots } from './temp-manifest.ts';
 
 /**
@@ -43,12 +43,12 @@ export async function temporaryGateStep(raw: string): Promise<HookResult> {
   const cwd = typeof input.cwd === 'string' && path.isAbsolute(input.cwd) ? path.resolve(input.cwd) : null;
   const session = typeof input.session_id === 'string' && input.session_id.trim() ? input.session_id : null;
   if (cwd === null || session === null) {
-    return permission('PreToolUse', 'deny', 'Temporary-file cleanup cannot be verified without a resolved project and session; delivery is blocked.');
+    return withDisposition(permission('PreToolUse', 'deny', 'Temporary-file cleanup cannot be verified without a resolved project and session; delivery is blocked.'), 'delivery');
   }
   try {
     const reason = await temporaryDeliveryGate(cwd, session, command);
-    return reason === null ? {} : permission('PreToolUse', 'deny', reason);
+    return reason === null ? {} : withDisposition(permission('PreToolUse', 'deny', reason), 'delivery');
   } catch (error) {
-    return permission('PreToolUse', 'deny', 'Temporary-file cleanup could not be verified; delivery is blocked: ' + (error instanceof Error ? error.message : String(error)));
+    return withDisposition(permission('PreToolUse', 'deny', 'Temporary-file cleanup could not be verified; delivery is blocked: ' + (error instanceof Error ? error.message : String(error))), 'delivery');
   }
 }

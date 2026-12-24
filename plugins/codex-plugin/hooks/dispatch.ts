@@ -8,7 +8,7 @@ import { deliverySessionStep } from "./delivery-session.ts";
 import { deliveryStopStep } from "./delivery-stop.ts";
 import { runWorkflowHook } from "./engineering-workflow.ts";
 import { githubPolicyStep } from "./github-policy.ts";
-import { allow, isRecord, readStdin, type HookResult } from "./hook-result.ts";
+import { allow, hookDisposition, isRecord, readStdin, type HookResult } from "./hook-result.ts";
 import { powershellGuardStep } from "./powershell-guard.ts";
 import { steerStep } from "../taste/hooks/steer.ts";
 import { temporaryFilesStep } from "../taste/hooks/temporary-files.ts";
@@ -30,13 +30,14 @@ export function combine(event: EventName, results: readonly HookResult[]): HookR
     .filter((value): value is Record<string, unknown> => isRecord(value) && typeof value.additionalContext === "string")
     .map((value) => value.additionalContext as string);
   const errors = results.map((result) => result.stderr).filter((value): value is string => typeof value === "string" && value !== "");
-  const denials = results
+  const actionable = results.filter((result) => result[hookDisposition] !== "advisory");
+  const denials = actionable
     .map((result) => result.stdout?.hookSpecificOutput)
     .filter((value): value is Record<string, unknown> => isRecord(value) && value.permissionDecision === "deny");
-  const approvals = results
+  const approvals = actionable
     .map((result) => result.stdout?.hookSpecificOutput)
     .filter((value): value is Record<string, unknown> => isRecord(value) && value.permissionDecision === "allow");
-  const blocks = results
+  const blocks = actionable
     .map((result) => result.stdout)
     .filter((value): value is Record<string, unknown> => isRecord(value) && value.decision === "block");
   let stdout: Record<string, unknown> = {continue: true};
@@ -54,7 +55,13 @@ export function combine(event: EventName, results: readonly HookResult[]): HookR
       additionalContext: contexts.join("\n\n"),
     };
   }
-  return {stdout, stderr: errors.join("\n"), exitCode: results.some((result) => result.exitCode !== undefined) ? 1 : undefined};
+  const failed = results.some((result) => result.exitCode !== undefined && result[hookDisposition] !== "advisory");
+  return {stdout, stderr: errors.join("\n"), exitCode: failed ? 1 : undefined};
+}
+
+function denied(result: HookResult): boolean {
+  const output = result.stdout?.hookSpecificOutput;
+  return isRecord(output) && output.permissionDecision === "deny";
 }
 
 export async function dispatch(raw: string): Promise<HookResult> {
@@ -67,7 +74,8 @@ export async function dispatch(raw: string): Promise<HookResult> {
   const event = eventName(input);
   if (event === null) return allow();
   const steps: HookResult[] = [];
-  steps.push(await githubPolicyStep(raw));
+  const github = await githubPolicyStep(raw);
+  steps.push(github);
   if (event === "SessionStart") {
     steps.push(await deliverySessionStep(raw));
     steps.push(await runWorkflowHook(input));
@@ -83,10 +91,15 @@ export async function dispatch(raw: string): Promise<HookResult> {
     steps.push(steerStep(raw));
     steps.push(await temporaryFilesStep(raw));
   } else if (event === "PreToolUse") {
+    if (denied(github)) return combine(event, steps);
+    const powershell = powershellGuardStep(raw);
+    steps.push(powershell);
+    if (denied(powershell)) return combine(event, steps);
+    const delivery = await deliveryGuardStep(raw);
+    steps.push(delivery);
+    if (denied(delivery)) return combine(event, steps);
     steps.push(await temporaryFilesStep(raw));
     steps.push(await temporaryGateStep(raw));
-    steps.push(await deliveryGuardStep(raw));
-    steps.push(powershellGuardStep(raw));
   } else if (event === "Stop") {
     steps.push(await runWorkflowHook(input));
     steps.push(await deliveryStopStep(raw));

@@ -10,6 +10,15 @@ export interface HookResult {
   readonly stdout?: Record<string, unknown>;
   readonly stderr?: string;
   readonly exitCode?: number;
+  readonly [hookDisposition]?: HookDisposition;
+}
+
+export type HookDisposition = "safety" | "delivery" | "advisory";
+
+export const hookDisposition = Symbol("hookDisposition");
+
+export function withDisposition(result: HookResult, disposition: HookDisposition): HookResult {
+  return {...result, [hookDisposition]: disposition};
 }
 
 export async function readStdin(): Promise<string> {

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -443,13 +443,13 @@ try {
       JSON.stringify({ allowedCommands: ["npm run custom"] }),
       "utf8",
     );
-    const guard = (command: string): { permissionDecision?: string } => {
+    const guard = (command: string, workdir?: string): { permissionDecision?: string } => {
       const output = runIn(allowProject, guardHook, {
         hook_event_name: "PreToolUse",
         session_id: "allow-session",
         turn_id: "allow-turn",
         tool_name: "bash",
-        tool_input: { command },
+        tool_input: { command, workdir },
       });
       if (output === "") return {};
       const parsed = JSON.parse(output) as { hookSpecificOutput?: { permissionDecision?: string } };
@@ -492,6 +492,11 @@ try {
     ]) {
       assert.notEqual(guard(refused).permissionDecision, "allow", refused + " is never auto-approved");
     }
+    await symlink(state, path.join(allowProject, "external-link"), process.platform === "win32" ? "junction" : "dir");
+    assert.equal(guard("Remove-Item -LiteralPath external-link/session.jsonl").permissionDecision, "deny");
+    assert.equal(guard("Remove-Item -LiteralPath external-link/../session.jsonl").permissionDecision, "deny");
+    assert.equal(guard("Remove-Item -LiteralPath session.jsonl", state).permissionDecision, "deny");
+    assert.equal(guard("Remove-Item -LiteralPath local-probe.tmp").permissionDecision, undefined);
     // `git commit` is an allowlisted bounded write, but the deny rule still wins
     // on the protected base branch, so auto-approval can never bypass the guard.
     const baseProject = path.join(allowProject, "base-repo");

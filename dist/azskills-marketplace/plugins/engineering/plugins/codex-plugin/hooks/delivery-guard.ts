@@ -18,6 +18,7 @@
  * so installing the plugin never surprises an unrelated repository.
  */
 import { readFile } from "node:fs/promises";
+import { lstatSync, realpathSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import process from "node:process";
@@ -28,7 +29,7 @@ import type { ReviewWindowCheck } from "./guard.ts";
 import { normalizeCall } from "./loop-guard.ts";
 import { pruneState, withState } from "./session-state.ts";
 import { readGoalAllowlist } from "./goal-allowlist.ts";
-import { allow, permission, readStdin, type HookResult } from "./hook-result.ts";
+import { allow, isRecord, permission, readStdin, type HookResult } from "./hook-result.ts";
 
 interface StateConfig {
   readonly base: string;
@@ -181,13 +182,36 @@ async function breakerReason(
   return outcome.result;
 }
 
+function verifyDeletionTarget(root: string, target: string): boolean {
+  if (target.includes(",")) return false;
+  let current: string;
+  try {
+    current = realpathSync(root);
+  } catch {
+    return false;
+  }
+  const relative = path.relative(root, target);
+  if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return false;
+  try {
+    for (const component of relative.split(path.sep).filter(Boolean)) {
+      current = path.join(current, component);
+      if (lstatSync(current).isSymbolicLink()) return false;
+    }
+    return true;
+  } catch (error) {
+    return isRecord(error) && error.code === "ENOENT";
+  }
+}
+
 export async function deliveryGuardStep(raw: string): Promise<HookResult> {
   const event = parseEvent(raw);
   if (event.hook_event_name !== "PreToolUse") {
     return allow();
   }
-  const cwd = process.cwd();
-  const project = await findProjectRoot(cwd);
+  const sessionCwd = typeof event.cwd === "string" && path.isAbsolute(event.cwd) ? event.cwd : process.cwd();
+  const workdir = isRecord(event.tool_input) ? event.tool_input.workdir : undefined;
+  const cwd = typeof workdir === "string" && workdir !== "" ? path.resolve(sessionCwd, workdir) : sessionCwd;
+  const project = await findProjectRoot(sessionCwd) ?? (cwd === sessionCwd ? null : await findProjectRoot(cwd));
   if (project === null) {
     return allow();
   }
@@ -213,6 +237,7 @@ export async function deliveryGuardStep(raw: string): Promise<HookResult> {
     reviewWindow: review?.window ?? null,
     goalCommands: await readGoal(project),
     branchFor: shell ? branchResolver(project, cwd, branch) : undefined,
+    verifyDeletionTarget,
     now: Date.now(),
     flags: {
       allowSubagents: env("AZFLOW_ALLOW_SUBAGENTS"),
