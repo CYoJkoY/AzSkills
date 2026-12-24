@@ -66,6 +66,18 @@
       "category": "Productivity"
     },
     {
+      "name": "brotato-mod-dev",
+      "source": {
+        "source": "local",
+        "path": "./dist/azskills-marketplace/plugins/brotato-mod-dev"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
       "name": "design",
       "source": {
         "source": "local",
@@ -190,6 +202,42 @@
       "source": {
         "source": "local",
         "path": "./dist/azskills-marketplace/plugins/julia-dev"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "context-mode",
+      "source": {
+        "source": "local",
+        "path": "./dist/azskills-marketplace/plugins/context-mode"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "rtk",
+      "source": {
+        "source": "local",
+        "path": "./dist/azskills-marketplace/plugins/rtk"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "tokeneconomizer",
+      "source": {
+        "source": "local",
+        "path": "./dist/azskills-marketplace/plugins/tokeneconomizer"
       },
       "policy": {
         "installation": "AVAILABLE",

@@ -1,0 +1,20 @@
+{
+  "name": "tokeneconomizer",
+  "version": "0.1.0",
+  "description": "Learn local repository facts and track session usage without automatic pruning, model side calls, or Stop continuations.",
+  "repository": "https://github.com/microsoft/TokenEconomizer",
+  "author": {
+    "name": "TokenEconomizer authors"
+  },
+  "license": "MIT",
+  "hooks": "./hooks/codex.json",
+  "skills": "./skills",
+  "interface": {
+    "displayName": "TokenEconomizer",
+    "shortDescription": "Learn repository facts locally",
+    "category": "Developer Tools",
+    "brandColor": "#365D22",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

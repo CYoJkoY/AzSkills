@@ -92,6 +92,15 @@ jobs:
         shell: pwsh
         run: npm run test:engineering
 
+      - name: Set up Node.js for Context Mode
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24.15.0'
+
+      - name: Test Codex context integrations and upstream sync policy
+        shell: pwsh
+        run: npm run test:codex-integrations
+
       - name: Validate style presets and loader layer
         run: node src/check-style-presets.ts
 

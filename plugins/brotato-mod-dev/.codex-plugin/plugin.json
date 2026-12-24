@@ -1,0 +1,23 @@
+{
+  "name": "brotato-mod-dev",
+  "version": "0.1.0",
+  "description": "Develop, review, and package Brotato mods with NewContentLoader, native resources, and targeted runtime checks.",
+  "author": {
+    "name": "AzSkills",
+    "url": "https://github.com/CYoJkoY/AzSkills"
+  },
+  "license": "MIT",
+  "keywords": ["brotato", "mods", "newcontentloader", "mod-loader"],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Brotato Mod Dev",
+    "shortDescription": "Develop Brotato mods with NewContentLoader",
+    "longDescription": "Create and review Brotato mods using NewContentLoader by default. Work with native resources in the 3.x engine, CSV translations, DLC layers, gameplay extensions, local co-op verification, and Mod Loader release packages.",
+    "developerName": "AzSkills",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write"],
+    "brandColor": "#B52A20",
+    "composerIcon": "./assets/brotato-mod-dev.png",
+    "logo": "./assets/brotato-mod-dev.png"
+  }
+}

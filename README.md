@@ -13,7 +13,8 @@ Every plugin ships with its own manifest, skill entry, trigger description, refe
 | Kind | Plugins | Count |
 | :--- | :--- | :--- |
 | Workflow | engineering, design, visual-assets, visual-production, writing | 5 |
-| Standalone | autohotkey-dev, scriptcat-mod-dev, julia-dev, zig-dev, godot-dev, windhawk-mod-dev, winc-dev, raea-visual, brotato-wiki, academic-writing, sound, ppt | 12 |
+| Standalone | autohotkey-dev, scriptcat-mod-dev, julia-dev, zig-dev, godot-dev, windhawk-mod-dev, winc-dev, raea-visual, brotato-wiki, brotato-mod-dev, academic-writing, sound, ppt | 13 |
+| Standalone context integrations | context-mode, rtk, tokeneconomizer | 3 |
 
 Each workflow plugin bundles the related contracts that a single job needs, and ships one router skill so selecting the plugin exposes every member contract:
 
@@ -59,6 +60,11 @@ speaker separation, and loudness/true-peak measurement before delivery. It
 pairs with `remotion-production` or `raea-visual` when the picture already has a
 timeline.
 
+[`brotato-mod-dev`](plugins/brotato-mod-dev/README.md) is an `engineering`
+affiliate for Brotato mod development. It defaults to NewContentLoader and
+includes a minimal CSV-localization mod, native resource and DLC guidance,
+and checklists for runtime debugging, local co-op, and release packaging.
+
 `brotato-wiki` is a standalone, read-only advisor affiliated with `writing`.
 It reads Brotato Wiki pages, revisions, templates, and file metadata through a
 minimal MediaWiki client with a PowerShell CLI, then helps prepare copyable
@@ -91,6 +97,9 @@ codex plugin marketplace add /path/to/fresh/exports/azskills-marketplace
 ```sh
 codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
 ```
+
+For local context management and output reduction, see the
+[Context Mode, RTK, and TokenEconomizer integration guide](docs/codex-context-integrations.md).
 
 The Git repository is a ready-to-use marketplace: it publishes the built catalog at `dist/azskills-marketplace/`, with a root manifest that points to it. The build writes `azskills-marketplace/.agents/plugins/marketplace.json` plus one self-contained directory per plugin under `plugins/<id>/`, and deterministic archives under `zips/<id>.zip`. Install the plugins you need from the marketplace; each plugin carries a narrow description and is matched on its own. These plugins ship hooks: `engineering` (one dispatcher process per event that runs GPT with Taste steering on session start, request, subagents, and agent results; the delivery-state guard that permits reviewer sub-agents only inside a review window, auto-approves repeated reads, tests, and a goal's own `--allow` patterns, restarts a dead loop, and continues an active goal; and a `PreToolUse` guard that keeps Windows terminal work on PowerShell 7 by blocking `cmd`, `bash`, `sh`, `wsl`, Git Bash, and Windows PowerShell 5.1), `scriptcat-mod-dev` (a `UserPromptSubmit` pointer to its `scriptcat-userscript` skill), and `design`, `visual-assets`, and `visual-production` (a `UserPromptSubmit` pointer to their router skill when an English or Chinese prompt looks visual). Review and trust the hooks when prompted. Hooks require Node.js 22.18 or newer on PATH (23.6+ on Node 23) and support installation paths containing spaces. The engineering delivery hooks replay the original prompt when a tool call or final reply repeats, and keep an active goal in `.azflow/goal.json` running through transient retries, budget extensions, and bounded review repairs until it finishes or stalls. See [marketplace setup, upgrades, and hook trust](#independent-plugin-versions).
 

@@ -1,0 +1,43 @@
+{
+  "repository": "rtk-ai/rtk",
+  "branch": "develop",
+  "revision": "a73d9bb7546d175c1fcf2cf3bc9a0dd3e1bd6caa",
+  "files": [
+    {
+      "source": "LICENSE",
+      "sha": "fb19f9923f93b788a02245f9a27f552aa7acb6ef",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "engine/LICENSE",
+      "sha": "c0f904dccb82648ff0664c0a733b61a3ad55711e",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "hooks/codex/README.md",
+      "sha": "8deb10cb1768361685a404f691fa1b5be1cb43c9",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "proxy/LICENSE",
+      "sha": "0829f2252ae763d3467fe2c3e7528da7eab7bab9",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "src/hooks/init/codex.rs",
+      "sha": "b278ab539729b56edee9162aaaace762beba5faf",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "tests/init_codex_uninstall_test.rs",
+      "sha": "afd94b16a641787f9eb97c1653070fb6bff7ef0e",
+      "mode": "100644",
+      "review": true
+    }
+  ]
+}

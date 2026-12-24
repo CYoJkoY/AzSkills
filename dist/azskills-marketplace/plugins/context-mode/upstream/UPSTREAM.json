@@ -1,0 +1,97 @@
+{
+  "repository": "mksglu/context-mode",
+  "branch": "main",
+  "revision": "3c6aebe41a73ab8ac1ff52a69508e4b8f3b93ccd",
+  "files": [
+    {
+      "source": "plugins/claude-code/.codex-plugin/hooks.json",
+      "sha": "3372963a2aef7e35b9ce46ae59c833e963c14e61",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugins/claude-code/.codex-plugin/mcp.json",
+      "sha": "ad1de678660add57e05a526a2f2b9153bee8ef6a",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugins/claude-code/.codex-plugin/plugin.json",
+      "sha": "a36454d4b4900fc31429d5959ee0e60951868cb2",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugins/claude-code/LICENSE",
+      "destination": "upstream/LICENSE",
+      "sha": "15259beb88afda1c8790d41cdf948c9e0e4f211d",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugins/claude-code/cli.mjs",
+      "destination": "upstream/cli.mjs",
+      "sha": "65b29e61e164e74ce90082c39a066759d06c130b",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "plugins/claude-code/codex/skills/ctx-doctor/SKILL.md",
+      "sha": "63e16de57cd2e2aeb253b30f535f68662c6c50e2",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugins/claude-code/codex/skills/ctx-stats/SKILL.md",
+      "sha": "ec4093058781b10207deacaaf48c25f648ade19f",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugins/claude-code/codex/skills/ctx-upgrade/SKILL.md",
+      "sha": "a4d5d97feb8148d32ae0d90373bb81a3c155f080",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugins/claude-code/hook.mjs",
+      "destination": "upstream/hook.mjs",
+      "sha": "237c8b5529b2221da8c00df9768714111547fb18",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "plugins/claude-code/hooks/codex.json",
+      "sha": "038a1001be2a34fac0df4831ba6f89ae194cb098",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugins/claude-code/package.json",
+      "sha": "0bb2508446b76de8b3e1fdda62559dfe9708223d",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugins/claude-code/run.mjs",
+      "destination": "upstream/run.mjs",
+      "sha": "89645d1615f8b5d1893723f57910e385b22f86eb",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "plugins/claude-code/search.mjs",
+      "destination": "upstream/search.mjs",
+      "sha": "89645d1615f8b5d1893723f57910e385b22f86eb",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "plugins/claude-code/server.mjs",
+      "destination": "upstream/server.mjs",
+      "sha": "3d268f1a5bc3ce38099d3f80f09b67d79f3344d4",
+      "mode": "100644",
+      "review": false
+    }
+  ]
+}

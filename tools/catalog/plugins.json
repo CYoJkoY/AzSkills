@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.22.10",
+      "version": "7.22.11",
       "modules": [
         "architecture",
         "az-clean-code",
@@ -46,6 +46,7 @@
         "plugins/codex-plugin/hooks/engineering-hooks.json",
         "plugins/codex-plugin/hooks/engineering-workflow.ts",
         "plugins/codex-plugin/hooks/hook-result.ts",
+        "plugins/codex-plugin/hooks/goal-budget.ts",
         "plugins/codex-plugin/hooks/delivery-prompt.ts",
         "plugins/codex-plugin/hooks/delivery-stop.ts",
         "plugins/codex-plugin/hooks/delivery-session.ts",
@@ -185,6 +186,30 @@
         "plugins/winc-dev/references",
         "plugins/winc-dev/assets/winc-dev.png",
         "plugins/winc-dev/assets/winc-dev.svg"
+      ],
+      "hooks": null
+    },
+    {
+      "id": "brotato-mod-dev",
+      "kind": "standalone",
+      "version": "0.1.0",
+      "source": "plugins/brotato-mod-dev",
+      "skills": [
+        "brotato-mod-dev"
+      ],
+      "parent": "engineering",
+      "description": "Develop, review, and package Brotato mods with NewContentLoader, native resources, and targeted runtime checks.",
+      "icon": "plugins/brotato-mod-dev/assets/brotato-mod-dev.png",
+      "brandColor": "#B52A20",
+      "category": "Developer Tools",
+      "capabilities": [
+        "Read",
+        "Write"
+      ],
+      "extra": [
+        "plugins/brotato-mod-dev/references",
+        "plugins/brotato-mod-dev/examples",
+        "plugins/brotato-mod-dev/assets/brotato-mod-dev.png"
       ],
       "hooks": null
     },
@@ -479,6 +504,50 @@
         "plugins/julia-dev/assets/julia-dev.png"
       ],
       "hooks": null
+    },
+    {
+      "id": "context-mode",
+      "kind": "standalone",
+      "version": "2.2.24",
+      "source": "plugins/context-mode",
+      "parent": "engineering",
+      "license": "Elastic-2.0",
+      "description": "Keep large outputs searchable and restore session context with the native Context Mode Codex MCP server and hooks.",
+      "icon": "plugins/context-mode/assets/icon.svg",
+      "brandColor": "#175E9D",
+      "category": "Developer Tools",
+      "capabilities": ["Read", "Write"],
+      "extra": [],
+      "hooks": ".codex-plugin/hooks.json",
+      "mcpServers": ".codex-plugin/mcp.json"
+    },
+    {
+      "id": "rtk",
+      "kind": "standalone",
+      "version": "0.1.0",
+      "source": "plugins/rtk",
+      "parent": "engineering",
+      "description": "Use the separately installed RTK binary explicitly for compact output from supported read-only commands, without rewriting Codex approvals.",
+      "icon": "plugins/rtk/assets/icon.svg",
+      "brandColor": "#9D4E18",
+      "category": "Developer Tools",
+      "capabilities": ["Read"],
+      "extra": [],
+      "hooks": null
+    },
+    {
+      "id": "tokeneconomizer",
+      "kind": "standalone",
+      "version": "0.1.0",
+      "source": "plugins/tokeneconomizer",
+      "parent": "engineering",
+      "description": "Learn lightweight repository facts and track Codex session usage locally without pruning tools or taking over turn completion.",
+      "icon": "plugins/tokeneconomizer/assets/icon.svg",
+      "brandColor": "#365D22",
+      "category": "Developer Tools",
+      "capabilities": ["Read", "Write"],
+      "extra": [],
+      "hooks": "hooks/codex.json"
     },
     {
       "id": "zig-dev",

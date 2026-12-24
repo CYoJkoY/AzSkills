@@ -32,9 +32,9 @@ When a goal is warranted, act directly rather than asking whether to enable it:
    Never overwrite an unrelated unfinished goal or silently resume a paused one.
 2. If no unfinished goal exists, call native `create_goal` with the concrete
    requested outcome and verifiable completion conditions in its objective.
-   `token_budget` is opt-in, never a default: omit the field entirely unless
-   the user explicitly supplies an exact budget. Never infer one, use `1`, or
-   translate an `azflow` pass budget into the native Goal token budget.
+   never include `token_budget` in a native Goal call. Never infer a budget,
+   use `1`, or translate an `azflow` pass budget into the native Goal token
+   budget; the PreToolUse hook rejects the field.
 3. Keep working toward that outcome. Use native `update_goal` only with the
    statuses and evidence its current tool contract permits. Mark complete only
    after every required result, including authorized delivery, is verified.
@@ -52,6 +52,14 @@ file, an injected reminder, or a proposed tool call as native Goal mode.
 `AZSKILLS_AUTO_GOAL=0` disables automatic-selection steering. Explicit user
 instructions not to use goals also take precedence. There is no regex-only
 classifier: the agent decides from the task and observed repository scope.
+
+Engineering blocks every native `create_goal` call that includes
+`token_budget`, including an explicit user request. Create goals without the
+field; never substitute `null`, `0`, `1`, or a local `.azflow` budget. The
+PreToolUse guard cannot remove a default that Codex injects after hooks run.
+If goals still show a token limit when the field was omitted, inspect the
+Codex configuration for `[goals].max_goal_token_budget`; removing that setting
+is a user-controlled host configuration change and is outside this plugin.
 
 ### Compile informal requests into an executable goal
 
@@ -278,6 +286,8 @@ remain, so resolve the exact reported path instead of deleting around it.
 - SubagentStart, events carrying `agent_id`, and their recorded child sessions load the note discipline and
   preserve the parent's goal and validation baseline. Child Stop events do not
   consume the parent's repair interruption.
+- PreToolUse denies native Goal calls containing `token_budget`; calls omitting
+  it are unaffected.
 - Stop checks note changes against the baseline. Newly introduced validation
   errors receive one repair interruption per user request. Repeated failures
   warn without holding the session indefinitely. Existing errors do not create
