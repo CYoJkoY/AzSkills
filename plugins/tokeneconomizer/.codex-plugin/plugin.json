@@ -1,6 +1,6 @@
 {
   "name": "tokeneconomizer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Learn local repository facts and track session usage without automatic pruning, model side calls, or Stop continuations.",
   "repository": "https://github.com/microsoft/TokenEconomizer",
   "author": {"name": "TokenEconomizer authors"},
