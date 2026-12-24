@@ -142,16 +142,20 @@ the first function.
   Extensions function instead of growing the base body.
 - Omit the divider of a section with no function, and never open a section out
   of order.
-- Mark the script with `# azskills-mod: <ModName>` in a comment before the first
-  function, or run the checker with `--mod <Name>`, so the mod gate applies. A
-  standalone script takes `# azskills-layout`, or the check runs with
-  `--layout`; there the checker decides only the two ends, Extensions for an
-  engine or ancestor entry and Signals for a `connect()` target or `_on_*`
-  name, and accepts a helper in Custom or Methods.
+- Keep checker options out of project files. Do not add AzSkills branding,
+  layout marker comments, or tool attribution to scripts. Use `--mod <Name>`
+  to check mod scripts and `--layout` to check standalone scripts. For
+  standalone scripts, the checker identifies Extensions and Signals and accepts
+  other helpers in Custom or Methods.
 
 ### 8. Verify mechanically
 
-Before returning code, run the bundled deterministic checker against the project:
+Before returning code, run the bundled deterministic checker against the project.
+
+For layout checks, add `--layout` for standalone scripts or `--mod <Name>` for
+mod scripts. If the mod uses custom prefixes, also pass
+`--mod-prefixes <extension,method>` (for example, `--mod-prefixes qolx,ql`).
+In a mixed project, run each layout check against its own `--files` list.
 
 ```text
 node "<plugin-root>/scripts/check-godot-3x.ts" --root "<project>" --api "<plugin-root>/references/godot-3x/api-3.6.json" --json
@@ -165,9 +169,8 @@ high-risk 3.x physics mistakes, and mod section dividers. Every project script
 and scene
 participates in the symbol index; `--files` only selects which files report
 findings, and `--overlay` substitutes proposed contents so a write can be
-checked against the real project. `--mod` and `--layout` gate scripts that carry
-no marker, and a marker always wins over a flag. Treat a nonzero exit code as
-blocking.
+checked against the real project. Existing layout comments are read for
+backward compatibility only. Treat a nonzero exit code as blocking.
 
 The agent runs checks explicitly; no edit hook intercepts writes. Resolve the
 checker from this skill's installed plugin directory, not the target project.
@@ -230,8 +233,7 @@ Name each virtual override and why it is safe, and each engine symbol with the
 - [ ] Every divider carries exactly 42 U+2550 bars on each side and the plural label `Extensions`, `Custom`, `Methods`, or `Signals`.
 - [ ] A mod script keeps `<ext>_*` functions in Custom, `<method>_*` in Methods, and `<method>_on_*` in Signals, with no section out of order.
 - [ ] Every function you write is lowercase snake_case, mod prefixes included, and every native function keeps its base name.
-- [ ] A mod script carries `# azskills-mod: <ModName>` or the check ran with `--mod <Name>`, and its `MOD_*` findings, including `MOD_SECTION_*`, are reported.
-- [ ] A standalone script that carries `# azskills-layout` or was checked with `--layout` reports no `SCRIPT_*` finding, and its Extensions and Signals members sit under the right dividers.
+- [ ] Check mod scripts with `--mod <Name>` and standalone scripts with `--layout`; resolve layout and naming findings without adding checker comments to project files.
 - [ ] The script was actually parsed or the project actually run, and the result is reported; static checks alone are not presented as runtime proof.
 - [ ] Every unverified symbol or assumption is listed instead of being presented as fact.
 
@@ -262,6 +264,6 @@ virtual and symbol audit.
 - [Virtual callbacks](../../references/godot-3x/virtual-callbacks.md) - engine dispatch evidence, the forbidden re-call list, and compliant patterns.
 - [3.x and 4.x map](../../references/godot-3x/api-3x-vs-4x.md) - symbol, signature, and type differences with verified 3.6 forms.
 - [GDScript 3.x](../../references/godot-3x/gdscript-3x.md) - syntax, signals, node access, lifetimes, and common 3.x pitfalls.
-- [Script layout](../../references/godot-3x/script-layout.md) - the four sections, the exact divider format, classification by caller, the `moresc_`/`msc_`/`msc_on_` naming rules, prefix derivation, and the `# azskills-mod` and `# azskills-layout` marker lines.
+- [Script layout](../../references/godot-3x/script-layout.md) - the four sections, the exact divider format, classification by caller, mod prefixes, and how to check layout without changing scripts.
 - [Mechanical check](../../references/godot-3x/mechanical-check.md) - bundled static checker, API snapshot, explicit verification workflow, and limitations.
 - [Godot 3.6 API snapshot](../../references/godot-3x/api-3.6.json) - generated from the official 3.6-stable source tree.

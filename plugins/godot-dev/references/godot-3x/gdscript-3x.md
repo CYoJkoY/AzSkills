@@ -61,9 +61,8 @@ keeps its base name even when the base name is not, because the base script
 calls it. Every script also keeps its functions in four sections under visible
 divider lines: Extensions, Custom, Methods, then Signals. Read
 [script layout](script-layout.md) for the four sections, the exact divider
-format, the `<ext>_*`/`<method>_*`/`<method>_on_*` prefixes, and the markers the
-checker reads: `# azskills-mod: <ModName>` for a mod script, `# azskills-layout`
-for a standalone script.
+format, the `<ext>_*`/`<method>_*`/`<method>_on_*` prefixes, and the command-line
+options that check layout without adding comments to scripts.
 
 ## Control flow
 

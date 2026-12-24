@@ -8,8 +8,8 @@
  *
  * Usage:
  *   node check-godot-3x.ts --root <project> [--api <api-3.6.json>]
- *     [--overlay <dir>] [--files a.gd,b.tscn] [--mod <name>] [--json]
- *     [--strict] [--self-test]
+ *     [--overlay <dir>] [--files a.gd,b.tscn] [--mod <name>] [--layout]
+ *     [--mod-prefixes <extension,method>] [--json] [--strict] [--self-test]
  *
  * Every Godot file under --root is read so inheritance chains, signals, and
  * `res://` targets resolve project-wide; --files only selects which files may
@@ -134,7 +134,7 @@ interface Fixture {
   files: Record<string, string>;
   overlay?: Record<string, string>;
   files_filter?: string[];
-  mod?: string;
+  modArgs?: string[];
   layout?: boolean;
   expect: 'pass' | 'fail';
   expectCodes?: string[];
@@ -1201,6 +1201,20 @@ function deriveModLayout(name: string, extension?: string, method?: string): Mod
   return { name, extensionPrefix, methodPrefix, signalPrefix: methodPrefix + '_on_' };
 }
 
+function parseModOption(args: readonly string[]): ModLayout | null {
+  const name = valueOf(args, '--mod');
+  const prefixes = valueOf(args, '--mod-prefixes');
+  if (prefixes !== null && name === null) throw new UsageError('--mod-prefixes requires --mod <name>');
+  if (name === null) return null;
+  const defaults = deriveModLayout(name);
+  if (!defaults) throw new UsageError('--mod must be a mod name such as MoreStatsContainer: ' + name);
+  if (prefixes === null) return defaults;
+  const parts = prefixes.split(',');
+  const layout = parts.length === 2 ? deriveModLayout(name, parts[0], parts[1]) : null;
+  if (!layout) throw new UsageError('--mod-prefixes needs two comma-separated prefixes such as moresc,msc');
+  return layout;
+}
+
 // The marker is a comment, so the mask must be blank on that line; the same
 // text inside a string is data, not a directive.
 function findModMarker(text: string, mask: string): { offset: number; tokens: string[] } | null {
@@ -1376,34 +1390,36 @@ function scanSections(
   return { sawDivider, functions };
 }
 
+function resolveLegacyModLayout(
+  marker: NonNullable<ReturnType<typeof findModMarker>>,
+  report: Report,
+  file: string,
+  starts: readonly number[],
+): ModLayout | null {
+  const layout = marker.tokens.length <= 3
+    ? deriveModLayout(marker.tokens[0] ?? '', marker.tokens[1], marker.tokens[2])
+    : null;
+  if (layout) return layout;
+  addIssue(
+    report,
+    file,
+    starts,
+    marker.offset,
+    'MOD_MARKER_INVALID',
+    'the legacy mod layout comment does not specify a valid mod name or prefix pair',
+    'Remove the invalid comment and pass --mod <name> (and --mod-prefixes <extension,method> for custom prefixes).',
+  );
+  return null;
+}
+
 function checkModLayout(
   report: Report,
   file: string,
   text: string,
   mask: string,
   starts: readonly number[],
-  fallback: ModLayout | null,
+  layout: ModLayout,
 ): void {
-  const marker = findModMarker(text, mask);
-  const layout = marker
-    ? marker.tokens.length <= 3
-      ? deriveModLayout(marker.tokens[0] ?? '', marker.tokens[1], marker.tokens[2])
-      : null
-    : fallback;
-  if (marker && !layout) {
-    addIssue(
-      report,
-      file,
-      starts,
-      marker.offset,
-      'MOD_MARKER_INVALID',
-      '`# azskills-mod:` needs a mod name and at most an extension and a method prefix',
-      'Write `# azskills-mod: MoreStatsContainer` or `# azskills-mod: MoreStatsContainer moresc msc`.',
-    );
-    return;
-  }
-  if (!layout) return;
-
   const scan = scanSections(report, file, text, mask, starts, modLayoutCodes);
   const functions = scan.functions.map((hit) => ({
     ...hit,
@@ -1533,12 +1549,8 @@ function checkScriptLayout(
   text: string,
   mask: string,
   starts: readonly number[],
-  enabled: boolean,
   context: ScriptLayoutContext,
 ): void {
-  if (!enabled && !findLayoutMarker(text, mask)) return;
-  // A mod script has the stricter gate, and its marker always wins.
-  if (findModMarker(text, mask)) return;
   const scan = scanSections(report, file, text, mask, starts, scriptLayoutCodes);
   if (scan.functions.length === 0) return;
   if (!scan.sawDivider) {
@@ -1908,11 +1920,13 @@ function checkGdScript(
   checkCalls(report, file, mask, starts, api, declaredClasses, customMethods);
   checkIndentation(report, file, mask, starts);
   checkDeclarationPlacement(report, file, mask, starts);
-  checkModLayout(report, file, text, mask, starts, mod);
-  checkScriptLayout(report, file, text, mask, starts, layout, {
-    connectTargets,
-    baseMethods,
-  });
+  const legacyMod = findModMarker(text, mask);
+  const legacyStandalone = !legacyMod && findLayoutMarker(text, mask);
+  const modLayout = legacyMod ? resolveLegacyModLayout(legacyMod, report, file, starts) : mod;
+  if (modLayout) checkModLayout(report, file, text, mask, starts, modLayout);
+  if (!legacyMod && (legacyStandalone || (layout && !modLayout))) {
+    checkScriptLayout(report, file, text, mask, starts, { connectTargets, baseMethods });
+  }
   checkScriptPaths(report, file, text, mask, starts, context.index);
   const baseClasses = [...ancestry.engineBases];
   for (const match of maskedMatches(text, mask, /^[ \t]*extends\b/gm, (slice) =>
@@ -2582,7 +2596,7 @@ const fixtures: readonly Fixture[] = [
     name: 'mod-layout-name',
     files: {
       'Stats.gd':
-        '# azskills-mod: MoreStatsContainer\nextends Node\n\n' +
+        'extends Node\n\n' +
         sectionDivider('Extensions') +
         '\n\nfunc _ready():\n\tmoresc_CalcStat()\n\n' +
         sectionDivider('Custom') +
@@ -2590,6 +2604,7 @@ const fixtures: readonly Fixture[] = [
         sectionDivider('Methods') +
         '\n\nfunc msc__hidden():\n\tpass\n',
     },
+    modArgs: ['--mod', 'MoreStatsContainer'],
     expect: 'fail',
     expectCodes: ['MOD_FUNCTION_NAME'],
   },
@@ -2613,7 +2628,25 @@ const fixtures: readonly Fixture[] = [
         sectionDivider('Methods') +
         '\n\nfunc msc_helper():\n\tpass\n',
     },
-    mod: 'MoreStatsContainer',
+    modArgs: ['--mod', 'MoreStatsContainer'],
+    expect: 'pass',
+  },
+  {
+    name: 'mod-layout-flag-custom-prefixes',
+    files: {
+      'Quality.gd':
+        'extends Node\n\n' +
+        sectionDivider('Extensions') +
+        '\n\nfunc _ready():\n\tqolx_ready()\n\n' +
+        sectionDivider('Custom') +
+        '\n\nfunc qolx_ready():\n\tql_apply()\n\n' +
+        sectionDivider('Methods') +
+        '\n\nfunc ql_apply():\n\tpass\n\n' +
+        sectionDivider('Signals') +
+        '\n\nfunc ql_on_ready():\n\tql_apply()\n',
+    },
+    modArgs: ['--mod', 'QualityOfLife', '--mod-prefixes', 'qolx,ql'],
+    layout: true,
     expect: 'pass',
   },
   {
@@ -2630,6 +2663,7 @@ const fixtures: readonly Fixture[] = [
         sectionDivider('Signals') +
         '\n\nfunc ql_on_ready():\n\tql_apply()\n',
     },
+    modArgs: ['--mod', 'QualityOfLife'],
     expect: 'pass',
   },
   {
@@ -2758,6 +2792,15 @@ const fixtures: readonly Fixture[] = [
     expect: 'pass',
   },
   {
+    name: 'script-layout-flag-section-missing',
+    files: {
+      'Hud.gd': 'extends Node\n\nfunc _ready():\n\tpass\n',
+    },
+    layout: true,
+    expect: 'fail',
+    expectCodes: ['SCRIPT_SECTION_MISSING'],
+  },
+  {
     name: 'script-layout-missing',
     files: {
       'Hud.gd': '# azskills-layout\nextends Node\n\nfunc _ready():\n\tpass\n',
@@ -2878,6 +2921,21 @@ async function selfTest(): Promise<void> {
   const staging = await mkdtemp(path.join(tmpdir(), 'azskills-godot-selftest-'));
   const failures: string[] = [];
   try {
+    for (const args of [
+      ['--mod-prefixes', 'qolx,ql'],
+      ['--mod', 'QualityOfLife', '--mod-prefixes'],
+      ['--mod', 'QualityOfLife', '--mod-prefixes', 'qolx'],
+      ['--mod', 'QualityOfLife', '--mod-prefixes', 'qolx,'],
+      ['--mod', 'QualityOfLife', '--mod-prefixes', 'qolx,ql,extra'],
+      ['--mod', 'QualityOfLife', '--mod-prefixes', 'qolx,1ql'],
+    ]) {
+      try {
+        parseModOption(args);
+        failures.push('expected a usage error for ' + args.join(' '));
+      } catch (error) {
+        if (!(error instanceof UsageError)) throw error;
+      }
+    }
     for (const fixture of fixtures) {
       const root = path.join(staging, fixture.name);
       for (const [name, body] of Object.entries(fixture.files)) {
@@ -2898,7 +2956,7 @@ async function selfTest(): Promise<void> {
         overlay,
         apiPath: defaultApi,
         files: fixture.files_filter ?? [],
-        mod: fixture.mod ? deriveModLayout(fixture.mod) : null,
+        mod: parseModOption(fixture.modArgs ?? []),
         layout: fixture.layout === true,
         strict: false,
       });
@@ -2943,7 +3001,7 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
     console.log(
-      'Usage: node check-godot-3x.ts --root <project> [--api <api-3.6.json>] [--overlay <dir>] [--files a.gd,b.tscn] [--mod <name>] [--layout] [--json] [--strict] [--self-test]',
+      'Usage: node check-godot-3x.ts --root <project> [--api <api-3.6.json>] [--overlay <dir>] [--files a.gd,b.tscn] [--mod <name>] [--mod-prefixes <extension,method>] [--layout] [--json] [--strict] [--self-test]',
     );
     return;
   }
@@ -2968,17 +3026,12 @@ async function main(): Promise<void> {
         .map((item) => item.trim())
         .filter(Boolean)
     : [];
-  const modValue = valueOf(args, '--mod');
-  const mod = modValue ? deriveModLayout(modValue) : null;
-  if (modValue && !mod) {
-    throw new UsageError('--mod must be a mod name such as MoreStatsContainer: ' + modValue);
-  }
   const { report, targets } = await runCheck({
     root,
     overlay,
     apiPath,
     files,
-    mod,
+    mod: parseModOption(args),
     layout: args.includes('--layout'),
     strict: args.includes('--strict'),
   });

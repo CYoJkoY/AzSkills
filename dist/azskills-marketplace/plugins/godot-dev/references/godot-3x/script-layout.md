@@ -2,9 +2,8 @@
 
 Reference for `godot-3-dev`. Every GDScript file you write for a Godot 3.x
 project uses this layout. A mod script that extends a base game script must use
-it exactly, and the bundled checker enforces that case. A standalone script
-uses the same layout, and the checker enforces it once the script carries
-`# azskills-layout`.
+it exactly, and a standalone script uses the same layout. Select the check
+with `--mod <Name>` or `--layout` without adding tool comments to the source.
 
 ## Why the layout is fixed
 
@@ -93,11 +92,10 @@ the declaration block rather than a member of a layer.
 
 ## File skeleton
 
-Start every new script from this skeleton and delete what you do not use. The
-marker is optional; the declarations are one block above the first divider.
+Start every new script from this skeleton and delete what you do not use. Keep
+the declarations in one block above the first divider.
 
 ```gdscript
-# azskills-mod: MoreStatsContainer
 extends "res://mods-unpacked/Yoko-MoreStatsContainer/stats_container.gd"
 
 signal stats_changed
@@ -136,7 +134,6 @@ of every section it leaves empty, and it never reorders the rest.
 ## Worked example: a mod script
 
 ```gdscript
-# azskills-mod: MoreStatsContainer
 extends "res://mods-unpacked/Yoko-MoreStatsContainer/stats_container.gd"
 
 signal stats_changed
@@ -251,10 +248,9 @@ A script with no engine entry point and no base script, such as a static helper
 library, has no Extensions section. Give it `Methods` for the public functions
 and `Custom` for the internal steps they share; splitting into those two layers
 is how a long helper file stays readable, so a topical banner is never needed.
-The four-layer order applies as soon as the script has an entry surface. An
-ungated script may use topical banners, but a script that carries
-`# azskills-layout` may not: the gate reads only the four labels, and a topical
-banner above Extensions is reported.
+The four-layer order applies as soon as the script has an entry surface. When
+checking a script with `--layout`, use only the four section labels; the checker
+reports a topical banner above Extensions.
 
 ## Inner classes
 
@@ -311,31 +307,18 @@ Split the mod name into words at each capital, then lowercase the words. For
 | `BetterBoons` | `betterb_*` | `bb_*` | `bb_on_*` |
 | `QualityOfLife` | `qualityol_*` | `qol_*` | `qol_on_*` |
 
-When the derived extension prefix reads badly, state both prefixes explicitly in
-the marker line; the signal prefix always follows the method prefix.
+To check a mod with custom prefixes, pass `--mod-prefixes <extension,method>`
+along with `--mod <Name>`. The signal prefix always follows the method prefix.
 
-## Markers and the layout gate
+## Check layout without editing scripts
 
-The layout is opt-in, and two comment markers turn the bundled checker on:
+Keep tool markers and attribution out of project code. In a mixed project,
+run a separate command for each mod or layout type with its own `--files` list.
+The checker reads existing layout comments for compatibility.
 
-| Marker | Use it in | Line |
-| :--- | :--- | :--- |
-| `# azskills-mod: <ModName>` | a mod script that extends a base game script | `# azskills-mod: MoreStatsContainer` |
-| `# azskills-layout` | a standalone script | `# azskills-layout` |
-
-Both are comments, so Godot ignores them. Put a marker above the first
-declaration of the file, on its own line, and never inside a string. An explicit
-prefix pair may follow the mod name and overrides the derived one:
-
-```gdscript
-# azskills-mod: MoreStatsContainer
-# azskills-mod: MoreStatsContainer moresc msc
-```
-
-The flags apply a gate to scripts that carry no marker: `--mod <name>` for the
-mod gate, `--layout` for the standalone gate. A marker always wins over a flag,
-and the mod marker wins over `# azskills-layout`, because the mod gate is
-stricter.
+Use `--mod MoreStatsContainer` for a mod, or `--layout` for a standalone
+script. For a mod with custom prefixes, use, for example,
+`--mod QualityOfLife --mod-prefixes qolx,ql`.
 
 A standalone script has no prefixes, so only its two ends are decidable. With
 the standalone gate on:
@@ -368,18 +351,18 @@ the standalone gate on:
 
 ## Verification
 
-The bundled checker reads the marker, the dividers, and the function names:
+The bundled checker validates dividers and function names for the selected layout:
 
 | Code | Meaning |
 | :--- | :--- |
 | `MOD_FUNCTION_NAME` | A prefixed function is not lowercase snake_case under its prefix |
 | `MOD_FUNCTION_ORDER` | A function of an earlier section appears after a function of a later section |
-| `MOD_SECTION_MISSING` | A marked mod script has functions but no canonical divider |
+| `MOD_SECTION_MISSING` | A mod script being checked has functions but no canonical divider |
 | `MOD_SECTION_PLACEMENT` | A function sits under the wrong divider or before the first one |
 | `MOD_SECTION_ORDER` | The canonical dividers are out of order or repeated |
 | `MOD_SECTION_FORMAT` | A divider-like comment is not the canonical line |
 | `MOD_SECTION_EXTRA` | A banner other than `Variables`/`Setters` sits above Extensions, or any non-canonical divider follows a canonical section |
-| `MOD_MARKER_INVALID` | The marker names a mod whose prefixes cannot be derived |
+| `MOD_MARKER_INVALID` | An existing mod layout comment does not specify a valid name or prefixes |
 | `SCRIPT_SECTION_MISSING` | A gated standalone script has functions but no canonical divider |
 | `SCRIPT_FUNCTION_UNSECTIONED` | A function sits above the first section divider |
 | `SCRIPT_SECTION_PLACEMENT` | An Extensions or Signals function sits under the wrong divider |
@@ -387,9 +370,7 @@ The bundled checker reads the marker, the dividers, and the function names:
 | `SCRIPT_SECTION_FORMAT` | A divider-like comment is not the canonical line |
 | `SCRIPT_SECTION_EXTRA` | A banner other than `Variables`/`Setters` sits above Extensions, or any non-canonical divider follows a canonical section |
 
-Every error blocks a write through the Godot guard. A script with neither marker
-is checked for layout only when `--layout` or `--mod` is passed, because only a
-mod script has a base script to stay in step with and only a gated standalone
-script has claimed the four layers. The naming rule is not opt-in: every
-function you write is lowercase snake_case, in a mod script and in a standalone
-script alike.
+Resolve checker errors before delivery. The layout check is opt-in; use
+`--layout` or `--mod` for scripts without an existing layout comment. The
+authoring rule still applies: write new function names in lowercase snake_case
+in both mod and standalone scripts.
