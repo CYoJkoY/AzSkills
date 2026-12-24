@@ -1,0 +1,16 @@
+{
+  "name": "rtk",
+  "version": "0.1.0",
+  "description": "Use RTK explicitly for compact diagnostics without installing a command rewrite hook.",
+  "repository": "https://github.com/rtk-ai/rtk",
+  "license": "MIT",
+  "skills": "./skills",
+  "interface": {
+    "displayName": "RTK",
+    "shortDescription": "Compact output without command rewriting",
+    "category": "Developer Tools",
+    "brandColor": "#9D4E18",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

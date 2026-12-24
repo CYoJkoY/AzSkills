@@ -249,6 +249,53 @@ try {
   assert.match(wikiSkill, /`query`,/);
   assert.match(wikiSkill, /`parse`/);
   assert.match(wikiSkill, /no MCP server/);
+
+  const brotatoDev = built.plugins.find((plugin) => plugin.id === "brotato-mod-dev");
+  assert.ok(brotatoDev);
+  assert.equal(brotatoDev.kind, "standalone");
+  assert.equal(catalog.plugins.find((entry) => entry.id === brotatoDev.id)?.parent, "engineering");
+  assert.equal(brotatoDev.hooks, null);
+  const brotatoSkill = await readFile(brotatoDev.skillEntry, "utf8");
+  for (const reference of [
+    "references/new-content-loader.md",
+    "references/gameplay.md",
+    "references/verification.md",
+    "examples/README.md",
+  ]) {
+    assert.ok(brotatoSkill.includes("../../" + reference));
+    assert.ok(await exists(path.join(brotatoDev.directory, reference)));
+  }
+  assert.match(brotatoSkill, /`Yoko-NewContentLoader` as a required/);
+  const sampleId = "AzSkills-NclSmoke";
+  const sampleRoot = path.join(brotatoDev.directory, "examples", sampleId);
+  const sampleManifest = await readJson<{ name: string; namespace: string; dependencies: string[] }>(
+    path.join(sampleRoot, "manifest.json"),
+  );
+  assert.equal(sampleManifest.namespace + "-" + sampleManifest.name, sampleId);
+  assert.deepEqual(sampleManifest.dependencies, ["Yoko-NewContentLoader"]);
+  assert.equal((await readFile(path.join(sampleRoot, "mod_main.gd"), "utf8")).trim(), "extends Node");
+  const sampleCsv = await readFile(path.join(sampleRoot, "translations/NclSmoke.csv"), "utf8");
+  const [sampleHeader, sampleRow] = sampleCsv.trim().split(/\r?\n/);
+  assert.equal(sampleHeader, "keys,en,fr");
+  assert.match(sampleRow ?? "", /^AZSKILLS_NCL_SMOKE_READY,[^,]+,[^,]+$/);
+  const sampleRegistry = await readFile(path.join(sampleRoot, "NewContentData.tres"), "utf8");
+  assert.match(sampleRegistry, /^\[gd_resource type="Resource" load_steps=4 format=2\]/);
+  assert.match(sampleRegistry, /^script = ExtResource\( 1 \)$/m);
+  assert.match(sampleRegistry, /^translations = \[ ExtResource\( 2 \), ExtResource\( 3 \) \]$/m);
+  assert.ok(sampleRegistry.includes(`path="res://mods-unpacked/${sampleManifest.dependencies[0]}/NewContent.gd" type="Script" id=1`));
+  assert.deepEqual(
+    [...sampleRegistry.matchAll(/path="([^"]+)" type="Translation" id=(\d+)/g)].map((match) => [match[1], match[2]]),
+    sampleHeader.split(",").slice(1).map((locale, index) => [
+      `res://mods-unpacked/${sampleId}/translations/NclSmoke.${locale}.translation`, String(index + 2),
+    ]),
+  );
+  const brotatoDevIcon = await readFile(path.join(brotatoDev.directory, "assets/brotato-mod-dev.png"));
+  assert.equal(brotatoDevIcon.toString("hex", 0, 8), "89504e470d0a1a0a");
+  assert.equal(brotatoDevIcon.readUInt32BE(16), 512);
+  assert.equal(brotatoDevIcon.readUInt32BE(20), 512);
+  assert.equal(brotatoDevIcon[25], 6, "Brotato Mod Dev icon must preserve transparency in RGBA");
+  assert.ok(await exists(path.join(brotatoDev.directory, "THIRD_PARTY_NOTICES.md")));
+
   const academic = built.plugins.find((plugin) => plugin.id === "academic-writing");
   assert.ok(academic);
   assert.equal(academic.kind, "standalone");

@@ -1,0 +1,18 @@
+{
+  "name": "context-mode",
+  "version": "2.2.24",
+  "description": "Keep large outputs searchable and restore session context with Context Mode for Codex.",
+  "repository": "https://github.com/mksglu/context-mode",
+  "license": "Elastic-2.0",
+  "hooks": "./.codex-plugin/hooks.json",
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "skills": "./skills",
+  "interface": {
+    "displayName": "Context Mode",
+    "shortDescription": "Keep large outputs searchable",
+    "category": "Developer Tools",
+    "brandColor": "#175E9D",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

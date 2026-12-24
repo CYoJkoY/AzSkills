@@ -1,0 +1,112 @@
+# Context Mode, RTK, and TokenEconomizer for Codex
+
+Install any subset from the AzSkills marketplace. Using all three is optional.
+These plugins run locally. They do not set a native Codex Goal `token_budget` or
+change the user's existing Codex config outside normal Codex install/remove.
+
+| Plugin | Role | Dependencies and boundaries |
+| --- | --- | --- |
+| `context-mode` | Index/search large outputs and restore context across compaction | Node 24.15+ with `node:sqlite`. Upstream's bundled Codex hook and MCP runtime, no auto-approval override. |
+| `rtk` | Compress supported routine read-only shell output | Install the official `rtk` binary separately; tested with v1.4.0. Upstream has a CLI initializer, not a Codex marketplace package. AzSkills registers no hook, binary, or shell alias. |
+| `tokeneconomizer` | Learn local repository environment facts and account for sessions | Node 22.18+ and Python 3.10+ on PATH, or an absolute Python executable in `TE_PYTHON`. Bundled Python core, no pip packages required. |
+
+## Install and migrate
+
+In PowerShell 7, register the remote marketplace and install the plugins you need:
+
+```powershell
+codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
+codex plugin add context-mode@azskills
+codex plugin add rtk@azskills
+codex plugin add tokeneconomizer@azskills
+```
+
+If the remote marketplace is already registered, skip `marketplace add` and run
+`codex plugin marketplace upgrade azskills`. A checkout or export is an
+alternative source for local testing, not a second AzSkills registration. A
+cache path displayed for a remotely installed plugin is not a local marketplace.
+Restart Codex after installing or upgrading.
+For enabled hook plugins, use `/hooks` to inspect and trust only the expected
+entries from these packages; review them again after an update. Declining trust
+keeps those hooks inactive. Context Mode's MCP uses separate tool permissions.
+
+Before using all three together, disable any other Context Mode or TokenEconomizer
+plugin instance, legacy global integration hooks, and any manually configured
+second Context Mode MCP server. In particular, `rtk init --codex` installs an
+automatic `PreToolUse` command rewrite; the AzSkills RTK plugin does not remove
+it. Inspect existing user/workspace hook files and retire only that RTK entry
+and stale automatic-prefix instructions. Back up config first and preserve
+unrelated hooks. Consult [RTK's upstream uninstall guidance](https://github.com/rtk-ai/rtk/blob/develop/hooks/codex/README.md)
+if you installed it through RTK.
+
+## Use and verify
+
+1. Run `rtk --version`, then `rtk git status --short` in a repo. If it is missing
+   or the command needs exact output, use the native command. Keep mutations,
+   remote Git operations, and approval-sensitive commands on normal approved
+   `git`/`gh`/PowerShell paths. Never wrap a rejected command to avoid approval.
+2. In a fresh Codex session, check for one Context Mode MCP server. Invoke
+   `ctx_stats`, then index and search a harmless local fixture containing a
+   distinctive word. Context Mode's code-execution tools run with host access;
+   their output routing is not OS isolation. Review separate approvals and do
+   not use them to reroute denied or sensitive operations. Normal `ctx_stats`
+   is local; other upstream tools (URL indexing and update checks) may connect
+   to the network when invoked.
+3. Use the `tokeneconomizer` skill or run
+   `node <installed-plugin-root>/scripts/run.mjs status` from the repo. Start a
+   session, make a harmless tool call, and close it to allow the upstream
+   background fold to finish. It reads Codex session traces and stores derived
+   facts and accounting in `~/.azskills-tokeneconomizer` (override with
+   `AZSKILLS_TE_HOME`). Treat both that state and Context Mode's project index
+   as private. Upstream TokenEconomizer's separate state is not migrated.
+
+RTK summarizes at the command, Context Mode indexes/retrieves large data, and
+TokenEconomizer learns from session events. Use RTK **or** Context Mode for a
+given output, not both by default. The combination needs no hook order: RTK
+never rewrites; TokenEconomizer has no `PreToolUse`, never blocks or continues
+`Stop`, and never changes the tool catalog. Its profile enforces `envfacts` and
+turns off automatic pruning, the loop judge, feedback prompts, model side calls,
+repomap, and history import. Those upstream features are not supported by the
+AzSkills profile. Python launcher failures do not block normal Codex work.
+
+To roll back, run `codex plugin remove <plugin>@azskills` and restart Codex.
+To install a prior version, register the marketplace from a known-good checkout
+or export and reinstall. Uninstalling does not remove RTK's external binary or
+either tool's local data. Do not delete or restore unrelated user state.
+
+## Daily upstream review
+
+The workflow runs daily at 04:23 UTC and can run manually. It uses the existing
+read-only GitHub Actions token and `gh api`, never writes to a branch, and never
+executes the downloaded candidates. Download its `codex-upstream-candidates`
+artifact and inspect `report.json` for repository, old/new revision, and paths.
+To repeat locally with an authenticated `gh`:
+
+```powershell
+node src/sync-codex-upstreams.ts --output <fresh-candidate-directory>
+```
+
+The lock files under each plugin's `upstream/` record reviewed blob IDs. Only
+the pinned runtime paths can produce candidate files. Missing/new files in the
+watched namespaces, license or hook/manifest changes, symlink/mode changes,
+conflicting filenames, or modified local vendored bytes fail the job. RTK is
+monitor-only; the workflow does not download or replace binaries. Unrelated
+upstream changes do not cause republishing. Context Mode tracks its Codex bundle
+on `main`, TokenEconomizer its Codex contract and Python core on `main`, and RTK
+its Codex initializer contract on `develop`.
+
+An update is not published just because the workflow succeeded. Review source
+and runtime changes before copying only listed candidate files and the associated
+lock into the corresponding plugin. For drift, inspect the indicated paths and
+update the reviewed policy, lock, and local adapter together in a human-reviewed
+change. Bump the affected catalog/plugin version, regenerate the repository
+marketplace, and run the tests below. Never copy a candidate over local adapter
+files or change licenses without review.
+
+```powershell
+npm run test:codex-integrations
+npm run typecheck
+npm run validate
+npm run test
+npm run test:engineering
+```

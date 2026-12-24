@@ -8,6 +8,7 @@ import { deliverySessionStep } from "./delivery-session.ts";
 import { deliveryStopStep } from "./delivery-stop.ts";
 import { runWorkflowHook } from "./engineering-workflow.ts";
 import { githubPolicyStep } from "./github-policy.ts";
+import { goalBudgetStep } from "./goal-budget.ts";
 import { allow, hookDisposition, isRecord, readStdin, type HookResult } from "./hook-result.ts";
 import { powershellGuardStep } from "./powershell-guard.ts";
 import { steerStep } from "../taste/hooks/steer.ts";
@@ -92,6 +93,9 @@ export async function dispatch(raw: string): Promise<HookResult> {
     steps.push(await temporaryFilesStep(raw));
   } else if (event === "PreToolUse") {
     if (denied(github)) return combine(event, steps);
+    const goalBudget = await goalBudgetStep(input);
+    steps.push(goalBudget);
+    if (denied(goalBudget)) return combine(event, steps);
     const powershell = powershellGuardStep(raw);
     steps.push(powershell);
     if (denied(powershell)) return combine(event, steps);

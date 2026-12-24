@@ -2,6 +2,19 @@
 
 AzSkills includes Skills that were independently rewritten or synthesized after studying public third-party methodologies, plus a small set of reusable visual assets. These notices make provenance explicit without mechanically vendoring unrelated repositories.
 
+## Codex context integrations
+
+- [Context Mode](https://github.com/mksglu/context-mode) by Mert Koseoglu: its local runtime is distributed under Elastic License 2.0. AzSkills modifies the Codex integration, not the upstream runtime. `NOTICE.md`, `upstream/LICENSE`, and the pinned snapshot accompany the standalone package.
+- [TokenEconomizer](https://github.com/microsoft/TokenEconomizer): its Python core is distributed under the upstream MIT license included as `upstream/LICENSE`. AzSkills provides its own launcher and constrained Codex profile.
+- [RTK](https://github.com/rtk-ai/rtk): the upstream CLI is an external dependency, not distributed by AzSkills. The AzSkills package provides an independently written skill and tracks the upstream Codex contract's revision.
+
+## Brotato Mod Dev
+
+The plugin uses the official Brotato icon with an AzSkills `Dev` badge and
+documents the pinned NewContentLoader integration without redistributing its
+source. `plugins/brotato-mod-dev/THIRD_PARTY_NOTICES.md` carries the packaged
+asset attribution and upstream credit.
+
 ## PPT methodology studies
 
 The independently authored `plugins/ppt/` contracts synthesize eight repositories

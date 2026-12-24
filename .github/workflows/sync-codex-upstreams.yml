@@ -1,0 +1,44 @@
+name: Check Codex upstream candidates
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codex-upstream-candidates
+  cancel-in-progress: false
+
+jobs:
+  candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.15.0'
+      - name: Resolve pinned paths and stage candidate bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP 'codex-upstream-candidates'
+          node src/sync-codex-upstreams.ts --output $output
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Content -Raw (Join-Path $output 'report.json') | Add-Content $env:GITHUB_STEP_SUMMARY
+      - name: Upload the review-only candidate
+        uses: actions/upload-artifact@v6
+        with:
+          name: codex-upstream-candidates
+          path: ${{ runner.temp }}/codex-upstream-candidates
+          retention-days: 14
+          if-no-files-found: error
+          include-hidden-files: true

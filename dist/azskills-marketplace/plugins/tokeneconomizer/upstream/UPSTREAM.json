@@ -1,0 +1,602 @@
+{
+  "repository": "microsoft/TokenEconomizer",
+  "branch": "main",
+  "revision": "7cdeb264383e9600445b1d86a6d5a4304a540ead",
+  "files": [
+    {
+      "source": "LICENSE",
+      "destination": "upstream/LICENSE",
+      "sha": "9003ea9e9eace590d66dfa2941266e463d75606c",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugin/.codex-plugin/plugin.json",
+      "sha": "8a9e2188f4bb04845deba7621bd341c3ce64b549",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugin/codex-skills/config/SKILL.md",
+      "sha": "5a426158009d750b8872fcdbff038180d512cee4",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugin/codex-skills/feedback/SKILL.md",
+      "sha": "2d4046604115956b44d12620051c45df8c80f205",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugin/codex-skills/microskills/SKILL.md",
+      "sha": "5e74cc86392484c5b8ab02275016b090a4ecddb9",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugin/codex-skills/repos/SKILL.md",
+      "sha": "ad044dd9d16cc6e4dbe86e320915e9bc92728b60",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugin/codex-skills/status/SKILL.md",
+      "sha": "832174edefa5b2b246fa9b17754494f89b8e8317",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugin/codex-skills/toolprune/SKILL.md",
+      "sha": "20ac63b48d4809b9eb715ea75cfd6e02ceba1e43",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugin/hooks/codex-hooks.json",
+      "sha": "51fe29322ea2df0a93b3ecdc79ae52d35ef99804",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugin/lib/tokeneconomizer",
+      "sha": "4332233afe51b8a2be60b3451cf684186c619893",
+      "mode": "120000",
+      "review": true
+    },
+    {
+      "source": "plugin/scripts/te",
+      "sha": "4cc028a8a9fbe7e16d477a624fbff347822e8bea",
+      "mode": "100755",
+      "review": true
+    },
+    {
+      "source": "plugin/scripts/te-hook",
+      "sha": "6281f62cad17bbd88db2ed26d05571c2c8ca0db5",
+      "mode": "100755",
+      "review": true
+    },
+    {
+      "source": "plugin/scripts/te-hook.cmd",
+      "sha": "2a953328012f10d2188b5f2f26ffc66f2206d2b9",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugin/scripts/te.cmd",
+      "sha": "eb4a83a3b0b7b993229ac5b346296163a24b2c41",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "plugin/scripts/te_bootstrap.py",
+      "sha": "c702ddf84881e4b4c61108dfb306465603ba9d0d",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "pyproject.toml",
+      "sha": "cb72d486057752d31b811ee2eeb504bee92ad480",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "scripts/build_plugin.py",
+      "sha": "78e01370d7fdbad1653a771d37db25247a666662",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "tokeneconomizer/__init__.py",
+      "destination": "lib/tokeneconomizer/__init__.py",
+      "sha": "eb858fb456a7791bb1734fb5403c3fca0c3e0076",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/config.py",
+      "destination": "lib/tokeneconomizer/config.py",
+      "sha": "474013681a470718e9420c0cdb595b753072c4de",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/domain.py",
+      "destination": "lib/tokeneconomizer/domain.py",
+      "sha": "1b4f844f86bc530bb827aa208f278260f5074dae",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/ledger.py",
+      "destination": "lib/tokeneconomizer/ledger.py",
+      "sha": "7e781e870391e55e7da486da4304cd1e41152fbc",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/loopguard/README.md",
+      "sha": "c746b006afb41b41c29a87458776c8e4e3ab982f",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "tokeneconomizer/loopguard/__init__.py",
+      "destination": "lib/tokeneconomizer/loopguard/__init__.py",
+      "sha": "0789328c9aac0e8b82f145786f6b3f3a8ab3cdc7",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/loopguard/envelope.py",
+      "destination": "lib/tokeneconomizer/loopguard/envelope.py",
+      "sha": "b2d8cc9738ce807d61b1836593dfb7e81d3abf52",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/loopguard/judge.py",
+      "destination": "lib/tokeneconomizer/loopguard/judge.py",
+      "sha": "80839b47f6a856123213ee574c5b326059449681",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/loopguard/rules.py",
+      "destination": "lib/tokeneconomizer/loopguard/rules.py",
+      "sha": "a9c6801d28d834509c821de616baa1d86e093196",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/loopguard/shell_edits.py",
+      "destination": "lib/tokeneconomizer/loopguard/shell_edits.py",
+      "sha": "38df5f6a7e6ed79bd28767859c9c1102e2fdda97",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/loopguard/state.py",
+      "destination": "lib/tokeneconomizer/loopguard/state.py",
+      "sha": "74c17d5073c9918f3fe0a337e476b069ac76ace0",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/loopguard/turn.py",
+      "destination": "lib/tokeneconomizer/loopguard/turn.py",
+      "sha": "74c1a5e79b4d3db8f0d04312d2fe0664a8626979",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/microskills/README.md",
+      "sha": "b24e60ff2930c760ca429427990eeba1e236fd71",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "tokeneconomizer/microskills/__init__.py",
+      "destination": "lib/tokeneconomizer/microskills/__init__.py",
+      "sha": "37d98dffd324350cee47b5eb46ffcab4486cba1b",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/microskills/distiller.py",
+      "destination": "lib/tokeneconomizer/microskills/distiller.py",
+      "sha": "9f25aef75c14935620b9d058e9a2eea8e16695ab",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/microskills/envfacts.py",
+      "destination": "lib/tokeneconomizer/microskills/envfacts.py",
+      "sha": "0aefcc6bf400b3a826fbc3419932b2e7b989c072",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/microskills/lifecycle.py",
+      "destination": "lib/tokeneconomizer/microskills/lifecycle.py",
+      "sha": "7bae14c03f648eb9d8adeaae87c93aa07a7d7527",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/microskills/observe.py",
+      "destination": "lib/tokeneconomizer/microskills/observe.py",
+      "sha": "54dc4faca6eda0d20d550acac100072aa496638a",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/microskills/stage.py",
+      "destination": "lib/tokeneconomizer/microskills/stage.py",
+      "sha": "1957890084595680994ff321cd923845e98adfe9",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/names.py",
+      "destination": "lib/tokeneconomizer/names.py",
+      "sha": "65b99187969e39dbe802ae1988d40b9cc06c7445",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/README.md",
+      "sha": "38a1a6b44cd5afadd4b45e39f926347c6f5400cb",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "tokeneconomizer/plugin/__init__.py",
+      "destination": "lib/tokeneconomizer/plugin/__init__.py",
+      "sha": "ac05cd9d6f203439169eaf789debf31f13f99d34",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/accounting.py",
+      "destination": "lib/tokeneconomizer/plugin/accounting.py",
+      "sha": "2c40b08280b14d202877b86af5881cc373913b75",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/adapter.py",
+      "destination": "lib/tokeneconomizer/plugin/adapter.py",
+      "sha": "73414e7335c5cc44ba920f3f21ee8e9000dfbf91",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/cli.py",
+      "destination": "lib/tokeneconomizer/plugin/cli.py",
+      "sha": "1c13adf6d7b5ddf2635dd3be777b61c382d183e5",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/config.py",
+      "destination": "lib/tokeneconomizer/plugin/config.py",
+      "sha": "4b28f17a84b750d5c27c3ec656d4aa292824f20b",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/context.py",
+      "destination": "lib/tokeneconomizer/plugin/context.py",
+      "sha": "3e45246b225c7fc14a237698a10f815624abde05",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/controller.py",
+      "destination": "lib/tokeneconomizer/plugin/controller.py",
+      "sha": "71a4ba7b05854aab404f75d5fe46537b94812427",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/denylist.py",
+      "destination": "lib/tokeneconomizer/plugin/denylist.py",
+      "sha": "25a932b1a296bb97d51d26d4317cbf49891d54d8",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/feedback.py",
+      "destination": "lib/tokeneconomizer/plugin/feedback.py",
+      "sha": "979e0759772fe483cd94849917dbd112f2b4cdb6",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/fold.py",
+      "destination": "lib/tokeneconomizer/plugin/fold.py",
+      "sha": "4a1a789fa80e193d47c1f7ed7422cbb1c09d38e3",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/history.py",
+      "destination": "lib/tokeneconomizer/plugin/history.py",
+      "sha": "1a4252220e3763d9a4cd8341e70b5ebde692ad67",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/hook.py",
+      "destination": "lib/tokeneconomizer/plugin/hook.py",
+      "sha": "7c7afd388c65b9cf7f28952a1916333c5d7ccb2f",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/hookqueue.py",
+      "destination": "lib/tokeneconomizer/plugin/hookqueue.py",
+      "sha": "12d7d0bcbbd186d4060fd83d076fc4873efc40b7",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/hosts.py",
+      "destination": "lib/tokeneconomizer/plugin/hosts.py",
+      "sha": "8d83d7c1542b3791389e04b425a82d75e377e9f9",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/judge.py",
+      "destination": "lib/tokeneconomizer/plugin/judge.py",
+      "sha": "4cf9e058a05ddad555a23788b943c5d06a7e1851",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/paths.py",
+      "destination": "lib/tokeneconomizer/plugin/paths.py",
+      "sha": "2c2774f6f383e4634f02fb437a0429c3f8179c43",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/probe.py",
+      "destination": "lib/tokeneconomizer/plugin/probe.py",
+      "sha": "4f8bf12f2a8d7a91d54c049bec561ef5f51cbc8d",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/repomap.py",
+      "destination": "lib/tokeneconomizer/plugin/repomap.py",
+      "sha": "f07dd0d276827bec94a5caeafb6af9ccfa9fe43d",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/repomap_gen.py",
+      "destination": "lib/tokeneconomizer/plugin/repomap_gen.py",
+      "sha": "53ea0ed33cb51d94a4d661677430cd41915eece7",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/repos.py",
+      "destination": "lib/tokeneconomizer/plugin/repos.py",
+      "sha": "424f71fe2f5b22733830447182d5c308fb16170d",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/scoped_facts.py",
+      "destination": "lib/tokeneconomizer/plugin/scoped_facts.py",
+      "sha": "18098cfe061b6b4c88ddac62a796bb80f422b5a5",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/sidecall.py",
+      "destination": "lib/tokeneconomizer/plugin/sidecall.py",
+      "sha": "539e81864213311f46372214e893ec05f7dd4a99",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/store.py",
+      "destination": "lib/tokeneconomizer/plugin/store.py",
+      "sha": "acd3ba046ed36e0ae17268c7f2745a9ed05d876e",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/toolcheck.py",
+      "destination": "lib/tokeneconomizer/plugin/toolcheck.py",
+      "sha": "a4d0d83ced3690d857be0ec18dae572ef2adb258",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/plugin/winspawn.py",
+      "destination": "lib/tokeneconomizer/plugin/winspawn.py",
+      "sha": "5d5b4475ba22799cfac78743563f644a4d7e5ba4",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/pricing.py",
+      "destination": "lib/tokeneconomizer/pricing.py",
+      "sha": "1b3b0d325852e03a904394901d6abc982b9f0458",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/stage.py",
+      "destination": "lib/tokeneconomizer/stage.py",
+      "sha": "1b0e80a9d5cb30d756d9e10bcedee184a648ff31",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/toolprune/README.md",
+      "sha": "cb695a1871d626228fcbc776b1d310b3766ef171",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "tokeneconomizer/toolprune/__init__.py",
+      "destination": "lib/tokeneconomizer/toolprune/__init__.py",
+      "sha": "99803b7ed8dfdacf55250c12e55a67633df0a0f0",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/toolprune/codex.py",
+      "destination": "lib/tokeneconomizer/toolprune/codex.py",
+      "sha": "73f3ef55d96b6a309d874eb94860d78cda725b18",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/toolprune/stage.py",
+      "destination": "lib/tokeneconomizer/toolprune/stage.py",
+      "sha": "202041f779318a79ab6902d8a3a28ed1f6ba569d",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/toolprune/tools.py",
+      "destination": "lib/tokeneconomizer/toolprune/tools.py",
+      "sha": "9566f1714b7d4256c0912aec068d83358416c85d",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/README.md",
+      "sha": "f3f58a997e72338077614c44887deac16ebc51c9",
+      "mode": "100644",
+      "review": true
+    },
+    {
+      "source": "tokeneconomizer/trace/__init__.py",
+      "destination": "lib/tokeneconomizer/trace/__init__.py",
+      "sha": "bade96b251ff2753045f26deb479215adcbe4e4c",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/antigravity.py",
+      "destination": "lib/tokeneconomizer/trace/antigravity.py",
+      "sha": "6481b996c9a20995a6a66dc143ac14d30aff7257",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/calls.py",
+      "destination": "lib/tokeneconomizer/trace/calls.py",
+      "sha": "dd7035440a1bda0808e3e5caf07bbf7ba6334230",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/catalog.py",
+      "destination": "lib/tokeneconomizer/trace/catalog.py",
+      "sha": "fbcf3575d19c06d5f54de4dff0637a1d475bb742",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/claude.py",
+      "destination": "lib/tokeneconomizer/trace/claude.py",
+      "sha": "d845c0fa336f03a96625d2cab298c63eb6046dff",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/claude_tool_catalog.json",
+      "destination": "lib/tokeneconomizer/trace/claude_tool_catalog.json",
+      "sha": "b4f817adce5693df733a49656642cffff03ca1b2",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/codex.py",
+      "destination": "lib/tokeneconomizer/trace/codex.py",
+      "sha": "f22f7afb8bf38d1e033dfff16d342df2b7ce378c",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/copilot.py",
+      "destination": "lib/tokeneconomizer/trace/copilot.py",
+      "sha": "64644b576a5f4e5cf3d5de579eb17a2b395b2b08",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/cursor.py",
+      "destination": "lib/tokeneconomizer/trace/cursor.py",
+      "sha": "5f2c3268b110f5036d22948718e876e70cff4782",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/droid.py",
+      "destination": "lib/tokeneconomizer/trace/droid.py",
+      "sha": "04d62677eda745890805cebe7c51f74dfe4ccb81",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/dsh.py",
+      "destination": "lib/tokeneconomizer/trace/dsh.py",
+      "sha": "88d1f2dfdb5bd2e8e3681e3deb7fa41ffe6b4aaa",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/grok.py",
+      "destination": "lib/tokeneconomizer/trace/grok.py",
+      "sha": "ca48d25b683c36c4266861ae1361219b58ebc859",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/hermes.py",
+      "destination": "lib/tokeneconomizer/trace/hermes.py",
+      "sha": "5687bd4bde2f8eea54fa1916ffea9fe8bfb44d21",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/jsonl.py",
+      "destination": "lib/tokeneconomizer/trace/jsonl.py",
+      "sha": "b0faf9476d95b311ecc27b4b981349428ff40c43",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/opencode.py",
+      "destination": "lib/tokeneconomizer/trace/opencode.py",
+      "sha": "5e8151058419bb788eb7569638e8d00084a2396a",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/pi.py",
+      "destination": "lib/tokeneconomizer/trace/pi.py",
+      "sha": "f5554f49268fbf4ddccb5dc5473dbd7934a02118",
+      "mode": "100644",
+      "review": false
+    },
+    {
+      "source": "tokeneconomizer/trace/usage.py",
+      "destination": "lib/tokeneconomizer/trace/usage.py",
+      "sha": "72c508ff47124db4b0cdba281da0dc4bce48f47d",
+      "mode": "100644",
+      "review": false
+    }
+  ]
+}

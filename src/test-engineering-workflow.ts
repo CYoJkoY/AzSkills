@@ -21,7 +21,12 @@ const valid = await readFile(path.join(root, "plugins/engineering/templates/impl
 interface HookResult {
   readonly decision?: string;
   readonly reason?: string;
-  readonly hookSpecificOutput?: { readonly hookEventName: string; readonly additionalContext: string };
+  readonly hookSpecificOutput?: {
+    readonly hookEventName: string;
+    readonly additionalContext?: string;
+    readonly permissionDecision?: string;
+    readonly permissionDecisionReason?: string;
+  };
 }
 
 function runHook(event: unknown, executable = hook, extraEnv: Record<string, string> = {}): { output: HookResult; stderr: string } {
@@ -75,8 +80,8 @@ try {
   assert.match(context, /get_goal.*directly call create_goal/s);
   assert.match(context, /small local edit does not/);
   assert.match(context, /no unfinished goal/);
-  assert.match(context, /token_budget is opt-in, never a default/);
-  assert.match(context, /omit the field entirely unless the user explicitly supplies an exact budget/);
+  assert.match(context, /Never include token_budget in a native create_goal call/);
+  assert.match(context, /blocks the field in PreToolUse/);
   assert.match(context, /Never infer a budget, use 1, or translate an azflow pass budget into native token_budget/);
   assert.match(context, /never overwrite.*paused/s);
   assert.match(context, /higher-priority tool restrictions/);
@@ -458,13 +463,39 @@ try {
   const hooks = JSON.parse(await readFile(path.join(build.directory, build.hooks!), "utf8")) as {
     hooks: Record<string, { hooks: { command: string }[] }[]>;
   };
-  for (const name of ["SessionStart", "UserPromptSubmit", "SubagentStart", "Stop"]) {
+  for (const name of ["SessionStart", "UserPromptSubmit", "SubagentStart", "PreToolUse", "Stop"]) {
     assert.ok(hooks.hooks[name]?.some((group) => group.hooks.some((item) => item.command.includes("dispatch.ts"))), name + " must participate");
   }
   const packagedHook = path.join(build.directory, "plugins/codex-plugin/hooks/engineering-workflow.ts");
   const packaged = runHook(event("UserPromptSubmit", "packaged"), packagedHook);
   assert.match(packaged.output.hookSpecificOutput?.additionalContext ?? "", /directly call create_goal/);
   assert.ok((packaged.output.hookSpecificOutput?.additionalContext ?? "").includes(JSON.stringify(path.join(build.directory, "plugins/engineering/references/workflow.md"))));
+  const packagedDispatch = path.join(build.directory, "plugins/codex-plugin/hooks/dispatch.ts");
+  const goalSession = "goal-budget";
+  const submitGoalPrompt = (prompt: string, turnId: string) => runHook({
+    ...event("UserPromptSubmit", goalSession), turn_id: turnId, prompt,
+  }, packagedDispatch);
+  const goalDecision = (args: Record<string, unknown>, fields: Record<string, unknown> = {}) => runHook({
+    ...event("PreToolUse", goalSession),
+    turn_id: "current",
+    tool_name: "create_goal",
+    tool_input: { objective: "Verify the budget policy", ...args },
+    ...fields,
+  }, packagedDispatch).output.hookSpecificOutput;
+  assert.equal(goalDecision({ token_budget: 1 })?.permissionDecision, "deny");
+  submitGoalPrompt("修复塔防模式，不要设置 Goal 预算上限。", "current");
+  for (const budget of [1, 0, null, "1", -1]) {
+    const denied = goalDecision({ token_budget: budget });
+    assert.equal(denied?.permissionDecision, "deny", `unexpected budget ${budget}`);
+    assert.match(denied?.permissionDecisionReason ?? "", /omit token_budget entirely/);
+  }
+  assert.equal(goalDecision({})?.permissionDecision, undefined);
+  assert.equal(goalDecision({ token_budget: 1 }, { tool_name: "mcp__fixture__create_goal" })?.permissionDecision, undefined);
+  assert.equal(goalDecision({ token_budget: 1 }, { tool_name: "goals__create_goal" })?.permissionDecision, "deny");
+  for (const toolName of ["create_goal", "goals.create_goal", "goals__create_goal"]) {
+    assert.equal(goalDecision({ token_budget: 5000 }, { tool_name: toolName })?.permissionDecision, "deny");
+  }
+  assert.equal(goalDecision({ token_budget: 5000 }, { tool_name: "mcp__fixture__create_goal" })?.permissionDecision, undefined);
   assert.match(await readFile(path.join(build.directory, "plugins/engineering/references/source.md"), "utf8"), /72573a5b179de7798bbb7c4aeacdc0df6bf62439/);
   const packagedVerifier = spawnSync(process.execPath, [path.join(build.directory, "plugins/engineering/scripts/notes.ts"), "verify"], {
     cwd: project, encoding: "utf8", env: { ...process.env, AGENT_NOTE_ROOT: path.join(temporary, "no notes") },

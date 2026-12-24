@@ -37,7 +37,7 @@ reference closure:
   `visual-production`, `writing`.
 - Standalone plugins: `autohotkey-dev`, `godot-dev`, `windhawk-mod-dev`,
   `winc-dev`, `scriptcat-mod-dev`, `julia-dev`, `zig-dev`, `raea-visual`,
-  `brotato-wiki`, `academic-writing`, `sound`, `ppt`.
+  `brotato-wiki`, `brotato-mod-dev`, `academic-writing`, `sound`, `ppt`.
   These carry focused skills and references, with tooling or hooks where needed,
   and install through the marketplace.
 
@@ -46,6 +46,11 @@ affiliate. The former governs the brief, story, quality, and delivery across
 presentation/video engines; the latter implements the work in RAEA and returns
 renders and check evidence. The plugins do not install the RAEA CLI; `raea-visual`
 calls the installed executable directly from its bundled Codex hooks and skill.
+
+For Brotato mod development, install **Brotato Mod Dev** from this marketplace.
+It uses NewContentLoader by default and includes a minimal localization example.
+Install **Godot Dev** separately for the configured 3.x runtime checks; the mod
+plugin does not install the game, engine, or loader dependencies.
 
 Brotato Wiki editing is a document-writing branch inside `writing`. Its
 `brotato-wiki` affiliate is a read-only advisor for CLI reads, previews, and

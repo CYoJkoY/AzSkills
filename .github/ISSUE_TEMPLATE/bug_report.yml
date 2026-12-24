@@ -25,11 +25,15 @@ body:
         - sound
         - ppt
         - writing
+        - brotato-mod-dev
         - brotato-wiki
         - academic-writing
         - delivery-loop
         - scriptcat-mod-dev
         - julia-dev
+        - context-mode
+        - rtk
+        - tokeneconomizer
         - zig-dev
         - design-intelligence (root)
         - Compatibility alias path

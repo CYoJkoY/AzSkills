@@ -9,3 +9,7 @@
 *.ico binary
 *.woff binary
 *.woff2 binary
+plugins/context-mode/upstream/hook.mjs -whitespace
+plugins/tokeneconomizer/lib/tokeneconomizer/ledger.py -whitespace
+dist/azskills-marketplace/plugins/context-mode/upstream/hook.mjs -whitespace
+dist/azskills-marketplace/plugins/tokeneconomizer/lib/tokeneconomizer/ledger.py -whitespace

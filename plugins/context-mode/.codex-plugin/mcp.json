@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "context-mode": {
+      "command": "node",
+      "args": ["./upstream/server.mjs", "--agent", "codex"],
+      "cwd": "."
+    }
+  }
+}

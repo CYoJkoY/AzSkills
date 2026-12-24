@@ -1,0 +1,22 @@
+{
+  "name": "NclSmoke",
+  "namespace": "AzSkills",
+  "version_number": "0.1.0",
+  "description": "Minimal NewContentLoader localization smoke test.",
+  "website_url": "",
+  "dependencies": ["Yoko-NewContentLoader"],
+  "extra": {
+    "g\u006fdot": {
+      "authors": ["AzSkills"],
+      "optional_dependencies": [],
+      "compatible_game_version": ["1.2.0.6"],
+      "compatible_mod_loader_version": ["6.3.0"],
+      "incompatibilities": [],
+      "load_before": [],
+      "tags": [],
+      "config_schema": {},
+      "description_rich": "",
+      "image": null
+    }
+  }
+}
