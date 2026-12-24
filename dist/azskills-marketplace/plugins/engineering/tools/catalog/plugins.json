@@ -79,7 +79,7 @@
     {
       "id": "godot-dev",
       "kind": "standalone",
-      "version": "2.5.0",
+      "version": "2.5.1",
       "source": "plugins/godot-dev",
       "skills": [
         "godot-3-dev",

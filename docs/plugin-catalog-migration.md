@@ -3,6 +3,13 @@
 Issue: #85. This document supersedes the single-entry packaging described in the
 former single-entry migration record.
 
+## `godot-dev` 2.5.1: layout checks no longer need source markers
+
+Use `--mod <Name>` or `--layout` to check 3.x script layout without changing
+source files. Use `--mod-prefixes <extension,method>` for custom mod prefixes.
+Old layout comments remain readable for compatibility; the marker instructions
+in the historical entries below describe the old workflow.
+
 ## Writing 7.18.0: Brotato Wiki transport splits into an affiliate
 
 The CLI workflow made Brotato Wiki work depend on Writing for transport. It now
