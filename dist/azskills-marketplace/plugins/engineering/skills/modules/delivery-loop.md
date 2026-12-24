@@ -51,6 +51,7 @@ intent while making completion and stop conditions verifiable. Informal wording
 is translated semantically; unknown commands, IDs, and results are never
 invented, and manual criteria stay manual rather than being weakened to
 file-existence checks.
+Native Goal `token_budget` is opt-in: omit it unless the user provides an exact value; never substitute `1`, `maxIterations`, or local `.azflow` pass/recovery budgets, which govern delivery-loop continuation independently.
 
 Delivery tasks do not need a goal file to survive a stop. `azflow next` derives
 one command from the ledger, the same rule that `SessionStart` uses to re-ground

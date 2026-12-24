@@ -75,7 +75,9 @@ try {
   assert.match(context, /get_goal.*directly call create_goal/s);
   assert.match(context, /small local edit does not/);
   assert.match(context, /no unfinished goal/);
-  assert.match(context, /omit token_budget unless explicitly requested/);
+  assert.match(context, /token_budget is opt-in, never a default/);
+  assert.match(context, /omit the field entirely unless the user explicitly supplies an exact budget/);
+  assert.match(context, /Never infer a budget, use 1, or translate an azflow pass budget into native token_budget/);
   assert.match(context, /never overwrite.*paused/s);
   assert.match(context, /higher-priority tool restrictions/);
   assert.match(context, /pause, stop, and cancellation/);
