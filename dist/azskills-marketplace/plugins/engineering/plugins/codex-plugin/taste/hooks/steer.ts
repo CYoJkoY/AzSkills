@@ -28,7 +28,7 @@ import {
 } from '../../../../src/guards/steer.ts';
 import {errorCode, errorMessage} from '../../../../src/runtime.ts';
 import type {HookEvent} from '../../../../src/types.ts';
-import type {HookResult} from '../../hooks/hook-result.ts';
+import {withDisposition, type HookResult} from '../../hooks/hook-result.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -76,7 +76,7 @@ export function steerStep(input: string, argv: readonly string[] = []): HookResu
   } catch (error) {
     const code = errorCode(error) ?? 'HOOK_FAILED';
     audit(event, route, fallback, code, false);
-    return {stderr: `GPT with Taste Hook [${code}]: ${errorMessage(error)}`, exitCode: 1};
+    return withDisposition({stderr: `GPT with Taste Hook [${code}]: ${errorMessage(error)}`, exitCode: 1}, 'advisory');
   }
 }
 

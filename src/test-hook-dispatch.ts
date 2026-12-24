@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { combine } from "../plugins/codex-plugin/hooks/dispatch.ts";
-import type { HookResult } from "../plugins/codex-plugin/hooks/hook-result.ts";
+import { combine, dispatch } from "../plugins/codex-plugin/hooks/dispatch.ts";
+import { hookDisposition, withDisposition, type HookResult } from "../plugins/codex-plugin/hooks/hook-result.ts";
 import "./test-github-policy.ts";
 
 const contextOf = (result: HookResult): string | undefined => {
@@ -50,4 +50,23 @@ assert.equal(quiet.exitCode, undefined);
 const failed = combine("PostToolUse", [{ exitCode: 2 }, { exitCode: undefined }]);
 assert.equal(failed.exitCode, 1);
 
-console.log("Hook dispatch tests passed: context merge order, deny precedence, allow fallback, Stop reason composition, and error propagation.");
+const advisoryFailure = combine("PreToolUse", [
+  withDisposition({ stderr: "taste unavailable", exitCode: 1 }, "advisory"),
+  withDisposition({ stdout: { hookSpecificOutput: { permissionDecision: "deny", permissionDecisionReason: "diagnostic only" } } }, "advisory"),
+]);
+assert.equal(advisoryFailure.exitCode, undefined);
+assert.deepEqual(advisoryFailure.stdout, { continue: true });
+assert.match(advisoryFailure.stderr ?? "", /taste unavailable/);
+assert.equal(withDisposition({}, "safety")[hookDisposition], "safety");
+
+const rejectedShell = await dispatch(JSON.stringify({
+  hook_event_name: "PreToolUse",
+  tool_name: "exec_command",
+  tool_input: { cmd: 'cmd /c "git push"' },
+}));
+assert.equal(rejectedShell.stdout?.hookSpecificOutput != null, true);
+assert.match(JSON.stringify(rejectedShell.stdout), /PowerShell 7/);
+assert.doesNotMatch(JSON.stringify(rejectedShell.stdout), /Temporary-file cleanup/);
+assert.doesNotMatch(rejectedShell.stderr ?? "", /Temporary-file maintenance/);
+
+console.log("Hook dispatch tests passed: context merge order, deny precedence, allow fallback, advisory isolation, Stop reason composition, and error propagation.");

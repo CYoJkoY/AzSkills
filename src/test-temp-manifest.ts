@@ -82,6 +82,26 @@ try {
     assert.match(JSON.stringify(output), /before delivery/);
     assert.equal(await exists(manifestPath(fixture, session)), false, 'Startup guidance must not create an empty manifest');
   }
+  await assert.rejects(taskOwner(tmpdir(), 'protected-root-session'), /protected/);
+  const configuredSystem = path.join(fixture, 'protected-system');
+  const systemChild = path.join(configuredSystem, 'child');
+  await mkdir(systemChild, {recursive: true});
+  const originalSystem = process.env.SystemRoot;
+  process.env.SystemRoot = await filesystem.realpath(configuredSystem);
+  try {
+    await assert.rejects(taskOwner(systemChild, 'protected-child-session'), /protected/);
+    await assert.rejects(cleanupOffline(systemChild, session), /protected/);
+  } finally {
+    if (originalSystem === undefined) delete process.env.SystemRoot;
+    else process.env.SystemRoot = originalSystem;
+  }
+  const unrelatedRoot = await mkdtemp(path.join(tmpdir(), 'azskills-unrelated-root-'));
+  try {
+    await taskOwner(fixture, 'root-bound-session');
+    await assert.rejects(taskOwner(unrelatedRoot, 'root-bound-session'), /does not own this path/);
+  } finally {
+    await rm(unrelatedRoot, {recursive: true, force: true});
+  }
   assert.deepEqual(callHook('PreToolUse'), {continue: true});
   assert.equal(await exists(manifestPath(fixture, session)), false, 'Tools must not create an empty manifest');
   await register(fixture, session, {path: 'render', kind: 'directory'});
@@ -463,6 +483,7 @@ async function assertAbandonedSessionSweep(): Promise<void> {
   await register(fixture, orphan, {path: 'orphan.txt', kind: 'file'});
   await writeFile(temporary('orphan.txt', orphan), 'orphan');
   await unlink(manifestPath(fixture, orphan));
+  assertContinues(callHook('Stop', {session_id: orphan, stop_hook_active: true}));
   await writeFile(temporary('unrelated.txt'), 'keep');
   report = await sweepAbandoned(fixture, session, {codexHome: emptyCodexHome});
   assert.equal(report.cleaned, 0, 'Recent orphaned artifacts must be left alone');
@@ -500,7 +521,11 @@ async function assertAbandonedSessionSweep(): Promise<void> {
 }
 
 async function assertOfflineCleanup(): Promise<void> {
-  const project = await mkdtemp(path.join(tmpdir(), 'azskills-offline-'));
+  const projectParent = await mkdtemp(path.join(tmpdir(), 'azskills-offline-'));
+  const project = path.join(projectParent, 'project');
+  const siblingProject = path.join(projectParent, 'project-sibling');
+  await mkdir(project);
+  await mkdir(siblingProject);
   const artifact = (name: string, owner = session) => path.join(project, relative(name, owner));
   const old = new Date(Date.now() - 5 * 60 * 60 * 1000);
   const gate = async (command: string): Promise<Record<string, unknown> | undefined> => {
@@ -508,6 +533,10 @@ async function assertOfflineCleanup(): Promise<void> {
     return result.stdout?.hookSpecificOutput as Record<string, unknown> | undefined;
   };
   try {
+    await taskOwner(siblingProject, 'sibling-prefix-session');
+    const roots = await offlineRoots(project, {staleMs: -1, now: Date.now() + 1});
+    assert.equal(roots.some((root) => path.resolve(root) === path.resolve(siblingProject)), false, 'Sibling paths with similar names must not be treated as project children');
+
     // Registered leftovers from an inactive session are reclaimed by exact path.
     const registered = 'offline-registered-session';
     await initialize(project, registered);
@@ -567,12 +596,12 @@ async function assertOfflineCleanup(): Promise<void> {
     await unlink(manifestPath(project, blocking));
     await filesystem.utimes(artifact('blocking/unregistered.txt', blocking), old, old);
     await filesystem.utimes(artifact('blocking', blocking), old, old);
-    const firstStop = callHookFully('Stop', {cwd: project, stop_hook_active: false});
+    const firstStop = callHookFully('Stop', {cwd: project, session_id: 'offline-stop-session', stop_hook_active: false});
     assert.equal(firstStop.status, 0, firstStop.stderr);
     const firstOutput = JSON.parse(firstStop.stdout) as Record<string, unknown>;
     assert.equal(firstOutput.decision, 'block');
     assert.match(String(firstOutput.reason), /unregistered|kept|temporary/i);
-    const secondStop = callHookFully('Stop', {cwd: project, stop_hook_active: true});
+    const secondStop = callHookFully('Stop', {cwd: project, session_id: 'offline-stop-session', stop_hook_active: true});
     assert.equal(secondStop.status, 0, secondStop.stderr);
     assert.equal((JSON.parse(secondStop.stdout) as Record<string, unknown>).decision, undefined);
     await unlink(artifact('blocking/unregistered.txt', blocking));
@@ -580,7 +609,7 @@ async function assertOfflineCleanup(): Promise<void> {
     await cleanupOffline(project, session);
     assert.equal(await exists(artifact('blocking', blocking)), false);
   } finally {
-    await rm(project, {recursive: true, force: true});
+    await rm(projectParent, {recursive: true, force: true});
   }
 }
 

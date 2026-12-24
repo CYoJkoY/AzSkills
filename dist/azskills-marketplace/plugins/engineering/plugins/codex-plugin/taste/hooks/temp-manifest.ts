@@ -2,7 +2,7 @@
 
 import {createHash} from 'node:crypto';
 import {lstat, mkdir, open, readdir, readFile, realpath, rmdir, truncate, unlink, writeFile} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
+import {homedir, tmpdir} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import {pathToFileURL} from 'node:url';
@@ -62,6 +62,26 @@ function samePath(first: string, second: string): boolean {
   const left = path.resolve(first);
   const right = path.resolve(second);
   return process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right;
+}
+function protectedTaskRoot(root: string): boolean {
+  if ([path.parse(root).root, tmpdir(), homedir()].some((value) => samePath(root, value))) return true;
+  const protectedTrees = [
+    process.env.SystemRoot,
+    process.env.WINDIR,
+    process.env.ProgramFiles,
+    process.env['ProgramFiles(x86)'],
+    process.env.ProgramW6432,
+    process.env.ProgramData,
+    ...(process.platform !== 'win32' ? ['/etc', '/usr', '/bin', '/sbin', '/lib', '/lib64', '/boot', '/dev', '/proc', '/sys', '/System', '/Library', '/private/etc'] : []),
+  ].filter((value): value is string => typeof value === 'string' && value.trim() !== '');
+  return protectedTrees.some((value) => samePath(root, value) || inside(value, root));
+}
+async function canonicalTaskRoot(root: string): Promise<string> {
+  const canonical = await realpath(root);
+  const info = await status(canonical);
+  if (!info?.isDirectory() || info.isSymbolicLink()) throw new Error('Temporary task root must be a regular directory: ' + root);
+  if (protectedTaskRoot(canonical)) throw new Error('Temporary task root is protected and cannot be cleaned: ' + canonical);
+  return canonical;
 }
 
 export function manifestPath(root: string, session: string): string {
@@ -290,7 +310,7 @@ async function removeOrphan(target: string, info: Awaited<ReturnType<typeof stat
  */
 export async function sweepAbandoned(root: string, current: string, options: SweepOptions = {}): Promise<SweepReport> {
   manifestPath(root, current);
-  const canonical = await realpath(root);
+  const canonical = await canonicalTaskRoot(root);
   const settings: Settings = {
     staleMs: options.staleMs ?? DEFAULT_STALE_MS,
     codexHome: options.codexHome === undefined ? (process.env.CODEX_HOME?.trim() || null) : options.codexHome,
@@ -309,7 +329,8 @@ export async function sweepAbandoned(root: string, current: string, options: Swe
       report.warnings.push('Temporary manifest does not belong to this task root and was kept for inspection: ' + file);
       continue;
     }
-    candidates.set(header.session, owners.get(header.session) ?? null);
+    const owner = owners.get(header.session);
+    candidates.set(header.session, owner && samePath(owner.owner.root, canonical) ? owner : null);
   }
   for (const [session, value] of owners) {
     if (samePath(value.owner.root, canonical) && !candidates.has(session)) candidates.set(session, value);
@@ -372,14 +393,17 @@ export async function cleanupSession(root: string, session: string, parent: stri
       errors.push(error);
     }
   }
+  const file = ownerPath(session, parent);
+  let retainOwner = false;
   try {
-    count += await cleanup(root, session);
+    const canonical = await canonicalTaskRoot(root);
+    retainOwner = Boolean(await status(file) && !await status(manifestPath(canonical, session)) && await newestArtifact(canonical, session));
+    if (!retainOwner) count += await cleanup(canonical, session);
   } catch (error) {
     errors.push(error);
   }
   if (errors.length) throw new AggregateError(errors, errors.map((error) => error instanceof Error ? error.message : String(error)).join('; '));
-  const file = ownerPath(session, parent);
-  if (await status(file)) {
+  if (!retainOwner && await status(file)) {
     try {
       await unlink(file);
     } catch (error) {
@@ -401,13 +425,17 @@ async function findOwner(session: string): Promise<Owner | null> {
 export async function taskOwner(root: string, session: string, parent: string | null = null): Promise<Owner> {
   manifestPath(root, session);
   if (session === parent) throw new Error('A session cannot own itself.');
-  const existing = await findOwner(session);
-  if (existing) {
+  const canonical = await canonicalTaskRoot(root);
+  const verify = (existing: Owner): Owner => {
     if (parent !== null && existing.parent !== parent) throw new Error('The child belongs to a different parent.');
+    if (!samePath(existing.root, canonical) && !inside(existing.root, canonical)) {
+      throw new Error('The session task-root record does not own this path: ' + root);
+    }
     return existing;
-  }
+  };
+  const existing = await findOwner(session);
+  if (existing) return verify(existing);
   const file = ownerPath(session, parent);
-  const canonical = await realpath(root);
   await mkdir(path.dirname(file), {recursive: true, mode: 0o700});
   for (let attempt = 0; attempt < 40; attempt += 1) {
     let handle;
@@ -419,7 +447,7 @@ export async function taskOwner(root: string, session: string, parent: string | 
     } catch (error) {
       if (code(error) !== 'EEXIST') throw error;
       try {
-        return await readOwner(file);
+        return verify(await readOwner(file));
       } catch (readError) {
         if (!(readError instanceof SyntaxError) || attempt === 39) throw readError;
         await delay(25);
@@ -613,7 +641,7 @@ async function releaseManifestLock(
 }
 
 async function withManifest<T>(root: string, session: string, operation: (header: Header, file: string) => Promise<T>, releaseFailure?: () => Promise<void>): Promise<T> {
-  const canonical = await realpath(root);
+  const canonical = await canonicalTaskRoot(root);
   const file = manifestPath(canonical, session);
   const lock = file + '.lock';
   const handle = await acquireLock(lock);
@@ -638,6 +666,7 @@ async function withManifest<T>(root: string, session: string, operation: (header
 }
 
 export async function initialize(root: string, session: string, create = true): Promise<string> {
+  await taskOwner(root, session);
   return withManifest(root, session, async (header, file) => {
     const info = await status(file);
     if (info) await resumeManifest(file, header);
@@ -659,6 +688,7 @@ async function resumeManifest(file: string, header: Header): Promise<void> {
 }
 
 export async function register(root: string, session: string, entry: Entry): Promise<void> {
+  await taskOwner(root, session);
   await withManifest(root, session, async (header, file) => {
     if (!await status(file)) await writeFile(file, JSON.stringify(header) + '\n', {flag: 'wx', mode: 0o600});
     const manifest = await readManifest(file, header);
@@ -729,7 +759,7 @@ export async function cleanup(root: string, session: string): Promise<number> {
 }
 
 export async function recoverLock(root: string, session: string): Promise<void> {
-  const file = manifestPath(await realpath(root), session) + '.lock';
+  const file = manifestPath(await canonicalTaskRoot(root), session) + '.lock';
   await withLockGate(file, () => recoverLockFile(file));
 }
 
@@ -740,19 +770,24 @@ export async function sweep(root: string, session: string, options: SweepOptions
 /**
  * Finds task roots that hold leftover temporary state from earlier sessions:
  * owner records, manifests, and artifacts whose exact prefix belongs to a
- * recorded session. A task root outside the project is still reported so that
- * registered cleanup can use its own manifest guarantees.
+ * recorded session. The project and its canonical descendants are eligible.
  */
 export async function offlineRoots(project: string, options: {staleMs?: number; now?: number} = {}): Promise<string[]> {
-  const canonical = await realpath(project);
+  const canonical = await canonicalTaskRoot(project);
   const roots = new Set<string>([canonical]);
   const now = options.now ?? Date.now();
   const staleMs = options.staleMs ?? DEFAULT_STALE_MS;
   for (const value of (await readOwners([])).values()) {
-    if (!value.owner.root.toLowerCase().startsWith(canonical.toLowerCase() + path.sep)) continue;
+    let ownerRoot: string;
+    try {
+      ownerRoot = await canonicalTaskRoot(value.owner.root);
+    } catch {
+      continue;
+    }
+    if (!samePath(ownerRoot, canonical) && !inside(canonical, ownerRoot)) continue;
     const info = await status(value.file);
     if (info && now - info.mtimeMs <= staleMs) continue;
-    roots.add(value.owner.root);
+    roots.add(ownerRoot);
   }
   return [...roots];
 }
@@ -765,7 +800,7 @@ export async function offlineRoots(project: string, options: {staleMs?: number; 
  * else is kept and reported.
  */
 export async function cleanupOffline(root: string, current: string, options: OfflineOptions = {}): Promise<OfflineReport> {
-  const canonical = await realpath(root);
+  const canonical = await canonicalTaskRoot(root);
   manifestPath(canonical, current);
   const now = options.now ?? Date.now();
   const staleMs = options.staleMs ?? DEFAULT_STALE_MS;
@@ -781,7 +816,8 @@ export async function cleanupOffline(root: string, current: string, options: Off
       report.warnings.push('Temporary manifest does not belong to this task root and was kept for inspection: ' + file);
       continue;
     }
-    candidates.set(header.session, owners.get(header.session) ?? null);
+    const owner = owners.get(header.session);
+    candidates.set(header.session, owner && samePath(owner.owner.root, canonical) ? owner : null);
   }
   for (const [session, value] of owners) {
     if (samePath(value.owner.root, canonical) && !candidates.has(session)) candidates.set(session, value);

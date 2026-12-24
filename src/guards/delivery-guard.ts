@@ -36,7 +36,7 @@ import {
   shellSegments,
   shellTokens,
 } from '../../plugins/codex-plugin/hooks/guard.ts';
-import type { BashContext, ReviewWindowCheck } from '../../plugins/codex-plugin/hooks/guard.ts';
+import type { BashContext, DeletionContext, ReviewWindowCheck } from '../../plugins/codex-plugin/hooks/guard.ts';
 import { isAllowedCommand, isSafeBuiltinCommand } from '../../plugins/codex-plugin/hooks/goal-allowlist.ts';
 import { loopBreakerReason } from '../../plugins/codex-plugin/hooks/loop-guard.ts';
 import { fingerprint } from '../../plugins/codex-plugin/hooks/session-state.ts';
@@ -82,6 +82,7 @@ export interface DeliveryGuardContext {
    * a redirected call by the caller's own branch.
    */
   readonly branchFor?: (dir: string | null) => string | null;
+  readonly verifyDeletionTarget?: DeletionContext['verifyTarget'];
   readonly flags: DeliveryGuardFlags;
   /** Host clock, so a review window is judged against one instant. */
   readonly now: number;
@@ -173,7 +174,7 @@ export function guardDeliveryCall(context: DeliveryGuardContext): DeliveryGuardD
   // the approval path, which would otherwise wave them through.
   const blank = blankCommitReason(command);
   if (blank !== null) return { kind: 'deny', reason: blank };
-  const catastrophic = catastrophicDeleteReason(command, { cwd: context.cwd, project: context.project });
+  const catastrophic = catastrophicDeleteReason(command, { cwd: context.cwd, project: context.project, verifyTarget: context.verifyDeletionTarget });
   if (catastrophic !== null) return { kind: 'deny', reason: catastrophic };
 
   // Approval comes after the deny rules and the dead-loop breaker: the

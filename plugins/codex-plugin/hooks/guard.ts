@@ -347,6 +347,7 @@ export function isDeliveryBoundary(command: string): boolean {
 export interface DeletionContext {
   readonly cwd: string;
   readonly project: string;
+  readonly verifyTarget?: (root: string, target: string) => boolean;
 }
 
 function isWindowsPath(value: string): boolean {
@@ -396,7 +397,7 @@ export function catastrophicDeleteReason(command: string, context?: DeletionCont
     if (head === "") continue;
     if (["cd", "pushd", "set-location"].includes(head)) {
       const target = tokens.find((token, index) => index > 0 && !token.startsWith("-"));
-      cwd = target !== undefined && cwd !== "" && !isProtectedSystemPath(target) ? resolveTarget(cwd, target) : "";
+      cwd = target !== undefined && cwd !== "" && !isProtectedSystemPath(target) && !(context?.verifyTarget && target.split(/[\\/]/).includes("..")) ? resolveTarget(cwd, target) : "";
       continue;
     }
     const isDelete = DELETE_HEADS.has(head) || (head === "find" && tokens.includes("-delete"));
@@ -416,6 +417,7 @@ export function catastrophicDeleteReason(command: string, context?: DeletionCont
           const absolute = resolveTarget(cwd, target);
           const root = resolveTarget(project, project);
           if ((absolute !== root && !isInside(root, absolute)) || isProtectedProjectPath(root, absolute) && absolute !== root) return "Deletion target is outside the project or protected repository state; operation blocked.";
+          if (context.verifyTarget && (target.split(/[\\/]/).includes("..") || !context.verifyTarget(root, absolute))) return "Deletion crosses a link or its filesystem boundary cannot be verified; operation blocked.";
         }
       }
       continue;
@@ -438,6 +440,7 @@ export function catastrophicDeleteReason(command: string, context?: DeletionCont
         if (!isInside(root, absolute) || isProtectedProjectPath(root, absolute)) {
           return "Deletion target is outside the project or protected repository state; operation blocked.";
         }
+        if (context.verifyTarget && (target.split(/[\\/]/).includes("..") || !context.verifyTarget(root, absolute))) return "Deletion crosses a link or its filesystem boundary cannot be verified; operation blocked.";
       }
     }
   }
