@@ -524,10 +524,10 @@
     {
       "id": "rtk",
       "kind": "standalone",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "source": "plugins/rtk",
       "parent": "engineering",
-      "description": "Use the separately installed RTK binary explicitly for compact output from supported read-only commands, without rewriting Codex approvals.",
+      "description": "Use RTK explicitly for compact read-only output with first-use runtime setup and no automatic command rewriting.",
       "icon": "plugins/rtk/assets/icon.svg",
       "brandColor": "#9D4E18",
       "category": "Developer Tools",

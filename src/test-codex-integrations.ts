@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { blobId, changes, inventory, policies, verifyPayload } from "./sync-codex-upstreams.ts";
 import type { Snapshot } from "./sync-codex-upstreams.ts";
 
@@ -53,6 +55,84 @@ for (const groups of Object.values({ ...context.hooks, ...token.hooks, contextPo
 assert.equal(rtk.hooks, undefined);
 assert.equal(rtk.mcpServers, undefined);
 
+async function testRtkRuntime(scratch: string): Promise<void> {
+  const resolver = path.join(plugin("rtk"), "scripts/resolve.mjs");
+  const { resolveRtk } = await import(pathToFileURL(resolver).href);
+  const toolDir = path.join(scratch, "fixture executables");
+  const cacheBase = path.join(scratch, "rtk cache base");
+  const cacheDir = path.join(cacheBase, "azskills", "rtk");
+  const suffix = process.platform === "win32" ? ".exe" : "";
+  const binary = path.join(toolDir, "rtk" + suffix);
+  const target = `${process.platform}-x64`;
+  const fixture = "fixture archive";
+  const hash = createHash("sha256").update(fixture).digest("hex");
+  const options = {
+    env: { PATH: toolDir, LOCALAPPDATA: cacheBase, XDG_CACHE_HOME: cacheBase },
+    home: scratch, arch: "x64", assets: { [target]: ["fixture.tar.gz", hash] }, report: () => {},
+  };
+  const expectedCache = path.join(process.platform === "darwin" ? path.join(scratch, "Library", "Caches", "azskills", "rtk") : cacheDir);
+  const cached = path.join(expectedCache, `v1.4.0-${target}`, "rtk" + suffix);
+  await mkdir(toolDir);
+  await writeFile(binary, "existing RTK", { mode: 0o700 });
+  assert.equal(await resolveRtk({ ...options, run: (command: string, args: string[]) => {
+    assert.equal(command, binary);
+    assert.deepEqual(args, ["--version"]);
+    return { status: 0, stdout: "rtk 0.42.0\n" };
+  } }), binary);
+  await assert.rejects(readdir(expectedCache), { code: "ENOENT" });
+  await rm(binary);
+
+  await assert.rejects(resolveRtk(options), /GitHub CLI.*first download/);
+  const cli = spawnSync(process.execPath, [resolver], {
+    encoding: "utf8", env: { ...process.env, ...options.env, HOME: scratch, USERPROFILE: scratch },
+  });
+  assert.equal(cli.status, 1, cli.stderr);
+  assert.equal(cli.stdout, "");
+  assert.match(cli.stderr, /Use the native command/);
+
+  for (const name of ["gh", "tar"]) await writeFile(path.join(toolDir, name + suffix), "fixture", { mode: 0o700 });
+  let failure = "download";
+  let downloads = 0;
+  let extractions = 0;
+  const run = (command: string, args: string[]) => {
+    if (command === path.join(toolDir, "gh" + suffix)) {
+      downloads++;
+      assert.deepEqual(args.slice(0, -1), ["release", "download", "v1.4.0", "--repo", "rtk-ai/rtk", "--pattern", "rtk-oss-fixture.tar.gz", "--output"]);
+      writeFileSync(args.at(-1)!, failure === "checksum" ? "bad archive bytes" : fixture);
+      return failure === "download" ? { status: 1, stderr: "run gh auth login" } : { status: 0 };
+    }
+    if (command === path.join(toolDir, "tar" + suffix)) {
+      extractions++;
+      assert.equal(args[0], "-xf");
+      assert.equal(args[2], "-C");
+      if (failure === "extract") return { status: 1, stderr: "invalid archive" };
+      writeFileSync(path.join(args.at(-1)!, "rtk" + suffix), "prepared RTK", { mode: 0o700 });
+      writeFileSync(path.join(args.at(-1)!, "LICENSE"), "fixture terms");
+      return { status: 0 };
+    }
+    assert.deepEqual(args, ["--version"]);
+    return { status: 0, stdout: failure === "version" ? "rtk 1.3.0" : "rtk 1.4.0\n" };
+  };
+  for (const [kind, expected] of Object.entries({
+    download: /RTK download failed.*gh auth login/,
+    checksum: /archive checksum mismatch/,
+    extract: /RTK extraction failed.*invalid archive/,
+    version: /could not report version 1.4.0/,
+  })) {
+    failure = kind;
+    await assert.rejects(resolveRtk({ ...options, run }), expected);
+    assert.deepEqual(await readdir(expectedCache), []);
+  }
+  assert.equal(extractions, 2, "only a verified archive may be extracted");
+  failure = "";
+  assert.equal(await resolveRtk({ ...options, run }), cached);
+  assert.equal(downloads, 5);
+  assert.equal(await readFile(path.join(path.dirname(cached), "LICENSE"), "utf8"), "fixture terms");
+  assert.deepEqual(await readdir(expectedCache), [path.basename(path.dirname(cached))]);
+  assert.equal(await resolveRtk({ ...options, env: { ...options.env, PATH: "" }, run }), cached);
+  assert.equal(downloads, 5, "cache hit needs neither gh nor tar nor a redownload");
+}
+
 const tempParent = await realpath(tmpdir());
 const scratch = await mkdtemp(path.join(tempParent, "azskills context integrations "));
 const env = { ...process.env, AZSKILLS_TE_HOME: path.join(scratch, "te state"), CODEX_HOME: path.join(scratch, "codex"),
@@ -62,6 +142,7 @@ const env = { ...process.env, AZSKILLS_TE_HOME: path.join(scratch, "te state"), 
 delete (env as NodeJS.ProcessEnv).TE_SIDECALL;
 
 try {
+  await testRtkRuntime(scratch);
   const command = path.join(plugin("tokeneconomizer"), "scripts/run.mjs");
   const transcript = path.join(scratch, "fixture.jsonl");
   const sessionId = "8ad0f66a-67cf-40dc-88c3-eeba1a222a01";
@@ -112,7 +193,8 @@ try {
     assert.notEqual(response.decision, "block");
     assert.notEqual(response.hookSpecificOutput?.permissionDecision, "deny");
     assert.equal(response.hookSpecificOutput?.updatedInput, undefined);
-    const server = spawn(process.execPath, engine.args, { cwd: plugin("context-mode"), env, stdio: "pipe", windowsHide: true });
+    const server = spawn(process.execPath, engine.args, { cwd: plugin("context-mode"),
+      env: { ...env, PATH: path.join(scratch, "no package managers") }, stdio: "pipe", windowsHide: true });
     const text = createInterface({ input: server.stdout });
     const pending = text[Symbol.asyncIterator]();
     const timer = setTimeout(() => server.kill(), 10_000);
@@ -158,4 +240,4 @@ try {
   await rm(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }
 
-console.log("Codex context integrations: checked lock integrity and drift, registered hook boundaries, TokenEconomizer lifecycle and missing dependency, and Context Mode MCP tools when supported.");
+console.log("Codex context integrations: checked RTK setup and failure paths, lock integrity and drift, hook boundaries, TokenEconomizer lifecycle and missing Python, and Context Mode MCP without npm when supported.");

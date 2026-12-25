@@ -1,6 +1,6 @@
 {
   "name": "rtk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Use RTK explicitly for compact diagnostics without installing a command rewrite hook.",
   "repository": "https://github.com/rtk-ai/rtk",
   "license": "MIT",
