@@ -6,9 +6,9 @@ change the user's existing Codex config outside normal Codex install/remove.
 
 | Plugin | Role | Dependencies and boundaries |
 | --- | --- | --- |
-| `context-mode` | Index/search large outputs and restore context across compaction | Node 24.15+ with `node:sqlite`. Upstream's bundled Codex hook and MCP runtime, no auto-approval override. |
-| `rtk` | Compress supported routine read-only shell output | Install the official `rtk` binary separately; tested with v1.4.0. Upstream has a CLI initializer, not a Codex marketplace package. AzSkills registers no hook, binary, or shell alias. |
-| `tokeneconomizer` | Learn local repository environment facts and account for sessions | Node 22.18+ and Python 3.10+ on PATH, or an absolute Python executable in `TE_PYTHON`. Bundled Python core, no pip packages required. |
+| `context-mode` | Index/search large outputs and restore context across compaction | Bundled MCP and hook runtime. Requires Node 24.15+ with `node:sqlite`. No npm install or auto-approval override. |
+| `rtk` | Compress supported routine read-only shell output | Node and a working RTK on PATH, or a verified RTK OSS v1.4.0 prepared on first use. Only an uncached download needs authenticated `gh`, network access, and `tar`. |
+| `tokeneconomizer` | Learn local repository environment facts and account for sessions | Node 22.18+ and Python 3.10+ on PATH, or an absolute Python executable in `TE_PYTHON`. The bundled Python core uses the standard library. |
 
 ## Install and migrate
 
@@ -41,8 +41,21 @@ if you installed it through RTK.
 
 ## Use and verify
 
-1. Run `rtk --version`, then `rtk git status --short` in a repo. If it is missing
-   or the command needs exact output, use the native command. Keep mutations,
+1. Resolve RTK and run it explicitly in a repo.
+
+   ```powershell
+   $RtkPath = node "<installed-plugin-root>/scripts/resolve.mjs"
+   if ($LASTEXITCODE -eq 0) { & $RtkPath git status --short }
+   else { git status --short }
+   ```
+
+   The resolver reuses a working RTK on PATH or a cached copy. On supported
+   hosts it can download and verify the pinned official Apache-2.0 release
+   for Windows x64, macOS x64/arm64, or Linux x64/arm64. The cache lives under
+   `azskills/rtk` in `%LOCALAPPDATA%`, `~/Library/Caches`, or
+   `$XDG_CACHE_HOME` (default `~/.cache`) respectively. Setup preserves existing RTK,
+   shell PATH, and Codex settings. If `gh` lacks authentication, run
+   `gh auth login` before retrying. Keep exact output, mutations,
    remote Git operations, and approval-sensitive commands on normal approved
    `git`/`gh`/PowerShell paths. Never wrap a rejected command to avoid approval.
 2. In a fresh Codex session, check for one Context Mode MCP server. Invoke
@@ -51,7 +64,9 @@ if you installed it through RTK.
    their output routing is not OS isolation. Review separate approvals and do
    not use them to reroute denied or sensitive operations. Normal `ctx_stats`
    is local; other upstream tools (URL indexing and update checks) may connect
-   to the network when invoked.
+   to the network when invoked. If the MCP server cannot start, check
+   `node --version` and `node -e "require('node:sqlite')"` in the host environment.
+   Make Node 24.15+ with SQLite available on PATH and restart Codex.
 3. Use the `tokeneconomizer` skill or run
    `node <installed-plugin-root>/scripts/run.mjs status` from the repo. Start a
    session, make a harmless tool call, and close it to allow the upstream
@@ -67,12 +82,14 @@ never rewrites; TokenEconomizer has no `PreToolUse`, never blocks or continues
 `Stop`, and never changes the tool catalog. Its profile enforces `envfacts` and
 turns off automatic pruning, the loop judge, feedback prompts, model side calls,
 repomap, and history import. Those upstream features are not supported by the
-AzSkills profile. Python launcher failures do not block normal Codex work.
+AzSkills profile. The enabled features need no npm or pip packages. If Python
+is unavailable, the launcher skips the hook and prints its Python requirement.
 
 To roll back, run `codex plugin remove <plugin>@azskills` and restart Codex.
 To install a prior version, register the marketplace from a known-good checkout
-or export and reinstall. Uninstalling does not remove RTK's external binary or
-either tool's local data. Do not delete or restore unrelated user state.
+or export and reinstall. Uninstalling leaves existing RTK installations, the
+AzSkills RTK cache, and the other tools' local data in place. You can remove
+an unused AzSkills RTK version from the cache separately.
 
 ## Daily upstream review
 
