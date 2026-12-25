@@ -26,6 +26,7 @@ interface HookResult {
     readonly additionalContext?: string;
     readonly permissionDecision?: string;
     readonly permissionDecisionReason?: string;
+    readonly updatedInput?: Record<string, unknown>;
   };
 }
 
@@ -80,9 +81,10 @@ try {
   assert.match(context, /get_goal.*directly call create_goal/s);
   assert.match(context, /small local edit does not/);
   assert.match(context, /no unfinished goal/);
-  assert.match(context, /Never include token_budget in a native create_goal call/);
-  assert.match(context, /blocks the field in PreToolUse/);
-  assert.match(context, /Never infer a budget, use 1, or translate an azflow pass budget into native token_budget/);
+  assert.match(context, /no plugin-set token limit/);
+  assert.match(context, /after the previous goal is complete/);
+  assert.match(context, /create_goal\(\{"objective":"<goal contract>"\}\)/);
+  assert.match(context, /Omit token_budget entirely/);
   assert.match(context, /never overwrite.*paused/s);
   assert.match(context, /higher-priority tool restrictions/);
   assert.match(context, /pause, stop, and cancellation/);
@@ -475,27 +477,32 @@ try {
   const submitGoalPrompt = (prompt: string, turnId: string) => runHook({
     ...event("UserPromptSubmit", goalSession), turn_id: turnId, prompt,
   }, packagedDispatch);
-  const goalDecision = (args: Record<string, unknown>, fields: Record<string, unknown> = {}) => runHook({
+  const goalDecision = (args: Record<string, unknown>, turnId: string, toolName = "create_goal") => runHook({
     ...event("PreToolUse", goalSession),
-    turn_id: "current",
-    tool_name: "create_goal",
-    tool_input: { objective: "Verify the budget policy", ...args },
-    ...fields,
+    turn_id: turnId,
+    tool_name: toolName,
+    tool_input: args,
   }, packagedDispatch).output.hookSpecificOutput;
-  assert.equal(goalDecision({ token_budget: 1 })?.permissionDecision, "deny");
-  submitGoalPrompt("修复塔防模式，不要设置 Goal 预算上限。", "current");
-  for (const budget of [1, 0, null, "1", -1]) {
-    const denied = goalDecision({ token_budget: budget });
-    assert.equal(denied?.permissionDecision, "deny", `unexpected budget ${budget}`);
-    assert.match(denied?.permissionDecisionReason ?? "", /omit token_budget entirely/);
+  const firstGoal = { objective: "Verify the first change" };
+  submitGoalPrompt("Verify the first change", "first-goal-turn");
+  assert.equal(goalDecision(firstGoal, "first-goal-turn")?.permissionDecision, undefined);
+  runHook({ ...event("Stop", goalSession), turn_id: "first-goal-turn" }, packagedDispatch);
+  const followUp = submitGoalPrompt("继续验证下一项改进。", "next-goal-turn");
+  assert.match(followUp.output.hookSpecificOutput?.additionalContext ?? "", /create_goal\(\{"objective":"<goal contract>"\}\)/);
+  const nextGoal = { objective: "验证下一项改进" };
+  for (const budget of [1, 0, null, "1", -1, 5000, "unlimited"]) {
+    const normalized = goalDecision({ ...nextGoal, token_budget: budget }, "next-goal-turn");
+    assert.equal(normalized?.permissionDecision, "allow");
+    assert.deepEqual(normalized?.updatedInput, nextGoal, `unexpected budget ${budget}`);
   }
-  assert.equal(goalDecision({})?.permissionDecision, undefined);
-  assert.equal(goalDecision({ token_budget: 1 }, { tool_name: "mcp__fixture__create_goal" })?.permissionDecision, undefined);
-  assert.equal(goalDecision({ token_budget: 1 }, { tool_name: "goals__create_goal" })?.permissionDecision, "deny");
-  for (const toolName of ["create_goal", "goals.create_goal", "goals__create_goal"]) {
-    assert.equal(goalDecision({ token_budget: 5000 }, { tool_name: toolName })?.permissionDecision, "deny");
+  assert.equal(goalDecision(nextGoal, "next-goal-turn")?.permissionDecision, undefined);
+  assert.equal(goalDecision({ token_budget: 1 }, "next-goal-turn")?.permissionDecision, "deny");
+  for (const toolName of ["goals.create_goal", "goals__create_goal", "goalscreate_goal"]) {
+    assert.deepEqual(goalDecision({ ...nextGoal, token_budget: 1 }, "next-goal-turn", toolName)?.updatedInput, nextGoal);
   }
-  assert.equal(goalDecision({ token_budget: 5000 }, { tool_name: "mcp__fixture__create_goal" })?.permissionDecision, undefined);
+  const unrelated = goalDecision({ ...nextGoal, token_budget: 1 }, "next-goal-turn", "mcp__fixture__create_goal");
+  assert.equal(unrelated?.permissionDecision, undefined);
+  assert.equal(unrelated?.updatedInput, undefined);
   assert.match(await readFile(path.join(build.directory, "plugins/engineering/references/source.md"), "utf8"), /72573a5b179de7798bbb7c4aeacdc0df6bf62439/);
   const packagedVerifier = spawnSync(process.execPath, [path.join(build.directory, "plugins/engineering/scripts/notes.ts"), "verify"], {
     cwd: project, encoding: "utf8", env: { ...process.env, AGENT_NOTE_ROOT: path.join(temporary, "no notes") },

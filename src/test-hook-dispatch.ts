@@ -24,17 +24,19 @@ assert.equal(merged.stderr, "warn");
 assert.equal(merged.stdout?.continue, true);
 
 const denied = combine("PreToolUse", [
-  { stdout: { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow", permissionDecisionReason: "safe" } } },
+  { stdout: { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow", updatedInput: { objective: "A goal" } } } },
   { stdout: { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "blocked" } } },
   { stdout: { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "also blocked" } } },
 ]);
 assert.equal(decisionOf(denied)?.permissionDecision, "deny");
 assert.equal(decisionOf(denied)?.permissionDecisionReason, "blocked\nalso blocked");
+assert.equal(decisionOf(denied)?.updatedInput, undefined);
 
 const allowed = combine("PreToolUse", [
-  { stdout: { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow", permissionDecisionReason: "safe" } } },
+  { stdout: { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow", permissionDecisionReason: "safe", updatedInput: { objective: "A goal" } } } },
 ]);
 assert.equal(decisionOf(allowed)?.permissionDecision, "allow");
+assert.deepEqual(decisionOf(allowed)?.updatedInput, { objective: "A goal" });
 
 const stopped = combine("Stop", [
   { stdout: { decision: "block", reason: "notes missing" } },

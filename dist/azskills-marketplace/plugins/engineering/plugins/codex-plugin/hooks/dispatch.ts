@@ -47,7 +47,8 @@ export function combine(event: EventName, results: readonly HookResult[]): HookR
   } else if (event === "PreToolUse" && denials.length > 0) {
     stdout = {hookSpecificOutput: {hookEventName: event, permissionDecision: "deny", permissionDecisionReason: denials.map((deny) => String(deny.permissionDecisionReason ?? "")).filter(Boolean).join("\n")}};
   } else if (event === "PreToolUse" && approvals.length > 0) {
-    stdout = {hookSpecificOutput: {hookEventName: event, permissionDecision: "allow", permissionDecisionReason: approvals.map((approval) => String(approval.permissionDecisionReason ?? "")).filter(Boolean).join("\n")}};
+    const rewrite = approvals.findLast((approval) => isRecord(approval.updatedInput));
+    stdout = {hookSpecificOutput: {hookEventName: event, permissionDecision: "allow", permissionDecisionReason: approvals.map((approval) => String(approval.permissionDecisionReason ?? "")).filter(Boolean).join("\n"), ...(rewrite === undefined ? {} : {updatedInput: rewrite.updatedInput})}};
   }
   if (contexts.length > 0) {
     stdout.hookSpecificOutput = {
