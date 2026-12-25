@@ -159,6 +159,8 @@ node src/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z> [--dry-run] [--no-
 
 These contracts are ordinary Markdown files. Each one is the workflow that its plugin ships, and it retains the domain workflow and output gates.
 
+Starting an interface without a design system? The [default UI baseline](plugins/ui-design/references/default-ui-baseline.md) turns the primary task into a layout, token set, and interaction model. Open the [interactive preview](plugins/ui-design/preview/index.html) from a local checkout or installed Design plugin to try both example layouts.
+
 For a visual starting point, open the [preset catalog](plugins/style-presets/references/catalog.md)
 or the [interactive style and loader gallery](plugins/style-presets/assets/gallery.html).
 Say "show the style catalog", "use BioRender style", or "add a CSS loader";

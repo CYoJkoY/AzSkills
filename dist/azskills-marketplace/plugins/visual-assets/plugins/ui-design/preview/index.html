@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>UI baseline · Design preview</title>
+  <link rel="stylesheet" href="baseline.css">
+  <script defer src="preview.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to preview</a>
+  <header class="masthead">
+    <p class="wordmark">Design <span> / UI baseline</span></p>
+    <button id="theme" class="quiet" type="button" aria-pressed="false">Dark theme</button>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="switcher" role="group" aria-label="Example layouts">
+      <button class="quiet" type="button" aria-pressed="true" aria-controls="queue">Review queue</button>
+      <button class="quiet" type="button" aria-pressed="false" aria-controls="guide">Reading guide</button>
+    </div>
+
+    <section id="queue" aria-labelledby="queue-title">
+      <header class="intro">
+        <p class="eyebrow">North Fork · Ranger desk</p>
+        <h1 id="queue-title">Field reports</h1>
+        <p>Check trail observations before the next maintenance round.</p>
+      </header>
+      <div class="workbench">
+        <section class="records" aria-labelledby="reports-title">
+          <h2 id="reports-title">Review queue</h2>
+          <label for="search">Search reports</label>
+          <input id="search" type="search" placeholder="Try “bridge”" autocomplete="off" aria-controls="report-list">
+          <p id="result-count" class="metadata" role="status">3 reports</p>
+          <ul id="report-list" class="report-list">
+            <li>
+              <button class="record" type="button" aria-current="true" data-report="bridge">
+                <span><strong>Loose bridge plank</strong><span class="metadata">Cedar Loop · Crossing 02</span></span>
+                <span class="record-status">Needs review</span>
+              </button>
+            </li>
+            <li>
+              <button class="record" type="button" data-report="water">
+                <span><strong>Standing water on path</strong><span class="metadata">Marsh Spur · Lower bend</span></span>
+                <span class="record-status">Needs review</span>
+              </button>
+            </li>
+            <li>
+              <button class="record" type="button" data-report="marker">
+                <span><strong>Trail marker replaced</strong><span class="metadata">Ridge Walk · Junction 04</span></span>
+                <span class="record-status">Reviewed</span>
+              </button>
+            </li>
+          </ul>
+          <div id="no-results" class="empty" hidden>
+            <h3>No matching reports</h3>
+            <p>Try a trail name or report title.</p>
+            <button id="clear-search" class="quiet" type="button">Clear search</button>
+          </div>
+        </section>
+        <section id="report-detail" class="detail" aria-label="Selected report">
+          <p class="eyebrow" id="detail-reference">Report 014 · Cedar Loop</p>
+          <h2 id="detail-title" tabindex="-1">Loose bridge plank</h2>
+          <p id="detail-status" class="review-state">Needs review</p>
+          <div class="observation">
+            <h3>Field observation</h3>
+            <p id="detail-note">The first plank on the east approach lifts underfoot. Check its fixings before the next scheduled inspection.</p>
+          </div>
+          <button id="review" class="action" type="button" aria-disabled="false">Mark reviewed</button>
+          <p class="metadata" id="review-result" role="status"></p>
+          <button id="back-to-reports" class="quiet back" type="button">Back to report list</button>
+        </section>
+      </div>
+    </section>
+
+    <section id="guide" aria-labelledby="guide-title" hidden>
+      <header class="guide-hero">
+        <div>
+          <p class="eyebrow">North Fork · Field guide</p>
+          <h1 id="guide-title">Reading<br>the river</h1>
+          <p>Learn to recognize signs of changing water levels from the bank.</p>
+        </div>
+        <figure>
+          <svg viewBox="0 0 390 210" role="img" aria-labelledby="river-title river-desc">
+            <title id="river-title">Riverbank in profile</title>
+            <desc id="river-desc">A receding river leaves a band of exposed sediment between the current waterline and a higher debris line.</desc>
+            <path class="bank" d="M0 178C73 181 98 157 142 132S223 102 251 73 324 40 390 46V210H0Z"/>
+            <path class="water" d="M0 151H116C80 174 52 179 0 178Z"/>
+            <path class="datum" d="M0 151H116M198 108H390"/>
+            <path class="contour" d="M0 178C73 181 98 157 142 132S223 102 251 73 324 40 390 46"/>
+            <text x="10" y="141">Waterline</text>
+            <text x="276" y="98">Debris line</text>
+          </svg>
+          <figcaption>Riverbank cross-section</figcaption>
+        </figure>
+      </header>
+      <div class="reading-layout">
+        <nav aria-label="In this guide">
+          <p class="eyebrow">In this guide</p>
+          <ol>
+            <li><a href="#waterline">Find the waterline</a></li>
+            <li><a href="#debris">Read the debris line</a></li>
+          </ol>
+        </nav>
+        <article>
+          <section aria-labelledby="waterline">
+            <h2 id="waterline" tabindex="-1">Find the waterline</h2>
+            <p>Look for the boundary between the river and the exposed bank. A strip of wet sediment can show where the water recently stood, even if the edge has already moved.</p>
+          </section>
+          <section aria-labelledby="debris">
+            <h2 id="debris" tabindex="-1">Read the debris line</h2>
+            <p>Twigs and leaves sometimes collect above the current waterline. Compare more than one spot along the bank before interpreting a single patch as a previous water level.</p>
+            <details>
+              <summary>Why check more than one spot?</summary>
+              <p>Local currents and obstructions can pile material in one place. A line that continues along the bank is more informative than an isolated cluster.</p>
+            </details>
+          </section>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer>Fictional field examples · Review changes reset on reload.</footer>
+</body>
+</html>

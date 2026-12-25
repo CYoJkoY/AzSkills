@@ -130,6 +130,9 @@ try {
       if (plugin.id === "design") {
         assert.equal(await exists(path.join(pluginRoot, "plugins/ui-motion/references/review.md")), true);
         assert.equal(await exists(path.join(pluginRoot, "plugins/ui-motion/references/svg-animation.md")), true);
+        for (const file of ["references/default-ui-baseline.md", "preview/index.html", "preview/baseline.css", "preview/preview.js"]) {
+          assert.equal(await exists(path.join(pluginRoot, "plugins/ui-design", file)), true, "Design must ship " + file);
+        }
       }
       if (plugin.id === "writing") {
         assert.equal(await exists(path.join(pluginRoot, "skills/modules/readme-craft.md")), true);

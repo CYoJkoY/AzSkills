@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { contrastHex } from "../plugins/scientific-figures/scripts/color-contrast.ts";
 
 const read = (path: string): string => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 for (const path of ["plugins/design-system/references/design-md-adapter.md", "plugins/design-system/references/design-md-schema.md", "plugins/design-system/references/source-format-matrix.md", "plugins/design-system/wabi-press-theme.ts"]) {
@@ -48,6 +49,47 @@ const intelligence = read("docs/design-intelligence.md");
 assert.match(intelligence, /## Default visual direction/);
 assert.match(intelligence, /platform constraints take priority/);
 assert.doesNotMatch(read("README.md") + design, /workbench layer is the default|editorial layer is opt-in/i);
+
+const baselinePath = "plugins/ui-design/references/default-ui-baseline.md";
+assert.ok(read("skills/modules/ui-design.md").includes("../../" + baselinePath));
+assert.match(read(baselinePath), /\]\(\.\.\/preview\/index\.html\)/);
+const baselinePreview = read("plugins/ui-design/preview/index.html");
+for (const asset of ["baseline.css", "preview.js"]) {
+  assert.ok(baselinePreview.includes('="' + asset + '"'), "Missing local preview asset: " + asset);
+  assert.ok(existsSync(new URL("../plugins/ui-design/preview/" + asset, import.meta.url)));
+}
+assert.doesNotMatch(baselinePreview, /(?:src|href)=["'](?:https?:)?\/\//i);
+const baselineCss = read("plugins/ui-design/preview/baseline.css");
+const palette = (selector: string): Record<string, string> => {
+  const start = baselineCss.indexOf(selector + " {");
+  assert.ok(start >= 0, "Missing palette: " + selector);
+  const block = baselineCss.slice(start).split("}")[0] ?? "";
+  return Object.fromEntries(Array.from(block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/gi), (match) => [match[1], match[2]]));
+};
+const light = palette(":root");
+for (const [theme, queue, guide] of [
+  ["light", light, palette("\n#guide")],
+  ["dark", { ...light, ...palette(':root[data-theme="dark"]') }, palette(':root[data-theme="dark"] #guide')],
+] as const) {
+  const check = (colors: Record<string, string>, first: string, second: string, minimum: number): void => {
+    const foreground = colors[first];
+    const background = colors[second];
+    assert.ok(foreground && background, `Missing ${theme} color pair: ${first}/${second}`);
+    const ratio = contrastHex(foreground, background);
+    assert.ok(ratio >= minimum, `${theme} ${first}/${second}: ${ratio.toFixed(2)} < ${minimum}`);
+  };
+  for (const background of ["canvas", "surface", "selection"]) {
+    for (const text of ["text", "muted", "identity"]) check(queue, text, background, 4.5);
+    check(queue, "focus", background, 3);
+  }
+  for (const background of ["action", "hover", "press"]) check(queue, "on-action", background, 4.5);
+  for (const status of ["review", "reviewed"]) check(queue, status, "surface", 4.5);
+  for (const background of ["canvas", "surface"]) check(queue, "outline", background, 3);
+  for (const text of ["book-text", "book-muted", "identity"]) check(guide, text, "book", 4.5);
+  for (const background of ["bank", "water"]) check(guide, "book-text", background, 4.5);
+  check(guide, "focus", "book", 3);
+}
+
 for (const path of ["docs/assets/azskills-hero.svg", "docs/assets/azskills-hero-dark.svg", "docs/assets/readme/support-cta.svg", "docs/assets/readme/support-cta-dark.svg"]) {
   const svg = read(path);
   assert.match(svg, /aria-labelledby="title desc"/);
@@ -63,4 +105,4 @@ for (const name of icons) {
   assert.match(icon, /svg\{color:#A6382A\}/);
   assert.match(icon, /@media\(prefers-color-scheme:dark\)\{svg\{color:#E18C7C\}\}/);
 }
-console.log("Design contract passed: default material, compatible tools, shared skill fallback and " + icons.length + " theme-aware icons.");
+console.log("Design contract passed: default material, compatible tools, UI baseline preview contrast and " + icons.length + " theme-aware icons.");

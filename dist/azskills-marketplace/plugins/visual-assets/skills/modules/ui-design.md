@@ -63,6 +63,13 @@ Inspect the app shell, routes, global styles, token files, component library,
 theme handling, and existing design documentation. Preserve the existing system
 unless the task explicitly replaces it.
 
+For `build`, `refine`, and `system`, resolve the
+[default UI baseline](../../plugins/ui-design/references/default-ui-baseline.md)
+before styling. Use it to fill unowned decisions, not to replace an existing
+system. With no authoritative direction, choose from the primary task and ship
+one complete baseline; do not stop at a moodboard or put routine visual choices
+back on the user. In `refine`, use it only within the diagnosed scope.
+
 ### 2. Lock one visual thesis
 
 Write four lines before styling:
@@ -203,6 +210,7 @@ and rendered verification. Review and audit modes remain read-only.
 - [ ] Each real component has the states its task requires; motion is purposeful, proportionate and reduced-motion aware.
 - [ ] Responsive composition and accessibility preserve use across widths, input modes, contrast needs and keyboard focus.
 - [ ] Product expression survives a shared system; usability and visual order are not traded for uniformity or richness.
+- [ ] The first usable pass covers the primary task end to end; unknowns do not become fake actions, data, or unfinished visual defaults.
 - [ ] Tokens exist for color, type, spacing, geometry, and state; raw values are not scattered.
 - [ ] Every relevant state is present, distinguishable, and recoverable.
 - [ ] Keyboard order, focus visibility, labels, semantics, and contrast pass.
