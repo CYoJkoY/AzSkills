@@ -234,6 +234,9 @@ and recovery records on failure, resolve the exact reported path, and report
 what remains. Hook warnings allow independent development to continue; they
 do not waive the delivery gate. Stop is the safety net, not the cleanup plan.
 Never use wildcard or whole-directory deletion in place of this cleanup.
+Existing project `.gitignore` matches are optional, not delivery blockers.
+Clean only selected, verified disposable paths without asking, using the
+temporary-files reference. Do not sweep ignored files in bulk.
 
 Resuming interrupted work is part of the same gate. A manifest or owner record
 left in the task root by an earlier conversation means that conversation may
