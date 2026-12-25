@@ -46,13 +46,29 @@ and run `clean`; require a successful exit. The cleaner verifies removal or
 observed absence of each present entry, skips retired entries, and removes the
 manifest last. Separately audit task changes and untracked files, including
 ignored paths, for unregistered disposable artifacts the manifest cannot see.
-Confirm that every task-owned disposable path is absent. Retain a reusable
-tool only as an intentional maintained deliverable with tests. Any remaining
-disposable path or unresolved cleanup blocks commit, pull request, merge, and
-final delivery. Preserve the manifest and recovery records on failure.
+Confirm that every mandatory task-owned disposable path is absent. Retain a
+reusable tool only as an intentional maintained deliverable with tests. Any
+remaining mandatory disposable path or unresolved manifest cleanup blocks
+commit, pull request, merge, and final delivery; optional ignored candidates
+may remain. Preserve the manifest and recovery records on failure.
 Lifecycle-hook warnings allow continued development without waiving this
 gate. Stop is the safety net, not the cleanup plan. This gate never authorizes
 wildcard or recursive cleanup.
+
+## Optional ignored candidates
+
+`.gitignore` grants permission, not a cleanup requirement. If you identify a
+specific ignored path as disposable, you may remove it without asking the user.
+From the task root, use `node $helper remove-ignored $session <relative-path>`.
+It verifies a repository `.gitignore` match and removes only the selected
+untracked regular file or empty directory. It refuses links, protected paths,
+nested repositories, Git metadata, and session lifecycle paths. It never recurses.
+Do not infer that every ignored path is disposable or delete ignored paths in bulk.
+
+Stop and the delivery gate keep their required cleanup unchanged. They do not
+scan for or remove optional ignored paths, and leaving those paths does not
+block delivery. If a new temporary path must be removed, register it in the
+session manifest before creation, even when it is also ignored.
 
 ## Automatic cleanup and retry
 
@@ -62,9 +78,9 @@ A type change, symbolic link, unregistered directory content, locked file, or ma
 
 A failed initialization warns without changing tool permissions. Diagnostics provide `inspect`, `clean`, and `recover-lock` commands to run from the task root. Use `inspect` to read malformed data, then repair the exact manifest while preserving registered entries and unrelated content. Run `clean` after resolving the cause. Successful PreToolUse checks emit only a continuation response; registration guidance is supplied at startup and on user prompts instead of being repeated on every tool call.
 
-`init <session>` explicitly creates a manifest; `inspect <session>` reads the manifest without parsing or changing it; `add <session> <relative-path> [file|directory]` creates the manifest if needed and registers a new artifact; `clean <session>` performs the same cleanup used by Stop; `sweep <session>` reclaims abandoned sessions in the same task root; `offline-clean <session>` reclaims registered paths and provably disposable orphans without reading transcripts, the same pass the delivery gate runs. Commands run from the manifest's task root.
+`init <session>` explicitly creates a manifest; `inspect <session>` reads the manifest without parsing or changing it; `add <session> <relative-path> [file|directory]` creates the manifest if needed and registers a new artifact; `clean <session>` performs the same cleanup used by Stop; `sweep <session>` reclaims abandoned sessions in the same task root; `offline-clean <session>` reclaims registered paths and provably disposable orphans without reading transcripts, the same mandatory pass the delivery gate runs. Commands run from the manifest's task root.
 
-Each modifying operation holds an exclusive `.jsonl.lock` file containing its process id and removes it when finished. Concurrent operations wait for the lock. Main-lock creation and stale-lock recovery both hold an exclusive `.jsonl.lock.gate` directory, so a recovering process cannot remove a new owner's lock. A new operation checks the owner after that wait, removes the lock when the recorded process no longer exists, and continues. Wait for a live owner to finish; `recover-lock` refuses to remove its lock. Locks from exited owners are recovered automatically or with `recover-lock`; unverifiable records require inspection and repair of the exact lock. A crash during lock arbitration leaves the gate for inspection; it is never automatically reclaimed. Stop all manifest users before removing that exact empty gate and retrying. Registration and state changes use a synced append so another cleanup can continue from the committed record after interruption. Known deletion errors that leave the artifact untouched (such as a nonempty directory or denied access) restore `present` for retry; ambiguous errors retain `removing`. A lock-release failure never replaces an earlier cleanup error; recovery records preserve verified absent states. Do not replace manifest cleanup with wildcard deletion, filename searches, or recursive removal of `temp`, `tmp`, or another shared directory.
+Each operation that modifies a manifest holds an exclusive `.jsonl.lock` file containing its process id and removes it when finished. Concurrent operations wait for the lock. Main-lock creation and stale-lock recovery both hold an exclusive `.jsonl.lock.gate` directory, so a recovering process cannot remove a new owner's lock. A new operation checks the owner after that wait, removes the lock when the recorded process no longer exists, and continues. Wait for a live owner to finish; `recover-lock` refuses to remove its lock. Locks from exited owners are recovered automatically or with `recover-lock`; unverifiable records require inspection and repair of the exact lock. A crash during lock arbitration leaves the gate for inspection; it is never automatically reclaimed. Stop all manifest users before removing that exact empty gate and retrying. Registration and state changes use a synced append so another cleanup can continue from the committed record after interruption. Known deletion errors that leave the artifact untouched (such as a nonempty directory or denied access) restore `present` for retry; ambiguous errors retain `removing`. A lock-release failure never replaces an earlier cleanup error; recovery records preserve verified absent states. Do not replace manifest cleanup with wildcard deletion, filename searches, or recursive removal of `temp`, `tmp`, or another shared directory.
 
 ## Cross-session takeover
 

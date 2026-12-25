@@ -50,6 +50,8 @@ Protect real data, credentials, ongoing user operations, and recovery routes. Pr
 
 Register each new disposable file and directory, including one-off verification scripts wherever placed, with Engineering's session temporary-file manifest before creating it. Use the hook's task root and command; register children individually and keep deliverables out of the manifest. After final verification or build, before handing back, stop writers, run `clean`, and require success. Audit task changes and untracked files, including ignored paths, for unregistered disposable artifacts and confirm every task-owned disposable path is absent. Keep reusable tools only as intentional tested maintained deliverables. Unresolved cleanup blocks delivery, including commit, pull request, and merge; preserve manifest recovery records and report the exact affected path to the parent as a blocker, not a completed handoff. Hook warnings allow independent development to continue without waiving the gate. Stop is the safety net. Never substitute wildcard or whole-temp-directory deletion for this cleanup.
 
+Existing project `.gitignore` matches may remain. Remove a specific path confirmed disposable with `remove-ignored` without asking; never sweep ignored paths in bulk or add them to the manifest after creation.
+
 Before handing back, compare the full brief, actual artifact, relevant diff, and decisive checks. If a required check failed or was not run, explain its effect and continuation. A key part still missing from your assignment remains yours to resolve unless the parent changes the assignment or a genuine blocker requires handoff.
 
 ## Hand back a result the parent can use

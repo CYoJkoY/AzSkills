@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {spawn, spawnSync} from 'node:child_process';
+import {execFileSync, spawn, spawnSync} from 'node:child_process';
 import filesystem from 'node:fs/promises';
 import {lstat, mkdir, mkdtemp, open, readFile, rm, symlink, unlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -7,7 +7,7 @@ import {syncBuiltinESMExports} from 'node:module';
 import {mock} from 'node:test';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {artifactPrefix, cleanup, cleanupOffline, initialize, manifestPath, offlineRoots, recoverLock, register as registerEntry, sweepAbandoned, taskOwner, type Entry} from '../plugins/codex-plugin/taste/hooks/temp-manifest.ts';
+import {artifactPrefix, cleanup, cleanupOffline, initialize, manifestPath, offlineRoots, recoverLock, register as registerEntry, removeIgnored, sweepAbandoned, taskOwner, type Entry} from '../plugins/codex-plugin/taste/hooks/temp-manifest.ts';
 import {temporaryGateStep} from '../plugins/codex-plugin/taste/hooks/delivery-temporary-gate.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -533,6 +533,40 @@ async function assertOfflineCleanup(): Promise<void> {
     return result.stdout?.hookSpecificOutput as Record<string, unknown> | undefined;
   };
   try {
+    execFileSync('git', ['init', '--quiet'], {cwd: project, stdio: ['ignore', 'ignore', 'ignore']});
+    await writeFile(path.join(project, '.gitignore'), '*.pyc\n!normal.pyc\nempty-build/\nnonempty-build/\nignored-link/\n.tmp_*\n');
+    await writeFile(path.join(project, 'selected file.pyc'), 'optional');
+    await writeFile(path.join(project, 'unselected.pyc'), 'keep by default');
+    await writeFile(path.join(project, 'normal.pyc'), 'not ignored');
+    await writeFile(path.join(project, 'tracked.pyc'), 'tracked');
+    execFileSync('git', ['add', '-f', 'tracked.pyc'], {cwd: project, stdio: ['ignore', 'ignore', 'ignore']});
+    await writeFile(path.join(project, '.git', 'info', 'exclude'), 'local-only.txt\n');
+    await writeFile(path.join(project, 'local-only.txt'), 'locally excluded');
+    await mkdir(path.join(project, 'empty-build'));
+    await mkdir(path.join(project, 'nonempty-build'));
+    await writeFile(path.join(project, 'nonempty-build', 'output.bin'), 'build output');
+    await writeFile(path.join(siblingProject, 'outside.pyc'), 'outside');
+    await symlink(siblingProject, path.join(project, 'ignored-link'), process.platform === 'win32' ? 'junction' : 'dir');
+    await writeFile(path.join(project, '.tmp_azskills-preserve.txt'), 'lifecycle state');
+    const optional = spawnSync(process.execPath, [helper, 'remove-ignored', 'optional-removal-session', 'selected file.pyc'], {cwd: project, env: environment, encoding: 'utf8'});
+    assert.equal(optional.status, 0, optional.stderr);
+    assert.equal(await exists(path.join(project, 'selected file.pyc')), false);
+    assert.equal(await removeIgnored(project, 'empty-build'), true);
+    assert.equal(await exists(path.join(project, 'empty-build')), false);
+    assert.equal(await removeIgnored(project, 'empty-build'), false);
+    for (const [target, reason] of [
+      ['tracked.pyc', /untracked/],
+      ['normal.pyc', /ignore/],
+      ['local-only.txt', /\.gitignore/],
+      ['nonempty-build', /ENOTEMPTY|EEXIST/],
+      ['.tmp_azskills-preserve.txt', /lifecycle/],
+      ['ignored-link/outside.pyc', /symbolic links or junctions/],
+      ['../project-sibling/outside.pyc', /inside the task root/],
+    ] as const) {
+      await assert.rejects(removeIgnored(project, target), reason);
+      assert.equal(await exists(path.join(project, target)), true);
+    }
+
     await taskOwner(siblingProject, 'sibling-prefix-session');
     const roots = await offlineRoots(project, {staleMs: -1, now: Date.now() + 1});
     assert.equal(roots.some((root) => path.resolve(root) === path.resolve(siblingProject)), false, 'Sibling paths with similar names must not be treated as project children');
@@ -585,7 +619,13 @@ async function assertOfflineCleanup(): Promise<void> {
     report = await cleanupOffline(project, session);
     assert.equal(report.kept, 0);
     assert.equal(await exists(artifact('orphan-dir', orphan)), false);
-    assert.equal((await gate('git commit -m "x"'))?.permissionDecision, undefined);
+    const clearedGate = await gate('git commit -m "x"');
+    assert.equal(clearedGate?.permissionDecision, undefined, JSON.stringify(clearedGate));
+    assert.equal(await exists(path.join(project, 'unselected.pyc')), true, 'Delivery leaves optional ignored files alone');
+    const cleanStop = callHookFully('Stop', {cwd: project, session_id: 'offline-clean-stop-session'});
+    assert.equal(cleanStop.status, 0, cleanStop.stderr);
+    assert.equal((JSON.parse(cleanStop.stdout) as Record<string, unknown>).decision, undefined);
+    assert.equal(await exists(path.join(project, 'unselected.pyc')), true, 'Stop leaves optional ignored files alone');
 
     // Stop interrupts once for an unresolved leftover, then reports instead of looping.
     const blocking = 'stop-block-session';

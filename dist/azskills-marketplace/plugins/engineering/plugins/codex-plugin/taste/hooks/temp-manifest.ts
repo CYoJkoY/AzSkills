@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {lstat, mkdir, open, readdir, readFile, realpath, rmdir, truncate, unlink, writeFile} from 'node:fs/promises';
 import {homedir, tmpdir} from 'node:os';
 import path from 'node:path';
@@ -792,6 +793,58 @@ export async function offlineRoots(project: string, options: {staleMs?: number; 
   return [...roots];
 }
 
+export async function removeIgnored(root: string, relative: string): Promise<boolean> {
+  const canonical = await canonicalTaskRoot(root);
+  const target = path.resolve(canonical, relative);
+  const windows = process.platform === 'win32';
+  const segments = (windows ? relative.split(/[\\/]/) : relative.split('/')).filter((segment) => segment && segment !== '.');
+  if (!relative.trim() || path.isAbsolute(relative) || relative.includes('\0') || !inside(canonical, target)
+    || segments.some((segment) => segment === '..' || (windows && /:|[. ]$/.test(segment)))) {
+    throw new Error('Ignored cleanup requires an exact relative path inside the task root: ' + relative);
+  }
+  let component = canonical;
+  for (const segment of path.relative(canonical, target).split(path.sep)) {
+    const name = segment.toLowerCase();
+    if (name === '.git' || name === '.gitignore' || name.startsWith('.tmp_azskills-')) {
+      throw new Error('Ignored cleanup does not remove Git or session lifecycle paths: ' + relative);
+    }
+    component = path.join(component, segment);
+    const info = await status(component);
+    if (!info) return false;
+    if (info.isSymbolicLink()) throw new Error('Ignored cleanup does not follow symbolic links or junctions: ' + relative);
+    if (protectedTaskRoot(component) || (info.isDirectory() && await status(path.join(component, '.git')))) {
+      throw new Error('Ignored cleanup does not enter protected paths or nested repositories: ' + relative);
+    }
+  }
+  const resolved = await realpath(target);
+  if (!samePath(resolved, target)) throw new Error('Ignored cleanup requires the canonical path: ' + relative);
+  const info = await status(resolved);
+  if (!info) return false;
+  if (!info.isFile() && !info.isDirectory()) throw new Error('Ignored cleanup accepts only ordinary files and empty directories: ' + relative);
+  const gitPath = './' + path.relative(canonical, resolved).split(path.sep).join('/');
+  const ignorePath = gitPath + (info.isDirectory() ? '/' : '');
+  const gitOptions = {cwd: canonical, stdio: 'pipe' as const, timeout: 5_000};
+  let match: string;
+  let tracked: Buffer;
+  try {
+    match = execFileSync('git', ['check-ignore', '--verbose', '-z', '--stdin'], {
+      ...gitOptions,
+      input: ignorePath + '\0',
+      encoding: 'utf8',
+    });
+    tracked = execFileSync('git', ['ls-files', '--cached', '-z', '--', (windows ? ':(literal,icase)' : ':(literal)') + gitPath], gitOptions);
+  } catch {
+    throw new Error('Git did not confirm an ignored, untracked path: ' + relative);
+  }
+  const [source, , pattern, matched] = match.split('\0');
+  if (tracked.length || !source || path.isAbsolute(source) || path.basename(source) !== '.gitignore' || !pattern || pattern.startsWith('!') || matched !== ignorePath) {
+    throw new Error('Ignored cleanup requires an untracked path with a repository .gitignore match: ' + relative);
+  }
+  if (info.isDirectory()) await rmdir(resolved);
+  else await unlink(resolved);
+  return true;
+}
+
 /**
  * Cleans leftovers without reading session transcripts, for a delivery gate:
  * a manifest is cleaned by its registered exact paths; a lost manifest is
@@ -876,9 +929,9 @@ async function recoverLockFile(file: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const [command, session, target, kind = 'file', ...extra] = process.argv.slice(2);
-  if (!session || extra.length || (kind !== 'file' && kind !== 'directory')) {
-    throw new Error('Usage: temp-manifest.ts init|inspect|clean|recover-lock|sweep|offline-clean <session> OR add <session> <relative-path> [file|directory]');
+  const [command, session, target, kind, ...extra] = process.argv.slice(2);
+  if (!session || extra.length || (kind !== undefined && (command !== 'add' || (kind !== 'file' && kind !== 'directory')))) {
+    throw new Error('Usage: temp-manifest.ts init|inspect|clean|recover-lock|sweep|offline-clean <session> OR add <session> <relative-path> [file|directory] OR remove-ignored <session> <relative-path>');
   }
   const owner = await taskOwner(process.cwd(), session);
   if (command === 'init' && !target) process.stdout.write(await initialize(owner.root, session) + '\n');
@@ -904,8 +957,12 @@ async function main(): Promise<void> {
     }
     process.stdout.write('Offline temporary cleanup completed for ' + total + ' entries.\n');
   }
-  else if (command === 'add' && target) await register(owner.root, session, {path: target, kind});
-  else throw new Error('Expected init|inspect|clean|recover-lock|sweep|offline-clean <session> OR add <session> <relative-path> [file|directory].');
+  else if (command === 'add' && target) await register(owner.root, session, {path: target, kind: kind === 'directory' ? 'directory' : 'file'});
+  else if (command === 'remove-ignored' && target) {
+    const removed = await removeIgnored(owner.root, target);
+    process.stdout.write(removed ? 'Removed the selected ignored path.\n' : 'The selected path is already absent.\n');
+  }
+  else throw new Error('Expected a known cleanup command with its required arguments.');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
