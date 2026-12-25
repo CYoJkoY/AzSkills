@@ -45,13 +45,13 @@ write, outgoing history, effective identity, and live PR before merge. See the
 
 Codex's Goal mode keeps a task alive on its own; this module gives the loop the same stamina without it. A local, git-ignored `.azflow/goal.json` holds the objective, done-when criteria, next step, progress ledger, and pass budget. The `Stop` hook continues only while work remains, re-injecting the on-disk compass after compaction; `SessionStart` injects it when a session opens. Progress comes only from verifiable repository and delivery-ledger state (checkout/worktree content, task delivery fields, review report content), never from notes, next-step rewrites, lease heartbeats, or timestamps. An idle pass, including a pass where the marker is unreadable, spends a finite no-progress budget; pending waits and transient retries share one finite recovery allowance that only real state progress replenishes. A non-active goal is never revived by the ledger fallback, and `AZFLOW_ALLOW_STOP=1` ends the turn immediately. A long run extends a healthy budget and completes only when every criterion verifies. See [goal-run.md](../../plugins/delivery-loop/references/goal-run.md) for the state file and commands.
 
-Goal objectives are written as a compact engineering contract (`Outcome / Scope /
-Constraints / Done when / Verify / Next / Stop when`) that preserves the user's
+Goal objectives are written as a compact engineering contract (`Outcome / Scope / Constraints / Done when / Verify / Next / Stop when`) that preserves the user's
 intent while making completion and stop conditions verifiable. Informal wording
 is translated semantically; unknown commands, IDs, and results are never
 invented, and manual criteria stay manual rather than being weakened to
 file-existence checks.
-Native Goal `token_budget` is opt-in: omit it unless the user provides an exact value; never substitute `1`, `maxIterations`, or local `.azflow` pass/recovery budgets, which govern delivery-loop continuation independently.
+Native Goal creation sends only `objective`, including on follow-up tasks; omit
+`token_budget` and never substitute `1`, `maxIterations`, or local `.azflow` budgets.
 
 Delivery tasks do not need a goal file to survive a stop. `azflow next` derives
 one command from the ledger, the same rule that `SessionStart` uses to re-ground

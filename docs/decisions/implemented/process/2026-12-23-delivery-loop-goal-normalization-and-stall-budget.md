@@ -19,7 +19,7 @@ delivery-loop 通过 Stop hook 与 `azflow goal` 让长任务跨上下文持续�
 - **共享且有限的恢复预算**：Goal schema 新增 `recoveryPasses`（旧 schema 缺失时按 0 读取）。pending wait 与 transient retry 共用该计数：wait 上限为 `maxNoProgress * WAIT_BUDGET_FACTOR`（默认 4×3=12），transient retry 额外受 `min(MAX_TRANSIENT_RETRIES, waitBudget)`（默认 3）约束；普通 pass、叙述或两类回复交替都不能刷新它，只有真实仓库/ledger 状态变化才清零 `noProgress`、`recoveryPasses`、`diagnosed` 并推进 checkpoint。`azflow goal resume` 与 `reopen` 也会清零 `recoveryPasses`。
 - **Goal 状态优先于 ledger fallback**：Stop hook 在 `AZFLOW_ALLOW_STOP` 下立即允许结束；当 goal 存在且状态不是 `active`/`complete` 时直接允许结束，避免 `stalled`/`paused` 被普通 delivery 续跑复活；`stopContinuationDecision` 在 `goalPresent` 时只采用 goal 判定。
 - **Goal 编写契约标准化**：`engineering-workflow.ts` 与 `plugins/engineering/references/workflow.md` 要求把自然语言请求语义化地写成一组紧凑字段：`Outcome / Scope / Constraints / Done when / Verify / Next / Stop when`。不得用关键词替换冒充理解，不得虚构命令、Issue ID 或结果；无法机器判定的 done-when 保持 manual 并要求证据，不能被弱化为“文件存在”。`goal-verify.ts` 的 issue/pr/commit/file 解析改为整句匹配，避免复合条件被误判为已机器验证。
-- **Native Goal 额度禁用**：native `create_goal` 一律不传 `token_budget`；Engineering 的 `PreToolUse` 钩子拒绝含此字段的原生调用，避免用户提示、模型推断及本地 `.azflow` pass/recovery 预算转成 Goal 额度。此钩子无法阻止 Codex 宿主配置在钩子之后注入默认上限；该宿主配置必须由用户自行检查和管理。
+- **不由插件设置 Native Goal 额度**：每个 `create_goal` 只传 `objective`，包括同一会话中完成前一个 Goal 后的新任务。先前只拒绝含预算的调用，需要模型重试；支持输入改写的宿主现在可由 `PreToolUse` 直接移除误传字段，避免把 `1` 或本地 `.azflow` pass/recovery 预算当作 token 额度。插件不改变宿主默认上限或本地续跑边界；详见 [Engineering 工作流](../../../../plugins/engineering/references/workflow.md#automatic-goal-selection)。
 - **决策与提示可见化**：goal compass 显示 `Recovery allowance`，并为每条 done-when 显示验证方式（自动类型或 manual evidence 要求）；continuation/stall/retry/wait 文案明确“未满足条件不是无限循环的许可”，禁止自动 resume/reopen/replace/extend 以规避停滞。
 
 ## Alternatives considered
@@ -44,6 +44,6 @@ delivery-loop 通过 Stop hook 与 `azflow goal` 让长任务跨上下文持续�
 - `node plugins/delivery-loop/tests/goal-long-run.test.ts`：覆盖复合 done-when 条件保持 manual。
 - `node plugins/delivery-loop/tests/delivery-hook.test.ts`：覆盖活跃 goal 的有限停滞、`AZFLOW_ALLOW_STOP` 立即放行、stalled/paused goal 不被 ledger fallback 复活。
 - `node plugins/delivery-loop/tests/cli.test.ts`：CLI 断言通过。
-- `node src/test-engineering-workflow.ts`：覆盖 `GOAL CONTRACT` 字段、语义转换与 subagent/禁用场景不注入，以及打包后的钩子拒绝原生 Goal 预算字段、放行无预算调用。
+- `node src/test-engineering-workflow.ts`：覆盖 `GOAL CONTRACT` 字段、语义转换与 subagent/禁用场景不注入，以及打包后的钩子对同一会话的下一项任务继续提示只传目标、移除误传额度、原样放行无预算调用。
 
 **尚存缺口**：原生 Codex Goal 的 host 生命周期与使用上限仍由宿主控制；本决策约束的是本地 `.azflow/goal.json` 与 delivery-loop Stop/goal continuation。`in-progress` 的远程状态若未体现在 ledger 或 checkout 中，不会被视为进展。

@@ -37,8 +37,13 @@ export function allow(): HookResult {
   return { stdout: { continue: true } };
 }
 
-export function permission(event: "PreToolUse", decision: "allow" | "deny", reason: string): HookResult {
-  return { stdout: { hookSpecificOutput: { hookEventName: event, permissionDecision: decision, permissionDecisionReason: reason } } };
+export function permission(event: "PreToolUse", decision: "allow" | "deny", reason: string, updatedInput?: Record<string, unknown>): HookResult {
+  return { stdout: { hookSpecificOutput: {
+    hookEventName: event,
+    permissionDecision: decision,
+    permissionDecisionReason: reason,
+    ...(updatedInput === undefined ? {} : {updatedInput}),
+  } } };
 }
 
 export function context(event: string, text: string): HookResult {
