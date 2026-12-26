@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { observe } from './observe.mjs';
 
 const [mode, ...args] = process.argv.slice(2);
 if ((mode !== 'hook' || args.length !== 0) && mode !== 'status') {
@@ -11,6 +12,11 @@ if (mode === 'status' && args.length) process.exit(2);
 
 const hook = mode === 'hook';
 const input = hook ? readFileSync(0) : undefined;
+if (hook && JSON.parse(input.toString()).hook_event_name === 'PostToolUse') {
+  const disabled = /^(1|true|yes|on)$/i.test(process.env.TE_DISABLE ?? '');
+  console.log(JSON.stringify(disabled ? {} : observe(JSON.parse(input.toString()))));
+  process.exit(0);
+}
 const adapter = fileURLToPath(new URL('profile.py', import.meta.url));
 const candidates = process.env.TE_PYTHON ? [process.env.TE_PYTHON] :
   process.platform === 'win32' ? ['python'] : ['python3', 'python'];

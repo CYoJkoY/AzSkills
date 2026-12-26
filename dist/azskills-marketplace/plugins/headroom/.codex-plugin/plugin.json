@@ -1,6 +1,6 @@
 {
   "name": "headroom",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Compress structured tool outputs with Headroom and automatic isolated runtime setup.",
   "license": "MIT",
   "skills": "./skills",

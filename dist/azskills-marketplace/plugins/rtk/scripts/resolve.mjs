@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
-import { access, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm } from 'node:fs/promises';
+import { access, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -120,12 +120,31 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       ['history', ['git', 'log', '--oneline', '-10']],
     ]);
     const request = process.argv[2];
-    if (process.argv.length > 3 || (request !== undefined && !requests.has(request))) {
-      throw new Error('Expected no argument or one of status, changes, history.');
+    const extra = process.argv.slice(3);
+    const original = extra.length === 2 && extra[0] === '--original' && path.isAbsolute(extra[1]) ? extra[1] : undefined;
+    if ((extra.length && !original) || (request !== undefined && !requests.has(request))) {
+      throw new Error('Expected no argument or one of status, changes, history, optionally --original <new-absolute-path>.');
     }
     const binary = await resolveRtk();
     if (request === undefined) console.log(binary);
-    else {
+    else if (original) {
+      const result = spawnSync('git', requests.get(request).slice(1), { windowsHide: true, maxBuffer: 8 * 1024 * 1024 });
+      if (result.error) throw result.error;
+      if (result.status !== 0) {
+        process.stdout.write(result.stdout);
+        process.stderr.write(result.stderr);
+        process.exitCode = result.status ?? 1;
+      } else {
+        await writeFile(original, result.stdout, { flag: 'wx', mode: 0o600 });
+        const filtered = spawnSync(binary, ['pipe', '--filter', `git-${request === 'history' ? 'log' : request === 'changes' ? 'diff' : 'status'}`], {
+          input: result.stdout, windowsHide: true, maxBuffer: 8 * 1024 * 1024,
+        });
+        const preview = !filtered.error && filtered.status === 0 && filtered.stdout.length ? filtered.stdout : result.stdout;
+        console.log(JSON.stringify({ original, sha256: createHash('sha256').update(result.stdout).digest('hex'), bytes: result.stdout.length, preview_only: true }));
+        process.stdout.write(preview.subarray(0, 4096));
+        process.stderr.write(result.stderr);
+      }
+    } else {
       const result = spawnSync(binary, requests.get(request), { stdio: 'inherit', windowsHide: true });
       if (result.error) throw result.error;
       process.exitCode = result.status ?? 1;
