@@ -4,6 +4,8 @@ AzSkills includes Skills that were independently rewritten or synthesized after 
 
 ## Codex context integrations
 
+- [Headroom](https://github.com/headroomlabs-ai/headroom) (Apache-2.0) and [uv](https://github.com/astral-sh/uv) (MIT or Apache-2.0) are resolved at runtime, not redistributed. See the Headroom plugin NOTICE for versions and credit.
+
 - [Context Mode](https://github.com/mksglu/context-mode) by Mert Koseoglu: its local runtime is distributed under Elastic License 2.0. AzSkills modifies the Codex integration, not the upstream runtime. `NOTICE.md`, `upstream/LICENSE`, and the pinned snapshot accompany the standalone package.
 - [TokenEconomizer](https://github.com/microsoft/TokenEconomizer): its Python core is distributed under the upstream MIT license included as `upstream/LICENSE`. AzSkills provides its own launcher and constrained Codex profile.
 - [RTK](https://github.com/rtk-ai/rtk): the upstream CLI is an external dependency, not distributed by AzSkills. The AzSkills package provides an independently written skill and tracks the upstream Codex contract's revision.

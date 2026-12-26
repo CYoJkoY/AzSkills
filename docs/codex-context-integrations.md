@@ -1,11 +1,12 @@
-# Context Mode, RTK, and TokenEconomizer for Codex
+# Context Mode, RTK, Headroom and TokenEconomizer for Codex
 
-Install any subset from the AzSkills marketplace. Using all three is optional.
+Install any subset from the AzSkills marketplace. Using all four is optional.
 These plugins run locally. They do not set a native Codex Goal `token_budget` or
 change the user's existing Codex config outside normal Codex install/remove.
 
 | Plugin | Role | Dependencies and boundaries |
 | --- | --- | --- |
+| `headroom` | Compress repetitive JSON and logs on request | Node, network for initial setup, authenticated `gh` and `tar` only if uv is absent and uncached. |
 | `context-mode` | Index/search large outputs and restore context across compaction | Bundled MCP and hook runtime. Requires Node 24.15+ with `node:sqlite`. No npm install or auto-approval override. |
 | `rtk` | Compress supported routine read-only shell output | Node and a working RTK on PATH, or a verified RTK OSS v1.4.0 prepared on first use. Only an uncached download needs authenticated `gh`, network access, and `tar`. |
 | `tokeneconomizer` | Learn local repository environment facts and account for sessions | Node 22.18+ and Python 3.10+ on PATH, or an absolute Python executable in `TE_PYTHON`. The bundled Python core uses the standard library. |
@@ -19,6 +20,7 @@ codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
 codex plugin add context-mode@azskills
 codex plugin add rtk@azskills
 codex plugin add tokeneconomizer@azskills
+codex plugin add headroom@azskills
 ```
 
 If the remote marketplace is already registered, skip `marketplace add` and run
@@ -30,7 +32,7 @@ For enabled hook plugins, use `/hooks` to inspect and trust only the expected
 entries from these packages; review them again after an update. Declining trust
 keeps those hooks inactive. Context Mode's MCP uses separate tool permissions.
 
-Before using all three together, disable any other Context Mode or TokenEconomizer
+Before using these together, disable any other Context Mode or TokenEconomizer
 plugin instance, legacy global integration hooks, and any manually configured
 second Context Mode MCP server. In particular, `rtk init --codex` installs an
 automatic `PreToolUse` command rewrite; the AzSkills RTK plugin does not remove
@@ -40,6 +42,22 @@ unrelated hooks. Consult [RTK's upstream uninstall guidance](https://github.com/
 if you installed it through RTK.
 
 ## Use and verify
+
+Choose one reducer per payload. Context Mode recognizes `exec_command` and
+`shell_command` as well as `Bash`, but cannot retroactively hide shell output.
+For large approved reads start with `ctx_index` by path and `ctx_search` or
+use `ctx_execute` with a narrow query. Keep exact evidence raw.
+
+Headroom starts an isolated Python 3.12 environment with `headroom-ai[mcp]==0.46.0`
+via uv on MCP startup. Missing uv is bootstrapped under `azskills/headroom`
+in the user cache (override with absolute `AZSKILLS_HEADROOM_HOME`). No proxy,
+key or global pip install is needed. Restore network access and restart on
+setup failure; diagnose with `node "<headroom-root>/scripts/run.mjs" --version`.
+Call `headroom_compress` with raw `content`, then `headroom_retrieve` with
+the returned id as `identifier`, character offset and length. The adapter keeps
+up to 32 originals and 8 MiB total in process memory, oldest evicted first.
+After eviction or restart reread the source. `headroom_stats` counts characters,
+not billed tokens. Do not paste large files into chat just to compress them.
 
 1. Resolve RTK and run it explicitly in a repo.
 
@@ -103,7 +121,9 @@ To repeat locally with an authenticated `gh`:
 node src/sync-codex-upstreams.ts --output <fresh-candidate-directory>
 ```
 
-The lock files under each plugin's `upstream/` record reviewed blob IDs. Only
+Headroom is version-pinned separately in its launcher. To include real local
+compression and recovery in the integration test, set `$env:AZSKILLS_HEADROOM_LIVE='1'`.
+The three snapshot plugins' `upstream/` locks record reviewed blob IDs. Only
 the pinned runtime paths can produce candidate files. Missing/new files in the
 watched namespaces, license or hook/manifest changes, symlink/mode changes,
 conflicting filenames, or modified local vendored bytes fail the job. RTK is

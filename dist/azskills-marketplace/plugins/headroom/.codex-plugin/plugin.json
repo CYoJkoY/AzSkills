@@ -1,0 +1,16 @@
+{
+  "name": "headroom",
+  "version": "0.1.0",
+  "description": "Compress structured tool outputs with Headroom and automatic isolated runtime setup.",
+  "license": "MIT",
+  "skills": "./skills",
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "interface": {
+    "displayName": "Headroom",
+    "shortDescription": "Compress structured tool outputs",
+    "category": "Developer Tools",
+    "brandColor": "#087F8C",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

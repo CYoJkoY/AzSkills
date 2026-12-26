@@ -510,7 +510,7 @@
     {
       "id": "context-mode",
       "kind": "standalone",
-      "version": "2.2.24",
+      "version": "2.2.25",
       "source": "plugins/context-mode",
       "parent": "engineering",
       "license": "Elastic-2.0",
@@ -526,7 +526,7 @@
     {
       "id": "rtk",
       "kind": "standalone",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "source": "plugins/rtk",
       "parent": "engineering",
       "description": "Use RTK explicitly for compact read-only output with first-use runtime setup and no automatic command rewriting.",
@@ -540,7 +540,7 @@
     {
       "id": "tokeneconomizer",
       "kind": "standalone",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "source": "plugins/tokeneconomizer",
       "parent": "engineering",
       "description": "Learn lightweight repository facts and track Codex session usage locally without pruning tools or taking over turn completion.",
@@ -550,6 +550,22 @@
       "capabilities": ["Read", "Write"],
       "extra": [],
       "hooks": "hooks/codex.json"
+    },
+    {
+      "id": "headroom",
+      "kind": "standalone",
+      "version": "0.1.0",
+      "source": "plugins/headroom",
+      "parent": "engineering",
+      "license": "MIT",
+      "description": "Compress structured tool outputs with Headroom and automatic isolated runtime setup.",
+      "icon": "plugins/headroom/assets/icon.svg",
+      "brandColor": "#087F8C",
+      "category": "Developer Tools",
+      "capabilities": ["Read", "Write"],
+      "extra": [],
+      "hooks": null,
+      "mcpServers": ".codex-plugin/mcp.json"
     },
     {
       "id": "zig-dev",

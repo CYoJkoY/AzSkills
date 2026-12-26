@@ -5,6 +5,8 @@ description: Use the Context Mode Codex MCP server to index and search large loc
 
 # Context Mode
 
+- Before large authorized reads, prefer `ctx_execute` or `ctx_batch` with a narrow query, or `ctx_index` by path then `ctx_search`. Native shell output is not automatically hidden. Leave repetitive raw JSON to Headroom and environment facts to TokenEconomizer when available. Never reduce the same output twice.
+
 - Use Context Mode to search or index large, authorized local data. For setup diagnostics prefer `ctx_stats` first; `ctx_doctor` can check for updates over the network.
 - `ctx_execute` and `ctx_batch` keep output out of the conversation, but are not OS sandboxes. Keep mutations, sensitive paths, and commands that require Codex shell approval on their normal approved tool path. Do not reroute denied commands.
 - When RTK is enabled, choose it instead for supported, routine read-only shell summaries. Prefer raw data for exact output and full datasets.
