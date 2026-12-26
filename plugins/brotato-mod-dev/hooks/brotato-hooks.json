@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/scripts/project-context.mjs\"",
+            "timeout": 5,
+            "statusMessage": "Checking for a Brotato project"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/scripts/project-context.mjs\"",
+            "timeout": 5,
+            "statusMessage": "Checking for a Brotato project"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -5,6 +5,12 @@ import path from "node:path";
 import { assertEngineMajor, assertProjectArguments, detectProjectMajor, findGodot4UidFiles } from "../plugins/godot-dev/scripts/project-runtime.mjs";
 import { guardEvent, isDirectGodotInvocation } from "../plugins/godot-dev/scripts/runtime-guard.mjs";
 
+const enginePlugin = JSON.parse(await readFile(new URL("../plugins/godot-dev/.codex-plugin/plugin.json", import.meta.url), "utf8"));
+const patchText = `+Use the ${enginePlugin.interface.displayName} plugin for engine checks.`;
+for (const tool_name of ["apply_patch", "functions.apply_patch"]) {
+  assert.equal(guardEvent({ hook_event_name: "PreToolUse", tool_name, tool_input: patchText }).continue, true);
+}
+
 assert.equal(detectProjectMajor("config_version=4\n"), 3);
 assert.equal(detectProjectMajor("config_version=5\n"), 4);
 assert.throws(() => detectProjectMajor("config_version=3\n"), /Cannot identify Godot major/);

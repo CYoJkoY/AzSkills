@@ -8,8 +8,13 @@ description: Write, review, and down-port Godot 3.x (3.6) GDScript and scenes wi
 Turn a Godot 3.x request into 3.6-valid GDScript, a scene or node change, or a
 ranked review of existing 3.x code. This skill owns Godot 3.x virtual-callback
 dispatch, the Godot 3.6 class-reference surface, GDScript 3.x syntax, and node
-lifetime idioms. It also owns the four-section function layout, divider lines,
-and naming of every GDScript file, including a mod script that extends a base
+lifetime idioms. For development in Brotato (土豆兄弟), use `brotato-mod-dev`
+first when available. It owns gameplay, mod conventions, registration and
+packaging. Keep engine checks and the runtime lock, but defer to required
+game callbacks and mod naming and layout when they differ from the defaults.
+
+By default this skill owns the four-section function layout, divider lines,
+and naming of GDScript files, including a mod script that extends a base
 game script. It does not port a project up to Godot 4.x, produce art, or write
 store pages.
 

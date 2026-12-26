@@ -1,6 +1,6 @@
 ---
 name: brotato-mod-dev
-description: Create, migrate, review, debug, or package Brotato mods using Yoko-NewContentLoader (NCL) by default. Use for native resources on the 3.x engine, CSV translations, custom items, weapons, characters, effects, DLC, gameplay extensions, tower-defense mechanics, and local co-op.
+description: Use first for development in Brotato (土豆兄弟) projects, including mods-unpacked, GDScript, scenes and native resources. Create, migrate, review, debug, or package mods using Yoko-NewContentLoader (NCL) by default. Covers CSV translations, items, weapons, characters, effects, DLC, gameplay extensions, tower defense and local co-op.
 ---
 
 # Brotato Mod Dev
@@ -8,6 +8,11 @@ description: Create, migrate, review, debug, or package Brotato mods using Yoko-
 Build native Brotato resources, register them through NCL, and keep gameplay
 logic separate. This is for authoring mods, not editing the Brotato Wiki or
 producing standalone artwork.
+
+In a Brotato project, follow this workflow before generic engine guidance,
+even when the request does not name the game. Use `godot-dev` for 3.x syntax,
+engine APIs, static checks and the version-locked runtime. Preserve the
+game's callbacks and mod conventions over generic layout suggestions.
 
 1. Inspect the target project's instructions, `project.godot`, installed
    Brotato, Mod Loader and NCL versions, and the closest vanilla and working

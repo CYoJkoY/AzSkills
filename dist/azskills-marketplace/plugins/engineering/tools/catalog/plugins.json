@@ -79,7 +79,7 @@
     {
       "id": "godot-dev",
       "kind": "standalone",
-      "version": "2.5.1",
+      "version": "2.5.2",
       "source": "plugins/godot-dev",
       "skills": [
         "godot-3-dev",
@@ -192,7 +192,7 @@
     {
       "id": "brotato-mod-dev",
       "kind": "standalone",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "source": "plugins/brotato-mod-dev",
       "skills": [
         "brotato-mod-dev"
@@ -207,11 +207,13 @@
         "Write"
       ],
       "extra": [
+        "plugins/brotato-mod-dev/hooks/brotato-hooks.json",
+        "plugins/brotato-mod-dev/scripts/project-context.mjs",
         "plugins/brotato-mod-dev/references",
         "plugins/brotato-mod-dev/examples",
         "plugins/brotato-mod-dev/assets/brotato-mod-dev.png"
       ],
-      "hooks": null
+      "hooks": "hooks/brotato-hooks.json"
     },
     {
       "id": "design",
