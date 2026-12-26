@@ -16,19 +16,18 @@ reference closure.
 
 ## Install
 
-Build the catalog marketplace from the AzSkills checkout, then add it to Codex:
-
-```sh
-node src/package-plugin.ts --output /path/to/fresh/exports
-codex plugin marketplace add /path/to/fresh/exports/azskills-marketplace
-```
-
-The repository root publishes the built catalog, so the Git source can be added
-directly without building first:
+Register the Git source once. Build exports contain plugins, not another marketplace:
 
 ```sh
 codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
 ```
+
+When working inside the AzSkills repository, Codex can discover the root
+manifest before the configured Git source. In a clean full checkout with no
+existing sparse rules, use `git sparse-checkout set --no-cone '/*' '!/.agents/plugins/marketplace.json'`
+to keep only the Git registration visible. Checks read this excluded file from
+the Git index. Use `git sparse-checkout disable` to restore the full checkout
+before editing the marketplace catalog itself.
 
 The marketplace lists independent plugins, each with its own skill entry and
 reference closure:

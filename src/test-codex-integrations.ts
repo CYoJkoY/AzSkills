@@ -44,7 +44,7 @@ const mcp = (await json(path.join(plugin("context-mode"), ".codex-plugin/mcp.jso
 assert.deepEqual(Object.keys(mcp), ["context-mode"]);
 assert.equal(mcp["context-mode"].default_tools_approval_mode, undefined);
 assert.deepEqual(Object.keys(context.hooks).sort(), ["PostToolUse", "PreToolUse", "SessionStart", "UserPromptSubmit"]);
-assert.deepEqual(Object.keys(token.hooks).sort(), ["PostToolUse", "SessionEnd", "SessionStart", "Stop", "UserPromptSubmit"]);
+assert.deepEqual(Object.keys(token.hooks).sort(), ["SessionEnd", "SessionStart", "Stop", "UserPromptSubmit"]);
 assert.deepEqual(token, await json(path.join(root, "plugins/tokeneconomizer/hooks/codex.json")));
 assert.equal(token.hooks.SessionEnd[0].hooks[0].timeout, 3, "Codex caps SessionEnd hooks at 3 seconds");
 for (const groups of Object.values({ ...context.hooks, ...token.hooks, contextPostToolUse: context.hooks.PostToolUse,
@@ -57,6 +57,11 @@ assert.equal(rtk.mcpServers, undefined);
 
 async function testRtkRuntime(scratch: string): Promise<void> {
   const resolver = path.join(plugin("rtk"), "scripts/resolve.mjs");
+  for (const args of [["push"], ["status", "--ignored"], ["ctx_search"]]) {
+    const invalid = spawnSync(process.execPath, [resolver, ...args], { cwd: scratch, encoding: "utf8" });
+    assert.equal(invalid.status, 1);
+    assert.match(invalid.stderr, /status, changes, history/);
+  }
   const { resolveRtk } = await import(pathToFileURL(resolver).href);
   const toolDir = path.join(scratch, "fixture executables");
   const cacheBase = path.join(scratch, "rtk cache base");
@@ -197,6 +202,15 @@ try {
     for (const phase of ["PreToolUse", "PostToolUse"]) {
       const matcher = new RegExp(context.hooks[phase][0].matcher);
       for (const tool of ["exec_command", "shell_command", "functions.exec_command", "Bash"]) assert.match(tool, matcher);
+      assert.doesNotMatch("mcp__headroom__headroom_compress", matcher);
+      for (const cmd of ["rtk git status", "& $RtkPath git log", '& "C:\\tool path\\rtk.exe" git diff',
+        'node "C:/cache/rtk/0.1.3/scripts/resolve.mjs" changes', 'node "/plugins/tokeneconomizer/scripts/run.mjs" status',
+        "git diff --stat", "headroom --version"]) {
+        const routed = spawnSync(process.execPath, [adapter], { cwd: scratch, encoding: "utf8", env,
+          input: JSON.stringify({ hook_event_name: phase, tool_name: "functions.exec_command", tool_input: { cmd } }) });
+        assert.equal(routed.status, 0, routed.stderr);
+        assert.deepEqual(JSON.parse(routed.stdout), {}, cmd);
+      }
     }
     const start = spawnSync(process.execPath, [adapter], { cwd: scratch, encoding: "utf8", env,
       input: JSON.stringify({ hook_event_name: "SessionStart", session_id: sessionId, cwd: scratch, transcript_path: transcript }) });
@@ -219,7 +233,7 @@ try {
     console.log("Context Mode MCP runtime check skipped: requires Node 24.15+.");
   }
 
-  async function verifyServer(live: boolean) {
+  async function verifyServer(live: boolean, handoff?: { source: string; content: string }): Promise<void> {
     const headroom = (await json(path.join(plugin("headroom"), ".codex-plugin/mcp.json"))).mcpServers.headroom;
     const server = spawn(process.execPath, live ? headroom.args : engine.args, { cwd: plugin(live ? "headroom" : "context-mode"),
       env: live ? process.env : { ...env, PATH: path.join(scratch, "no package managers") }, stdio: "pipe", windowsHide: true });
@@ -247,7 +261,7 @@ try {
       const tools = await rpc("tools/list", {}, 2);
       if (live) {
         for (const name of ["headroom_compress", "headroom_retrieve", "headroom_stats"]) assert.ok(tools.tools.some((tool: { name: string }) => tool.name === name));
-        const content = JSON.stringify(Array.from({ length: 500 }, (_, id) => ({ id, status: "OK", route: "/foo/bar", time: 52 })));
+        const content = JSON.stringify(Array.from({ length: 500 }, (_, id) => ({ id, status: id === 1 ? "HandoffQuokka" : "OK", route: "/foo/bar", time: 52 })));
         const packed = await rpc("tools/call", { name: "headroom_compress", arguments: { content } }, 3);
         assert.ok(!packed.isError, JSON.stringify(packed).slice(0, 400));
         const output = packed.content[0].text;
@@ -255,18 +269,25 @@ try {
         assert.ok(identifier && output.length < content.length);
         const restored = await rpc("tools/call", { name: "headroom_retrieve", arguments: { identifier, length: content.length } }, 4);
         assert.equal(restored.content[0].text, content);
+        const repeated = await rpc("tools/call", { name: "headroom_compress", arguments: { content: output } }, 5);
+        assert.equal(repeated.isError, true);
+        const slice = await rpc("tools/call", { name: "headroom_retrieve", arguments: { identifier, offset: 10, length: 190, for_index: true } }, 6);
+        const transfer = JSON.parse(slice.content[0].text);
+        assert.deepEqual(transfer, { source: `headroom-${identifier}-10-200`, content: content.slice(10, 200) });
+        await verifyServer(false, transfer);
         console.log(`Headroom round trip: ${content.length} -> ${output.length} characters`);
         return;
       }
       for (const name of ["ctx_stats", "ctx_index", "ctx_search"]) assert.ok(tools.tools.some((tool: { name: string }) => tool.name === name));
       const stats = await rpc("tools/call", { name: "ctx_stats", arguments: {} }, 3);
       assert.notEqual(stats.isError, true);
-      const distinctive = "AzSkillsDistinctiveQuokka";
-      const index = await rpc("tools/call", { name: "ctx_index", arguments: { content: `# Integration fixture\n\nThe ${distinctive} verifies local indexing.`, source: "integration-fixture" } }, 4);
+      const distinctive = handoff ? "HandoffQuokka" : "AzSkillsDistinctiveQuokka";
+      const input = handoff ?? { content: `# Integration fixture\n\nThe ${distinctive} verifies local indexing.`, source: "integration-fixture" };
+      const index = await rpc("tools/call", { name: "ctx_index", arguments: input }, 4);
       assert.notEqual(index.isError, true, JSON.stringify(index));
-      const search = await rpc("tools/call", { name: "ctx_search", arguments: { queries: [distinctive], source: "integration-fixture" } }, 5);
+      const search = await rpc("tools/call", { name: "ctx_search", arguments: { queries: [distinctive], source: input.source } }, 5);
       assert.notEqual(search.isError, true, JSON.stringify(search));
-      assert.match(JSON.stringify(search.content), new RegExp(`${distinctive} verifies local indexing`));
+      assert.match(JSON.stringify(search.content), handoff ? /HandoffQuokka.*foo\/bar/ : /AzSkillsDistinctiveQuokka verifies local indexing/);
     } finally {
       text.close();
       server.stdin.end();

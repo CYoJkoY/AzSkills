@@ -114,7 +114,22 @@ export async function resolveRtk({
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    console.log(await resolveRtk());
+    const requests = new Map([
+      ['status', ['git', 'status', '--short']],
+      ['changes', ['git', 'diff', '--stat']],
+      ['history', ['git', 'log', '--oneline', '-10']],
+    ]);
+    const request = process.argv[2];
+    if (process.argv.length > 3 || (request !== undefined && !requests.has(request))) {
+      throw new Error('Expected no argument or one of status, changes, history.');
+    }
+    const binary = await resolveRtk();
+    if (request === undefined) console.log(binary);
+    else {
+      const result = spawnSync(binary, requests.get(request), { stdio: 'inherit', windowsHide: true });
+      if (result.error) throw result.error;
+      process.exitCode = result.status ?? 1;
+    }
   } catch (error) {
     console.error(`RTK setup: ${error.message} Use the native command for now. Official releases: https://github.com/${repo}/releases`);
     process.exitCode = 1;

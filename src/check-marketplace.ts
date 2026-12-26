@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { marketplaceManifest } from "./package-plugin.ts";
+import { marketplaceManifest, readRepositoryManifest } from "./package-plugin.ts";
 import { isRecord, readJson } from "./runtime.ts";
 import type { PluginCatalog } from "./types.ts";
 
@@ -15,8 +15,11 @@ const exists = (file: string): Promise<boolean> =>
   });
 
 const committed = path.join(root, "dist/azskills-marketplace");
+if (await exists(path.join(committed, ".agents/plugins/marketplace.json"))) {
+  throw new Error("Only the repository root may expose the AzSkills marketplace");
+}
 const catalog = await readJson<PluginCatalog>(path.join(root, "tools/catalog/plugins.json"));
-const manifest: unknown = JSON.parse(await readFile(path.join(root, ".agents/plugins/marketplace.json"), "utf8"));
+const manifest: unknown = JSON.parse(await readRepositoryManifest(root));
 const expected = marketplaceManifest(catalog, "dist/azskills-marketplace");
 if (JSON.stringify(manifest) !== JSON.stringify(expected)) {
   throw new Error("Repository marketplace manifest is stale; run node src/package-plugin.ts --refresh");

@@ -129,7 +129,8 @@ jobs:
           expected="$(node -p "require('./tools/catalog/plugins.json').plugins.length")"
           actual="$(find "$RUNNER_TEMP/azskills-export/zips" -maxdepth 1 -name '*.zip' | wc -l)"
           test "$actual" -eq "$expected"
-          test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/.agents/plugins/marketplace.json"
+          test -f .agents/plugins/marketplace.json
+          test ! -e "$RUNNER_TEMP/azskills-export/azskills-marketplace/.agents/plugins/marketplace.json"
           test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/plugins/design/.codex-plugin/plugin.json"
           test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/plugins/engineering/plugins/codex-plugin/hooks/delivery-stop.ts"
           test -f "$RUNNER_TEMP/azskills-export/azskills-marketplace/plugins/engineering/plugins/codex-plugin/hooks/loop-guard.ts"

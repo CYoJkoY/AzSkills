@@ -9,6 +9,7 @@ import {
   marketplaceManifest,
   packageMarketplace,
   publishRepositoryMarketplace,
+  readRepositoryManifest,
 } from "./package-plugin.ts";
 import { errorCode, readJson } from "./runtime.ts";
 import { writeZip } from "./zip-bundle.ts";
@@ -89,15 +90,16 @@ try {
   assert.equal(built.plugins.length, catalog.plugins.length);
   assert.equal(registry.modules.length, 18);
 
-  const manifest = JSON.parse(await readFile(path.join(built.marketplace, ".agents/plugins/marketplace.json"), "utf8")) as {
+  assert.equal(await exists(path.join(built.marketplace, ".agents/plugins/marketplace.json")), false);
+  const manifest = JSON.parse(await readRepositoryManifest(root)) as {
     name: string;
     plugins: { name: string; source: { path: string } }[];
   };
   assert.equal(manifest.name, "azskills");
   assert.deepEqual(manifest.plugins.map((entry) => entry.name), catalog.plugins.map((entry) => entry.id));
   for (const entry of manifest.plugins) {
-    assert.equal(entry.source.path, "./plugins/" + entry.name);
-    assert.equal(await exists(path.join(built.marketplace, entry.source.path, ".codex-plugin/plugin.json")), true);
+    assert.equal(entry.source.path, "./dist/azskills-marketplace/plugins/" + entry.name);
+    assert.equal(await exists(path.join(root, entry.source.path, ".codex-plugin/plugin.json")), true);
   }
 
   for (const plugin of built.plugins) {
@@ -680,8 +682,12 @@ try {
   await assert.rejects(buildPlugin(fixtureRoot, "hook-fixture", path.join(temp, "standalone-skill"), "skill"), /install as Codex plugins/);
   await assert.rejects(buildPlugin(root, "unknown-plugin", path.join(temp, "unknown")), /Unknown plugin/);
 
-  const repositoryManifest = await publishRepositoryMarketplace(root, path.join(root, "dist/azskills-marketplace"));
-  assert.equal(repositoryManifest, path.join(root, ".agents/plugins/marketplace.json"));
+  const publishRoot = path.join(temp, "publish");
+  await mkdir(path.join(publishRoot, "tools/catalog"), { recursive: true });
+  await writeFile(path.join(publishRoot, "tools/catalog/plugins.json"), JSON.stringify(catalog));
+  await mkdir(path.join(publishRoot, "dist/azskills-marketplace"), { recursive: true });
+  const repositoryManifest = await publishRepositoryMarketplace(publishRoot, path.join(publishRoot, "dist/azskills-marketplace"));
+  assert.equal(repositoryManifest, path.join(publishRoot, ".agents/plugins/marketplace.json"));
   const committedManifest = JSON.parse(await readFile(repositoryManifest, "utf8")) as Record<string, unknown>;
   const committedExpected = marketplaceManifest(catalog, "dist/azskills-marketplace");
   assert.deepEqual(committedManifest, committedExpected);

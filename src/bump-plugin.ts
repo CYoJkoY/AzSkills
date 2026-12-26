@@ -97,7 +97,7 @@ async function main(): Promise<void> {
       "",
       "Bumps one catalog entry, rebuilds only that plugin under",
       "dist/azskills-marketplace/plugins/<id> and dist/zips/<id>.zip, then",
-      "rewrites both marketplace manifests. Every other plugin keeps its",
+      "rewrites the repository marketplace manifest. Every other plugin keeps its",
       "version, directory, and archive byte for byte.",
       "",
       "  --dry-run    print the version change without writing",
