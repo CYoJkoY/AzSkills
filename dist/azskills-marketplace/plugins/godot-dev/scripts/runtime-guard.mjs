@@ -10,6 +10,7 @@ export function isDirectGodotInvocation(command) {
 
 export function guardEvent(event) {
   if (event?.hook_event_name !== "PreToolUse") return { continue: true };
+  if (event.tool_name === "apply_patch" || event.tool_name === "functions.apply_patch") return { continue: true };
   const input = event.tool_input;
   const command = typeof input === "string" ? input : input && typeof input === "object"
     ? [input.command, input.script, input.args].filter((value) => typeof value === "string").join(" ")

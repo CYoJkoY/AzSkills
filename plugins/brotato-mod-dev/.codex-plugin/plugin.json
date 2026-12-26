@@ -1,6 +1,6 @@
 {
   "name": "brotato-mod-dev",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Develop, review, and package Brotato mods with NewContentLoader, native resources, and targeted runtime checks.",
   "author": {
     "name": "AzSkills",
@@ -9,6 +9,7 @@
   "license": "MIT",
   "keywords": ["brotato", "mods", "newcontentloader", "mod-loader"],
   "skills": "./skills",
+  "hooks": "./hooks/brotato-hooks.json",
   "interface": {
     "displayName": "Brotato Mod Dev",
     "shortDescription": "Develop Brotato mods with NewContentLoader",

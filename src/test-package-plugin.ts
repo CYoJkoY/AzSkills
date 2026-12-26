@@ -257,7 +257,36 @@ try {
   assert.ok(brotatoDev);
   assert.equal(brotatoDev.kind, "standalone");
   assert.equal(catalog.plugins.find((entry) => entry.id === brotatoDev.id)?.parent, "engineering");
-  assert.equal(brotatoDev.hooks, null);
+  assert.equal(brotatoDev.hooks, "hooks/brotato-hooks.json");
+  const brotatoHooks = await readJson<{ hooks: Record<string, { hooks: { command: string }[] }[]> }>(
+    path.join(brotatoDev.directory, brotatoDev.hooks),
+  );
+  const gameRoot = path.join(temp, "renamed game");
+  const modRoot = path.join(gameRoot, "mods-unpacked", "Example-Mod", "items");
+  const otherRoot = path.join(modRoot, "Brotato");
+  await mkdir(otherRoot, { recursive: true });
+  const gameConfig = 'config_version=4\r\n\r\n[application]\r\nconfig/name="Brotato"\r\n';
+  await writeFile(path.join(gameRoot, "project.godot"), gameConfig);
+  const route = (cwd: string, hook_event_name = "UserPromptSubmit") => {
+    const result = spawnSync(process.execPath, [path.join(brotatoDev.directory, "scripts/project-context.mjs")], {
+      input: JSON.stringify({ cwd, hook_event_name, prompt: "修复道具效果" }), encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  for (const event of ["SessionStart", "UserPromptSubmit"]) {
+    assert.equal(brotatoHooks.hooks[event]?.[0]?.hooks[0]?.command, 'node "${PLUGIN_ROOT}/scripts/project-context.mjs"');
+    const output = JSON.parse(route(event === "SessionStart" ? gameRoot : modRoot, event)).hookSpecificOutput;
+    assert.equal(output.hookEventName, event);
+    assert.match(output.additionalContext, /brotato-mod-dev first/);
+    assert.match(output.additionalContext, /godot-3-dev/);
+  }
+  for (const config of [gameConfig.replace("Brotato", "Other"), gameConfig.replace("=4", "=5"), gameConfig.replace("application", "debug"), ""]) {
+    await writeFile(path.join(otherRoot, "project.godot"), config);
+    assert.equal(route(otherRoot), "");
+  }
+  assert.equal(route(gameRoot, "PreToolUse"), "");
+  assert.equal(route(""), "");
   const brotatoSkill = await readFile(brotatoDev.skillEntry, "utf8");
   for (const reference of [
     "references/new-content-loader.md",
