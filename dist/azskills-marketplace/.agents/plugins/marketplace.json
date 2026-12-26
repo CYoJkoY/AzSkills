@@ -246,6 +246,18 @@
       "category": "Developer Tools"
     },
     {
+      "name": "headroom",
+      "source": {
+        "source": "local",
+        "path": "./plugins/headroom"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
       "name": "zig-dev",
       "source": {
         "source": "local",

@@ -193,11 +193,39 @@ try {
     assert.notEqual(response.decision, "block");
     assert.notEqual(response.hookSpecificOutput?.permissionDecision, "deny");
     assert.equal(response.hookSpecificOutput?.updatedInput, undefined);
-    const server = spawn(process.execPath, engine.args, { cwd: plugin("context-mode"),
-      env: { ...env, PATH: path.join(scratch, "no package managers") }, stdio: "pipe", windowsHide: true });
+    const adapter = path.join(plugin("context-mode"), "scripts/hook.mjs");
+    for (const phase of ["PreToolUse", "PostToolUse"]) {
+      const matcher = new RegExp(context.hooks[phase][0].matcher);
+      for (const tool of ["exec_command", "shell_command", "functions.exec_command", "Bash"]) assert.match(tool, matcher);
+    }
+    const start = spawnSync(process.execPath, [adapter], { cwd: scratch, encoding: "utf8", env,
+      input: JSON.stringify({ hook_event_name: "SessionStart", session_id: sessionId, cwd: scratch, transcript_path: transcript }) });
+    assert.equal(start.status, 0, start.stderr);
+    assert.match(JSON.parse(start.stdout).hookSpecificOutput.additionalContext, /ctx_search.*RTK.*Headroom.*TokenEconomizer/s);
+    const native = spawnSync(process.execPath, [adapter], { cwd: scratch, encoding: "utf8", env,
+      input: JSON.stringify({ hook_event_name: "PreToolUse", session_id: sessionId, cwd: scratch, transcript_path: transcript,
+        tool_name: "functions.exec_command", tool_input: { cmd: "Get-Content fixture.txt" } }) });
+    assert.equal(native.status, 0, native.stderr);
+    const advice = JSON.parse(native.stdout).hookSpecificOutput;
+    assert.match(advice.additionalContext, /ctx_/);
+    assert.equal(advice.updatedInput, undefined);
+    assert.equal(advice.permissionDecision, undefined);
+    const { resolveUv } = await import(pathToFileURL(path.join(plugin("headroom"), "scripts/run.mjs")).href);
+    await assert.rejects(resolveUv({ env: { PATH: "", AZSKILLS_HEADROOM_HOME: scratch }, platform: "win32", arch: "x64",
+      run: () => ({ status: 1, stderr: "missing gh" }) }), /missing gh/);
+    await verifyServer(false);
+    if (process.env.AZSKILLS_HEADROOM_LIVE === "1") await verifyServer(true);
+  } else {
+    console.log("Context Mode MCP runtime check skipped: requires Node 24.15+.");
+  }
+
+  async function verifyServer(live: boolean) {
+    const headroom = (await json(path.join(plugin("headroom"), ".codex-plugin/mcp.json"))).mcpServers.headroom;
+    const server = spawn(process.execPath, live ? headroom.args : engine.args, { cwd: plugin(live ? "headroom" : "context-mode"),
+      env: live ? process.env : { ...env, PATH: path.join(scratch, "no package managers") }, stdio: "pipe", windowsHide: true });
     const text = createInterface({ input: server.stdout });
     const pending = text[Symbol.asyncIterator]();
-    const timer = setTimeout(() => server.kill(), 10_000);
+    const timer = setTimeout(() => server.kill(), live ? 300_000 : 10_000);
     const closed = new Promise((resolve) => server.once("close", resolve));
     let stderr = "";
     server.stderr.on("data", (chunk: Buffer) => { stderr += chunk.toString(); });
@@ -217,6 +245,19 @@ try {
       await rpc("initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "azskills", version: "1" } }, 1);
       await rpc("notifications/initialized", {});
       const tools = await rpc("tools/list", {}, 2);
+      if (live) {
+        for (const name of ["headroom_compress", "headroom_retrieve", "headroom_stats"]) assert.ok(tools.tools.some((tool: { name: string }) => tool.name === name));
+        const content = JSON.stringify(Array.from({ length: 500 }, (_, id) => ({ id, status: "OK", route: "/foo/bar", time: 52 })));
+        const packed = await rpc("tools/call", { name: "headroom_compress", arguments: { content } }, 3);
+        assert.ok(!packed.isError, JSON.stringify(packed).slice(0, 400));
+        const output = packed.content[0].text;
+        const identifier = /^id=(\w+)/.exec(output)?.[1];
+        assert.ok(identifier && output.length < content.length);
+        const restored = await rpc("tools/call", { name: "headroom_retrieve", arguments: { identifier, length: content.length } }, 4);
+        assert.equal(restored.content[0].text, content);
+        console.log(`Headroom round trip: ${content.length} -> ${output.length} characters`);
+        return;
+      }
       for (const name of ["ctx_stats", "ctx_index", "ctx_search"]) assert.ok(tools.tools.some((tool: { name: string }) => tool.name === name));
       const stats = await rpc("tools/call", { name: "ctx_stats", arguments: {} }, 3);
       assert.notEqual(stats.isError, true);
@@ -227,13 +268,12 @@ try {
       assert.notEqual(search.isError, true, JSON.stringify(search));
       assert.match(JSON.stringify(search.content), new RegExp(`${distinctive} verifies local indexing`));
     } finally {
-      clearTimeout(timer);
       text.close();
-      server.kill();
+      server.stdin.end();
+      if (!live) server.kill();
       await closed;
+      clearTimeout(timer);
     }
-  } else {
-    console.log("Context Mode MCP runtime check skipped: requires Node 24.15+.");
   }
 } finally {
   assert.ok(scratch.startsWith(tempParent + path.sep));

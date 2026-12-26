@@ -33,6 +33,7 @@ body:
         - context-mode
         - rtk
         - tokeneconomizer
+        - headroom
         - zig-dev
         - application-architecture (alias)
         - frontend-architecture (alias)
