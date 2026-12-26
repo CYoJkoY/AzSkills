@@ -5,7 +5,7 @@ description: Check the AzSkills TokenEconomizer profile, its local repository fa
 
 # TokenEconomizer
 
-Reuse applicable startup facts before running discovery commands. Confirm stale or conflicting facts against the current workspace. Per-tool results belong to the calling tool; accounting runs at session boundaries.
+Reuse applicable startup facts before running discovery commands. Confirm stale or conflicting facts against the current workspace. The lightweight Node PostToolUse observer advises routing for large raw results without rewriting output or starting Python. Accounting runs at session boundaries.
 
 Leave routine shell summaries to RTK, large searchable reads to Context Mode and repetitive structured payloads to Headroom when available. Do not reprocess their summaries.
 

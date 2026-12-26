@@ -50,9 +50,14 @@ For large approved reads start with `ctx_index` by path and `ctx_search` or
 use `ctx_execute` with a narrow query. Keep exact evidence raw.
 
 For a one-shot Git summary, call `node "<rtk-root>/scripts/resolve.mjs" status`,
-`changes` or `history`. Context Mode skips these commands and explicit RTK calls
-before invoking its upstream hooks. TokenEconomizer no longer starts Python after
-every tool call: consult its startup facts first and let the session fold do accounting.
+`changes` or `history`. Add `--original <new-absolute-path>` to save the exact
+stdout from a single Git execution before filtering it. The receipt includes a
+SHA-256 hash and byte count; the preview is capped at 4096 bytes. Existing files
+are never overwritten. Index that original path with Context Mode for follow-up
+searches. Without this option an RTK summary is not a recoverable original.
+Context Mode forwards RTK events to its native hooks instead of skipping them.
+TokenEconomizer observes each result in Node, without starting Python, and offers
+a brief routing hint only for large raw results. Session folds still do accounting.
 
 For a search after compression, call `headroom_retrieve` with `for_index=true`,
 `identifier`, `offset` and `length`. After confirming the slice is suitable for
@@ -68,6 +73,10 @@ setup failure; diagnose with `node "<headroom-root>/scripts/run.mjs" --version`.
 Call `headroom_compress` with raw `content`, then `headroom_retrieve` with
 the returned id as `identifier`, character offset and length. The adapter keeps
 up to 32 originals and 8 MiB total in process memory, oldest evicted first.
+Its default preview is limited to 4096 characters (`preview_chars` is adjustable)
+and includes the original SHA-256 hash. Recover the full original in character
+slices and compare the hash before treating recovery as complete. Keep the source
+when recovery must survive a restart; previews and search excerpts are not originals.
 After eviction or restart reread the source. `headroom_stats` counts characters,
 not billed tokens. Do not paste large files into chat just to compress them.
 
@@ -106,9 +115,9 @@ not billed tokens. Do not paste large files into chat just to compress them.
    as private. Upstream TokenEconomizer's separate state is not migrated.
 
 RTK summarizes at the command, Context Mode indexes/retrieves large data, and
-TokenEconomizer learns from session events. Use RTK **or** Context Mode for a
-given output, not both by default. The combination needs no hook order: RTK
-never rewrites; TokenEconomizer has no per-tool hooks, never blocks or continues
+TokenEconomizer learns from session events. Use one lossy preview per output;
+observation and indexing of its original may follow that preview. The combination
+needs no hook order: RTK never rewrites; TokenEconomizer's per-tool observer never blocks or continues
 `Stop`, and never changes the tool catalog. Its profile enforces `envfacts` and
 turns off automatic pruning, the loop judge, feedback prompts, model side calls,
 repomap, and history import. Those upstream features are not supported by the

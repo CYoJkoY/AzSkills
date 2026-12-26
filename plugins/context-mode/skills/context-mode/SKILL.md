@@ -5,6 +5,8 @@ description: Use the Context Mode Codex MCP server to index and search large loc
 
 # Context Mode
 
+RTK events still reach native Context Mode hooks. Index a saved RTK `--original` path for exact follow-up evidence; observation is not a second compression. Search excerpts are selected original text, not the full original. Read the source for complete exact output.
+
 - For a Headroom handoff, accept only an authorized original slice from `headroom_retrieve` with `for_index=true`. Pass its `content` and `source` to `ctx_index`, then scope `ctx_search` to that source. Reuse existing indexed sources instead of fetching them again.
 
 - Before large authorized reads, prefer `ctx_execute` or `ctx_batch` with a narrow query, or `ctx_index` by path then `ctx_search`. Native shell output is not automatically hidden. Leave repetitive raw JSON to Headroom and environment facts to TokenEconomizer when available. Never reduce the same output twice.

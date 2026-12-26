@@ -44,7 +44,7 @@ const mcp = (await json(path.join(plugin("context-mode"), ".codex-plugin/mcp.jso
 assert.deepEqual(Object.keys(mcp), ["context-mode"]);
 assert.equal(mcp["context-mode"].default_tools_approval_mode, undefined);
 assert.deepEqual(Object.keys(context.hooks).sort(), ["PostToolUse", "PreToolUse", "SessionStart", "UserPromptSubmit"]);
-assert.deepEqual(Object.keys(token.hooks).sort(), ["SessionEnd", "SessionStart", "Stop", "UserPromptSubmit"]);
+assert.deepEqual(Object.keys(token.hooks).sort(), ["PostToolUse", "SessionEnd", "SessionStart", "Stop", "UserPromptSubmit"]);
 assert.deepEqual(token, await json(path.join(root, "plugins/tokeneconomizer/hooks/codex.json")));
 assert.equal(token.hooks.SessionEnd[0].hooks[0].timeout, 3, "Codex caps SessionEnd hooks at 3 seconds");
 for (const groups of Object.values({ ...context.hooks, ...token.hooks, contextPostToolUse: context.hooks.PostToolUse,
@@ -148,7 +148,28 @@ delete (env as NodeJS.ProcessEnv).TE_SIDECALL;
 
 try {
   await testRtkRuntime(scratch);
+  const original = path.join(scratch, 'git original.txt');
+  const captured = spawnSync(process.execPath, [path.join(plugin('rtk'), 'scripts/resolve.mjs'), 'history', '--original', original], { cwd: root, encoding: 'utf8' });
+  assert.equal(captured.status, 0, captured.stderr);
+  const saved = await readFile(original);
+  const receipt = JSON.parse(captured.stdout.split('\n')[0]!);
+  assert.equal(receipt.sha256, createHash('sha256').update(saved).digest('hex'));
+  assert.deepEqual(saved, spawnSync('git', ['log', '--oneline', '-10'], { cwd: root }).stdout);
+  const collision = spawnSync(process.execPath, [path.join(plugin('rtk'), 'scripts/resolve.mjs'), 'history', '--original', original], { cwd: root, encoding: 'utf8' });
+  assert.notEqual(collision.status, 0);
+  assert.deepEqual(await readFile(original), saved);
   const command = path.join(plugin("tokeneconomizer"), "scripts/run.mjs");
+  const observed = spawnSync(process.execPath, [command, 'hook'], { input: JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'functions.exec_command', tool_response: 'x'.repeat(16001) }), encoding: 'utf8', env: { ...env, TE_PYTHON: 'missing-python' } });
+  assert.equal(observed.status, 0);
+  assert.match(JSON.parse(observed.stdout).hookSpecificOutput.additionalContext, /Context Mode.*RTK.*Headroom/);
+  const { observe } = await import(pathToFileURL(path.join(plugin('tokeneconomizer'), 'scripts/observe.mjs')).href);
+  for (const payload of [
+    { tool_name: 'functions.exec_command', tool_response: 'small' },
+    { tool_name: 'mcp__context_mode__ctx_search', tool_response: 'x'.repeat(20000) },
+    { tool_name: 'mcp__headroom__headroom_compress', tool_response: 'x'.repeat(20000) },
+    { tool_name: 'functions.exec_command', tool_response: 'preview_only=true' + 'x'.repeat(20000) },
+    { tool_name: 'functions.exec_command', agent_id: 'child', tool_response: 'x'.repeat(20000) },
+  ]) assert.deepEqual(observe(payload), {});
   const transcript = path.join(scratch, "fixture.jsonl");
   const sessionId = "8ad0f66a-67cf-40dc-88c3-eeba1a222a01";
   await writeFile(transcript, "");
@@ -209,7 +230,9 @@ try {
         const routed = spawnSync(process.execPath, [adapter], { cwd: scratch, encoding: "utf8", env,
           input: JSON.stringify({ hook_event_name: phase, tool_name: "functions.exec_command", tool_input: { cmd } }) });
         assert.equal(routed.status, 0, routed.stderr);
-        assert.deepEqual(JSON.parse(routed.stdout), {}, cmd);
+        const upstreamResult = spawnSync(process.execPath, [path.join(plugin('context-mode'), 'upstream/hook.mjs'), '--agent', 'codex'], { cwd: scratch, encoding: 'utf8', env,
+          input: JSON.stringify({ hook_event_name: phase, tool_name: 'Bash', tool_input: { command: cmd } }) });
+        assert.deepEqual(JSON.parse(routed.stdout || '{}'), JSON.parse(upstreamResult.stdout || '{}'), cmd);
       }
     }
     const start = spawnSync(process.execPath, [adapter], { cwd: scratch, encoding: "utf8", env,
@@ -267,8 +290,17 @@ try {
         const output = packed.content[0].text;
         const identifier = /^id=(\w+)/.exec(output)?.[1];
         assert.ok(identifier && output.length < content.length);
+        assert.ok(output.length < 4500);
+        assert.match(output, new RegExp(`sha256=${createHash('sha256').update(content).digest('hex')}`));
         const restored = await rpc("tools/call", { name: "headroom_retrieve", arguments: { identifier, length: content.length } }, 4);
         assert.equal(restored.content[0].text, content);
+        const unknown = await rpc('tools/call', { name: 'headroom_retrieve', arguments: { identifier: 'unknown' } }, 7);
+        assert.equal(unknown.isError, true);
+        const unicode = '中文🦊\r\n'.repeat(300);
+        const unicodePacked = await rpc('tools/call', { name: 'headroom_compress', arguments: { content: unicode, preview_chars: 256 } }, 8);
+        const unicodeId = /^id=(\w+)/.exec(unicodePacked.content[0].text)![1];
+        const unicodeRestored = await rpc('tools/call', { name: 'headroom_retrieve', arguments: { identifier: unicodeId, length: unicode.length } }, 9);
+        assert.equal(unicodeRestored.content[0].text, unicode);
         const repeated = await rpc("tools/call", { name: "headroom_compress", arguments: { content: output } }, 5);
         assert.equal(repeated.isError, true);
         const slice = await rpc("tools/call", { name: "headroom_retrieve", arguments: { identifier, offset: 10, length: 190, for_index: true } }, 6);

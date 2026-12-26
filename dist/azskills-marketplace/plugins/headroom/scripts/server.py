@@ -1,6 +1,7 @@
 import json
 import re
 import sys
+from hashlib import sha256
 from collections import OrderedDict
 from importlib.metadata import version
 from threading import Lock
@@ -17,10 +18,12 @@ total_input = total_output = retained = 0
 
 
 @server.tool()
-def headroom_compress(content: str) -> str:
+def headroom_compress(content: str, preview_chars: int = 4096) -> str:
     """Compress raw repetitive text only, never RTK summaries or Context Mode excerpts."""
     global total_input, total_output, retained
-    if re.match(r'^id=[0-9a-f]{32} chars=\d+->\d+\r?\n', content):
+    if not 256 <= preview_chars <= 65536:
+        raise ValueError('preview_chars must be between 256 and 65536.')
+    if re.match(r'^id=[0-9a-f]{32} chars=\d+->\d+(?: [^\r\n]*)?\r?\n', content):
         raise ValueError('Already compressed. Use headroom_retrieve with the original id.')
     raw = content.encode('utf-8')
     if len(raw) > limit:
@@ -36,8 +39,10 @@ def headroom_compress(content: str) -> str:
         originals[identifier] = raw
         retained += len(raw)
         total_input += len(content)
-        total_output += len(output)
-        return f'id={identifier} chars={len(content)}->{len(output)}\n{output}'
+        preview = output[:preview_chars]
+        response = f'id={identifier} chars={len(content)}->{len(preview)} sha256={sha256(raw).hexdigest()} original_chars={len(content)} preview_only=true\n{preview}'
+        total_output += len(response)
+        return response
 
 
 @server.tool()

@@ -510,7 +510,7 @@
     {
       "id": "context-mode",
       "kind": "standalone",
-      "version": "2.2.26",
+      "version": "2.2.27",
       "source": "plugins/context-mode",
       "parent": "engineering",
       "license": "Elastic-2.0",
@@ -526,7 +526,7 @@
     {
       "id": "rtk",
       "kind": "standalone",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "source": "plugins/rtk",
       "parent": "engineering",
       "description": "Use RTK explicitly for compact read-only output with first-use runtime setup and no automatic command rewriting.",
@@ -540,7 +540,7 @@
     {
       "id": "tokeneconomizer",
       "kind": "standalone",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "source": "plugins/tokeneconomizer",
       "parent": "engineering",
       "description": "Learn lightweight repository facts and track Codex session usage locally without pruning tools or taking over turn completion.",
@@ -554,7 +554,7 @@
     {
       "id": "headroom",
       "kind": "standalone",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "source": "plugins/headroom",
       "parent": "engineering",
       "license": "MIT",

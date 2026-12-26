@@ -1,6 +1,6 @@
 {
   "name": "context-mode",
-  "version": "2.2.26",
+  "version": "2.2.27",
   "description": "Keep large outputs searchable and restore session context with Context Mode for Codex.",
   "repository": "https://github.com/mksglu/context-mode",
   "license": "Elastic-2.0",
