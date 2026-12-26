@@ -90,18 +90,15 @@ Requires Node.js 22.18 or later (23.6+ on Node 23, which enabled type stripping 
 For the full catalog including hooks, use the Codex plugin marketplace:
 
 ```sh
-node src/package-plugin.ts --output /path/to/fresh/exports
-codex plugin marketplace add /path/to/fresh/exports/azskills-marketplace
-```
-
-```sh
 codex plugin marketplace add https://github.com/CYoJkoY/AzSkills.git
 ```
 
 For local context management and output reduction, see the
 [Context Mode, RTK, Headroom and TokenEconomizer integration guide](docs/codex-context-integrations.md).
 
-The Git repository is a ready-to-use marketplace: it publishes the built catalog at `dist/azskills-marketplace/`, with a root manifest that points to it. The build writes `azskills-marketplace/.agents/plugins/marketplace.json` plus one self-contained directory per plugin under `plugins/<id>/`, and deterministic archives under `zips/<id>.zip`. Install the plugins you need from the marketplace; each plugin carries a narrow description and is matched on its own. These plugins ship hooks: `engineering` (one dispatcher process per event that runs GPT with Taste steering on session start, request, subagents, and agent results; the delivery-state guard that permits reviewer sub-agents only inside a review window, auto-approves repeated reads, tests, and a goal's own `--allow` patterns, restarts a dead loop, and continues an active goal; and a `PreToolUse` guard that keeps Windows terminal work on PowerShell 7 by blocking `cmd`, `bash`, `sh`, `wsl`, Git Bash, and Windows PowerShell 5.1), `scriptcat-mod-dev` (a `UserPromptSubmit` pointer to its `scriptcat-userscript` skill), and `design`, `visual-assets`, and `visual-production` (a `UserPromptSubmit` pointer to their router skill when an English or Chinese prompt looks visual). Review and trust the hooks when prompted. Hooks require Node.js 22.18 or newer on PATH (23.6+ on Node 23) and support installation paths containing spaces. The engineering delivery hooks replay the original prompt when a tool call or final reply repeats, and keep an active goal in `.azflow/goal.json` running through transient retries, budget extensions, and bounded review repairs until it finishes or stalls. See [marketplace setup, upgrades, and hook trust](#independent-plugin-versions).
+The Git repository publishes one root manifest pointing to the plugin bundles in `dist/azskills-marketplace/plugins/`. Build exports are not separate marketplaces. If `azskills` is already registered from Git, use `codex plugin marketplace upgrade azskills` instead of adding another source.
+
+Install the plugins you need from the marketplace; each plugin carries a narrow description and is matched on its own. These plugins ship hooks: `engineering` (one dispatcher process per event that runs GPT with Taste steering on session start, request, subagents, and agent results; the delivery-state guard that permits reviewer sub-agents only inside a review window, auto-approves repeated reads, tests, and a goal's own `--allow` patterns, restarts a dead loop, and continues an active goal; and a `PreToolUse` guard that keeps Windows terminal work on PowerShell 7 by blocking `cmd`, `bash`, `sh`, `wsl`, Git Bash, and Windows PowerShell 5.1), `scriptcat-mod-dev` (a `UserPromptSubmit` pointer to its `scriptcat-userscript` skill), and `design`, `visual-assets`, and `visual-production` (a `UserPromptSubmit` pointer to their router skill when an English or Chinese prompt looks visual). Review and trust the hooks when prompted. Hooks require Node.js 22.18 or newer on PATH (23.6+ on Node 23) and support installation paths containing spaces. The engineering delivery hooks replay the original prompt when a tool call or final reply repeats, and keep an active goal in `.azflow/goal.json` running through transient retries, budget extensions, and bounded review repairs until it finishes or stalls. See [marketplace setup, upgrades, and hook trust](#independent-plugin-versions).
 
 ## Use
 
@@ -147,13 +144,13 @@ You may name a workflow such as `plugins/architecture/frontend` or a legacy name
 
 Each catalog entry in `tools/catalog/plugins.json` carries its own semantic `version`, so a change to one plugin never republishes the others. Bumping `design` does not touch `engineering`, and an upgrade only refreshes the plugins that actually moved. When a stored installation still reports an older version, it is usually one plugin that was never rebuilt rather than the whole catalog.
 
-Bump one plugin, rebuild only that plugin under `dist/azskills-marketplace/plugins/<id>` and `dist/zips/<id>.zip`, then rewrite both marketplace manifests; every other plugin keeps its version, directory, and archive byte for byte:
+Bump one plugin, rebuild only that plugin under `dist/azskills-marketplace/plugins/<id>` and `dist/zips/<id>.zip`, then refresh the root marketplace manifest; every other plugin keeps its version, directory, and archive byte for byte:
 
 ```sh
 node src/bump-plugin.ts <plugin-id> <major|minor|patch|x.y.z> [--dry-run] [--no-verify]
 ```
 
-`--dry-run` prints the version change without writing, and `--no-verify` skips the isolated `check-marketplace.ts` and `test-package-plugin.ts` re-run. To rebuild every plugin from the current source after a cross-cutting edit, use `node src/package-plugin.ts --refresh` instead; that path republishes the whole catalog and is the one to use when no single plugin owns the change.
+`--dry-run` prints the version change without writing, and `--no-verify` skips the isolated `check-marketplace.ts` and `test-package-plugin.ts` re-run. To compare a fresh build with published bundles, use `node src/package-plugin.ts --output <fresh-directory>`. This does not change the registered marketplace.
 
 ## Workflow contracts
 

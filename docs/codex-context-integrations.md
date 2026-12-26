@@ -24,9 +24,10 @@ codex plugin add headroom@azskills
 ```
 
 If the remote marketplace is already registered, skip `marketplace add` and run
-`codex plugin marketplace upgrade azskills`. A checkout or export is an
-alternative source for local testing, not a second AzSkills registration. A
-cache path displayed for a remotely installed plugin is not a local marketplace.
+`codex plugin marketplace upgrade azskills`. Check `codex plugin marketplace list --json`:
+the single AzSkills source should be the Git URL. Only if it points to a local
+checkout, remove that registration with `codex plugin marketplace remove azskills`
+before adding the Git URL. A local cache root for a Git URL is normal.
 Restart Codex after installing or upgrading.
 For enabled hook plugins, use `/hooks` to inspect and trust only the expected
 entries from these packages; review them again after an update. Declining trust
@@ -47,6 +48,17 @@ Choose one reducer per payload. Context Mode recognizes `exec_command` and
 `shell_command` as well as `Bash`, but cannot retroactively hide shell output.
 For large approved reads start with `ctx_index` by path and `ctx_search` or
 use `ctx_execute` with a narrow query. Keep exact evidence raw.
+
+For a one-shot Git summary, call `node "<rtk-root>/scripts/resolve.mjs" status`,
+`changes` or `history`. Context Mode skips these commands and explicit RTK calls
+before invoking its upstream hooks. TokenEconomizer no longer starts Python after
+every tool call: consult its startup facts first and let the session fold do accounting.
+
+For a search after compression, call `headroom_retrieve` with `for_index=true`,
+`identifier`, `offset` and `length`. After confirming the slice is suitable for
+local storage, pass the returned JSON object to `ctx_index` and use that same
+`source` with `ctx_search`. This indexes original text, not an approximation.
+The index can outlive Headroom's cache. Without Context Mode use plain retrieval.
 
 Headroom starts an isolated Python 3.12 environment with `headroom-ai[mcp]==0.46.0`
 via uv on MCP startup. Missing uv is bootstrapped under `azskills/headroom`
@@ -96,7 +108,7 @@ not billed tokens. Do not paste large files into chat just to compress them.
 RTK summarizes at the command, Context Mode indexes/retrieves large data, and
 TokenEconomizer learns from session events. Use RTK **or** Context Mode for a
 given output, not both by default. The combination needs no hook order: RTK
-never rewrites; TokenEconomizer has no `PreToolUse`, never blocks or continues
+never rewrites; TokenEconomizer has no per-tool hooks, never blocks or continues
 `Stop`, and never changes the tool catalog. Its profile enforces `envfacts` and
 turns off automatic pruning, the loop judge, feedback prompts, model side calls,
 repomap, and history import. Those upstream features are not supported by the
@@ -104,8 +116,7 @@ AzSkills profile. The enabled features need no npm or pip packages. If Python
 is unavailable, the launcher skips the hook and prints its Python requirement.
 
 To roll back, run `codex plugin remove <plugin>@azskills` and restart Codex.
-To install a prior version, register the marketplace from a known-good checkout
-or export and reinstall. Uninstalling leaves existing RTK installations, the
+Uninstalling leaves existing RTK installations, the
 AzSkills RTK cache, and the other tools' local data in place. You can remove
 an unused AzSkills RTK version from the cache separately.
 

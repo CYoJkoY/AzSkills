@@ -6,6 +6,7 @@
  * rewritten. Standalone plugins under plugins/<id>/ are copied as authored.
  */
 
+import { execFileSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -253,6 +254,19 @@ export function marketplaceManifest(catalog: PluginCatalog, pluginPathPrefix: st
   };
 }
 
+const repositoryEntry = ".agents/plugins/marketplace.json";
+
+export async function readRepositoryManifest(root: string): Promise<string> {
+  try {
+    return await readFile(path.join(root, repositoryEntry), "utf8");
+  } catch (error) {
+    if (errorCode(error) !== "ENOENT") throw error;
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+    if (git("ls-files", "-t", "--", repositoryEntry).trim() !== "S " + repositoryEntry) throw error;
+    return git("show", ":" + repositoryEntry);
+  }
+}
+
 export async function publishRepositoryMarketplace(
   repoRoot: string,
   marketplaceDirectory: string,
@@ -269,9 +283,17 @@ export async function publishRepositoryMarketplace(
   if (relative === "" || relative.startsWith("..")) {
     throw new Error("Repository marketplace must be a directory below the repository root: " + marketplace);
   }
-  const manifestPath = path.join(base, ".agents/plugins/marketplace.json");
+  const manifestPath = path.join(base, repositoryEntry);
+  const serialized = JSON.stringify(marketplaceManifest(catalog, relative), null, 2) + "\n";
+  if (await stat(path.join(base, ".git")).catch(() => null)) {
+    const current = await readRepositoryManifest(base).catch((error: unknown) => {
+      if (errorCode(error) !== "ENOENT") throw error;
+      return "";
+    });
+    if (current.replace(/\r\n/g, "\n") === serialized) return manifestPath;
+  }
   await mkdir(path.dirname(manifestPath), { recursive: true });
-  await writeFile(manifestPath, JSON.stringify(marketplaceManifest(catalog, relative), null, 2) + "\n", "utf8");
+  await writeFile(manifestPath, serialized, "utf8");
   return manifestPath;
 }
 
@@ -285,10 +307,6 @@ export async function packageMarketplace(repoRoot: string, outputDirectory: stri
   for (const entry of catalog.plugins) {
     plugins.push(await buildPlugin(base, entry.id, path.join(pluginsRoot, entry.id)));
   }
-  const marketplace = marketplaceManifest(catalog, "");
-  const manifestPath = path.join(output, ".agents/plugins/marketplace.json");
-  await mkdir(path.dirname(manifestPath), { recursive: true });
-  await writeFile(manifestPath, JSON.stringify(marketplace, null, 2) + "\n", "utf8");
   return { marketplace: output, plugins };
 }
 
@@ -317,11 +335,9 @@ if (isMain) {
       "Usage: node src/package-plugin.ts [--output <directory>] [--refresh]",
       "",
       "Builds one self-contained Codex plugin per catalog entry:",
-      "  <output>/azskills-marketplace/.agents/plugins/marketplace.json",
       "  <output>/azskills-marketplace/plugins/<id>/",
       "  <output>/zips/<id>.zip (deterministic archives)",
       "  --refresh is refused; choose a fresh output directory instead",
-      "  repository-local output also refreshes .agents/plugins/marketplace.json",
     ].join("\n"));
     process.exit(0);
   }
@@ -348,9 +364,6 @@ if (isMain) {
       for (const plugin of built.plugins) {
         const result = await writeZip(plugin.directory, path.join(zipRoot, plugin.id + ".zip"));
         files += result.files;
-      }
-      if (destination.startsWith(path.resolve(repositoryRoot) + path.sep)) {
-        await publishRepositoryMarketplace(repositoryRoot, destination);
       }
       console.log("Packaged " + built.plugins.length + " independent plugins into " + destination);
       console.log("Plugin archives: " + zipRoot + " (" + files + " files across " + built.plugins.length + " archives)");

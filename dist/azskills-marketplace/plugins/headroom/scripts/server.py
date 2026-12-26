@@ -1,3 +1,5 @@
+import json
+import re
 import sys
 from collections import OrderedDict
 from importlib.metadata import version
@@ -16,8 +18,10 @@ total_input = total_output = retained = 0
 
 @server.tool()
 def headroom_compress(content: str) -> str:
-    """Compress repetitive text. Retrieve originals by id before eviction or restart."""
+    """Compress raw repetitive text only, never RTK summaries or Context Mode excerpts."""
     global total_input, total_output, retained
+    if re.match(r'^id=[0-9a-f]{32} chars=\d+->\d+\r?\n', content):
+        raise ValueError('Already compressed. Use headroom_retrieve with the original id.')
     raw = content.encode('utf-8')
     if len(raw) > limit:
         raise ValueError('Split input into chunks of at most 8 MiB.')
@@ -37,14 +41,20 @@ def headroom_compress(content: str) -> str:
 
 
 @server.tool()
-def headroom_retrieve(identifier: str, offset: int = 0, length: int = 4096) -> str:
-    """Read original text by id, using character offsets and up to 65536 characters per call."""
+def headroom_retrieve(identifier: str, offset: int = 0, length: int = 4096, for_index: bool = False) -> str:
+    """Read up to 65536 original characters. for_index returns JSON arguments for ctx_index, without writing to an index."""
     if offset < 0 or not 1 <= length <= 65536:
         raise ValueError('Invalid offset or length.')
     with lock:
         if identifier not in originals:
             raise ValueError('Unknown or expired id. Read the original source again.')
-        return originals[identifier].decode('utf-8')[offset:offset + length]
+        content = originals[identifier].decode('utf-8')[offset:offset + length]
+        if for_index:
+            if not content:
+                raise ValueError('No original text at this offset.')
+            source = f'headroom-{identifier}-{offset}-{offset + len(content)}'
+            return json.dumps(dict(source=source, content=content), ensure_ascii=False)
+        return content
 
 
 @server.tool()

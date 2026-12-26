@@ -5,6 +5,17 @@ import { fileURLToPath } from 'node:url';
 const event = JSON.parse(await text(process.stdin));
 const name = event.tool_name?.replace(/^functions\./, '');
 const native = ['exec_command', 'shell_command'].includes(name);
+const shell = native || name === 'Bash';
+const command = String(event.tool_input?.cmd ?? event.tool_input?.command ?? '').trim();
+if (shell) {
+  const peer = /^(?:&\s*)?(?:\$RtkPath|(?:["'](?:[^"']*[\\/])?(?:rtk|headroom)(?:\.exe)?["']|(?:\S*[\\/])?(?:rtk|headroom)(?:\.exe)?))(?=\s|$)/i;
+  const setup = /^node(?:\.exe)?\s+.*[\\/](?:rtk|headroom|tokeneconomizer)[\\/].*[\\/](?:resolve|run)\.mjs["']?(?:\s|$)/i;
+  const summary = /^git\s+(?:status|diff\s+--(?:stat|shortstat|name-only)|log\s+--oneline)(?:\s|$)/i;
+  if (peer.test(command) || setup.test(command) || summary.test(command)) {
+    console.log('{}');
+    process.exit(0);
+  }
+}
 if (native) {
   event.tool_name = 'Bash';
   event.tool_input = { command: event.tool_input?.cmd ?? event.tool_input?.command ?? '' };
@@ -19,11 +30,11 @@ if (result.error) console.error(result.error.message);
 if (event.hook_event_name === 'SessionStart') {
   const reply = JSON.parse(result.stdout?.trim() || '{}');
   const output = reply.hookSpecificOutput ??= { hookEventName: 'SessionStart' };
-  const routing = 'For large authorized read-only work use Context Mode ctx_index by path then ctx_search, or ctx_execute/ctx_batch where permitted. Native shell output is not hidden. If available choose RTK for routine summaries, Headroom for repetitive raw JSON/logs, TokenEconomizer for environment facts. Never stack reducers or bypass approvals; preserve exact evidence.';
+  const routing = 'For authorized lookup use ctx_index by path then ctx_search. For one-shot command summaries use RTK; for raw repetitive payloads use Headroom; for environment facts consult TokenEconomizer first. To search compressed data pass only a retrieved original slice to ctx_index. Never stack reducers, bypass approvals or summarize exact evidence. Missing owner: use the native path.';
   output.additionalContext = [output.additionalContext, routing].filter(Boolean).join('\n');
   console.log(JSON.stringify(reply));
 } else if (native && event.hook_event_name === 'PreToolUse') {
-  const hint = /^(Get-Content|rg|Select-String)\s/i.test(event.tool_input.command.trim()) && !/-(?:First|Last|TotalCount|Tail|MaxCount)\s/i.test(event.tool_input.command)
+  const hint = /^(Get-Content|rg|Select-String)\s/i.test(command) && !/-(?:First|Last|TotalCount|Tail|MaxCount)\s/i.test(command)
     ? 'For further large authorized reads use ctx_index by path and ctx_search instead of returning the entire file.' : '';
   const additionalContext = JSON.parse(result.stdout?.trim() || '{}').hookSpecificOutput?.additionalContext || hint;
   if (additionalContext) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext } }));
