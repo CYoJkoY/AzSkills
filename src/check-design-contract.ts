@@ -57,6 +57,13 @@ assert.ok(read(baselinePath).includes("(apple-inspired-ui.md)"));
 const appleReference = read("plugins/ui-design/references/apple-inspired-ui.md");
 assert.match(appleReference, /developer\.apple\.com\/videos\/play\/wwdc2025\//);
 assert.ok(read("skills/modules/ui-design.md").includes("../../plugins/ui-design/references/apple-inspired-ui.md"));
+const calmReference = read("plugins/ui-design/references/calm-ui.md");
+for (const host of ["developer.apple.com", "m3.material.io", "fluent2.microsoft.design"]) {
+  assert.ok(calmReference.includes(host), "Missing calm UI source: " + host);
+}
+assert.ok(read("skills/modules/ui-design.md").includes("../../plugins/ui-design/references/calm-ui.md"));
+assert.ok(read(baselinePath).includes("(calm-ui.md)"));
+assert.ok(intelligence.includes("(../plugins/ui-design/references/calm-ui.md)"));
 const baselinePreview = read("plugins/ui-design/preview/index.html");
 for (const asset of ["baseline.css", "preview.js"]) {
   assert.ok(baselinePreview.includes('="' + asset + '"'), "Missing local preview asset: " + asset);
@@ -64,6 +71,10 @@ for (const asset of ["baseline.css", "preview.js"]) {
 }
 assert.doesNotMatch(baselinePreview, /(?:src|href)=["'](?:https?:)?\/\//i);
 const baselineCss = read("plugins/ui-design/preview/baseline.css");
+assert.match(baselinePreview, /class="landscape"[^>]*aria-hidden="true"[^>]*focusable="false"/);
+assert.equal((baselinePreview.match(/class="subject"/g) ?? []).length, 3);
+assert.match(baselineCss, /\.landscape\s*\{[^}]*pointer-events: none/);
+assert.match(baselineCss, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*button\s*\{ transition: none;/);
 const palette = (selector: string): Record<string, string> => {
   const start = baselineCss.indexOf(selector + " {");
   assert.ok(start >= 0, "Missing palette: " + selector);

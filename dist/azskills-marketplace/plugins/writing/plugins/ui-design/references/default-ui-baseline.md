@@ -5,9 +5,12 @@ from the task. The default is a way to make decisions, not a preset or a brand.
 The [interactive preview](../preview/index.html) shows two different outcomes:
 a field report queue and a reading guide.
 
-Its current presentation applies [Apple-inspired refinement](apple-inspired-ui.md)
-to one coherent workspace and a quiet reading surface. Reuse the reasoning when
-that direction is requested, not its sample blue palette or fictional identity.
+Its current presentation applies [calm UI synthesis](calm-ui.md) to an
+Apple-inspired workspace and a quiet reading surface: warm paper, jade selection,
+pine-ink dark mode and a river landscape confined to the opening. Reuse the
+reasoning when that direction is requested, not its sample palette or fictional
+identity. The [Apple-inspired refinement](apple-inspired-ui.md) records the
+preceding hierarchy work; the calm reference compares the later visual changes.
 
 ## Resolve what is already owned
 
