@@ -132,10 +132,8 @@ are components, not a page architecture.
 - Do not use saturated left bars or tinted boxes as the default treatment for
   quotes, notes, and callouts. Lead with type, spacing, a semantic label, or a
   quiet rule; use a stripe only for a real recurring distinction in the product.
-- For a featured quotation without an established project style, use the
-  [jade ripple](../../plugins/design-system/quote-ripple.svg) as a small opening
-  mark, not a sidebar. Align the source with the text. Move the mark above the
-  words on narrow screens. Keep routine citations and status notes unadorned.
+- Only featured quotes default to a [jade ripple](../../plugins/design-system/quote-ripple.svg)
+  beside the text (above on narrow screens). Align the source with the words.
 - Reject the habitual icon + uppercase label + rounded card treatment for every
   section. Choose each structure from its content relationship and task.
 - Establish readable type roles and a deliberate size/weight scale; check line
