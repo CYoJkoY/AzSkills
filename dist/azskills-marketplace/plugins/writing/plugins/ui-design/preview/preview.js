@@ -54,7 +54,9 @@ function updateGuidePosition() {
   const atEnd = scrollY > 0 && scrollY + innerHeight >= root.scrollHeight - 2;
   const target = guideHeadings.find((heading) => `#${heading.id}` === location.hash);
   let current = reached.at(-1) ?? guideHeadings[0];
-  if (atEnd) {
+  if (root.scrollHeight <= innerHeight) {
+    current = target ?? guideHeadings[0];
+  } else if (atEnd) {
     current = target && target.getBoundingClientRect().top >= 0 ? target : guideHeadings.at(-1);
   }
   for (const link of guideLinks) {

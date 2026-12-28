@@ -102,11 +102,11 @@ for (const [theme, queue, guide] of [
     for (const background of ["surface", "canvas", "selection"]) check(queue, status, background, 4.5);
   }
   for (const background of ["canvas", "surface"]) check(queue, "outline", background, 3);
-  for (const text of ["book-text", "book-muted", "identity"]) check(guide, text, "book", 4.5);
-  for (const background of ["bank", "water"]) check(guide, "book-text", background, 4.5);
-  check(guide, "focus", "book", 3);
-  check(guide, "book-muted", "bank", 3);
-  check(guide, "book-muted", "water", 3);
+  const diagram = { ...queue, ...guide };
+  for (const background of ["bank", "water"]) {
+    check(diagram, "text", background, 4.5);
+    check(diagram, "muted", background, 3);
+  }
 }
 
 for (const path of ["docs/assets/azskills-hero.svg", "docs/assets/azskills-hero-dark.svg", "docs/assets/readme/support-cta.svg", "docs/assets/readme/support-cta-dark.svg"]) {

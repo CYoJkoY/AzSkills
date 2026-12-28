@@ -25,8 +25,8 @@ The earlier [benchmark](ui-benchmark.md) measures review and reading tasks. Its
 the remaining visual weaknesses without changing that historical score.
 
 The subsequent [calm UI synthesis](calm-ui.md) adapts this workspace for an
-explicitly gentle brief and records its own visual rubric. Its warm-paper and
-jade presentation is a local art direction, not an Apple color recommendation.
+explicitly gentle brief and records its own visual rubric. Its jade selection
+and river illustrations are local choices, not Apple recommendations.
 
 | Visible weakness | Cost | Refinement |
 | --- | --- | --- |

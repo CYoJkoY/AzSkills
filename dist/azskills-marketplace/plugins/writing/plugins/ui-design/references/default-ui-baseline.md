@@ -6,8 +6,8 @@ The [interactive preview](../preview/index.html) shows two different outcomes:
 a field report queue and a reading guide.
 
 Its current presentation applies [calm UI synthesis](calm-ui.md) to an
-Apple-inspired workspace and a quiet reading surface: warm paper, jade selection,
-pine-ink dark mode and a river landscape confined to the opening. Reuse the
+workspace and a quiet reading surface: a clear neutral canvas, jade selection,
+pine-ink dark mode and small, subject-specific illustrations. Reuse the
 reasoning when that direction is requested, not its sample palette or fictional
 identity. The [Apple-inspired refinement](apple-inspired-ui.md) records the
 preceding hierarchy work; the calm reference compares the later visual changes.
@@ -79,7 +79,8 @@ Use the host components and map the states that can actually occur:
 | Error, offline, or partial | Say what failed or is incomplete, preserve input and useful existing content, and offer a truthful retry or recovery action. |
 | Success | Confirm the result where it matters; make the updated record or next action visible without moving focus unnecessarily. |
 
-For a work queue, put status filters and remaining work beside search. Keep the
+For a work queue, align progress, search, filters and rows on one scan path.
+Give evidence and the decision room beside that list, not below a banner. Keep the
 chosen filter after an action, update list and detail together, and put undo
 outside a panel that can disappear when the last record is handled. Distinguish
 “all work completed” from “no filter matches”. On narrow screens, open a selected
@@ -87,9 +88,12 @@ record as a detail view with a visible return action; return focus to that recor
 without clearing the query or filter. If the focused action disappears, move focus
 to the next detail or recovery action.
 
-For a reading guide, preserve section URLs across reload and browser history,
+For a reading guide, pair the figure with its explanation. Stack them in reading
+order when narrow; avoid a separate cover or a second frame around the page.
+Preserve section URLs across reload and browser history,
 open the correct view before positioning a target, and mark the current section
-without relying on color. Release a sticky contents list when space is tight.
+without relying on color, even when the entire guide fits without scrolling.
+Release a sticky reference when space is tight.
 Check the last heading in a short document: it may never reach the usual scroll
 threshold even at the end of the page.
 
