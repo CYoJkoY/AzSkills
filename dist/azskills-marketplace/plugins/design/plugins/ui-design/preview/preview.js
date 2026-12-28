@@ -18,12 +18,56 @@ theme.addEventListener("click", () => {
 });
 
 const examples = [...document.querySelectorAll(".switcher button")];
+const guideLinks = [...document.querySelectorAll(".reading-layout nav a")];
+const guideHeadings = guideLinks.map((link) => document.querySelector(link.getAttribute("href")));
+function showExample(id) {
+  for (const button of examples) {
+    const active = button.getAttribute("aria-controls") === id;
+    button.setAttribute("aria-pressed", String(active));
+    document.getElementById(button.getAttribute("aria-controls")).hidden = !active;
+  }
+}
+function showLocation() {
+  const heading = guideHeadings.find((item) => `#${item.id}` === location.hash);
+  showExample(heading || location.hash === "#guide" ? "guide" : "queue");
+  if (heading) heading.scrollIntoView();
+  updateGuidePosition();
+}
 for (const example of examples) {
   example.addEventListener("click", () => {
-    for (const button of examples) {
-      button.setAttribute("aria-pressed", String(button === example));
-      document.getElementById(button.getAttribute("aria-controls")).hidden = button !== example;
-    }
+    const id = example.getAttribute("aria-controls");
+    if (location.hash !== `#${id}`) history.pushState(null, "", `#${id}`);
+    showExample(id);
+    updateGuidePosition();
+  });
+}
+document.querySelector(".skip-link").addEventListener("click", (event) => {
+  event.preventDefault();
+  document.querySelector("#main").focus();
+});
+window.addEventListener("hashchange", showLocation);
+showLocation();
+function updateGuidePosition() {
+  if (document.querySelector("#guide").hidden) return;
+  const threshold = innerHeight / 3;
+  const reached = guideHeadings.filter((heading) => heading.getBoundingClientRect().top <= threshold);
+  const atEnd = scrollY > 0 && scrollY + innerHeight >= root.scrollHeight - 2;
+  const target = guideHeadings.find((heading) => `#${heading.id}` === location.hash);
+  let current = reached.at(-1) ?? guideHeadings[0];
+  if (atEnd) {
+    current = target && target.getBoundingClientRect().top >= 0 ? target : guideHeadings.at(-1);
+  }
+  for (const link of guideLinks) {
+    if (link.hash === `#${current.id}`) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  }
+}
+window.addEventListener("scroll", updateGuidePosition, { passive: true });
+window.addEventListener("resize", updateGuidePosition);
+for (const link of guideLinks) {
+  link.addEventListener("click", () => {
+    const heading = document.querySelector(link.hash);
+    heading.focus({ preventScroll: true });
   });
 }
 
@@ -51,6 +95,12 @@ const result = document.querySelector("#review-result");
 const review = document.querySelector("#review");
 const narrow = matchMedia("(max-width: 47.99rem)");
 const reviewed = new Set(["marker"]);
+const workbench = document.querySelector(".workbench");
+const filters = [...document.querySelectorAll("[data-filter]")];
+const undo = document.querySelector("#undo-review");
+let activeFilter = "all";
+let lastReview;
+let detailOpen = false;
 let selected = rows[0];
 
 function updateDetail() {
@@ -62,14 +112,18 @@ function updateDetail() {
   status.textContent = done ? "Reviewed" : "Needs review";
   status.toggleAttribute("data-reviewed", done);
   review.setAttribute("aria-disabled", String(done));
+  review.textContent = done ? "Reviewed" : "Mark reviewed";
 }
 
 function select(row) {
   selected.removeAttribute("aria-current");
   selected = row;
   selected.setAttribute("aria-current", "true");
-  result.textContent = "";
   updateDetail();
+}
+
+function syncLayout() {
+  workbench.toggleAttribute("data-detail", detailOpen && narrow.matches);
 }
 
 function filter() {
@@ -77,36 +131,90 @@ function filter() {
   const matches = rows.filter((row) => {
     const title = row.querySelector("strong").textContent;
     const location = row.querySelector(".metadata").textContent;
-    const matched = `${title} ${location}`.toLowerCase().includes(query);
+    const done = reviewed.has(row.dataset.report);
+    const statusMatches = activeFilter === "all" || (activeFilter === "reviewed" ? done : !done);
+    const matched = statusMatches && `${title} ${location}`.toLowerCase().includes(query);
     row.parentElement.hidden = !matched;
     return matched;
   });
   document.querySelector("#result-count").textContent = `${matches.length} ${matches.length === 1 ? "report" : "reports"}`;
   document.querySelector("#no-results").hidden = matches.length > 0;
+  const complete = activeFilter === "pending" && !query && reviewed.size === rows.length;
+  document.querySelector("#empty-title").textContent = complete ? "All reports reviewed" : "No matching reports";
+  document.querySelector("#empty-hint").textContent = complete ? "You’re ready for the next maintenance round." : "Try a trail name or report title, or change the status filter.";
   list.hidden = detail.hidden = matches.length === 0;
   if (matches.length && !matches.includes(selected)) select(matches[0]);
+  if (!matches.length) {
+    detailOpen = false;
+    syncLayout();
+  }
+  document.querySelector("#queue-progress").textContent = `${rows.length - reviewed.size} pending · ${reviewed.size} reviewed`;
 }
+
+function setFilter(value) {
+  activeFilter = value;
+  for (const button of filters) button.setAttribute("aria-pressed", String(button.dataset.filter === value));
+  filter();
+}
+for (const button of filters) button.addEventListener("click", () => setFilter(button.dataset.filter));
 
 search.addEventListener("input", filter);
 document.querySelector("#clear-search").addEventListener("click", () => {
   search.value = "";
-  filter();
+  setFilter("all");
   search.focus();
 });
 
 for (const row of rows) {
   row.addEventListener("click", () => {
     select(row);
-    if (narrow.matches) title.focus();
+    detailOpen = narrow.matches;
+    syncLayout();
+    if (narrow.matches) {
+      detail.scrollIntoView({ block: "start" });
+      title.focus({ preventScroll: true });
+    }
   });
 }
-document.querySelector("#back-to-reports").addEventListener("click", () => selected.focus());
+document.querySelector("#back-to-reports").addEventListener("click", () => {
+  detailOpen = false;
+  syncLayout();
+  selected.focus();
+});
+narrow.addEventListener("change", () => {
+  detailOpen = narrow.matches && !detail.hidden && detail.contains(document.activeElement);
+  syncLayout();
+  if (narrow.matches && detailOpen) title.focus();
+});
 
 review.addEventListener("click", () => {
   const key = selected.dataset.report;
   if (reviewed.has(key)) return;
+  lastReview = { row: selected, query: search.value, filter: activeFilter };
   reviewed.add(key);
   selected.querySelector(".record-status").textContent = "Reviewed";
+  selected.querySelector(".record-status").setAttribute("data-reviewed", "");
   updateDetail();
-  result.textContent = "Report marked reviewed.";
+  const reportName = title.textContent;
+  undo.hidden = false;
+  filter();
+  result.textContent = `${reportName} marked reviewed.`;
+  if (detail.hidden) undo.focus();
+  else if (selected !== lastReview.row) title.focus();
 });
+undo.addEventListener("click", () => {
+  if (!lastReview) return;
+  reviewed.delete(lastReview.row.dataset.report);
+  lastReview.row.querySelector(".record-status").textContent = "Needs review";
+  lastReview.row.querySelector(".record-status").removeAttribute("data-reviewed");
+  select(lastReview.row);
+  search.value = lastReview.query;
+  setFilter(lastReview.filter);
+  lastReview = undefined;
+  undo.hidden = true;
+  result.textContent = `${title.textContent} returned to Needs review.`;
+  if (narrow.matches && !detailOpen) selected.focus();
+  else review.focus();
+});
+for (const row of rows) row.querySelector(".record-status").toggleAttribute("data-reviewed", reviewed.has(row.dataset.report));
+filter();

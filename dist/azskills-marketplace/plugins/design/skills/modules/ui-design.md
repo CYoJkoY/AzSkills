@@ -1,7 +1,7 @@
 ---
 name: ui-design
 description: Design, build, refine, review, and animate production interfaces with one visual thesis, a token-based system, complete states, responsive behavior, accessibility, purposeful motion, and rendered visual QA. Use for web apps, dashboards, tools, settings, forms, and component libraries.
-version: 3.0.0
+version: 3.1.0
 status: module
 family: interface
 modes: [build, refine, review, system, motion, motion-review, motion-audit, motion-pattern, svg]
@@ -69,6 +69,14 @@ before styling. Use it to fill unowned decisions, not to replace an existing
 system. With no authoritative direction, choose from the primary task and ship
 one complete baseline; do not stop at a moodboard or put routine visual choices
 back on the user. In `refine`, use it only within the diagnosed scope.
+
+For a comparative review, choose references for the same task and product
+constraints. Test the current flow before editing: record a visible symptom,
+its cost to the user, and a repeatable check. If scoring is requested, define
+the criteria and weights first, then repeat the same checks after the change.
+Separate observed behavior from documented patterns and untested assumptions.
+Use the [worked comparison](../../plugins/ui-design/references/ui-benchmark.md)
+as an example of the method, not a universal checklist or target score.
 
 ### 2. Lock one visual thesis
 

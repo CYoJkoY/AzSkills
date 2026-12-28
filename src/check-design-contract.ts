@@ -83,7 +83,9 @@ for (const [theme, queue, guide] of [
     check(queue, "focus", background, 3);
   }
   for (const background of ["action", "hover", "press"]) check(queue, "on-action", background, 4.5);
-  for (const status of ["review", "reviewed"]) check(queue, status, "surface", 4.5);
+  for (const status of ["review", "reviewed"]) {
+    for (const background of ["surface", "canvas", "selection"]) check(queue, status, background, 4.5);
+  }
   for (const background of ["canvas", "surface"]) check(queue, "outline", background, 3);
   for (const text of ["book-text", "book-muted", "identity"]) check(guide, text, "book", 4.5);
   for (const background of ["bank", "water"]) check(guide, "book-text", background, 4.5);

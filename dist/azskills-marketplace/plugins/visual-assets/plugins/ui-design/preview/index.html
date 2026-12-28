@@ -24,13 +24,20 @@
       <header class="intro">
         <p class="eyebrow">North Fork · Ranger desk</p>
         <h1 id="queue-title">Field reports</h1>
-        <p>Check trail observations before the next maintenance round.</p>
       </header>
       <div class="workbench">
         <section class="records" aria-labelledby="reports-title">
-          <h2 id="reports-title">Review queue</h2>
+          <div class="queue-heading">
+            <h2 id="reports-title">Review queue</h2>
+            <p id="queue-progress" class="metadata">2 pending · 1 reviewed</p>
+          </div>
           <label for="search">Search reports</label>
           <input id="search" type="search" placeholder="Try “bridge”" autocomplete="off" aria-controls="report-list">
+          <div class="filters" role="group" aria-label="Review status">
+            <button class="quiet" type="button" data-filter="all" aria-pressed="true">All</button>
+            <button class="quiet" type="button" data-filter="pending" aria-pressed="false">Needs review</button>
+            <button class="quiet" type="button" data-filter="reviewed" aria-pressed="false">Reviewed</button>
+          </div>
           <p id="result-count" class="metadata" role="status">3 reports</p>
           <ul id="report-list" class="report-list">
             <li>
@@ -53,23 +60,28 @@
             </li>
           </ul>
           <div id="no-results" class="empty" hidden>
-            <h3>No matching reports</h3>
-            <p>Try a trail name or report title.</p>
-            <button id="clear-search" class="quiet" type="button">Clear search</button>
+            <h3 id="empty-title">No matching reports</h3>
+            <p id="empty-hint">Try a trail name or report title, or change the status filter.</p>
+            <button id="clear-search" class="quiet" type="button">Show all reports</button>
           </div>
         </section>
-        <section id="report-detail" class="detail" aria-label="Selected report">
-          <p class="eyebrow" id="detail-reference">Report 014 · Cedar Loop</p>
-          <h2 id="detail-title" tabindex="-1">Loose bridge plank</h2>
-          <p id="detail-status" class="review-state">Needs review</p>
-          <div class="observation">
-            <h3>Field observation</h3>
-            <p id="detail-note">The first plank on the east approach lifts underfoot. Check its fixings before the next scheduled inspection.</p>
+        <div class="decision">
+          <section id="report-detail" class="detail" aria-label="Selected report">
+            <button id="back-to-reports" class="quiet back" type="button">Back to report list</button>
+            <p class="eyebrow" id="detail-reference">Report 014 · Cedar Loop</p>
+            <h2 id="detail-title" tabindex="-1">Loose bridge plank</h2>
+            <p id="detail-status" class="review-state">Needs review</p>
+            <div class="observation">
+              <h3>Field observation</h3>
+              <p id="detail-note">The first plank on the east approach lifts underfoot. Check its fixings before the next scheduled inspection.</p>
+            </div>
+            <button id="review" class="action" type="button" aria-disabled="false">Mark reviewed</button>
+          </section>
+          <div class="review-feedback">
+            <p class="metadata" id="review-result" role="status"></p>
+            <button id="undo-review" class="quiet" type="button" hidden>Undo last review</button>
           </div>
-          <button id="review" class="action" type="button" aria-disabled="false">Mark reviewed</button>
-          <p class="metadata" id="review-result" role="status"></p>
-          <button id="back-to-reports" class="quiet back" type="button">Back to report list</button>
-        </section>
+        </div>
       </div>
     </section>
 
