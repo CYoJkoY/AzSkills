@@ -24,6 +24,10 @@ The earlier [benchmark](ui-benchmark.md) measures review and reading tasks. Its
 90/100 result does not establish aesthetic excellence. This pass addresses
 the remaining visual weaknesses without changing that historical score.
 
+The subsequent [calm UI synthesis](calm-ui.md) adapts this workspace for an
+explicitly gentle brief and records its own visual rubric. Its warm-paper and
+jade presentation is a local art direction, not an Apple color recommendation.
+
 | Visible weakness | Cost | Refinement |
 | --- | --- | --- |
 | Separate navigation and repeated outlined buttons competed with the content. | Scanning the chrome took attention from the selected report. | Put view switching in the header. Group mutually exclusive choices, use a tonal selected segment, and reserve the solid action color for the review decision. |

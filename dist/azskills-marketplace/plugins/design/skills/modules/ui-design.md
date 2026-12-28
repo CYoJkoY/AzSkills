@@ -1,7 +1,7 @@
 ---
 name: ui-design
 description: Design, build, refine, review, and animate production interfaces with one visual thesis, a token-based system, complete states, responsive behavior, accessibility, purposeful motion, and rendered visual QA. Use for web apps, dashboards, tools, settings, forms, and component libraries.
-version: 3.1.0
+version: 3.2.0
 status: module
 family: interface
 modes: [build, refine, review, system, motion, motion-review, motion-audit, motion-pattern, svg]
@@ -75,6 +75,15 @@ When Apple-like refinement is requested, use the
 content before chrome, grouped controls, coherent geometry and proportionate
 type. Adapt those principles to the host, not Apple's branding or a blanket
 glass effect. Judge visual elegance separately from successful task completion.
+
+For a gentle, peaceful or relaxed direction, use the
+[calm UI synthesis](../../plugins/ui-design/references/calm-ui.md) to translate
+the mood into hierarchy, readable tonal roles and immediate, quiet feedback.
+Learn from Apple, Material and Fluent without mixing their component skins.
+Use supplied style references selectively; protect contrast and task density,
+keep natural imagery out of working text, and never infer elderly usability
+from a calm appearance. These choices fill unowned decisions, not the host's
+existing identity or platform contracts.
 
 For a comparative review, choose references for the same task and product
 constraints. Test the current flow before editing: record a visible symptom,

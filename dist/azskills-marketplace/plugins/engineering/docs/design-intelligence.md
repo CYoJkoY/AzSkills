@@ -14,6 +14,16 @@ over any example. With no stronger direction, start calm, restrained and refined
 soft, low-chroma surfaces with enough light and color to feel alive, clear text,
 generous whitespace, deliberate spacing and one obvious focal point.
 
+When the brief asks for gentleness, peacefulness or a relaxed feel, make that
+calmness structural: stable layouts, comfortable reading measures, restrained
+tonal separation and immediate, predictable actions. Warmth may come from paper
+neutrals or low-chroma natural colors; do not wash out text, hide controls or
+slow down tasks to imply softness. The
+[calm UI synthesis](../plugins/ui-design/references/calm-ui.md) compares Apple,
+Material and Fluent principles with supplied stylistic references. It is a
+scoped decision aid, not a universal palette, and does not establish suitability
+for older users without user testing.
+
 Seek the precision of Apple and the product simplicity of Linear as craft
 references, without copying their identity. Elegance and a sense of lasting
 substance come from proportion, typography and measured tonal depth. Avoid

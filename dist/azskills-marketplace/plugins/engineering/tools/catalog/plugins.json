@@ -218,7 +218,7 @@
     {
       "id": "design",
       "kind": "module",
-      "version": "7.19.1",
+      "version": "7.20.0",
       "modules": [
         "design-system",
         "ui-design",
