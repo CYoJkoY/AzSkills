@@ -113,7 +113,7 @@ Default uses cinnabar; hover mixes 88% cinnabar with primary ink; active uses
 78%. Both themes use this rule, darkening in light mode and lightening in dark.
 On-accent text uses canvas paper/ink, verified against every action state.
 
-Selected surfaces use overlay paper, a strong border and a non-color marker.
+Selected surfaces use one even tint and a heavier label or icon stroke.
 Focus uses a solid 2px indigo outline with 2px offset, without glow.
 Success, warning and danger map to moss, ochre and cinnabar respectively;
 words and glyphs distinguish destructive/error states from primary actions.
@@ -217,7 +217,7 @@ Changing density must not hide labels, remove focus indicators, or reduce touch 
 
 ```text
 App shell          → workbench canvas + fixed/anchored navigation regions
-Activity rail      → compact, labelled navigation with active marker
+Activity rail      → compact, labelled navigation with a stronger current icon
 Sidebar            → dense tree/list, search/filter header, collapse affordance
 Primary content    → readable line length, strong heading hierarchy, contextual toolbar
 Auxiliary panel    → optional, resizable/collapsible, meaningful empty state
@@ -225,7 +225,7 @@ Status bar         → concise context and operation state
 Primary action     → accent background, explicit verb label
 Secondary action   → neutral surface + border
 Input              → visible label, clear focus, error/help text
-Selected item      → surface-active + accent marker + non-color cue
+Selected item      → selected tint + stronger label or icon weight
 Focus              → 2px visible outline with sufficient offset and contrast
 Error/success      → semantic color + icon/label; never color alone
 ```
@@ -254,11 +254,14 @@ Sizes       16px dense rows | 20px toolbar and list | 24px headers and empty sta
 Selection has two tiers, adapted from how figure editors separate a primitive object from a grouped composition:
 
 ```text
-Simple selection    one accent rail or 1px outline plus one non-colour cue (check, glyph, count) on the item
-Grouped selection   accent outline on the container, a marker on each editable child, and a count badge
+Simple selection    one continuous tint + stronger label or icon stroke
+Grouped selection   tint the group once; show the group name, count and members
 ```
 
-A group outline with no visible children is a bug: if the parts are not independently actionable, it is a simple selection. Colour never carries the difference alone.
+Keep the same insets and alignment at rest and when selected. Do not stack a
+leading stripe, inset outline, corner marks or decorative check on the fill.
+Keep genuine checkboxes and editing handles when they perform a task. Focus
+is independent: retain the keyboard ring and a system cue in forced colors.
 
 ## Terminal / TUI contract
 
@@ -612,7 +615,7 @@ this identity document does not introduce a parallel timing scale.
 - [ ] No new framework or runtime dependency was introduced.
 - [ ] Spacing resolves to `--wb-space-*`; no off-ramp gap or padding survives review.
 - [ ] Icons follow the 24px grid and stroke compensation; no toolbar mixes fill and outline.
-- [ ] Selection exposes a non-colour cue; grouped selection shows child markers and a count.
+- [ ] Selection has a non-colour cue without offset edges; groups show members and a count.
 - [ ] The scenario matrix was applied: no workbench chrome reached slides, identity, or editorial surfaces.
 - [ ] The default needs no attribute; explicit editorial is compatible; workbench shares its palette.
 - [ ] The TUI preview passes `node plugins/design-system/tui/preview.ts --check` across 40-160 columns.
