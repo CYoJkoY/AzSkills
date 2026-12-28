@@ -65,10 +65,9 @@ unless the task explicitly replaces it.
 
 For `build`, `refine`, and `system`, resolve the
 [default UI baseline](../../plugins/ui-design/references/default-ui-baseline.md)
-before styling. Use it to fill unowned decisions, not to replace an existing
-system. With no authoritative direction, choose from the primary task and ship
-one complete baseline; do not stop at a moodboard or put routine visual choices
-back on the user. In `refine`, use it only within the diagnosed scope.
+before styling. Fill only unowned decisions, within the diagnosed scope for
+`refine`. Without direction, ship one task-led baseline, not a moodboard or a
+request for the user to choose routine details.
 
 When Apple-like refinement is requested, use the
 [Apple-inspired decisions](../../plugins/ui-design/references/apple-inspired-ui.md):
@@ -76,14 +75,14 @@ content before chrome, grouped controls, coherent geometry and proportionate
 type. Adapt those principles to the host, not Apple's branding or a blanket
 glass effect. Judge visual elegance separately from successful task completion.
 
-For a gentle, peaceful or relaxed direction, use the
-[calm UI synthesis](../../plugins/ui-design/references/calm-ui.md) to translate
-the mood into hierarchy, readable tonal roles and immediate, quiet feedback.
-Learn from Apple, Material and Fluent without mixing their component skins.
-Use supplied style references selectively; protect contrast and task density,
-keep natural imagery out of working text, and never infer elderly usability
-from a calm appearance. These choices fill unowned decisions, not the host's
-existing identity or platform contracts.
+For gentle or relaxed briefs, use the [calm UI synthesis](../../plugins/ui-design/references/calm-ui.md).
+Draw selectively from Apple, Material, Fluent and supplied references. Preserve
+contrast, density and immediate feedback. Keep subject imagery outside text;
+warmth needs no paper effect. Never infer elderly usability from appearance.
+
+Follow task order. Align comparisons, put evidence beside decisions and use
+proximity before containers. On narrow screens preserve sequence and a way
+back. Check where the first useful item lands, not just whether the page fits.
 
 For a comparative review, choose references for the same task and product
 constraints. Test the current flow before editing: record a visible symptom,

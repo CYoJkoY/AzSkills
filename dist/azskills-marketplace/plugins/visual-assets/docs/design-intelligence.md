@@ -16,11 +16,13 @@ generous whitespace, deliberate spacing and one obvious focal point.
 
 When the brief asks for gentleness, peacefulness or a relaxed feel, make that
 calmness structural: stable layouts, comfortable reading measures, restrained
-tonal separation and immediate, predictable actions. Warmth may come from paper
-neutrals or low-chroma natural colors; do not wash out text, hide controls or
-slow down tasks to imply softness. The
+tonal separation and immediate, predictable actions. Arrange the next decision
+beside its evidence. Let short gaps bind related controls and longer gaps mark a
+change of subject. Prefer a clear surface and human details over simulated paper,
+extra panels or oversized openings. Do not wash out text, hide controls or slow
+down tasks to imply softness. The
 [calm UI synthesis](../plugins/ui-design/references/calm-ui.md) compares Apple,
-Material and Fluent principles with supplied stylistic references. It is a
+Material and Fluent principles with supplied style and layout references. It is a
 scoped decision aid, not a universal palette, and does not establish suitability
 for older users without user testing.
 

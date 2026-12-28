@@ -14,8 +14,8 @@ Translate the requested feeling into four decisions before styling:
 - Tone: warm, composed and unhurried; no dashboard urgency or decorative noise.
 - Constraint: keep legible text, immediate actions, all existing state and
   navigation behavior, light/dark themes and offline use.
-- Signature: a river landscape at the opening, then warm paper and jade-toned
-  selection. The dark counterpart is pine ink, not inverted bright white.
+- Signature: small field drawings, jade selection and an open neutral canvas.
+  The dark counterpart is pine ink, not inverted bright white.
 
 The following are official principles, not evidence of market ratings or user
 preference for this implementation. This synthesis does not copy vendor assets,
@@ -43,7 +43,7 @@ that serves this task, not all of each style's rules at once.
 | Apple | Space, proportion, restrained emphasis. | No proprietary assets or decorative glass. |
 | macOS frosted glass | Layer discipline and a quiet dark surface. | Opaque pine-ink layers; no blur behind task text. |
 | Notion | Content-first reading and unobtrusive chrome. | Keep visible controls and selected-section marks. |
-| Editorial magazine | Warm paper, a serif opening and fine rules. | Sans-serif working labels; no tiny magazine captions. |
+| Editorial magazine | Proportion, quiet margins and fine rules. | Keep system type; skip the paper frame and oversized cover. |
 | Zen garden | Composed emptiness and a few focal elements. | No animated ripples or space that pushes actions away. |
 | Natural organic | Earth/plant tones and subject-led identity. | Natural shapes stay in the header, not input boundaries. |
 | Soft UI | Low-chroma color and gentle corners. | Restrained shadow; no hovering or inflated controls. |
@@ -58,11 +58,27 @@ that serves this task, not all of each style's rules at once.
 | Cottagecore | Warmth and everyday natural imagery. | No stitched borders or decorative clutter. |
 | Dark academia | A quiet, enveloping dark reading surface. | No leather texture, gold-on-brown chrome or dim body text. |
 
-The result is one river-journal direction, not seventeen selectable skins. Keep
+The result is one field desk, not seventeen selectable skins. Keep
 the working area visually regular. Nature is an introduction, not a substitute
 for a task-specific composition or a requirement for unrelated products.
 
-## Resolve the remaining weaknesses
+## Choose a layout by the work
+
+Start with what people need to see together. Use the fourteen layout studies as
+alternatives, not a checklist of effects. The same two columns can support a
+decision or explain an image; neither needs a printed sheet behind it.
+
+| Layout studies | Useful relationship | Decision for this example |
+| --- | --- | --- |
+| F-pattern, dashboard | Keep repeated checks on a stable edge. | Align count, search, filters and rows. No separate metrics strip. |
+| Fixed sidebar, holy grail | Keep context available alongside changing content. | Pair list and detail; skip a third rail. On phones return to the selected row. |
+| Bento, magazine grid | Allocate space by importance. | Give the report or prose more width than the index or figure, without boxing every item. |
+| Z-pattern, horizontal gallery | Connect a small number of visual stops. | Pair the diagram with its explanation; never require sideways discovery to read a label. |
+| Masonry, stacked cards | Browse irregular images or reveal one item at a time. | Neither suits comparing similar reports. Keep titles and statuses in a single ordered list. |
+| Vertical timeline, scrollytelling | Preserve sequence when it carries meaning. | Read waterline before debris line. Both remain directly reachable without a staged reveal. |
+| Parallax scrolling, parallax magazine | Separate foreground from scenery. | Use scale and still tones only. Omit the decorative landscape on phones, not the explanatory diagram. |
+
+## Review of the earlier palette change
 
 The preceding Apple-inspired version already fixed grouping and review flow.
 The remaining issue was emotional tone rather than missing functionality.
@@ -78,7 +94,7 @@ The remaining issue was emotional tone rather than missing functionality.
 ## Visual review rubric
 
 This is an internal design judgment, not an objective measurement or a user
-study. Compare `a628e3c` and this change at the same 1280×900, 390×800 and 320×800
+study. Compare `a628e3c` and `5d30e6e` at the same 1280×900, 390×800 and 320×800
 viewports, both themes, default local fonts. Each criterion is rated 0–5:
 0 fails, 1 major conflict, 2 inconsistent, 3 competent, 4 coherent, 5 exemplary;
 half points indicate a judgment between adjacent anchors.
@@ -94,21 +110,47 @@ do not confuse the historical [functional score](ui-benchmark.md) with taste.
 | Subject identity | 15 | 2 | 4.5 | River scenery and aligned subject drawings give both views a common character. |
 | **Total** | **100** | **69** | **86** | A better fit to this brief, not perfection or market consensus. |
 
-Accessibility and functional regressions are release gates, not tradeable score
-points. Remaining limitations: this is two fictional views, the scenery adds
-height to the opening, serif rendering varies by local fonts, and no real users
-have tested the mood or long-session comfort. Review denser real content and
-locales before applying the direction to a full product.
+## Layout review against `5d30e6e`
+
+The landscape, repeated queue heading and padded sheet delayed the first report.
+The guide separated the diagram from the prose with a cover and a second index.
+Keep the subject cues but remove that detour: one heading, aligned controls, a
+single tonal detail surface, and section links attached to the figure.
+
+| Same visual rubric | Weight | Before | Now | Reason |
+| --- | ---: | ---: | ---: | --- |
+| Hierarchy and proportion | 25 | 4 | 4.5 | The list and the decision start together; the diagram and text share an edge. |
+| Warmth and tonal harmony | 25 | 4.5 | 4.5 | Jade, pine and small drawings carry warmth without cream paper. |
+| Reading rhythm and typography | 20 | 4.5 | 4.5 | System headings shorten the opening without tightening prose. |
+| Restraint and consistency | 15 | 4 | 4.5 | Both views use the same canvas, gutters and column proportions. |
+| Subject identity | 15 | 4.5 | 4.5 | The river diagram and report drawings remain at every size. |
+| **Total** | **100** | **86** | **90** | Internal judgment, not a measured gain in task speed. |
+
+In offline Edge at default text size, these are the top edges in CSS pixels from
+the viewport top on initial display, before → after. At 390×800 the first guide
+section now starts within the viewport rather than below it.
+
+| Viewport | Search | First report | First section heading |
+| --- | ---: | ---: | ---: |
+| 1280×900 | 346 → 221 | 512 → 367 | 582 → 220 |
+| 768×800 | 338 → 205 | 504 → 351 | 535 → 208 |
+| 390×800 | 354 → 233 | 520 → 379 | 845 → 552 |
+| 320×800 | 372 → 233 | 538 → 379 | 838 → 518 |
+
+These positions describe this sample, not fixed offsets for a product. Local
+fonts, longer translations and denser queues can change the fit. Accessibility
+and task completion are gates, not tradeable points. No user study establishes
+long-session comfort.
 
 ## Verification
 
 - Run `node src/check-design-contract.ts`: text/status/action contrast in both
   palettes, input/focus boundaries, local assets and linked guidance.
 - Visually inspect queue and guide at 1280, 768, 390 and 320 CSS px in light/dark.
-  Check the phone opening does not place scenery behind its title.
+  Check the phone opening retains the first record and the guide's explanation.
 - Exercise search/status filters, zero-result recovery, pending review and undo,
   narrow-screen return focus, theme switching, section links/reload/history,
-  keyboard and 200% root text. The existing JavaScript behavior is unchanged.
+  keyboard and 200% root text. Follow both section links on a no-scroll viewport.
 - Under reduced motion, buttons have no transition and scenery remains static;
   forced colors retain explicit input, selected-control and focus boundaries.
 - Keep current screenshots and actual test findings separate from this rubric.
