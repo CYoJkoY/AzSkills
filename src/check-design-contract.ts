@@ -72,7 +72,7 @@ for (const asset of ["baseline.css", "preview.js"]) {
 assert.doesNotMatch(baselinePreview, /(?:src|href)=["'](?:https?:)?\/\//i);
 const baselineCss = read("plugins/ui-design/preview/baseline.css");
 const editorialPreview = read("plugins/design-system/preview/index.html");
-for (const [preview, quoteClass] of [[editorialPreview, "pull-quote"], [baselinePreview, "field-quote"]]) {
+for (const [preview, quoteClass] of [[editorialPreview, "pull-quote"], [baselinePreview, "field-quote"]] as const) {
   assert.ok(preview.includes(`<figure class="${quoteClass}">`));
   assert.match(preview, /<blockquote>[^<]+<\/blockquote>\s*<figcaption\b/);
 }
