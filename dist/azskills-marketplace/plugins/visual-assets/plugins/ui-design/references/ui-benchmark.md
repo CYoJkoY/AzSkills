@@ -9,6 +9,10 @@ This assessment covers the two working examples in Design 7.18.0 and 7.19.0.
 It measures observable behavior and visual hierarchy, not user satisfaction,
 market rank or the quality of every interface produced with the module.
 
+The current preview also has a later
+[Apple-inspired visual refinement](apple-inspired-ui.md). The scores below are
+historical task evidence, not a rating of that redesign's elegance.
+
 ## What the comparisons changed
 
 | Published pattern | Gap in the original preview | Decision for this task |

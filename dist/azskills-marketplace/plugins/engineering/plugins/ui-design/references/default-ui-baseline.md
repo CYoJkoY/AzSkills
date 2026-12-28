@@ -5,6 +5,10 @@ from the task. The default is a way to make decisions, not a preset or a brand.
 The [interactive preview](../preview/index.html) shows two different outcomes:
 a field report queue and a reading guide.
 
+Its current presentation applies [Apple-inspired refinement](apple-inspired-ui.md)
+to one coherent workspace and a quiet reading surface. Reuse the reasoning when
+that direction is requested, not its sample blue palette or fictional identity.
+
 ## Resolve what is already owned
 
 1. Apply explicit user direction in its requested scope. A named preset is
@@ -56,6 +60,8 @@ geometry to native controls or terminal cells.
 
 The preview colors are example implementation choices, not default product
 tokens. Reuse role relationships and component behavior, not the sample hues.
+Choose title scale by its job: a spacious overview or reading opener can use a
+larger heading than a dense working panel. Do not inflate controls to match it.
 
 ## Complete the task, not just the resting screen
 
