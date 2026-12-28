@@ -70,6 +70,20 @@ Use the host components and map the states that can actually occur:
 | Error, offline, or partial | Say what failed or is incomplete, preserve input and useful existing content, and offer a truthful retry or recovery action. |
 | Success | Confirm the result where it matters; make the updated record or next action visible without moving focus unnecessarily. |
 
+For a work queue, put status filters and remaining work beside search. Keep the
+chosen filter after an action, update list and detail together, and put undo
+outside a panel that can disappear when the last record is handled. Distinguish
+“all work completed” from “no filter matches”. On narrow screens, open a selected
+record as a detail view with a visible return action; return focus to that record
+without clearing the query or filter. If the focused action disappears, move focus
+to the next detail or recovery action.
+
+For a reading guide, preserve section URLs across reload and browser history,
+open the correct view before positioning a target, and mark the current section
+without relying on color. Release a sticky contents list when space is tight.
+Check the last heading in a short document: it may never reach the usual scroll
+threshold even at the end of the page.
+
 Before delivering, run the primary action in the rendered product with realistic
 content and follow a failure or empty path back to a usable state. Check desktop
 and narrow layout, keyboard tab order and focus, supported themes, long labels,
