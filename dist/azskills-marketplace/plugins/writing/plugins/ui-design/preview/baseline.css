@@ -128,7 +128,7 @@ button { cursor: pointer; transition: background-color 160ms ease, border-color 
 .observation { margin-block: var(--step-8); padding-block-start: var(--step-6); border-block-start: 1px solid var(--line); }
 .observation p { max-inline-size: 42ch; line-height: 1.8; }
 .observation p, .empty p { margin-block-start: var(--step-3); }
-.action { display: inline-grid; background: var(--action); border-color: var(--action); color: var(--on-action); padding-inline: var(--step-6); font-weight: 650; }
+.action { display: inline-grid; place-items: center; background: var(--action); border-color: var(--action); color: var(--on-action); padding-inline: var(--step-6); font-weight: 650; }
 .action > span { grid-area: 1 / 1; }
 .action-size { visibility: hidden; }
 .action:not([aria-disabled="true"]):hover { background: var(--hover); }

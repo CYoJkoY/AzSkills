@@ -72,6 +72,7 @@ for (const asset of ["baseline.css", "preview.js"]) {
 assert.doesNotMatch(baselinePreview, /(?:src|href)=["'](?:https?:)?\/\//i);
 const baselineCss = read("plugins/ui-design/preview/baseline.css");
 assert.match(baselinePreview, /<span data-review-label>Mark reviewed<\/span>\s*<span class="action-size" aria-hidden="true">Mark reviewed<\/span>/);
+assert.match(baselineCss, /\.action\s*\{[^}]*place-items: center;/);
 assert.match(baselineCss, /\.action-size\s*\{\s*visibility: hidden;/);
 assert.match(baselineCss, /\.filters\s*\{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
 assert.ok(read("plugins/ui-design/preview/preview.js").includes('reviewLabel.textContent = done ? "Reviewed" : "Mark reviewed";'));
