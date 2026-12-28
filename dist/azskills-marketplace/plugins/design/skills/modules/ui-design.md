@@ -156,7 +156,7 @@ navigation, contextual sidebar, content-first main region, optional secondary
 panel, and status feedback. Use a region only when it supports a real task.
 
 - Offer compact and comfortable density when repetition or long lists justify it.
-- Prioritize search or command entry, persistent selection, contextual actions, and keyboard navigation.
+- Prioritize search, contextual actions and keyboard access. Keep selection visible with tint and weight, not edge bars.
 - Use system sans-serif for interface text and monospace for code, shortcuts, and technical values.
 - For CLI or TUI surfaces, follow the [Terminal / TUI contract](../../docs/DESIGN.md#terminal--tui-contract): integer cell geometry, ANSI semantic roles, one-cell glyphs with ASCII fallbacks, and `NO_COLOR` parity. Do not translate pixel spacing, radius, shadows, or hover into terminal output.
 

@@ -95,6 +95,7 @@ const title = document.querySelector("#detail-title");
 const status = document.querySelector("#detail-status");
 const result = document.querySelector("#review-result");
 const review = document.querySelector("#review");
+const reviewLabel = review.querySelector("[data-review-label]");
 const narrow = matchMedia("(max-width: 47.99rem)");
 const reviewed = new Set(["marker"]);
 const workbench = document.querySelector(".workbench");
@@ -114,7 +115,7 @@ function updateDetail() {
   status.textContent = done ? "Reviewed" : "Needs review";
   status.toggleAttribute("data-reviewed", done);
   review.setAttribute("aria-disabled", String(done));
-  review.textContent = done ? "Reviewed" : "Mark reviewed";
+  reviewLabel.textContent = done ? "Reviewed" : "Mark reviewed";
 }
 
 function select(row) {

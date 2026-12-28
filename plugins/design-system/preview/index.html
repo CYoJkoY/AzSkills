@@ -51,7 +51,7 @@ html:not([data-surface="workbench"]) .preview-topbar strong{font-family:var(--fo
 html:not([data-surface="workbench"]) .preview-topbar .preview-label{color:var(--text-muted)}
 html:not([data-surface="workbench"]) .preview-topbar .wb-button{border-color:var(--border-subtle);border-radius:var(--radius-subtle);background:var(--bg-surface);color:var(--text-secondary)}
 html:not([data-surface="workbench"]) .preview-topbar .wb-button:hover{border-color:var(--border-strong);background:var(--bg-overlay);color:var(--text-primary)}
-html:not([data-surface="workbench"]) .preview-topbar .wb-button[aria-pressed="true"]{border-color:var(--accent-cinnabar);background:var(--bg-overlay);color:var(--text-primary)}
+html:not([data-surface="workbench"]) .preview-topbar .wb-button[aria-pressed="true"]{border-color:transparent;background:var(--wb-accent-selected);color:var(--text-primary)}
 html:not([data-surface="workbench"]) .preview-topbar .wb-input{border-color:var(--border-subtle);border-radius:var(--radius-subtle);background:var(--bg-surface);color:var(--text-primary)}
 html:not([data-surface="workbench"]) .preview-density{display:none}
 @media (max-width:760px){.preview-topbar{padding:var(--wb-space-8) var(--wb-space-12)}.preview-drawer-toggle{display:inline-flex}}
@@ -124,7 +124,7 @@ html:not([data-surface="workbench"]) .preview-density{display:none}
 
     <section class="preview-section" aria-labelledby="ramp-heading">
       <h2 id="ramp-heading">Accent ramp and state layering</h2>
-      <p class="preview-label">default 600 · hover 700 · active 800 · selected 50 plus a marker</p>
+      <p class="preview-label">default 600 · hover 700 · active 800 · selected moss tint and emphasis</p>
       <ul class="preview-ramp" id="accent-ramp">
         <li class="preview-ramp-step" style="--preview-swatch:var(--wb-accent-50)"><span class="preview-swatch"></span>50 / semantic alias</li>
         <li class="preview-ramp-step" style="--preview-swatch:var(--wb-accent-100)"><span class="preview-swatch"></span>100 / semantic alias</li>
@@ -204,14 +204,14 @@ html:not([data-surface="workbench"]) .preview-density{display:none}
       <h2 id="selection-heading">Selection tiers</h2>
       <div class="preview-grid">
         <div class="preview-card">
-          <p class="preview-label">Simple · rail, outline, check</p>
+          <p class="preview-label">Current skill</p>
           <ul class="wb-list" role="listbox" aria-label="Simple selection example" style="padding:0">
             <li class="wb-list-item" role="option" tabindex="0" aria-selected="true">ui-design</li>
             <li class="wb-list-item" role="option" tabindex="0" aria-selected="false">design-system</li>
           </ul>
         </div>
         <div class="preview-card">
-          <p class="preview-label">Grouped · outline, child handles, count</p>
+          <p class="preview-label">Selected group</p>
           <div class="wb-group" role="group" data-selected="true" aria-label="Quality bundle, 3 skills selected">
             <div class="preview-row" style="margin:0 0 var(--wb-space-8)">
               <strong>Quality bundle</strong>

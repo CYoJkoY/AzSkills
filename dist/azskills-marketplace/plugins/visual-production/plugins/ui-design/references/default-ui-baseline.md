@@ -72,7 +72,8 @@ Use the host components and map the states that can actually occur:
 
 | State | Visible behavior |
 | :--- | :--- |
-| Ready and selected | Show the next action, current selection, and relevant context. Use text, shape, or a mark in addition to a tint. |
+| Ready and selected | Keep the next action visible. Default to one even tint with heavier text or icon strokes, not a darker leading edge, inset strip or corner tab. Keep content aligned and keyboard focus independent. |
+| Completion | Reserve the longest state label's space before an action changes to completed. Keep button height, padding and alignment unchanged; equal-role status filters use equal-width cells. Hidden sizing text must not enter the accessible name. |
 | Hover, focus, press | Show an explicit focus indicator and immediate press feedback; do not require hover to discover an action. |
 | Pending and disabled | Keep the action label or add a meaningful pending label, prevent duplicate requests, and keep the layout stable. Explain a restriction next to the control if it is not obvious. |
 | Empty and no results | Distinguish a successful empty response from a filter miss. Offer the real next step, such as creating a record or clearing the query. |
