@@ -169,6 +169,17 @@ button { cursor: pointer; transition: background-color 160ms ease, border-color 
 .reading-layout article { max-inline-size: var(--measure); }
 .reading-layout article p { margin-block-start: var(--step-3); line-height: 1.8; }
 .reading-layout article section + section { margin-block-start: var(--step-8); }
+.field-quote {
+  margin-block-start: var(--step-6);
+  padding-inline-start: 3em;
+  background: url("../../design-system/quote-ripple.svg") left top / 2.25em auto no-repeat;
+  font: 1.25rem/1.5 Georgia, serif;
+}
+.field-quote blockquote { margin: 0; text-wrap: pretty; }
+.field-quote figcaption { margin-block-start: var(--step-2); font: 1rem/1.6 system-ui, sans-serif; color: var(--muted); }
+@media (max-width: 30rem) {
+  .field-quote { padding: 1.8em 0 0; background-size: 1.7em auto; }
+}
 .reading-layout details { border-block-start: 1px solid var(--line); margin-block-start: var(--step-6); }
 .reading-layout summary { cursor: pointer; min-block-size: var(--target); padding-block: var(--step-3); font-weight: 550; }
 .reading-layout summary:active { text-decoration: underline; }

@@ -71,6 +71,14 @@ for (const asset of ["baseline.css", "preview.js"]) {
 }
 assert.doesNotMatch(baselinePreview, /(?:src|href)=["'](?:https?:)?\/\//i);
 const baselineCss = read("plugins/ui-design/preview/baseline.css");
+const editorialPreview = read("plugins/design-system/preview/index.html");
+for (const [preview, quoteClass] of [[editorialPreview, "pull-quote"], [baselinePreview, "field-quote"]]) {
+  assert.ok(preview.includes(`<figure class="${quoteClass}">`));
+  assert.match(preview, /<blockquote>[^<]+<\/blockquote>\s*<figcaption\b/);
+}
+assert.ok(existsSync(new URL("../plugins/design-system/quote-ripple.svg", import.meta.url)));
+assert.ok(css.includes('url("quote-ripple.svg")'));
+assert.ok(baselineCss.includes('url("../../design-system/quote-ripple.svg")'));
 assert.match(baselinePreview, /class="landscape"[^>]*aria-hidden="true"[^>]*focusable="false"/);
 assert.equal((baselinePreview.match(/class="subject"/g) ?? []).length, 3);
 assert.match(baselineCss, /\.landscape\s*\{[^}]*pointer-events: none/);

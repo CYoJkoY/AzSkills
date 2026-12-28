@@ -1213,27 +1213,48 @@ html:not([data-surface="workbench"]) ::selection {
   color: var(--text-primary);
 }
 
-/* Pull quote bound by a 1px ink rule, never a box */
 .editorial-prose .pull-quote {
-  margin: var(--space-4) 0;
-  padding-left: var(--space-3);
-  border-left: 1px solid var(--border-strong);
+  position: relative;
+  margin: var(--reading-figure-gap) 0;
+  padding-inline-start: 3em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
   font-family: var(--font-editorial);
   font-weight: 500;
-  font-size: 1.25rem;
-  line-height: 1.6;
+  font-size: 1.375rem;
+  line-height: 1.7;
   color: var(--text-primary);
+}
+
+.editorial-prose .pull-quote::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  inline-size: 2.25em;
+  aspect-ratio: 56 / 44;
+  background: url("quote-ripple.svg") center / contain no-repeat;
 }
 
 .editorial-prose .pull-quote .pull-quote-cite {
   display: block;
-  margin-top: var(--space-1);
-  font-family: var(--font-reading);
+  margin-block-start: var(--reading-caption-gap);
+  font: 400 var(--reading-caption)/1.6 var(--font-reading);
   font-variant-numeric: tabular-nums;
   letter-spacing: normal;
-  font-size: var(--reading-caption);
-  font-weight: 400;
   color: var(--text-muted);
+}
+
+.editorial-prose .pull-quote-cite cite:lang(zh) { font-style: normal; }
+
+@media (max-width: 30rem) {
+  .editorial-prose .pull-quote { padding-inline-start: 0; }
+  .editorial-prose .pull-quote::before {
+    position: static;
+    display: block;
+    inline-size: 1.7em;
+    margin-block-end: 0.4em;
+  }
 }
 
 /* Footnotes · 注脚 */

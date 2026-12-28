@@ -524,6 +524,16 @@ image proportions; pair complex charts with a text summary or table. Avoid
 blank paragraphs, manual desktop line breaks and fixed-height prose containers.
 CJK text keeps normal tracking and natural wrapping.
 
+### Featured quotations
+
+When the project has no dedicated treatment, use `figure.pull-quote` with a
+`blockquote` and, if known, a sibling `figcaption.pull-quote-cite`. Keep the
+speaker or source outside the quoted words. A pair of jade opening strokes
+above a ripple distinguishes a borrowed voice without a full-height rule.
+The mark is decorative: keep the text and credit legible without images.
+Place it beside the first line, then above the quote when width is scarce.
+Do not repeat it on inline citations, ordinary notes or warnings.
+
 ### Reading verification
 
 Check light/dark text on every shipped surface, including tints, links, captions
