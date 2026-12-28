@@ -22,6 +22,11 @@ look expensive. Small natural corners, fine borders and soft, restrained shadows
 support hierarchy. Every detail should help the task without calling attention
 to its construction.
 
+For an explicitly Apple-inspired UI, the
+[UI refinement reference](../plugins/ui-design/references/apple-inspired-ui.md)
+translates these principles into scoped decisions and an offline example. It
+does not replace the repository identity or prescribe a skin for every product.
+
 Build a product direction using the color relationships below. Wabi Press
 (侘寂刊本) in [docs/DESIGN.md](DESIGN.md) is the AzSkills repository identity and
 an available preset, not the automatic skin for other products. Its exact tokens,

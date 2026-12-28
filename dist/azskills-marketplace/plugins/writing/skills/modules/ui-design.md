@@ -70,6 +70,12 @@ system. With no authoritative direction, choose from the primary task and ship
 one complete baseline; do not stop at a moodboard or put routine visual choices
 back on the user. In `refine`, use it only within the diagnosed scope.
 
+When Apple-like refinement is requested, use the
+[Apple-inspired decisions](../../plugins/ui-design/references/apple-inspired-ui.md):
+content before chrome, grouped controls, coherent geometry and proportionate
+type. Adapt those principles to the host, not Apple's branding or a blanket
+glass effect. Judge visual elegance separately from successful task completion.
+
 For a comparative review, choose references for the same task and product
 constraints. Test the current flow before editing: record a visible symptom,
 its cost to the user, and a repeatable check. If scoring is requested, define

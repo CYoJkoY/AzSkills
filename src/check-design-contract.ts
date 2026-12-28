@@ -53,6 +53,10 @@ assert.doesNotMatch(read("README.md") + design, /workbench layer is the default|
 const baselinePath = "plugins/ui-design/references/default-ui-baseline.md";
 assert.ok(read("skills/modules/ui-design.md").includes("../../" + baselinePath));
 assert.match(read(baselinePath), /\]\(\.\.\/preview\/index\.html\)/);
+assert.ok(read(baselinePath).includes("(apple-inspired-ui.md)"));
+const appleReference = read("plugins/ui-design/references/apple-inspired-ui.md");
+assert.match(appleReference, /developer\.apple\.com\/videos\/play\/wwdc2025\//);
+assert.ok(read("skills/modules/ui-design.md").includes("../../plugins/ui-design/references/apple-inspired-ui.md"));
 const baselinePreview = read("plugins/ui-design/preview/index.html");
 for (const asset of ["baseline.css", "preview.js"]) {
   assert.ok(baselinePreview.includes('="' + asset + '"'), "Missing local preview asset: " + asset);
@@ -90,6 +94,8 @@ for (const [theme, queue, guide] of [
   for (const text of ["book-text", "book-muted", "identity"]) check(guide, text, "book", 4.5);
   for (const background of ["bank", "water"]) check(guide, "book-text", background, 4.5);
   check(guide, "focus", "book", 3);
+  check(guide, "book-muted", "bank", 3);
+  check(guide, "book-muted", "water", 3);
 }
 
 for (const path of ["docs/assets/azskills-hero.svg", "docs/assets/azskills-hero-dark.svg", "docs/assets/readme/support-cta.svg", "docs/assets/readme/support-cta-dark.svg"]) {
