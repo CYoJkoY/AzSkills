@@ -98,7 +98,9 @@ The agent runs this path without asking for permission at any step:
    `engine: "egm"` and one attestation per reviewer. The review derives the changed
    files and head from the claimed worktree, runs the scanner unconditionally,
    requires round 1 followed by one-step rounds that carry the prior score, and
-   rejects a self review or a round with no attested fresh-context reviewer. When
+    rejects a self review or a round without complete fresh-context attestations
+    for every planned EGM role, including each role's instruction file and a
+    changed file. When
    the task already has a pull request, the round is published as the fixed report
    comment (see [review-comment.md](review-comment.md)); before a PR exists the
    linked issue receives every scored round. `--no-post` is rejected.

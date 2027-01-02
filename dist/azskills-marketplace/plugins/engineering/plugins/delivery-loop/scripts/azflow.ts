@@ -1099,15 +1099,15 @@ function selfReviewFinding(id: string): Finding {
 }
 
 /** A P2 that blocks the round; injected when no valid EGM review is attested. */
-function unattestedFinding(id: string, windowOpen: boolean): Finding {
+function unattestedFinding(id: string, missing: readonly string[] | null): Finding {
   return {
     severity: "P2",
     file: "review",
     line: 1,
     dimension: "correctness",
     summary: "Independent (EGM) review not attested",
-    evidence: windowOpen
-      ? "no reviewer reported status 'completed' in a fresh context with files read"
+    evidence: missing !== null
+      ? "missing completed fresh-context attestation with instruction and changed-file evidence: " + missing.join(", ")
       : "no open review window for " + id + " at this head",
     fix: "Open a window with 'azflow review-open " + id + "', spawn Goldfish reviewers in fresh contexts, and attest each in the review input",
   };
@@ -1133,6 +1133,7 @@ async function readReviewWindow(project: string): Promise<ReviewWindow | null> {
     typeof parsed.expiresAt !== "string" ||
     typeof parsed.maxAgents !== "number" ||
     !Array.isArray(parsed.reviewers) ||
+    parsed.reviewers.length === 0 ||
     parsed.reviewers.some((reviewer) =>
       !isRecord(reviewer) ||
       typeof reviewer.id !== "string" ||
@@ -1215,12 +1216,14 @@ async function reviewOpen(args: Args): Promise<void> {
       instruction:
         "Spawn each listed reviewer in its own fresh context (fork_context: false or fork_turns: none). " +
         "Read its instructionFile, review the cumulative diff, and attest every role using its exact id and persona. " +
+        "Include the instructionFile and a repository-relative changed path in each filesRead list. " +
         "All listed roles are required; partial or reused contexts fail the review gate.",
     });
     return;
   }
   print("Review window open for " + id + " at head " + headSha + " until " + window.expiresAt + ".");
   print("Required independent EGM personas: " + reviewers.map((entry) => entry.id).join(", ") + ".");
+  for (const entry of reviewers) print(entry.id + " (" + entry.persona + "): " + entry.instructionFile + " — " + entry.focus);
   print("Open each listed instructionFile in a separate fresh context; attest every completed role.");
 }
 
@@ -1318,23 +1321,24 @@ async function review(args: Args): Promise<void> {
   }
   // Independent review is enforced here, not inside the scorer, so the
   // deterministic scorer stays free of policy. A self-review, or an EGM run that
-  // no fresh-context reviewer attests, injects an explicit P2 that caps the round
+  // any required fresh-context reviewer lacks evidence, injects a P2 that caps the round
   // at 4.50 and blocks the merge. A self-score cannot quietly pass itself.
   const engine = (lastValue(args, "engine") ?? state.config.reviewEngine) as string;
   if (engine !== "egm" && engine !== "self") {
     throw new Error("--engine must be 'egm' or 'self'");
   }
   const attestation = Array.isArray(input.reviewers) ? input.reviewers : [];
-  const completed = attestation.flatMap((entry) => {
-    if (!isRecord(entry)) return [];
-    return [{
-      id: typeof entry.id === "string" ? entry.id : "",
-      persona: typeof entry.persona === "string" ? entry.persona : "",
-      status: typeof entry.status === "string" ? entry.status : "",
-      freshContext: entry.freshContext === true,
-      filesRead: Array.isArray(entry.filesRead) ? entry.filesRead.filter((file): file is string => typeof file === "string") : [],
-    }];
-  });
+  const validAttestations = attestation.filter((entry): entry is Record<string, unknown> =>
+    isRecord(entry) && typeof entry.id === "string" && typeof entry.persona === "string" &&
+    typeof entry.status === "string" && typeof entry.freshContext === "boolean" &&
+    Array.isArray(entry.filesRead) && entry.filesRead.every((file) => typeof file === "string"));
+  const reviewers = validAttestations.map((entry) => ({
+    id: entry.id as string,
+    persona: entry.persona as string,
+    status: entry.status as string,
+    freshContext: entry.freshContext as boolean,
+    filesRead: entry.filesRead as string[],
+  }));
   const window = await readReviewWindow(project);
   const windowOpen =
     window !== null &&
@@ -1344,8 +1348,9 @@ async function review(args: Args): Promise<void> {
     Date.parse(window.expiresAt) > Date.now();
   if (engine === "self") {
     findings.push(selfReviewFinding(id));
-  } else if (!windowOpen || window === null || missingEgmReviewers(window.reviewers, completed).length > 0) {
-    findings.push(unattestedFinding(id, windowOpen));
+  } else {
+    const missing = windowOpen ? missingEgmReviewers(window.reviewers, diff, reviewers) : null;
+    if (missing === null || missing.length > 0) findings.push(unattestedFinding(id, missing));
   }
   const scoredInput: ReviewInput = {
     ...input,

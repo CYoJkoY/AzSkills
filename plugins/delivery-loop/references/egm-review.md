@@ -105,9 +105,10 @@ loop reports it as one.
 - `freshContext` must be `true` for a reviewer to count.
 - `filesRead` must name the artifacts the reviewer actually read; an empty list
   does not attest a review.
-- Every exact role id and persona listed by `review-open` must be `completed`,
-  `freshContext: true`, with a non-empty `filesRead`; otherwise the round is
-  unattested and cannot pass.
+- Every exact role id and persona listed by `review-open` must be `completed`
+  in a fresh context. `filesRead` must include that role's exact `instructionFile`
+  and at least one repository-relative path in the current diff; otherwise the
+  round is unattested and cannot pass.
 
 ## How scoring treats it
 
@@ -133,9 +134,10 @@ refused by the guard, so the only comment is the attested report.
 
 ## Stage coverage
 
-Review depth follows the stage. A docs-only change needs one comprehension
-reviewer; a code change needs implementation readiness, codebase details, and
-style; a design change needs design, structural, and style. Delivery Loop requires
+Review depth follows the stage. A docs-only change needs comprehension, style,
+and codebase details; a code change needs implementation readiness, codebase
+details, and style; a design change needs design critic, structural, and codebase
+details. Opening a window with an empty cumulative diff is rejected. Delivery Loop requires
 one completely clean round at the final head by default, with additional
 consecutive rounds available through `requiredCleanReviews` (1-5). Total rounds
 are uncapped. Findings or a changed head reset the streak. Each round uses fresh

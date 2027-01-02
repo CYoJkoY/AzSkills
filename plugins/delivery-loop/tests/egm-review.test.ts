@@ -8,6 +8,7 @@ assert.deepEqual(sourcePlan.map((reviewer) => reviewer.persona), [
   "style",
 ]);
 assert.ok(sourcePlan.every((reviewer) => reviewer.id.startsWith("egm-") && reviewer.instructionFile.endsWith(".md")));
+assert.throws(() => createEgmReviewPlan([]), /non-empty cumulative diff/);
 assert.deepEqual(selectEgmPersonas(["docs/review-process.md", "plugins/delivery-loop/references/egm-review.md"]), [
   "comprehension",
   "style",
@@ -24,13 +25,18 @@ const complete = sourcePlan.map((reviewer) => ({
   persona: reviewer.persona,
   status: "completed",
   freshContext: true,
-  filesRead: ["src/cart/total.ts"],
+  filesRead: ["src/cart/total.ts", reviewer.instructionFile],
 }));
-assert.deepEqual(missingEgmReviewers(sourcePlan, complete), []);
-assert.deepEqual(missingEgmReviewers(sourcePlan, complete.slice(0, 2)), ["egm-style"]);
-assert.deepEqual(missingEgmReviewers(sourcePlan, complete.map((reviewer, index) =>
+const changedFiles = ["src/cart/total.ts"];
+assert.deepEqual(missingEgmReviewers(sourcePlan, changedFiles, complete), []);
+assert.deepEqual(missingEgmReviewers(sourcePlan, changedFiles, complete.slice(0, 2)), ["egm-style"]);
+assert.deepEqual(missingEgmReviewers(sourcePlan, changedFiles, complete.map((reviewer, index) =>
   index === 0 ? { ...reviewer, freshContext: false } : reviewer)), ["egm-implementation-readiness"]);
-assert.deepEqual(missingEgmReviewers(sourcePlan, complete.map((reviewer, index) =>
+assert.deepEqual(missingEgmReviewers(sourcePlan, changedFiles, complete.map((reviewer, index) =>
   index === 0 ? { ...reviewer, id: "wrong-reviewer" } : reviewer)), ["egm-implementation-readiness"]);
+assert.deepEqual(missingEgmReviewers(sourcePlan, changedFiles, complete.map((reviewer, index) =>
+  index === 0 ? { ...reviewer, filesRead: ["src/cart/total.ts"] } : reviewer)), ["egm-implementation-readiness"]);
+assert.deepEqual(missingEgmReviewers(sourcePlan, changedFiles, complete.map((reviewer, index) =>
+  index === 0 ? { ...reviewer, filesRead: [sourcePlan[index]!.instructionFile, "src/cart/unrelated.ts"] } : reviewer)), ["egm-implementation-readiness"]);
 
 console.log("egm-review.test.ts: file-sensitive plans and complete fresh-role attestation passed");

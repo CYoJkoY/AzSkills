@@ -140,8 +140,9 @@ export function branchExists(cwd: string, branch: string): boolean {
 }
 
 export function diffFiles(cwd: string, base: string): string[] {
-  const output = ok(git(["diff", "--name-only", "--diff-filter=ACMR", base + "...HEAD"], { cwd }));
-  return output === "" ? [] : output.split(/\r?\n/).filter(Boolean);
+  const result = git(["diff", "--name-only", "-z", base + "...HEAD"], { cwd });
+  if (result.status !== 0) ok(result);
+  return result.stdout.split("\0").filter(Boolean);
 }
 
 /** Parse `git diff` output into added lines grouped by file. */

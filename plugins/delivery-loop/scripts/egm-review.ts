@@ -43,6 +43,9 @@ export function selectEgmPersonas(files: readonly string[]): readonly EgmPersona
 }
 
 export function createEgmReviewPlan(files: readonly string[]): readonly EgmReviewerPlan[] {
+  if (files.length === 0) {
+    throw new Error("EGM review requires a non-empty cumulative diff");
+  }
   return selectEgmPersonas(files).map((persona) => ({
     id: "egm-" + persona.replaceAll("_", "-"),
     persona,
@@ -53,6 +56,7 @@ export function createEgmReviewPlan(files: readonly string[]): readonly EgmRevie
 
 export function missingEgmReviewers(
   plan: readonly EgmReviewerPlan[],
+  changedFiles: readonly string[],
   attestations: readonly {
     readonly id: string;
     readonly persona: string;
@@ -61,10 +65,12 @@ export function missingEgmReviewers(
     readonly filesRead: readonly string[];
   }[],
 ): readonly string[] {
-  return plan.filter((expected) => !attestations.some((reviewer) =>
-    reviewer.id === expected.id &&
-    reviewer.persona === expected.persona &&
-    reviewer.status === "completed" &&
-    reviewer.freshContext &&
-    reviewer.filesRead.length > 0)).map((reviewer) => reviewer.id);
+  const normalize = (file: string) => file.replaceAll("\\", "/");
+  const changed = new Set(changedFiles.map(normalize));
+  return plan.filter((expected) => !attestations.some((reviewer) => {
+    if (reviewer.id !== expected.id || reviewer.persona !== expected.persona ||
+      reviewer.status !== "completed" || !reviewer.freshContext) return false;
+    const files = reviewer.filesRead.map(normalize);
+    return files.includes(normalize(expected.instructionFile)) && files.some((file) => changed.has(file));
+  })).map((reviewer) => reviewer.id);
 }

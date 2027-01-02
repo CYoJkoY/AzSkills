@@ -386,9 +386,9 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
     previous: null,
     engine: "egm",
     reviewers: [
-      { id: "egm-implementation-readiness", persona: "implementation_readiness", status: "completed", freshContext: true, filesRead: ["src/cart/total.ts"] },
-      { id: "egm-codebase-details", persona: "codebase_details", status: "completed", freshContext: true, filesRead: ["src/cart/total.ts"] },
-      { id: "egm-style", persona: "style", status: "completed", freshContext: true, filesRead: ["src/cart/total.ts"] },
+      { id: "egm-implementation-readiness", persona: "implementation_readiness", status: "completed", freshContext: true, filesRead: ["src/cart/total.ts", path.join(root, "plugins/delivery-loop/agents/implementation_readiness.md")] },
+      { id: "egm-codebase-details", persona: "codebase_details", status: "completed", freshContext: true, filesRead: ["src/cart/total.ts", path.join(root, "plugins/delivery-loop/agents/codebase_details.md")] },
+      { id: "egm-style", persona: "style", status: "completed", freshContext: true, filesRead: ["src/cart/total.ts", path.join(root, "plugins/delivery-loop/agents/style.md")] },
     ],
   };
   const inputPath = path.join(work, "review.json");
@@ -744,7 +744,15 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   const cleanPath = path.join(work, "review-clean.json");
   await writeFile(
     cleanPath,
-    JSON.stringify({ ...reviewInput, headSha: fourthHead, reviewedFiles: ["src/writer/write.ts"] }, null, 2),
+    JSON.stringify({
+      ...reviewInput,
+      headSha: fourthHead,
+      reviewedFiles: ["src/writer/write.ts"],
+      reviewers: reviewInput.reviewers.map((reviewer) => ({
+        ...reviewer,
+        filesRead: ["src/writer/write.ts", path.join(root, "plugins/delivery-loop/agents", reviewer.persona + ".md")],
+      })),
+    }, null, 2),
     "utf8",
   );
   must(["review-open", "T-0004", "--reviewer", "egm-goldfish"]);
@@ -788,7 +796,15 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   const fifthReviewPath = path.join(work, "review-fifth.json");
   await writeFile(
     fifthReviewPath,
-    JSON.stringify({ ...reviewInput, headSha: fifthHead, reviewedFiles: ["src/token/token.ts"] }, null, 2),
+    JSON.stringify({
+      ...reviewInput,
+      headSha: fifthHead,
+      reviewedFiles: ["src/token/token.ts"],
+      reviewers: reviewInput.reviewers.map((reviewer) => ({
+        ...reviewer,
+        filesRead: ["src/token/token.ts", path.join(root, "plugins/delivery-loop/agents", reviewer.persona + ".md")],
+      })),
+    }, null, 2),
     "utf8",
   );
   must(["review-open", "T-0005", "--reviewer", "egm-goldfish"]);
@@ -911,7 +927,15 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   must(["config", "set", "requiredCleanReviews", "2"]);
   await writeFile(
     sixthReviewPath,
-    JSON.stringify({ ...reviewInput, headSha: sixthHead, reviewedFiles: ["src/promo/promo.ts"] }, null, 2),
+    JSON.stringify({
+      ...reviewInput,
+      headSha: sixthHead,
+      reviewedFiles: ["src/promo/promo.ts"],
+      reviewers: reviewInput.reviewers.map((reviewer) => ({
+        ...reviewer,
+        filesRead: ["src/promo/promo.ts", path.join(root, "plugins/delivery-loop/agents", reviewer.persona + ".md")],
+      })),
+    }, null, 2),
     "utf8",
   );
   must(["review-open", "T-0006", "--reviewer", "egm-goldfish"]);
@@ -949,6 +973,10 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
         headSha: sixthHead,
         round: 2,
         reviewedFiles: ["src/promo/promo.ts"],
+        reviewers: reviewInput.reviewers.map((reviewer) => ({
+          ...reviewer,
+          filesRead: ["src/promo/promo.ts", path.join(root, "plugins/delivery-loop/agents", reviewer.persona + ".md")],
+        })),
         previous: { score: sixthRound.record.score, resolved: [] },
       },
       null,
@@ -1117,7 +1145,10 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
       ...reviewInput,
       headSha: head,
       reviewedFiles: [acceptanceFile],
-      reviewers: reviewInput.reviewers.map((reviewer) => ({ ...reviewer, filesRead: [acceptanceFile] })),
+      reviewers: reviewInput.reviewers.map((reviewer) => ({
+        ...reviewer,
+        filesRead: [acceptanceFile, path.join(root, "plugins/delivery-loop/agents", reviewer.persona + ".md")],
+      })),
     }), "utf8");
     must(["review-open", id, "--reviewer", "egm-goldfish"]);
     must(["review", id, "--input", input, "--reviewer", reviewer, "--scan"]);
