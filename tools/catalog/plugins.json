@@ -9,7 +9,7 @@
     {
       "id": "engineering",
       "kind": "module",
-      "version": "7.23.0",
+      "version": "7.23.1",
       "modules": [
         "architecture",
         "az-clean-code",
@@ -251,7 +251,7 @@
     {
       "id": "visual-assets",
       "kind": "module",
-      "version": "7.16.0",
+      "version": "7.16.1",
       "modules": [
         "logo-generator",
         "photo-abstract-editorial",
@@ -280,7 +280,7 @@
     {
       "id": "visual-production",
       "kind": "module",
-      "version": "7.18.1",
+      "version": "7.18.2",
       "modules": [
         "frontend-slides",
         "scientific-presentation",
@@ -342,7 +342,7 @@
     {
       "id": "writing",
       "kind": "module",
-      "version": "7.19.0",
+      "version": "7.19.1",
       "modules": [
         "document-writing",
         "localization",

@@ -41,10 +41,14 @@ and break the supported refresh/review boundary. The first-party hook adapter
 was migrated separately. Historical upstream license notices remain intact.
 
 Maintained copies under `dist/azskills-marketplace` and `dist/zips` are rebuilt
-from these sources, not independently edited. Only the nine affected plugins
-receive patch version bumps. No package publication or remote tag is required
-or performed: this is a repository/plugin maintenance change, not an authorized
-release. Unaffected plugin versions and archives remain unchanged.
+from these sources, not independently edited. The nine plugins with migrated
+Node entrypoints receive patch version bumps. The generated browser entrypoint
+also changes distributed payloads in `engineering`, `visual-assets`,
+`visual-production`, and `writing`; those four plugins receive patch version
+bumps too so existing installs can obtain the updated script. No package
+publication or remote tag is required or performed: this is a repository/plugin
+maintenance change, not an authorized release. All other plugin versions and
+archives remain unchanged.
 
 ## Verification
 

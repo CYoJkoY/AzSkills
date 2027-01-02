@@ -49,7 +49,7 @@ Choose one reducer per payload. Context Mode recognizes `exec_command` and
 For large approved reads start with `ctx_index` by path and `ctx_search` or
 use `ctx_execute` with a narrow query. Keep exact evidence raw.
 
-For a one-shot Git summary, call `node "<rtk-root>/scripts/resolve.mjs" status`,
+For a one-shot Git summary, call `node "<rtk-root>/scripts/resolve.ts" status`,
 `changes` or `history`. Add `--original <new-absolute-path>` to save the exact
 stdout from a single Git execution before filtering it. The receipt includes a
 SHA-256 hash and byte count; the preview is capped at 4096 bytes. Existing files
@@ -69,7 +69,7 @@ Headroom starts an isolated Python 3.12 environment with `headroom-ai[mcp]==0.46
 via uv on MCP startup. Missing uv is bootstrapped under `azskills/headroom`
 in the user cache (override with absolute `AZSKILLS_HEADROOM_HOME`). No proxy,
 key or global pip install is needed. Restore network access and restart on
-setup failure; diagnose with `node "<headroom-root>/scripts/run.mjs" --version`.
+setup failure; diagnose with `node "<headroom-root>/scripts/run.ts" --version`.
 Call `headroom_compress` with raw `content`, then `headroom_retrieve` with
 the returned id as `identifier`, character offset and length. The adapter keeps
 up to 32 originals and 8 MiB total in process memory, oldest evicted first.
@@ -83,7 +83,7 @@ not billed tokens. Do not paste large files into chat just to compress them.
 1. Resolve RTK and run it explicitly in a repo.
 
    ```powershell
-   $RtkPath = node "<installed-plugin-root>/scripts/resolve.mjs"
+   $RtkPath = node "<installed-plugin-root>/scripts/resolve.ts"
    if ($LASTEXITCODE -eq 0) { & $RtkPath git status --short }
    else { git status --short }
    ```
@@ -107,7 +107,7 @@ not billed tokens. Do not paste large files into chat just to compress them.
    `node --version` and `node -e "require('node:sqlite')"` in the host environment.
    Make Node 24.15+ with SQLite available on PATH and restart Codex.
 3. Use the `tokeneconomizer` skill or run
-   `node <installed-plugin-root>/scripts/run.mjs status` from the repo. Start a
+   `node <installed-plugin-root>/scripts/run.ts status` from the repo. Start a
    session, make a harmless tool call, and close it to allow the upstream
    background fold to finish. It reads Codex session traces and stores derived
    facts and accounting in `~/.azskills-tokeneconomizer` (override with
