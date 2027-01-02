@@ -8,6 +8,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { identityViolation, requirePublic } from "./publication.ts";
+import { validatePullRequestBody, validatePullRequestTitle } from "./message.ts";
 import type { DiffFile } from "./scan.ts";
 
 export interface CommandResult {
@@ -267,6 +268,7 @@ export function branchCommits(cwd: string, base: string, head = "HEAD"): BranchC
 }
 
 export interface PrView {
+  readonly mergeCommit: string | null;
   readonly author: string;
   readonly number: number;
   readonly url: string;
@@ -292,13 +294,14 @@ export function ghAvailable(cwd: string): boolean {
 
 export function prView(cwd: string, pr: number): PrView {
   const fields =
-    "number,url,title,body,headRefName,baseRefName,headRefOid,state,mergeable,mergeStateStatus,isDraft,labels,author";
+    "number,url,title,body,headRefName,baseRefName,headRefOid,state,mergeable,mergeStateStatus,isDraft,labels,author,mergeCommit";
   const parsed: unknown = JSON.parse(ok(gh(["pr", "view", String(pr), "--json", fields], { cwd })));
   if (!isRecord(parsed)) throw new Error("gh pr view returned an unexpected shape");
   const labels = Array.isArray(parsed.labels)
     ? parsed.labels.map((entry) => (isRecord(entry) && typeof entry.name === "string" ? entry.name : "")).filter(Boolean)
     : [];
   return {
+    mergeCommit: isRecord(parsed.mergeCommit) && typeof parsed.mergeCommit.oid === "string" ? parsed.mergeCommit.oid : null,
     author: isRecord(parsed.author) ? String(parsed.author.login ?? "") : "",
     number: Number(parsed.number ?? pr),
     url: String(parsed.url ?? ""),
@@ -424,8 +427,13 @@ export function prMerge(
   pr: number,
   strategy: "squash",
   reviewedHead: string,
+  issueId: number | null = null,
 ): void {
   const live = prView(cwd, pr);
+  const titleProblems = validatePullRequestTitle(live.title, { issueId }).violations;
+  if (titleProblems.length > 0) throw new Error("Pull request title changed before merge: " + titleProblems.join("; "));
+  const bodyProblems = validatePullRequestBody(live.body, { issueId }).violations;
+  if (bodyProblems.length > 0) throw new Error("Pull request body changed before merge: " + bodyProblems.join("; "));
   if (live.headRefOid !== reviewedHead) throw new Error("Pull request head changed before merge.");
   checkPullRequest(live);
   const args = ["pr", "merge", String(pr), "--squash", "--match-head-commit", reviewedHead, "--subject", live.title, "--body", live.body];
@@ -449,6 +457,24 @@ export function issueCreate(
 export function issueClose(cwd: string, issue: number, comment: string): void {
   if (comment.trim() !== "") publish(cwd, ["issue", "comment", String(issue), "--body", comment]);
   publish(cwd, ["issue", "close", String(issue)]);
+}
+
+export function issueComment(cwd: string, issue: number, body: string): void {
+  const readComments = (): string[] => {
+    const raw: unknown = JSON.parse(ok(gh(["issue", "view", String(issue), "--json", "comments"], { cwd })));
+    if (!isRecord(raw) || !Array.isArray(raw.comments)) throw new Error("Cannot verify public issue comment");
+    return raw.comments.filter(isRecord).map((comment) => String(comment.body ?? ""));
+  };
+  requirePublic(body);
+  if (readComments().includes(body)) return;
+  publish(cwd, ["issue", "comment", String(issue), "--body", body]);
+  if (!readComments().includes(body)) throw new Error("Public issue comment was not confirmed; retry without losing local work");
+}
+
+export function issueReopen(cwd: string, issue: number): void {
+  if (issueViewState(cwd, issue).toUpperCase() !== "CLOSED") return;
+  publish(cwd, ["issue", "reopen", String(issue)]);
+  if (issueViewState(cwd, issue).toUpperCase() !== "OPEN") throw new Error("Issue could not be reopened for acceptance");
 }
 
 /** Current state of an issue, so a merge can prove the issue is closed. */

@@ -27,6 +27,8 @@ export interface ContinuityTask {
   readonly branch: string | null;
   readonly worktree: string | null;
   readonly lease: ContinuityLease | null;
+  readonly followUp?: string;
+  readonly acceptancePublished?: boolean;
 }
 
 export interface ContinuityInput {
@@ -90,7 +92,7 @@ export function detectDrift(input: ContinuityInput, now: number): DriftFinding[]
         fix: "azflow recover",
       });
     }
-    if (task.status === "merged-issue-open") {
+    if (task.status === "merged-issue-open" && (task.followUp === undefined || task.acceptancePublished !== true)) {
       findings.push({
         kind: "merged-issue-open",
         taskId: task.id,

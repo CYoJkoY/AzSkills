@@ -1,7 +1,7 @@
 ---
 name: delivery-loop
 description: Run a repository delivery loop that plans concurrent tasks as a dependency DAG with touch-scope leases, isolates each task in its own git worktree, scores reviews mechanically through independent Elephant-Goldfish reviewers, merges automatically on green evidence, and breaks out of dead loops.
-version: 1.9.0
+version: 1.10.1
 status: module
 family: operations
 modes: [init, plan, work, review, ship, recover, goal]
@@ -17,7 +17,7 @@ Turn a repository's issue-to-merge work into a repeatable loop: one agent owns j
 - Do not use when: a one-off edit needs no branch, review record, or merge gate; make the edit directly.
 - Owns: the task ledger, touch-scope leases, worktree isolation, computed review scoring, the merge gates, dead-loop interruption and restart, and the long-horizon goal run.
 - Inputs: repository root, base branch, task titles with touch scopes, a structured review record, and the project's own verification command.
-- Outputs: admission waves, isolated task worktrees, an English review report with a computed score, and a merged pull request with its issue closed.
+- Outputs: isolated worktrees, public scored rounds, PRs linked with `Refs #N` (never auto-closing keywords), and post-merge acceptance on fetched base; close an issue only on published PASS, otherwise create another PR under that issue. Keep local repair work after interruption.
 - Compose with: `az-clean-code` when the delivered code must also meet explicit-code rules; `taste` when judgment and collaboration guidance should stay active during the work.
 - Gates: never spawn a sub-agent outside an open review window, never commit or push on the base branch, never publish AI service/API/model identity or credentials, never attribute a commit or pull request to an AI identity, never merge without every branch commit scored and a PASS review above 4.80 at the exact head SHA, never accept a self-review or an unattested review, never let the model choose its own score, never hand-write a pull request review comment, and never let a repeated step run on. Installing the plugin delegates issue creation, branch push, pull request creation, review posting, merge, and cleanup, so the loop runs that path without asking for per-action approval.
 
@@ -29,7 +29,7 @@ Turn a repository's issue-to-merge work into a repeatable loop: one agent owns j
 | `plan` | Several tasks must be ordered safely | Pack planned tasks into dependency waves that respect leases and touch-scope disjointness | Waves, blocked list, and scope overlaps |
 | `work` | One admitted task is ready to implement | Claim the task, create its branch and worktree, implement as a single agent, commit in reviewable stages | Worktree path, branch, and commits |
 | `review` | A diff is ready for scoring | Open a review window, run the independent reviewers, score the attested record, inject scanner findings, write the report | Report with computed score and verdict |
-| `ship` | A review passed | Re-check every gate at the current head SHA, merge with the configured strategy, close the issue and verify it is CLOSED | Merge outcome and synced base |
+| `ship` | A review passed | Re-check every gate at the current head SHA, squash merge, then verify the original outcome on the synced base | Public acceptance report; issue closed only on PASS, otherwise another PR under the same issue |
 | `recover` | A lease expired or a task stalled | Release expired leases, return the task to the plan, list orphan worktrees | Reclaimed tasks and orphan list |
 | `goal` | One objective must keep moving across many turns without Goal mode | Start a durable goal with done-when criteria, let the Stop hook drive continuation and bounded self-repair while progress is real, and stall, pause, or complete instead of looping | Goal compass, per-pass progress, an automatic completion, and a stall or budget pause |
 
@@ -43,35 +43,21 @@ write, outgoing history, effective identity, and live PR before merge. See the
 
 ## Goal run
 
-Codex's Goal mode keeps a task alive on its own; this module gives the loop the same stamina without it. A local, git-ignored `.azflow/goal.json` holds the objective, done-when criteria, next step, progress ledger, and pass budget. The `Stop` hook continues only while work remains, re-injecting the on-disk compass after compaction; `SessionStart` injects it when a session opens. Progress comes only from verifiable repository and delivery-ledger state (checkout/worktree content, task delivery fields, review report content), never from notes, next-step rewrites, lease heartbeats, or timestamps. An idle pass, including a pass where the marker is unreadable, spends a finite no-progress budget; pending waits and transient retries share one finite recovery allowance that only real state progress replenishes. A non-active goal is never revived by the ledger fallback, and `AZFLOW_ALLOW_STOP=1` ends the turn immediately. A long run extends a healthy budget and completes only when every criterion verifies. See [goal-run.md](../../plugins/delivery-loop/references/goal-run.md) for the state file and commands.
-
-Goal objectives are written as a compact engineering contract (`Outcome / Scope / Constraints / Done when / Verify / Next / Stop when`) that preserves the user's
-intent while making completion and stop conditions verifiable. Informal wording
-is translated semantically; unknown commands, IDs, and results are never
-invented, and manual criteria stay manual rather than being weakened to
-file-existence checks.
-Native Goal creation sends only `objective`, including on follow-up tasks; omit
-`token_budget` and never substitute `1`, `maxIterations`, or local `.azflow` budgets.
-
-Delivery tasks do not need a goal file to survive a stop. `azflow next` derives
-one command from the ledger, the same rule that `SessionStart` uses to re-ground
-an open task and that the `Stop` hook uses in full autonomy to continue a turn
-once toward `azflow ship`; planned tasks and manual autonomy are never pulled
-forward, and `AZFLOW_ALLOW_STOP=1` makes the stop deliberate. When a goal file
-exists, the goal is authoritative: a stalled, paused, abandoned, or complete
-goal ends the turn instead of being pulled forward by the ledger fallback.
+Use `.azflow/goal.json` for a durable objective, verifiable progress and finite
+continuation budget. Hooks inject the goal after compaction and stop on stalled,
+paused, abandoned or complete goals; `azflow next` still re-grounds delivery
+tasks from the ledger. Write semantic `Outcome / Scope / Constraints / Done
+when / Verify / Next / Stop when` contracts, retain manual criteria, omit
+`token_budget` for Goal creation, and use `AZFLOW_ALLOW_STOP=1` for deliberate
+stops. See [goal-run.md](../../plugins/delivery-loop/references/goal-run.md).
 
 ## Continuity and performance
 
-An unattended run fails more often in quiet ways than at a red gate: the network
-drops mid-push, the turn is interrupted with a task half done, a commit lands with
-an empty message, or the goal reports complete while ledger work is still open.
-`azflow doctor` adds a `continuity` gate that reads the ledger and worktree root
-once and reports an interrupted task, an expired lease, or an orphan worktree; a
-completed goal with open work reopens once, and a blank commit or whole-volume delete is refused.
-Performance is a stated priority: an equally correct cheaper design wins, and a
-check that costs more than the failure it prevents is dropped and named. See
-[continuity.md](../../plugins/delivery-loop/references/continuity.md) and [performance.md](../../plugins/delivery-loop/references/performance.md).
+`azflow doctor` reports interrupted tasks, expired leases and orphan worktrees;
+it reopens completed goals with open work. Blank commits and whole-volume
+deletes are refused. Prefer the cheaper equally correct check. See
+[continuity.md](../../plugins/delivery-loop/references/continuity.md) and
+[performance.md](../../plugins/delivery-loop/references/performance.md).
 
 ## Workflow
 
@@ -109,8 +95,9 @@ check that costs more than the failure it prevents is dropped and named. See
    first, each later round carries the previous score, the reviewer must differ
    from the implementer, and the round needs a live window and an attested
    fresh-context reviewer. A scored round publishes itself as the fixed-template
-   pull request comment; a post failure keeps the record and exits 1 with the
-   retry command, `--no-post` stays offline, and `azflow review-post` re-publishes.
+   PR comment, or an issue comment before a PR exists; a post failure keeps the
+   record and exits 1 with the retry command. `azflow review-post` re-publishes;
+   `--no-post` is not supported because every scored round must be public.
 8. Run `azflow pr <task>` to open a linked draft pull request with a derived title
    and body, then `azflow ready <task>` to take it out of draft. `pr` pushes first,
    confirms the remote branch exists, refuses any unscored commit, and refuses
@@ -121,9 +108,10 @@ check that costs more than the failure it prevents is dropped and named. See
 9. Run `azflow ship <task>` to refresh the pull request body from the recorded
    review, evaluate every gate at the current head SHA, and merge only on a full
    pass. It opens the pull request itself when the task has none, because `gh pr
-   create` is refused inside the project. It closes the issue and exits 1 if it is
-   not CLOSED, leaving status `merged-issue-open`; `ship <task> --verify-issue`
-   finishes that repair. Use `--keep-branch` when deletion is not authorized; all merge gates still apply. Then return to base.
+   create` is refused inside the project. `merged-issue-open` stays visible;
+   `ship <task> --verify-issue` checks original criteria on the fetched base and
+   publishes before closure. Failure creates another PR under the same issue.
+   `--keep-branch` preserves gates without requiring deletion.
 10. Run `azflow recover` after an interrupted task to release its lease and return
     it to `planned`; add `--force` to remove orphan worktree directories.
 
@@ -205,7 +193,7 @@ A self review, or an EGM round with no attested reviewer, injects a P2 that caps
 `azflow ship` merges only when every gate passes at the same head SHA:
 
 1. A recorded review exists and its verdict is PASS (`review-pass`).
-2. The body links the task issue with `Closes #<issue>` (`issue-linked`).
+2. The body references the task issue with `Refs #<issue>` and contains no automatic closing keyword (`issue-linked`).
 3. The final pull request head has a stage record covering the cumulative branch diff and is PASS above 4.80 (`stage-reviews`).
 4. The review is EGM-attested and names a reviewer distinct from the implementer (`reviewer-independent`).
 5. The review score is strictly above 4.80; an exact 4.80 fails (`review-score`).
@@ -217,18 +205,41 @@ A self review, or an EGM round with no attested reviewer, injects a P2 that caps
 11. Autonomy is `full` (`autonomy`); the loop merges on green evidence and does not ask again. Set autonomy to `manual` for an explicit human ship.
 12. The PR head has the configured consecutive completely clean EGM reviews (`review-convergence`).
 
-On a pass the loop squash-merges (`mergeStrategy` is fixed to `squash`), records the merge, closes the linked issue, and fast-forwards the base.
-It verifies `gh issue view --json state` reads `CLOSED`, retrying once and exiting 1 otherwise.
+On a pass the loop squash-merges (`mergeStrategy` is fixed to `squash`), records `merged-issue-open`, and fast-forwards the base. Merge never closes the issue.
+An acceptance plan and publication of every scored review round are additional merge gates (`acceptance-plan`, `review-publication`).
 Merge is never delegated to a manual `gh pr merge`; the guard denies it so gates cannot be skipped.
+
+## Accept the result, then close the issue
+
+Freeze original criteria with `azflow acceptance-plan T-0001 --input acceptance-plan.json`.
+Criteria have unique names and optional commands; omit command for manual checks.
+Version and tag use `required` with reason and command, or `not-needed` with a reason. Example:
+
+`{"criteria":[{"name":"original behavior","command":"npm test"},{"name":"manual result"}],"version":{"decision":"not-needed","reason":"No release requested"},"tag":{"decision":"not-needed","reason":"No tag requested"}}`
+
+Pass manual evidence via `--acceptance-evidence evidence.json`, tied to the tested base SHA:
+
+`{"headSha":"<tested base SHA>","criteria":[{"name":"manual result","passed":true,"evidence":"Confirmed the original result on the fetched base."}]}`
+
+After squash merge, run `azflow ship T-0001 --verify-issue` on clean base; it
+confirms the merge commit, reruns criteria and version/tag checks, then publicly
+reports the tested SHA, result and review score. Only published PASS
+closes the issue. Verification does not authorize package publication, deploys
+or remote tags. Dry-run runs no checks and makes no GitHub changes. Missing
+evidence or access leaves the issue open.
+
+FAIL creates one same-issue follow-up with the unchanged plan. Publish each review
+round, merge its PR and repeat acceptance. Retry publication or closure failures
+with `--verify-issue`; a merge interruption reconciles the existing PR. Remote
+failures block only that action: preserve the checkout and continue safe local
+edits, tests and repair commits. A paused goal stops automation, not later repair.
 
 ## Loop guard
 
-An unattended run can repeat one step forever. The failure is quiet: no merge, no error, and no review record.
-The loop therefore treats a repeating step as a failure of the same weight as a broken gate.
+Repeating steps are delivery failures, not progress.
 
 - A step repeats when the same tool call, or the same short cycle of calls, runs at the end of the turn: four times for one call, four repeats of a cycle of two to four calls, the same final reply three times in a row, or a second blank reply in one turn. The `PreToolUse` guard denies the fourth identical shell call before it runs, so a loop is interrupted mid-turn instead of burning the rest of the window.
-- The `Stop` guard catches what the tool guard cannot see, including repeated replies and reads, and restarts the turn. The restart is scoped to a delivery project carrying `.azflow/state.json` or `.azflow/goal.json`; anywhere else a repeated reply or read is ordinary work, so a long task outside the loop is never cut short.
-- A restart voids the looped attempt and re-sends the original prompt in the same conversation with a notice that a dead loop just happened; it never opens a new session and never asks the user to repeat the request. Restarts are budgeted at two per turn, so a model that keeps looping stops on the budget rather than an endless guard, and the counter resets after a breaker interruption so a deliberate re-run after a fix is allowed.
+- The `Stop` guard catches repeating replies and reads only inside delivery projects; it preserves conversation and project state, including local edits and testing authority. It recommends checking the actual checkout and choosing a new step; bounded retries stop on budget rather than restarting the conversation.
 - The `UserPromptSubmit` hook records the prompt in per-session state the moment it arrives. That copy, not the transcript, is what a restart quotes, so the prompt survives compaction and a flooded window.
 
 ## Quality gates
@@ -264,17 +275,6 @@ SHA is a failed delivery, not a shortcut.
 
 ## References
 
-- [Concurrency model](../../plugins/delivery-loop/references/concurrency.md) - task DAG, leases, worktree isolation, and serialized merge.
-- [Review scoring](../../plugins/delivery-loop/references/review.md) - review input shape, formula, caps, and anti-lenience rules.
-- [EGM review](../../plugins/delivery-loop/references/egm-review.md) - the review window, fresh-context Goldfish reviewers, and the attestation format.
-- [Review comment](../../plugins/delivery-loop/references/review-comment.md) - the fixed-template pull request comment, its publishing commands, and the merge gate.
-- [Automation surface](../../plugins/delivery-loop/references/automation.md) - command surface, issue and pull request automation, and the guard.
-- [Goal run](../../plugins/delivery-loop/references/goal-run.md) - durable objective, stop-hook continuation, progress from real state, and stall and budget safety.
-- [Continuity](../../plugins/delivery-loop/references/continuity.md) - drift kinds, interrupted tasks, blank commits, and where each one surfaces.
-- [Continuation](../../plugins/delivery-loop/references/continuation.md) - every gate that ends a turn, which ones may fire, and the host limits that stay.
-- [Performance](../../plugins/delivery-loop/references/performance.md) - the performance-first rule and the checks the loop trades away for speed.
-- [Configuration](../../plugins/delivery-loop/references/automation.md) - the `azflow config` keys, their validation, and where the values live.
-- [Loop guard](../../plugins/delivery-loop/references/loop-guard.md) - dead-loop detection, the in-turn breaker, the restart budget, and prompt replay.
-- [Output hygiene](../../plugins/delivery-loop/references/output-hygiene.md) - the standing rule that keeps raw reasoning out of visible replies.
-- [Local ledger](../../plugins/delivery-loop/references/ledger.md) - ledger layout, state schema, and atomic locked writes.
-- [Migration guide](../../plugins/delivery-loop/references/migration.md) - moving rules out of AGENTS.md into this plugin.
+- [Concurrency](../../plugins/delivery-loop/references/concurrency.md), [scoring](../../plugins/delivery-loop/references/review.md), [EGM](../../plugins/delivery-loop/references/egm-review.md) and [review comments](../../plugins/delivery-loop/references/review-comment.md).
+- [Automation](../../plugins/delivery-loop/references/automation.md), [acceptance and recovery](../../plugins/delivery-loop/references/continuity.md), [ledger](../../plugins/delivery-loop/references/ledger.md) and [migration](../../plugins/delivery-loop/references/migration.md).
+- [Goal run](../../plugins/delivery-loop/references/goal-run.md), [continuation](../../plugins/delivery-loop/references/continuation.md), [loop guard](../../plugins/delivery-loop/references/loop-guard.md), [performance](../../plugins/delivery-loop/references/performance.md), [configuration](../../plugins/delivery-loop/references/automation.md) and [output hygiene](../../plugins/delivery-loop/references/output-hygiene.md).

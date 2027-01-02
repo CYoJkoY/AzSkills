@@ -13,6 +13,7 @@
  */
 
 import type { Task } from "./state.ts";
+import { isAcceptancePlan } from "./acceptance.ts";
 import { reviewConverged } from "./review-progress.ts";
 
 export type DeliveryActionKind =
@@ -72,7 +73,7 @@ function taskAction(task: Task, requiredCleanReviews: number): DeliveryAction | 
       detail:
         "the pull request merged but issue " +
         (task.issue === null ? "(unknown)" : "#" + String(task.issue)) +
-        " is still open",
+        " needs post-merge acceptance on the clean, fetched base; failure continues under the same issue",
     };
   }
   if (task.status === "planned") {
@@ -99,6 +100,18 @@ function taskAction(task: Task, requiredCleanReviews: number): DeliveryAction | 
       command: "azflow claim " + task.id,
       detail: "the task has no branch and worktree yet, so the change has nowhere to be isolated",
     };
+  }
+  if (!isAcceptancePlan(task.acceptancePlan)) {
+    return {
+      ...base,
+      kind: "review",
+      command: "azflow acceptance-plan " + task.id + " --input <acceptance-plan.json>",
+      detail: "record original acceptance criteria and explicit version/tag decisions before delivery",
+    };
+  }
+  const unpublished = task.unpublishedReviewRounds?.[0];
+  if (unpublished !== undefined) {
+    return { ...base, kind: "review", command: "azflow review-post " + task.id + " --round " + String(unpublished), detail: "publish the pending scored review; safe local edits and tests remain available while remote posting is blocked" };
   }
   if (task.review === null) {
     return {
@@ -132,14 +145,14 @@ function taskAction(task: Task, requiredCleanReviews: number): DeliveryAction | 
       ...base,
       kind: "pr",
       command: "azflow pr " + task.id,
-      detail: "the review passed but no pull request is open, so nothing closes the issue yet",
+      detail: "the review passed; open the PR referencing the issue without auto-closing it",
     };
   }
   return {
     ...base,
     kind: "ship",
     command: "azflow ship " + task.id,
-    detail: "the pull request is open; run the merge gates and close the linked issue",
+    detail: "run the merge gates, then verify the original result on the merged base before closing the issue",
   };
 }
 
@@ -149,7 +162,7 @@ function taskAction(task: Task, requiredCleanReviews: number): DeliveryAction | 
  * must not start new work filter them out before calling.
  */
 export function nextDeliveryAction(tasks: readonly Task[], requiredCleanReviews = 1): DeliveryAction | null {
-  const open = tasks.filter((task) => !isTerminalDeliveryStatus(task.status) || task.cleanupPending === true);
+  const open = tasks.filter((task) => (task.followUp === undefined || task.cleanupPending === true) && (!isTerminalDeliveryStatus(task.status) || task.cleanupPending === true));
   if (open.length === 0) return null;
   const ranked = [...open].sort((left, right) => {
     const byProgress = progressRank(right) - progressRank(left);
@@ -158,6 +171,14 @@ export function nextDeliveryAction(tasks: readonly Task[], requiredCleanReviews 
   });
   for (const task of ranked) {
     const action = taskAction(task, requiredCleanReviews);
+    if (action?.kind === "verify-issue") {
+      const debt = tasks.find((candidate) => candidate.issue === task.issue && candidate.followUp !== undefined && candidate.acceptancePublished !== true);
+      if (debt !== undefined) return taskAction(debt, requiredCleanReviews);
+      if (task.acceptance?.passed === true && task.acceptancePublished === true) {
+        const sibling = ranked.find((candidate) => candidate.id !== task.id && candidate.issue === task.issue && !(candidate.acceptance?.passed === true && candidate.acceptancePublished === true && candidate.acceptance.headSha === task.acceptance?.headSha));
+        if (sibling !== undefined) return taskAction(sibling, requiredCleanReviews);
+      }
+    }
     if (action !== null) return action;
   }
   return null;
@@ -165,7 +186,7 @@ export function nextDeliveryAction(tasks: readonly Task[], requiredCleanReviews 
 
 /** Open tasks a Stop hook may resume: everything except not-yet-started work. */
 export function resumableDeliveryTasks(tasks: readonly Task[]): Task[] {
-  return tasks.filter((task) => task.status !== "planned" && (!isTerminalDeliveryStatus(task.status) || task.cleanupPending === true));
+  return tasks.filter((task) => (task.status !== "planned" || task.follows !== undefined) && (!isTerminalDeliveryStatus(task.status) || task.cleanupPending === true));
 }
 
 /**
@@ -185,7 +206,7 @@ export function deliveryContinueReason(action: DeliveryAction): string {
     "Why: " + action.detail + ".",
   ];
   if (action.issue !== null) {
-    lines.push("Linked issue: #" + String(action.issue) + ". The pull request body must carry `Closes #" + String(action.issue) + "`.");
+    lines.push("Linked issue: #" + String(action.issue) + ". The pull request body must carry `Refs #" + String(action.issue) + "`; never auto-close it on merge.");
   }
   lines.push(
     "",
@@ -193,8 +214,9 @@ export function deliveryContinueReason(action: DeliveryAction): string {
     "`azflow review`, open the pull request with `azflow pr`, mark it ready, and merge it with",
     "`azflow ship`. Do not hand-merge, hand-write the pull request, or create the pull request",
     "with raw `gh`; the guard refuses those so the gates stay true.",
-    "Do not end the turn until `azflow ship` reports the task merged, or a gate fails and you",
-    "report exactly which gate failed and what is needed to pass it. `azflow next` prints this",
+    "After merge, run `azflow ship <task> --verify-issue` on the clean fetched base. Close the issue only after acceptance passes.",
+    "A failed check creates a follow-up under the same issue; continue with another PR. A blocked remote step does not revoke local editing or testing.",
+    "Stop only after verified acceptance, a user stop, or a concrete blocker with its retry command. `azflow next` prints this",
     "same next step if you lose the thread.",
   );
   return lines.join("\n");
@@ -213,7 +235,7 @@ export function deliveryBriefing(tasks: readonly Task[], requiredCleanReviews = 
     "Next: `" + action.command + "` - " + action.detail + ".",
   ];
   if (action.issue !== null) {
-    lines.push("The pull request must carry `Closes #" + String(action.issue) + "`.");
+    lines.push("The pull request must carry `Refs #" + String(action.issue) + "`; merge is not issue acceptance.");
   }
   lines.push(
     "Resume from the ledger, not from memory, and finish it before starting unrelated work.",

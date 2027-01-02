@@ -57,9 +57,9 @@ warns and never blocks.
    drop one because another reviewer missed it.
 6. Run `azflow review <task> --reviewer <fresh id> --input review.json --scan`
    with `engine: "egm"` and one attestation entry per reviewer.
-7. Leave the post to the command. When the task has a pull request, `azflow review`
-   publishes the reported round as the fixed-template pull-request comment by
-   itself; `--no-post` is the only way to stay offline. A post that fails keeps
+7. Leave the post to the command. `azflow review` publishes every scored round
+   as a fixed-template PR comment, or on the linked issue before a PR exists.
+   `--no-post` is rejected. A post that fails keeps
    the record and exits 1 with the retry command, and `azflow review-post <task>`
    re-publishes the recorded round. Never write the comment by hand: the guard
    denies `gh pr comment` and `gh pr review` inside a project, and the merge gate

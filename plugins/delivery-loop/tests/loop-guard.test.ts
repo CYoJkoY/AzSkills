@@ -51,7 +51,15 @@ const prompt = "Implement the delivery loop and preserve this exact wording.";
 assert.match(promptReplay(prompt), /BEGIN RESENT PROMPT/);
 assert.match(promptReplay(prompt), /Implement the delivery loop/);
 assert.match(loopRestartReason({ period: 1, repeats: 4, signature: "bash git status", total: 4 }, "tool", prompt), /DEAD LOOP DETECTED/);
+for (const kind of ["tool", "reply", "blank"] as const) {
+  const reason = loopRestartReason({ period: 1, repeats: 4, signature: "bash git status", total: 4 }, kind, prompt);
+  assert.match(reason, /No conversation or project state was reset/);
+  assert.match(reason, /local repair authority remain intact/);
+  assert.doesNotMatch(reason, /attempt is void|state has been restarted/);
+}
 assert.match(loopBreakerReason({ period: 1, repeats: 4, signature: "bash git status", total: 4 }, "tool", prompt), /DEAD LOOP INTERRUPTED/);
+assert.match(loopBreakerReason({ period: 1, repeats: 4, signature: "bash git status", total: 4 }, "tool", prompt), /local repair authority remain intact/);
+assert.match(loopBreakerReason({ period: 1, repeats: 4, signature: "bash git status", total: 4 }, "tool", prompt), /No conversation or project state was reset/);
 assert.match(
   loopRestartReason({ period: 1, repeats: 2, signature: "<blank reply>", total: 2 }, "blank", prompt),
   /blank final reply 2 times/,

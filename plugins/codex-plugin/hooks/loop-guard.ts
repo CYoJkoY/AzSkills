@@ -227,17 +227,12 @@ function describe(finding: LoopFinding, kind: "tool" | "reply" | "blank"): strin
   return "You produced the same final reply " + finding.repeats + " times in a row.";
 }
 
-/**
- * The reason for a Stop-time restart. It says plainly that the attempt is void
- * and that the prompt is being re-sent, because the model must not believe it is
- * continuing a conversation that has moved forward.
- */
 export function loopRestartReason(finding: LoopFinding, kind: "tool" | "reply" | "blank", prompt: string | null): string {
   return [
     "DEAD LOOP DETECTED. " + describe(finding, kind),
-    "That repetition made no progress, so the looped attempt is void.",
-    "The dialog state has been restarted without opening a new conversation: the text below is the user prompt re-sent as a fresh message.",
-    "Do not repeat the looped step. Re-read the prompt, check the repository and task state the earlier attempts left behind, and continue with a different approach.",
+    "That repetition made no verified progress. Earlier successful edits, evidence and local repair authority remain intact.",
+    "No conversation or project state was reset. The original user request is retained below for recovery.",
+    "Inspect the actual checkout and task records; preserve completed work and choose a different concrete step. A remote blocker does not block safe local edits or tests. Record its retry command and stop automatic continuation if the bounded diagnostic cannot advance.",
     promptReplay(prompt),
   ].join("\n");
 }
@@ -249,9 +244,9 @@ export function loopRestartReason(finding: LoopFinding, kind: "tool" | "reply" |
 export function loopBreakerReason(finding: LoopFinding, kind: "tool" | "reply" | "blank", prompt: string | null): string {
   return [
     "DEAD LOOP INTERRUPTED. " + describe(finding, kind),
-    "The call was blocked before it ran, and the looped attempt is void.",
-    "The dialog state has been restarted without opening a new conversation: the text below is the user prompt re-sent as a fresh message.",
-    "Do not retry the same call. Re-read the prompt, check what the earlier attempts already changed, and continue with a different approach.",
+    "Only this repeated call was blocked before execution. Earlier successful edits, repository access and local repair authority remain intact.",
+    "No conversation or project state was reset. The original user request is retained below for recovery.",
+    "Inspect the actual checkout and ledger, preserve completed work, and choose a different concrete step. A blocked remote operation does not block safe local edits or tests; record its exact retry command instead of repeating it.",
     promptReplay(prompt),
   ].join("\n");
 }

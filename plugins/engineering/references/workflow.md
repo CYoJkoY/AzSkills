@@ -99,6 +99,30 @@ blocker and stop; do not auto-resume, replace, reopen, or extend it to evade the
 budget. Local Stop budgets are enforced by delivery-loop; native goal lifecycle
 and usage limits remain controlled by the host, not by the local goal file.
 
+## Default delivery and result acceptance
+
+For authorized repository implementation, use the issue-to-merge route without
+waiting for the user to request an issue, branch, PR or version assessment.
+Read-only, review-only and explicit local-only requests retain their scope.
+Initialize or resume the delivery ledger, declare the original acceptance
+criteria, and assess version/tag needs before implementing. Explain a deliberate
+no-version/no-tag decision rather than omitting the assessment. Publishing
+packages, deploying and creating remote tags still require authorization.
+
+Follow [delivery-loop](../../../skills/modules/delivery-loop.md) for executable
+gates and acceptance input. Use `Refs #N`, not an auto-closing keyword. Publish
+each scored review round with findings and verification evidence on the PR or,
+before it exists, the issue. Squash merge advances the work to acceptance; it
+does not resolve the issue. Check the original result on the fetched merged
+base, publish the acceptance report, and close only after it passes. Otherwise
+continue with further PRs under the same issue and unchanged criteria.
+
+Remote failures, stale leases, paused goals and loop interruptions preserve
+successful local work and local repair authority. Record the exact failed step
+and retry command; do not clear state, revoke editing permission or repeat a
+blocked remote action indefinitely. Resume from actual checkout and ledger
+state, or continue safe local diagnosis while the remote prerequisite is absent.
+
 ## Decision notes
 
 This capability is adapted from

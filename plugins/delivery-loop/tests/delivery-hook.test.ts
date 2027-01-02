@@ -47,6 +47,7 @@ const deliveryTask = {
     at: "2026-01-01T00:00:00.000Z",
   },
   stageReviews: {},
+  acceptancePlan: { criteria: [{ name: "original outcome", command: "node --version" }], version: { decision: "not-needed", reason: "test fixture" }, tag: { decision: "not-needed", reason: "test fixture" } },
   notes: "",
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
@@ -275,7 +276,7 @@ try {
   assert.equal(delivery.decision, "block", "an open delivery task holds the turn open");
   assert.match(delivery.reason ?? "", /AZFLOW DELIVERY INCOMPLETE/);
   assert.match(delivery.reason ?? "", /azflow pr T-0001/);
-  assert.match(delivery.reason ?? "", /Closes #42/);
+  assert.match(delivery.reason ?? "", /Refs #42/);
 
   // The continuation is one per turn: the Stop hook is already re-entering, so
   // a second pass must not start another round.

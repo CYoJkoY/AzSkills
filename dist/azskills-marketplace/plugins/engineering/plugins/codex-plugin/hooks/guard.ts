@@ -539,6 +539,26 @@ export function denyReasonForBash(
   const normalized = command.replace(/\s+/g, " ").trim();
   if (normalized === "") return null;
 
+  const closesIssue = shellSegments(command).some((segment) => {
+    const tokens = shellTokens(segment);
+    const offset = tokens[0] === "&" ? 1 : 0;
+    const executable = path.win32.basename(tokens[offset] ?? "").toLowerCase();
+    if (executable !== "gh" && executable !== "gh.exe") return false;
+    const args = tokens.slice(offset + 1);
+    while (args[0]?.startsWith("-") && args[0] !== "--") {
+      const flag = args.shift() ?? "";
+      if (["--repo", "-R", "--hostname", "-H", "--config", "--help", "--version"].includes(flag) && args[0] !== undefined && !args[0].startsWith("-")) args.shift();
+    }
+    const commandArgs = args[0] === "--" ? args.slice(1) : args;
+    if (commandArgs[0]?.toLowerCase() === "issue" && commandArgs[1]?.toLowerCase() === "close") return true;
+    return args[0]?.toLowerCase() === "api"
+      && args.some((argument) => /(?:^|\/)repos\/[^/]+\/[^/]+\/issues\/\d+(?:\?.*)?$/.test(argument))
+      && args.some((argument) => /(?:^|=)state=closed$/i.test(argument) || /^--input(?:=|$)/.test(argument));
+  });
+  if (closesIssue) {
+    return "Closing issues directly is blocked. Merge is not acceptance: use 'azflow ship <task> --verify-issue' on the tested base. Failed checks keep the issue open and schedule a follow-up PR. Local editing, tests and task-branch commits remain available.";
+  }
+
   if (!options.allowManualMerge && /\bgh\s+pr\s+merge\b/.test(normalized)) {
     return "Manual 'gh pr merge' is blocked. Ship through 'azflow ship', which verifies review, score, CI, and mergeability before merging. Set AZFLOW_ALLOW_MANUAL_MERGE=1 to override.";
   }

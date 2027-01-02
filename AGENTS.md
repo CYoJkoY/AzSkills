@@ -32,6 +32,15 @@ finish repository work through the full delivery route:
 4. Open a pull request that states the result, the evidence, and anything left
    unresolved.
 5. Merge once the repository checks pass, using the configured squash merge.
+6. Keep the issue open after merge. Re-run the original acceptance criteria on
+   the fetched merged base, publish the score and evidence in a PR/issue comment,
+   and close only after acceptance passes. Use `Refs #N`, never automatic closing
+   keywords; failed acceptance continues through further PRs on the same issue.
+
+Record version/tag decisions proactively, including reasons when neither is
+needed. Every review round publishes its score, findings and verification.
+A remote blocker or interrupted goal pauses that step, not local editing or
+testing; preserve completed work and the exact recovery command.
 
 Questions the user did not ask, a local edit, a review, or an explicitly
 read-only task stay inside the stage they asked for. Still ask before

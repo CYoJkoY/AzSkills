@@ -38,10 +38,11 @@ stand in for the report that the gate expects.
 
 ## Publishing
 
-- `azflow review` posts the report by default. When the task has a pull request,
-  the scored round is published immediately after the report is written; a post
+- `azflow review` posts every scored round on the PR, or on the linked issue
+  before a PR exists, immediately after the report is written; a post
   failure keeps the record and exits 1 with the retry command instead of hiding
-  the miss. `--no-post` suppresses the post for a run that must stay offline.
+  the miss. `--no-post` is rejected; independent local editing and tests remain
+  available while publication is blocked.
 - `azflow pr` publishes the current recorded report as the pull request's first
   comment. A pull request opened without the review visible would be incomplete,
   so the post is part of opening it; a post failure keeps the pull request and

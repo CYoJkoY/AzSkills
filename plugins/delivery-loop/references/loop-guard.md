@@ -24,9 +24,8 @@ then moves on was not stuck, and blocking it would punish ordinary retries.
 
 The restart is scoped to a delivery project: the turn's directory or one above it
 must carry `.azflow/state.json` or `.azflow/goal.json`. Outside a delivery project
-an ordinary task legitimately reads the same file or re-reads the same reply, and
-voiding the turn there would cut a long task short. Blank replies are still counted
-everywhere, because a turn that shows nothing is always a fault.
+an ordinary task may legitimately repeat a read or reply. Blank replies are still
+counted everywhere, because a turn that shows nothing is always a fault.
 
 ## Auto-approval without weakening the guard
 
@@ -73,20 +72,13 @@ establish that a worktree contains no valuable data.
 
 ## The restart
 
-A restart is not a new conversation and not a new session. The hook emits a block
-decision whose reason does three things:
+A restart does not reset the conversation or project state. The hook blocks only
+the repeated step and tells the model to inspect the checkout, preserve completed
+edits and evidence, and choose a different step. Local editing, tests and repair
+remain available even when a remote action is blocked. The notice also re-sends
+the saved prompt (up to its 8,000-character cap) so recovery retains user intent.
 
-1. Names the repeated step and states that the looped attempt is void, so the model
-   cannot treat its last action as completed.
-2. Says that the dialog state has been restarted in place.
-3. Re-sends the user prompt verbatim (up to the stored 8,000-character cap)
-   between fixed markers, followed by an
-   instruction to re-read it, inspect the state the earlier attempts left behind,
-   and continue with a different approach.
-
-The loop never asks the user to repeat a request and never claims work that was
-not done. Everything it can rely on is the repository and task state that already
-exists.
+The loop never asks the user to repeat a request or claims unverified work.
 
 ## Prompt replay
 
