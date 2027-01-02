@@ -41,12 +41,12 @@ the precedence and the repository names its own tools.
 | `azflow plan` | Print admission waves, blocked tasks, and scope overlaps. |
 | `azflow claim` | Create the branch and worktree, then issue a lease. |
 | `azflow status` | Show tasks, leases, reviews, and scores. |
-| `azflow review-open` | Open a short-lived review window that lets EGM reviewers spawn for one task at one head. See [egm-review.md](egm-review.md). |
+| `azflow review-open` | Open a short-lived review window with file-sensitive bundled EGM roles; the review gate requires a fresh-context attestation for each role. See [egm-review.md](egm-review.md). |
 | `azflow review` | Require a claimed worktree, an open review window, and an EGM attestation from a fresh `--reviewer` that is not the implementer; scan the real diff, enforce sequential rounds, score the stage, write the report, publish every scored round to the PR or linked issue, and delete the window. `--no-post` is rejected. |
 | `azflow review-post` | Re-publish a recorded review round from disk after a post failure. Validates the stored report against the template before posting. See [review-comment.md](review-comment.md). |
 | `azflow ship` | Restore `Refs #<issue>` when it drifted, open a missing PR (ready, never a draft), verify every merge gate, squash merge and sync base. Leave the issue open. `--verify-issue` verifies original criteria on the clean fetched base and publishes acceptance before closing; failure creates another task/PR under the same issue. A dry run never closes an issue. |
 | `azflow recover` | Release expired leases and list orphan worktrees. |
-| `azflow doctor` | Check node, git, gh auth, ledger, current branch, review engine, the `egm` plugin, and that every active branch has a linked issue. |
+| `azflow doctor` | Check node, git, gh auth, ledger, current branch, bundled EGM review roles, and that every active branch has a linked issue. |
 | `azflow goal` | Drive one long-horizon objective across turns without Goal mode. See [goal-run.md](goal-run.md). |
 
 Every command accepts `--project <path>` and most accept `--json` for scripting.

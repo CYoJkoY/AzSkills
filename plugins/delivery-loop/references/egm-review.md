@@ -6,10 +6,11 @@ defects it introduced. The loop therefore hands every review to the Elephant-
 Goldfish Model (EGM), a review engine built to find what the author missed, and
 keeps the scoring mechanical so neither side can type its own number.
 
-EGM is an installed Codex plugin (`egm`), not a vendored copy. The loop calls it;
-it does not reimplement or dilute it. The plugin supplies the reviewer personas,
-the review protocol, and the convergence rules, and the loop supplies the diff,
-the window that permits them to run, and the score.
+The loop bundles localized EGM persona instructions with upstream attribution
+and license. It selects three complementary roles from changed-file categories,
+asks each to inspect the cumulative task diff in a fresh context, and requires
+complete per-role attestations before scoring. It needs no host-specific plugin
+cache and does not spawn unrelated EGM orchestration personas.
 
 ## Why a window
 
@@ -25,7 +26,9 @@ azflow review-open <task> [--reviewer <id>] [--ttl 20] [--max-agents 3] [--json]
 
 - The command requires a claimed worktree and records the task, the current head
   SHA, the reviewer id (default `egm-goldfish`), a TTL in minutes (1-120, default
-  20), and a spawn budget (1-8, default 3).
+  20), a spawn budget (1-8, default 3), and a file-sensitive list of required
+  reviewer ids, personas, instruction files, and review focus. The budget must
+  fit all selected roles.
 - It writes `.azflow/review-window.json` atomically next to the ledger.
 - While the file exists, targets this task and head, and has not expired, the
   guard permits a sub-agent spawn. Every other spawn stays denied.
@@ -36,27 +39,23 @@ The window is a permission, not an attestation. A round still fails unless a
 fresh-context reviewer attests that it ran (see below), so opening a window and
 skipping the review gains nothing.
 
-`azflow review-open` warns when it cannot find the `egm` plugin under
-`CODEX_HOME`, and `azflow doctor` reports the `review-engine` gate with the same
-detection. Detection is best-effort: the cache path differs per host, so a miss
-warns and never blocks.
+`azflow doctor` reports the bundled EGM role set; it does not depend on an
+installation-specific plugin cache.
 
 ## Reviewer protocol
 
 1. Run the project's own checks on the final head, then `azflow review-open`.
-2. Spawn the EGM reviewers in fresh contexts. Every reviewer must start with no
+2. Spawn every role listed in the window in a fresh context. Every reviewer must start with no
    inherited conversation: `fork_context: false`, or `fork_turns: "none"`.
 3. Each reviewer reads the diff, the changed files, and the repository state it
    needs; it never reads the author's reasoning or a prior round's verdict.
-4. Choose personas for the stage under review. EGM ships `zoom_out`,
-   `comprehension`, `design_critic`, `structural`, `style`,
-   `implementation_readiness`, `codebase_details`, `inventive_catalyst`,
-   `synthesizer`, and `bootstrap_orchestrator`; a code stage leans on
-   `implementation_readiness`, `codebase_details`, and `style`.
+4. Follow each listed instruction file and focus. The plan selects
+   implementation, documentation, or design reviewers from the changed paths.
 5. Merge the reviewers' findings into one record. Keep every finding; do not
    drop one because another reviewer missed it.
 6. Run `azflow review <task> --reviewer <fresh id> --input review.json --scan`
-   with `engine: "egm"` and one attestation entry per reviewer.
+   with `engine: "egm"` and a completed fresh-context attestation for every
+   exact role id in the window. Partial coverage injects the blocking P2.
 7. Leave the post to the command. `azflow review` publishes every scored round
    as a fixed-template PR comment, or on the linked issue before a PR exists.
    `--no-post` is rejected. A post that fails keeps
@@ -77,18 +76,25 @@ loop reports it as one.
   "engine": "egm",
   "reviewers": [
     {
-      "id": "egm-goldfish",
-      "persona": "codebase-details",
+      "id": "egm-implementation-readiness",
+      "persona": "implementation_readiness",
       "status": "completed",
       "freshContext": true,
       "filesRead": ["src/cart/total.ts", "src/cart/total.test.ts"]
     },
     {
-      "id": "egm-structural",
-      "persona": "structural",
-      "status": "not run",
-      "freshContext": false,
-      "filesRead": []
+      "id": "egm-codebase-details",
+      "persona": "codebase_details",
+      "status": "completed",
+      "freshContext": true,
+      "filesRead": ["src/cart/total.ts"]
+    },
+    {
+      "id": "egm-style",
+      "persona": "style",
+      "status": "completed",
+      "freshContext": true,
+      "filesRead": ["src/cart/total.ts"]
     }
   ]
 }
@@ -99,8 +105,9 @@ loop reports it as one.
 - `freshContext` must be `true` for a reviewer to count.
 - `filesRead` must name the artifacts the reviewer actually read; an empty list
   does not attest a review.
-- At least one reviewer must be `completed`, `freshContext: true`, with a
-  non-empty `filesRead`, or the round is unattested.
+- Every exact role id and persona listed by `review-open` must be `completed`,
+  `freshContext: true`, with a non-empty `filesRead`; otherwise the round is
+  unattested and cannot pass.
 
 ## How scoring treats it
 
@@ -109,8 +116,8 @@ deterministic:
 
 - `engine: "self"`, or `--engine self`, injects a P2 finding: self-review is not
   a gate. The P2 caps the round at 4.50 and blocks the merge.
-- `engine: "egm"` with no open window for this task and head, or with no
-  attested reviewer, injects a P2 finding with the reason that failed.
+- `engine: "egm"` with no open window for this task and head, or with incomplete
+  per-role attestations, injects a P2 finding with the reason that failed.
 - A clean round records `engine: "egm"` on the review record and the report, so
   the evidence of an independent review travels with the score.
 

@@ -8,10 +8,8 @@
  * spawns a sub-agent; it opens a short-lived review window so the independent
  * reviewers can, and concurrency comes from independent task branches.
  */
-import { existsSync } from "node:fs";
 import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { cleanupDelivery } from "./cleanup.ts";
-import { homedir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import {
@@ -113,6 +111,7 @@ import type { GoalState } from "./goal.ts";
 import { describeDoneWhen, verifyDoneWhen } from "./goal-verify.ts";
 import { CONFIG_KEYS, applyConfigPatch } from "./config.ts";
 import { cleanReviewStreak, reviewConverged } from "./review-progress.ts";
+import { createEgmReviewPlan, EGM_PERSONAS, missingEgmReviewers } from "./egm-review.ts";
 
 interface Args {
   readonly command: string;
@@ -1132,20 +1131,19 @@ async function readReviewWindow(project: string): Promise<ReviewWindow | null> {
     (parsed.engine !== "egm" && parsed.engine !== "self") ||
     typeof parsed.openedAt !== "string" ||
     typeof parsed.expiresAt !== "string" ||
-    typeof parsed.maxAgents !== "number"
+    typeof parsed.maxAgents !== "number" ||
+    !Array.isArray(parsed.reviewers) ||
+    parsed.reviewers.some((reviewer) =>
+      !isRecord(reviewer) ||
+      typeof reviewer.id !== "string" ||
+      typeof reviewer.instructionFile !== "string" ||
+      typeof reviewer.focus !== "string" ||
+      typeof reviewer.persona !== "string" ||
+      !EGM_PERSONAS.includes(reviewer.persona as (typeof EGM_PERSONAS)[number]))
   ) {
     return null;
   }
   return parsed as unknown as ReviewWindow;
-}
-
-/**
- * Best-effort check for the installed EGM plugin. A missing plugin only warns,
- * because the cache location differs per host and must never block a review.
- */
-function egmPluginPresent(): boolean {
-  const codexHome = process.env.CODEX_HOME ?? path.join(homedir(), ".codex");
-  return [codexHome].some((home) => existsSync(path.join(home, "plugins", "cache", "egm")));
 }
 
 /**
@@ -1178,6 +1176,10 @@ async function reviewOpen(args: Args): Promise<void> {
     throw new Error("review-open cannot open a window after merge; run 'azflow cleanup " + id + "' instead");
   }
   const headSha = revParse(task.worktree, "HEAD");
+  const reviewers = createEgmReviewPlan(diffFiles(task.worktree, state.config.base));
+  if (maxAgents < reviewers.length) {
+    throw new Error("--max-agents must be at least " + String(reviewers.length) + " for this diff's required EGM roles");
+  }
   const at = new Date();
   if (reviewConverged(task.review, headSha, state.config.requiredCleanReviews ?? 1)) {
     throw new Error("Review already converged at this head; run 'azflow next " + id + "' to continue delivery.");
@@ -1190,6 +1192,7 @@ async function reviewOpen(args: Args): Promise<void> {
     openedAt: at.toISOString(),
     expiresAt: new Date(at.getTime() + ttl * 60_000).toISOString(),
     maxAgents,
+    reviewers,
   };
   await mkdir(flowRoot(project), { recursive: true });
   const target = reviewWindowPath(project);
@@ -1210,16 +1213,15 @@ async function reviewOpen(args: Args): Promise<void> {
     printJson({
       window,
       instruction:
-        "Spawn EGM Goldfish reviewers in fresh contexts (fork_context: false or fork_turns: none), " +
-        "have them read agents/<persona>.md first, then attest each as engine 'egm' in the review input.",
+        "Spawn each listed reviewer in its own fresh context (fork_context: false or fork_turns: none). " +
+        "Read its instructionFile, review the cumulative diff, and attest every role using its exact id and persona. " +
+        "All listed roles are required; partial or reused contexts fail the review gate.",
     });
     return;
   }
   print("Review window open for " + id + " at head " + headSha + " until " + window.expiresAt + ".");
-  print("Spawn EGM Goldfish reviewers in fresh contexts (fork_context: false), then attest them with engine 'egm'.");
-  if (!egmPluginPresent()) {
-    print("Note: the egm plugin was not found in the host plugin cache; install it before spawning reviewers.");
-  }
+  print("Required independent EGM personas: " + reviewers.map((entry) => entry.id).join(", ") + ".");
+  print("Open each listed instructionFile in a separate fresh context; attest every completed role.");
 }
 
 async function review(args: Args): Promise<void> {
@@ -1323,14 +1325,16 @@ async function review(args: Args): Promise<void> {
     throw new Error("--engine must be 'egm' or 'self'");
   }
   const attestation = Array.isArray(input.reviewers) ? input.reviewers : [];
-  const attested = attestation.some(
-    (entry) =>
-      isRecord(entry) &&
-      entry.status === "completed" &&
-      entry.freshContext === true &&
-      Array.isArray(entry.filesRead) &&
-      entry.filesRead.length > 0,
-  );
+  const completed = attestation.flatMap((entry) => {
+    if (!isRecord(entry)) return [];
+    return [{
+      id: typeof entry.id === "string" ? entry.id : "",
+      persona: typeof entry.persona === "string" ? entry.persona : "",
+      status: typeof entry.status === "string" ? entry.status : "",
+      freshContext: entry.freshContext === true,
+      filesRead: Array.isArray(entry.filesRead) ? entry.filesRead.filter((file): file is string => typeof file === "string") : [],
+    }];
+  });
   const window = await readReviewWindow(project);
   const windowOpen =
     window !== null &&
@@ -1340,7 +1344,7 @@ async function review(args: Args): Promise<void> {
     Date.parse(window.expiresAt) > Date.now();
   if (engine === "self") {
     findings.push(selfReviewFinding(id));
-  } else if (!windowOpen || !attested) {
+  } else if (!windowOpen || window === null || missingEgmReviewers(window.reviewers, completed).length > 0) {
     findings.push(unattestedFinding(id, windowOpen));
   }
   const scoredInput: ReviewInput = {
@@ -1901,7 +1905,7 @@ async function doctor(args: Args): Promise<void> {
       pass: engine === "egm",
       detail:
         engine === "egm"
-          ? "egm" + (egmPluginPresent() ? " plugin detected" : " plugin not detected; install egm before review")
+          ? "localized EGM Goldfish review roles are bundled with Delivery Loop"
           : "self review is not accepted; set reviewEngine to egm",
     });
   }

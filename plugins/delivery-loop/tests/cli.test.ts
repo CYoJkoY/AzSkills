@@ -386,13 +386,9 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
     previous: null,
     engine: "egm",
     reviewers: [
-      {
-        id: "egm-goldfish",
-        persona: "codebase-details",
-        status: "completed",
-        freshContext: true,
-        filesRead: ["src/cart/total.ts"],
-      },
+      { id: "egm-implementation-readiness", persona: "implementation_readiness", status: "completed", freshContext: true, filesRead: ["src/cart/total.ts"] },
+      { id: "egm-codebase-details", persona: "codebase_details", status: "completed", freshContext: true, filesRead: ["src/cart/total.ts"] },
+      { id: "egm-style", persona: "style", status: "completed", freshContext: true, filesRead: ["src/cart/total.ts"] },
     ],
   };
   const inputPath = path.join(work, "review.json");
@@ -439,11 +435,12 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   assert.equal(reviewOpenBad.status, 1, "review-open on an unknown task must fail");
   const openedWindow = JSON.parse(
     must(["review-open", "T-0001", "--reviewer", "egm-goldfish", "--json"]).stdout,
-  ) as { window: { taskId: string; headSha: string; engine: string } };
+  ) as { window: { taskId: string; headSha: string; engine: string; reviewers: { id: string; persona: string; instructionFile: string }[] } };
   assert.equal(openedWindow.window.taskId, "T-0001");
   assert.equal(openedWindow.window.headSha, headSha);
   assert.equal(openedWindow.window.engine, "egm");
-
+  assert.deepEqual(openedWindow.window.reviewers.map((entry) => entry.persona), ["implementation_readiness", "codebase_details", "style"]);
+  assert.ok(openedWindow.window.reviewers.every((entry) => existsSync(entry.instructionFile)), "review roles resolve to bundled EGM instructions");
   must(["review", "T-0001", "--input", inputPath, "--scan", "--reviewer", "reviewer-1"]);
   assert.match(cli(["pr", "T-0001", "--body-file", bodyFile]).stderr, /blocked/);
   assert.match(cli(["pr", "T-0001", "--title", "feat(cart): add totals via ChatGPT (#7)"]).stderr, /blocked/);
@@ -1120,7 +1117,7 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
       ...reviewInput,
       headSha: head,
       reviewedFiles: [acceptanceFile],
-      reviewers: [{ ...reviewInput.reviewers[0], filesRead: [acceptanceFile] }],
+      reviewers: reviewInput.reviewers.map((reviewer) => ({ ...reviewer, filesRead: [acceptanceFile] })),
     }), "utf8");
     must(["review-open", id, "--reviewer", "egm-goldfish"]);
     must(["review", id, "--input", input, "--reviewer", reviewer, "--scan"]);

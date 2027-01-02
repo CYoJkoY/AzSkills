@@ -10,6 +10,7 @@ import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/p
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import type { AcceptancePlan, AcceptanceRecord } from "./acceptance.ts";
+import type { EgmReviewerPlan } from "./egm-review.ts";
 
 export type TaskStatus =
   | "planned"
@@ -113,6 +114,7 @@ export interface ReviewWindow {
   readonly openedAt: string;
   readonly expiresAt: string;
   readonly maxAgents: number;
+  readonly reviewers: readonly EgmReviewerPlan[];
 }
 
 export const STATE_SCHEMA_VERSION = 1;

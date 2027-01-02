@@ -31,6 +31,7 @@
         "plugins/az-clean-code/scripts",
         "plugins/az-clean-code/constraints.json",
         "plugins/delivery-loop/references",
+        "plugins/delivery-loop/agents",
         "plugins/delivery-loop/scripts",
         "plugins/codex-plugin/taste/hooks/local-tools.ts",
         "plugins/codex-plugin/taste/hooks/steer.ts",

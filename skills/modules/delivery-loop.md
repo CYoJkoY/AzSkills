@@ -185,8 +185,8 @@ The reviewer supplies findings, probe results, dimension results, and real verif
 ## Review independence (EGM)
 
 Self-review over-scores and hides the defects it introduced, so the loop never scores itself. `azflow review-open <task>` writes a short-lived `.azflow/review-window.json` bound to the task, head SHA, and expiry.
-Only inside that window does the guard allow sub-agent spawns, so Elephant-Goldfish reviewers read the diff in fresh contexts and attest `engine: "egm"`.
-A self review, or an EGM round with no attested reviewer, injects a P2 that caps and blocks the round; scoring deletes the window after.
+Only inside that window does the guard allow sub-agent spawns. `review-open` prints a file-sensitive reviewer plan with bundled persona instruction paths; proactively spawn every listed role in its own fresh context, read each instruction first, and review the cumulative task diff and repository artifacts. The score gate rejects incomplete role coverage, rather than accepting one generic reviewer or a detected external plugin.
+A self review, or an EGM round missing any required role's fresh-context attestation, injects a P2 that caps and blocks the round; scoring deletes the window after.
 
 ## Auto-merge gates
 
