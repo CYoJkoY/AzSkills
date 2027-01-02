@@ -200,7 +200,7 @@ Resolve `<skill-directory>` from this skill's installed location and run it from
 the script's project directory:
 
 ```sh
-node "<skill-directory>/scripts/check.mjs" "my-script.user.js"
+node "<skill-directory>/scripts/check.ts" "my-script.user.js"
 ```
 
 It reports `error|warn <rule> <file>:<line> <message>`: APIs used without their `@grant`, GM APIs or

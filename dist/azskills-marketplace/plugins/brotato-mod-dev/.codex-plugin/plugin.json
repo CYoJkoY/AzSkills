@@ -1,6 +1,6 @@
 {
   "name": "brotato-mod-dev",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Develop, review, and package Brotato mods with NewContentLoader, native resources, and targeted runtime checks.",
   "author": {
     "name": "AzSkills",

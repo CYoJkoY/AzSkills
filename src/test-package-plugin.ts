@@ -16,6 +16,7 @@ import { writeZip } from "./zip-bundle.ts";
 import type { PluginCatalog, SkillCatalog } from "./types.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const browserBundle = await readFile(path.join(root, "plugins/ui-design/preview/preview.js"));
 
 /** Every `statusMessage` string in a nested hook manifest, in document order. */
 function statusMessages(value: unknown, into: string[] = []): string[] {
@@ -69,6 +70,7 @@ try {
   const catalog = await readJson<PluginCatalog>(path.join(root, "tools/catalog/plugins.json"));
   const registry = await readJson<SkillCatalog>(path.join(root, "skills.json"));
   const built = await packageMarketplace(root, path.join(temp, "marketplace"));
+  assert.deepEqual(await readFile(path.join(built.marketplace, "plugins/engineering/plugins/ui-design/preview/preview.js")), browserBundle, "packager must use the current TypeScript-generated browser script");
 
   const committedMarketplace = path.join(root, "dist/azskills-marketplace");
   const builtFiles = await listFiles(built.marketplace);
@@ -270,14 +272,14 @@ try {
   const gameConfig = 'config_version=4\r\n\r\n[application]\r\nconfig/name="Brotato"\r\n';
   await writeFile(path.join(gameRoot, "project.godot"), gameConfig);
   const route = (cwd: string, hook_event_name = "UserPromptSubmit") => {
-    const result = spawnSync(process.execPath, [path.join(brotatoDev.directory, "scripts/project-context.mjs")], {
+    const result = spawnSync(process.execPath, [path.join(brotatoDev.directory, "scripts/project-context.ts")], {
       input: JSON.stringify({ cwd, hook_event_name, prompt: "修复道具效果" }), encoding: "utf8",
     });
     assert.equal(result.status, 0, result.stderr);
     return result.stdout.trim();
   };
   for (const event of ["SessionStart", "UserPromptSubmit"]) {
-    assert.equal(brotatoHooks.hooks[event]?.[0]?.hooks[0]?.command, 'node "${PLUGIN_ROOT}/scripts/project-context.mjs"');
+    assert.equal(brotatoHooks.hooks[event]?.[0]?.hooks[0]?.command, 'node "${PLUGIN_ROOT}/scripts/project-context.ts"');
     const output = JSON.parse(route(event === "SessionStart" ? gameRoot : modRoot, event)).hookSpecificOutput;
     assert.equal(output.hookEventName, event);
     assert.match(output.additionalContext, /brotato-mod-dev first/);
@@ -565,17 +567,17 @@ try {
   assert.equal(await exists(path.join(godot.directory, "skills/godot-3-dev/SKILL.md")), true);
   assert.equal(await exists(path.join(godot.directory, "skills/godot-4-dev/SKILL.md")), true);
   assert.equal(await exists(path.join(godot.directory, "hooks/godot-hooks.json")), true, "godot-dev must ship the direct-runtime guard hook");
-  assert.equal(await exists(path.join(godot.directory, "scripts/engine-discovery.mjs")), true, "godot-dev must package the engine discovery hook");
-  assert.equal(await exists(path.join(godot.directory, "scripts/runtime-guard.mjs")), true, "godot-dev must package the runtime guard");
-  assert.equal(await exists(path.join(godot.directory, "scripts/project-runtime.mjs")), true, "godot-dev must package the version-locked runner");
+  assert.equal(await exists(path.join(godot.directory, "scripts/engine-discovery.ts")), true, "godot-dev must package the engine discovery hook");
+  assert.equal(await exists(path.join(godot.directory, "scripts/runtime-guard.ts")), true, "godot-dev must package the runtime guard");
+  assert.equal(await exists(path.join(godot.directory, "scripts/project-runtime.ts")), true, "godot-dev must package the version-locked runner");
   const godotHooks = JSON.parse(await readFile(path.join(godot.directory, "hooks/godot-hooks.json"), "utf8")) as {
     hooks: Record<string, Array<{ hooks: Array<{ command: string }> }>>;
   };
   assert.deepEqual(Object.keys(godotHooks.hooks), ["SessionStart", "UserPromptSubmit", "PreToolUse"]);
   for (const event of ["SessionStart", "UserPromptSubmit"]) {
-    assert.ok(godotHooks.hooks[event]?.[0]?.hooks[0]?.command.includes("engine-discovery.mjs"), "godot-dev must discover configured engines on " + event);
+    assert.ok(godotHooks.hooks[event]?.[0]?.hooks[0]?.command.includes("engine-discovery.ts"), "godot-dev must discover configured engines on " + event);
   }
-  assert.ok(godotHooks.hooks.PreToolUse?.[0]?.hooks[0]?.command.includes("runtime-guard.mjs"), "godot-dev must keep the runtime guard on PreToolUse");
+  assert.ok(godotHooks.hooks.PreToolUse?.[0]?.hooks[0]?.command.includes("runtime-guard.ts"), "godot-dev must keep the runtime guard on PreToolUse");
 
   const autoHotkey = built.plugins.find((plugin) => plugin.id === "autohotkey-dev");
   assert.ok(autoHotkey);
@@ -586,20 +588,20 @@ try {
   assert.equal(await exists(path.join(autoHotkey.directory, "assets/autohotkey-dev.png")), true, "autohotkey-dev must ship its Dev-badged icon");
   assert.equal(await exists(path.join(autoHotkey.directory, "assets/autohotkey-dev.svg")), true, "autohotkey-dev must ship the editable icon source");
   assert.equal(await exists(path.join(autoHotkey.directory, "hooks/autohotkey-hooks.json")), true, "autohotkey-dev must ship the direct-runtime guard hook");
-  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/settings.mjs")), true, "autohotkey-dev must package the executable settings reader");
-  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/engine-discovery.mjs")), true, "autohotkey-dev must package the engine discovery hook");
-  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/runtime-guard.mjs")), true, "autohotkey-dev must package the runtime guard");
-  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/run-script.mjs")), true, "autohotkey-dev must package the configured-executable runner");
-  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/mcp-server.mjs")), true, "autohotkey-dev must package its documentation MCP server");
+  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/settings.ts")), true, "autohotkey-dev must package the executable settings reader");
+  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/engine-discovery.ts")), true, "autohotkey-dev must package the engine discovery hook");
+  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/runtime-guard.ts")), true, "autohotkey-dev must package the runtime guard");
+  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/run-script.ts")), true, "autohotkey-dev must package the configured-executable runner");
+  assert.equal(await exists(path.join(autoHotkey.directory, "scripts/mcp-server.ts")), true, "autohotkey-dev must package its documentation MCP server");
   assert.equal(await exists(path.join(autoHotkey.directory, ".codex-plugin/mcp.json")), true, "autohotkey-dev must register its MCP server");
   const autoHotkeyHooks = JSON.parse(await readFile(path.join(autoHotkey.directory, "hooks/autohotkey-hooks.json"), "utf8")) as {
     hooks: Record<string, Array<{ hooks: Array<{ command: string }> }>>;
   };
   assert.deepEqual(Object.keys(autoHotkeyHooks.hooks), ["SessionStart", "UserPromptSubmit", "PreToolUse"]);
   for (const event of ["SessionStart", "UserPromptSubmit"]) {
-    assert.ok(autoHotkeyHooks.hooks[event]?.[0]?.hooks[0]?.command.includes("engine-discovery.mjs"), "autohotkey-dev must discover configured engines on " + event);
+    assert.ok(autoHotkeyHooks.hooks[event]?.[0]?.hooks[0]?.command.includes("engine-discovery.ts"), "autohotkey-dev must discover configured engines on " + event);
   }
-  assert.ok(autoHotkeyHooks.hooks.PreToolUse?.[0]?.hooks[0]?.command.includes("runtime-guard.mjs"), "autohotkey-dev must keep the runtime guard on PreToolUse");
+  assert.ok(autoHotkeyHooks.hooks.PreToolUse?.[0]?.hooks[0]?.command.includes("runtime-guard.ts"), "autohotkey-dev must keep the runtime guard on PreToolUse");
 
   const scriptCat = built.plugins.find((plugin) => plugin.id === "scriptcat-mod-dev");
   assert.ok(scriptCat);

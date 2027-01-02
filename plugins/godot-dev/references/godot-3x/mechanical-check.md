@@ -170,7 +170,7 @@ it.
 Project-specific engine commands must go through the Godot Dev runtime lock:
 
 ```text
-node "<plugin-root>/scripts/project-runtime.mjs" --project "<project>" -- --headless --quit
+node "<plugin-root>/scripts/project-runtime.ts" --project "<project>" -- --headless --quit
 ```
 
 The runner detects `config_version=4`, binds `--path` and the working directory

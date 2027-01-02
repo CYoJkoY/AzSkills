@@ -15,9 +15,9 @@ the hook blocks direct interpreter invocation.
   and runtime workflow.
 - `references/autohotkey-v1.md` and `references/autohotkey-v2.md`: compact
   guides linked to the official documentation.
-- `scripts/settings.mjs`: native Codex settings storage and MCP tools.
-- `scripts/run-script.mjs`: configured-path validation and execution.
-- `scripts/runtime-guard.mjs`: direct-interpreter PreToolUse guard.
+- `scripts/settings.ts`: native Codex settings storage and MCP tools.
+- `scripts/run-script.ts`: configured-path validation and execution.
+- `scripts/runtime-guard.ts`: direct-interpreter PreToolUse guard.
 
 ## License
 
