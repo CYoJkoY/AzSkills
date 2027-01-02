@@ -12,8 +12,8 @@ unavailable path is reported without fallback.
 Use the runner for validation:
 
 ```text
-node "<plugin-root>/scripts/run-script.mjs" --version 1 --script "<file.ahk>" --validate
-node "<plugin-root>/scripts/run-script.mjs" --version 2 --script "<file.ahk>" --validate
+node "<plugin-root>/scripts/run-script.ts" --version 1 --script "<file.ahk>" --validate
+node "<plugin-root>/scripts/run-script.ts" --version 2 --script "<file.ahk>" --validate
 ```
 
 The runner checks `A_AhkVersion` using a small script on standard input. It

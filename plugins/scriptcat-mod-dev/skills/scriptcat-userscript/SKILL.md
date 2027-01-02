@@ -195,12 +195,13 @@ background run with retry.
 
 Writing the file is half the job; the other half is seeing it run.
 
-First run the static check bundled with this skill (Node 18+, no dependencies).
+First run the static check bundled with this skill (Node 22.18+; Node 23 requires
+23.6+; no third-party dependencies).
 Resolve `<skill-directory>` from this skill's installed location and run it from
 the script's project directory:
 
 ```sh
-node "<skill-directory>/scripts/check.mjs" "my-script.user.js"
+node "<skill-directory>/scripts/check.ts" "my-script.user.js"
 ```
 
 It reports `error|warn <rule> <file>:<line> <message>`: APIs used without their `@grant`, GM APIs or

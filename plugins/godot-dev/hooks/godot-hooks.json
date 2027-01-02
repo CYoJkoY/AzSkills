@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/scripts/engine-discovery.mjs\"",
+            "command": "node \"${PLUGIN_ROOT}/scripts/engine-discovery.ts\"",
             "timeout": 10,
             "statusMessage": "Discovering configured engine runtimes"
           }
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/scripts/engine-discovery.mjs\"",
+            "command": "node \"${PLUGIN_ROOT}/scripts/engine-discovery.ts\"",
             "timeout": 10,
             "statusMessage": "Refreshing configured engine runtimes"
           }
@@ -32,7 +32,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${PLUGIN_ROOT}/scripts/runtime-guard.mjs\"",
+            "command": "node \"${PLUGIN_ROOT}/scripts/runtime-guard.ts\"",
             "timeout": 10,
             "statusMessage": "Enforcing the project-version runtime lock"
           }

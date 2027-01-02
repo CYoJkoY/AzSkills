@@ -1,6 +1,6 @@
 {
   "name": "autohotkey-dev",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Develop, validate, and run AutoHotkey v1 and v2 scripts from the official language references with explicit executable paths.",
   "author": {
     "name": "AzSkills",

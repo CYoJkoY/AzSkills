@@ -87,6 +87,11 @@ statistic, and treats the manuscript's design as the ceiling for claim strength.
 
 Requires Node.js 22.18 or later (23.6+ on Node 23, which enabled type stripping mid-release), because the scripts run as native TypeScript.
 
+See the [TypeScript migration inventory](docs/typescript-migration.md) for the
+complete source classification, retained upstream JavaScript, browser generation,
+and migration verification commands. Run `npm run build:browser` after editing
+the browser preview's TypeScript source; `npm run check` detects stale output.
+
 For the full catalog including hooks, use the Codex plugin marketplace:
 
 ```sh

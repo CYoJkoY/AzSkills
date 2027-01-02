@@ -46,7 +46,7 @@ project-runtime      must verify 4.x; never change or install an engine to match
 Before runtime verification, call `godot_settings_read` and use the matching executable setting when it is non-empty. A blank setting means that engine generation is not currently needed: do static checks only, and never search PATH, the registry, or the disk for an engine. The runner quotes the configured executable and verifies its reported version before launch. Never download or install Godot, an SDK, or a toolchain to satisfy this task. If the configured executable is unusable, continue with static checks and report runtime verification as unavailable; do not substitute another executable. Configure engine paths in the Godot Dev
 plugin settings page.
 
-Project execution is hard-locked: invoke `node "<plugin-root>/scripts/project-runtime.mjs"
+Project execution is hard-locked: invoke `node "<plugin-root>/scripts/project-runtime.ts"
 --project "<project-root>" -- --headless --quit` (replace engine arguments as
 needed). The runner reads `project.godot`, binds `--path` and working directory
 to that project, selects only `godot_4_executable` (a blank setting means no runtime work), and verifies the executable reports Godot 4.x
@@ -202,7 +202,7 @@ verify.
 
 ## Quality gates
 
-- [ ] The project major is established from `project.godot`; runtime checks use `scripts/project-runtime.mjs`, which binds the project root and verifies the matching Godot 4.x executable.
+- [ ] The project major is established from `project.godot`; runtime checks use `scripts/project-runtime.ts`, which binds the project root and verifies the matching Godot 4.x executable.
 - [ ] Direct Godot executable invocation is blocked by the PreToolUse guard; Godot 3 is never used on a Godot 4 project.
 - [ ] No Godot engine, SDK, or toolchain was downloaded or installed for the task; unavailable local runtime verification is reported while static checks continue.
 - [ ] Every `super._virtual()` call has an ancestor script definition.

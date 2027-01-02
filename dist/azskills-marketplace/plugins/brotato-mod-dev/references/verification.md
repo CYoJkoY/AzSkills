@@ -11,7 +11,7 @@
 
    ```powershell
    node "$GodotDevRoot/scripts/check-godot-3x.ts" --root "$ProjectRoot"
-   node "$GodotDevRoot/scripts/project-runtime.mjs" --project "$ProjectRoot" -- --headless --quit
+   node "$GodotDevRoot/scripts/project-runtime.ts" --project "$ProjectRoot" -- --headless --quit
    ```
 
    An immediate quit is a startup check, not a gameplay test. For behavioral

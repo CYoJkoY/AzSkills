@@ -2,7 +2,7 @@
   "mcpServers": {
     "headroom": {
       "command": "node",
-      "args": ["./scripts/run.mjs"],
+      "args": ["./scripts/run.ts"],
       "cwd": ".",
       "startup_timeout_sec": 300,
       "tool_timeout_sec": 120

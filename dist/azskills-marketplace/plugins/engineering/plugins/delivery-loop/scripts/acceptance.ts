@@ -1,4 +1,5 @@
 import { isRecord } from "./state.ts";
+import { publicationViolation } from "./publication.ts";
 import type { CommandResult } from "./externals.ts";
 
 export interface AcceptanceCriterion {
@@ -84,12 +85,19 @@ export function evaluateAcceptance(
   return { headSha, at: new Date().toISOString(), passed: checks.every((check) => check.passed), checks };
 }
 
+function publicAcceptanceEvidence(value: string): string {
+  if (publicationViolation(value) === null) return value;
+  const withheld = "[Evidence withheld by publication policy; the full record is retained locally.]";
+  const filtered = value.split(/\r?\n/).map((line) => publicationViolation(line) === null ? line : withheld).join("\n");
+  return publicationViolation(filtered) === null ? filtered : withheld;
+}
+
 export function acceptanceReport(task: string, issue: number, pr: number, score: number, record: AcceptanceRecord, followUp?: string): string {
   return [
     "## Post-merge acceptance: " + (record.passed ? "PASS" : "FAIL"),
     "Task: " + task + " | Issue: #" + String(issue) + " | PR: #" + String(pr),
     "Tested base: `" + record.headSha + "` | Reviewed PR score: " + score.toFixed(2) + "/5.00",
-    ...record.checks.map((check) => "- " + (check.passed ? "PASS" : "FAIL") + " " + check.name + ":\n\n```text\n" + check.evidence.replace(/```/g, "'''") + "\n```"),
+    ...record.checks.map((check) => "- " + (check.passed ? "PASS" : "FAIL") + " " + publicAcceptanceEvidence(check.name) + ":\n\n```text\n" + publicAcceptanceEvidence(check.evidence).replace(/```/g, "'''") + "\n```"),
     record.passed ? "All recorded acceptance criteria passed. The linked issue may now close."
       : "Issue remains open. Continue repair under the same issue" + (followUp === undefined ? "." : " with " + followUp + "; implement, review and merge its next PR, then repeat acceptance."),
   ].join("\n\n");

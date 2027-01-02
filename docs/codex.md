@@ -59,7 +59,7 @@ its MediaWiki transport rejects all wiki mutation actions.
 `godot-dev` 2.5.0 advertises `openai/settings` in the MCP `initialize`
 result. Its plugin settings page stores independent Godot 3.x and 4.x
 executable paths in the current user's AzSkills settings directory; the matching
-skill delegates every project runtime/editor command to `scripts/project-runtime.mjs`.
+skill delegates every project runtime/editor command to `scripts/project-runtime.ts`.
 The runner detects `project.godot`, binds execution to the project root, selects
 only the matching configured major, and validates the executable's reported
 version. A blank generation setting means that generation is not currently

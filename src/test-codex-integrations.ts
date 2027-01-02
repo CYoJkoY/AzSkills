@@ -56,7 +56,7 @@ assert.equal(rtk.hooks, undefined);
 assert.equal(rtk.mcpServers, undefined);
 
 async function testRtkRuntime(scratch: string): Promise<void> {
-  const resolver = path.join(plugin("rtk"), "scripts/resolve.mjs");
+  const resolver = path.join(plugin("rtk"), "scripts/resolve.ts");
   for (const args of [["push"], ["status", "--ignored"], ["ctx_search"]]) {
     const invalid = spawnSync(process.execPath, [resolver, ...args], { cwd: scratch, encoding: "utf8" });
     assert.equal(invalid.status, 1);
@@ -149,20 +149,20 @@ delete (env as NodeJS.ProcessEnv).TE_SIDECALL;
 try {
   await testRtkRuntime(scratch);
   const original = path.join(scratch, 'git original.txt');
-  const captured = spawnSync(process.execPath, [path.join(plugin('rtk'), 'scripts/resolve.mjs'), 'history', '--original', original], { cwd: root, encoding: 'utf8' });
+  const captured = spawnSync(process.execPath, [path.join(plugin('rtk'), 'scripts/resolve.ts'), 'history', '--original', original], { cwd: root, encoding: 'utf8' });
   assert.equal(captured.status, 0, captured.stderr);
   const saved = await readFile(original);
   const receipt = JSON.parse(captured.stdout.split('\n')[0]!);
   assert.equal(receipt.sha256, createHash('sha256').update(saved).digest('hex'));
   assert.deepEqual(saved, spawnSync('git', ['log', '--oneline', '-10'], { cwd: root }).stdout);
-  const collision = spawnSync(process.execPath, [path.join(plugin('rtk'), 'scripts/resolve.mjs'), 'history', '--original', original], { cwd: root, encoding: 'utf8' });
+  const collision = spawnSync(process.execPath, [path.join(plugin('rtk'), 'scripts/resolve.ts'), 'history', '--original', original], { cwd: root, encoding: 'utf8' });
   assert.notEqual(collision.status, 0);
   assert.deepEqual(await readFile(original), saved);
-  const command = path.join(plugin("tokeneconomizer"), "scripts/run.mjs");
+  const command = path.join(plugin("tokeneconomizer"), "scripts/run.ts");
   const observed = spawnSync(process.execPath, [command, 'hook'], { input: JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'functions.exec_command', tool_response: 'x'.repeat(16001) }), encoding: 'utf8', env: { ...env, TE_PYTHON: 'missing-python' } });
   assert.equal(observed.status, 0);
   assert.match(JSON.parse(observed.stdout).hookSpecificOutput.additionalContext, /Context Mode.*RTK.*Headroom/);
-  const { observe } = await import(pathToFileURL(path.join(plugin('tokeneconomizer'), 'scripts/observe.mjs')).href);
+  const { observe } = await import(pathToFileURL(path.join(plugin('tokeneconomizer'), 'scripts/observe.ts')).href);
   for (const payload of [
     { tool_name: 'functions.exec_command', tool_response: 'small' },
     { tool_name: 'mcp__context_mode__ctx_search', tool_response: 'x'.repeat(20000) },
@@ -219,7 +219,7 @@ try {
     assert.notEqual(response.decision, "block");
     assert.notEqual(response.hookSpecificOutput?.permissionDecision, "deny");
     assert.equal(response.hookSpecificOutput?.updatedInput, undefined);
-    const adapter = path.join(plugin("context-mode"), "scripts/hook.mjs");
+    const adapter = path.join(plugin("context-mode"), "scripts/hook.ts");
     for (const phase of ["PreToolUse", "PostToolUse"]) {
       const matcher = new RegExp(context.hooks[phase][0].matcher);
       for (const tool of ["exec_command", "shell_command", "functions.exec_command", "Bash"]) assert.match(tool, matcher);
@@ -247,7 +247,7 @@ try {
     assert.match(advice.additionalContext, /ctx_/);
     assert.equal(advice.updatedInput, undefined);
     assert.equal(advice.permissionDecision, undefined);
-    const { resolveUv } = await import(pathToFileURL(path.join(plugin("headroom"), "scripts/run.mjs")).href);
+    const { resolveUv } = await import(pathToFileURL(path.join(plugin("headroom"), "scripts/run.ts")).href);
     await assert.rejects(resolveUv({ env: { PATH: "", AZSKILLS_HEADROOM_HOME: scratch }, platform: "win32", arch: "x64",
       run: () => ({ status: 1, stderr: "missing gh" }) }), /missing gh/);
     await verifyServer(false);

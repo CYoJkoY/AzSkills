@@ -36,8 +36,8 @@ interpreter.
    an installed launcher, or a different major. Use the controlled runner:
 
    ```text
-   node "<plugin-root>/scripts/run-script.mjs" --version 1 --script "<file.ahk>" --validate
-   node "<plugin-root>/scripts/run-script.mjs" --version 2 --script "<file.ahk>" --validate
+   node "<plugin-root>/scripts/run-script.ts" --version 1 --script "<file.ahk>" --validate
+   node "<plugin-root>/scripts/run-script.ts" --version 2 --script "<file.ahk>" --validate
    ```
 
    Omit `--validate` only when the user explicitly needs to run the script.
@@ -110,7 +110,7 @@ interpreter.
    privileges. Avoid unquoted shell strings and do not use broad destructive
    commands from a hotkey.
 5. Validate every coherent change with the matching configured executable via
-   `run-script.mjs --validate`. If its setting is blank or unavailable, run a
+   `run-script.ts --validate`. If its setting is blank or unavailable, run a
    static review and state exactly what runtime evidence is missing.
 
 ## Output contract
