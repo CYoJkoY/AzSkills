@@ -62,3 +62,8 @@ integration adapters with their upstream integrity locks. The packaging tests
 exercise isolated plugin assembly and compare generated bundle contents with
 committed copies. `node src/check-marketplace.ts` validates marketplace metadata,
 committed manifest versions, required files and icons.
+
+Post-merge acceptance publishes each result without exposing output that the
+repository's publication policy rejects. Withheld evidence is explicitly marked;
+the full command output and exit status remain in the local acceptance record.
+Withholding output never changes a failed check into a pass.
