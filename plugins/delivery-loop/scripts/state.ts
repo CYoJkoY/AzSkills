@@ -9,6 +9,7 @@
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
+import type { AcceptancePlan, AcceptanceRecord } from "./acceptance.ts";
 
 export type TaskStatus =
   | "planned"
@@ -70,6 +71,12 @@ export interface Task {
   stageReviews: Record<string, StageReview>;
   notes: string;
   cleanupPending?: boolean;
+  acceptancePlan?: AcceptancePlan;
+  acceptance?: AcceptanceRecord;
+  acceptancePublished?: boolean;
+  unpublishedReviewRounds?: number[];
+  followUp?: string;
+  follows?: string;
   createdAt: string;
   updatedAt: string;
 }

@@ -165,9 +165,9 @@ that never reaches the pull request leaves the shared review invisible, so every
 round is posted as one comment in a fixed template and the merge gate reads it
 back.
 
-- `azflow review` posts the report automatically when the task has a pull request;
-  `--no-post` keeps a run offline. When the task has no pull request yet, `azflow
-  pr` posts the current recorded report as the first comment once it opens one.
+- `azflow review` posts every scored round automatically on the PR, or on the
+  linked issue before a PR exists. `--no-post` is rejected. `azflow pr` also
+  publishes the current recorded report as the first PR comment once it opens.
 - `azflow review-post <task> [--round N] [--pr N]` re-publishes a recorded round
   from disk. It re-reads the report and the score record, refuses a missing file or
   a mismatched round, and validates the body again before posting, so it is the

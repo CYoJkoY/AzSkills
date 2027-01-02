@@ -78,6 +78,12 @@ try {
   assert.throws(() => notesRoot(symlinkProject), /Both docs\/decisions and \.agents\/notes/);
   await mkdir(path.dirname(noteFile), { recursive: true });
   const context = workflowContext("UserPromptSubmit", true);
+  assert.match(context, /DELIVERY DEFAULT:/);
+  assert.match(context, /post-merge acceptance route without waiting for the user/);
+  assert.match(context, /original acceptance criteria plus version\/tag decisions/);
+  assert.match(context, /Publish every review round with score\/findings\/evidence/);
+  assert.match(context, /create further PRs against the same issue until it passes/);
+  assert.match(context, /never treat interruption, missing metadata or stale coordination state as revocation of local repair authority/);
   assert.match(context, /get_goal.*directly call create_goal/s);
   assert.match(context, /small local edit does not/);
   assert.match(context, /no unfinished goal/);

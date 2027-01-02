@@ -16,6 +16,7 @@ import type { Task } from "../scripts/state.ts";
 
 const task = (id: string, patch: Partial<Task> = {}): Task => ({
   ...makeTask(id, patch.title ?? "Deliver " + id, ["plugins/delivery-loop/**"]),
+  acceptancePlan: { criteria: [{ name: "original result", command: "npm test" }], version: { decision: "not-needed", reason: "test" }, tag: { decision: "not-needed", reason: "test" } },
   ...patch,
 });
 
@@ -30,6 +31,10 @@ const review = (verdict: "PASS" | "FAIL", score: number) => ({
 });
 
 assert.equal(isTerminalDeliveryStatus("merged"), true);
+const failedParent = task("T-0100", { status: "merged-issue-open", issue: 42, followUp: "T-0101", acceptancePublished: false });
+const localRepair = task("T-0101", { status: "planned", issue: 42, follows: "T-0100" });
+assert.equal(nextDeliveryAction([failedParent, localRepair])?.taskId, "T-0101", "publication debt must not starve local follow-up repair");
+assert.equal(nextDeliveryAction([failedParent, { ...localRepair, status: "merged-issue-open" }])?.taskId, "T-0100", "publication debt remains a closure gate once local repair reaches acceptance");
 assert.equal(isTerminalDeliveryStatus("abandoned"), true);
 assert.equal(isTerminalDeliveryStatus("review"), false);
 assert.equal(isTerminalDeliveryStatus("merged-issue-open"), false);
@@ -113,6 +118,14 @@ const verify = nextDeliveryAction([task("T-1", { status: "merged-issue-open", is
 assert.equal(verify?.kind, "verify-issue");
 assert.equal(verify?.command, "azflow ship T-1 --verify-issue");
 
+const acceptedSibling = task("T-1", {
+  status: "merged-issue-open", issue: 42, pr: 7, acceptancePublished: true,
+  acceptance: { headSha: "accepted-base", passed: true, at: "2027-01-02T00:00:00Z", checks: [] },
+});
+const unacceptedSibling = task("T-2", { status: "merged-issue-open", issue: 42, pr: 8 });
+assert.equal(nextDeliveryAction([acceptedSibling, unacceptedSibling])?.taskId, "T-2");
+assert.equal(nextDeliveryAction([acceptedSibling, task("T-2", { issue: 42, follows: "T-1" })])?.command, "azflow claim T-2");
+
 // The task closest to done wins, and ties break by id, so a resumed run
 // finishes what is nearly delivered before claiming new work.
 const closest = nextDeliveryAction([
@@ -142,11 +155,11 @@ assert.deepEqual(
 const reason = deliveryContinueReason(pullRequest);
 assert.match(reason, /^AZFLOW DELIVERY INCOMPLETE: task T-1/);
 assert.match(reason, /azflow pr T-1/);
-assert.match(reason, /Closes #42/);
-assert.match(reason, /Do not end the turn until `azflow ship` reports the task merged/);
+assert.match(reason, /Refs #42/);
+assert.match(reason, /Close the issue only after acceptance passes/);
 
 const noIssueReason = deliveryContinueReason(issue);
-assert.doesNotMatch(noIssueReason, /Closes #/);
+assert.doesNotMatch(noIssueReason, /Refs #/);
 assert.match(noIssueReason, /azflow issue T-1/);
 
 assert.equal(deliveryBriefing([]), null);
@@ -163,7 +176,7 @@ const briefing = deliveryBriefing([
 assert.ok(briefing !== null);
 assert.match(briefing ?? "", /^<azflow-delivery>/);
 assert.match(briefing ?? "", /azflow pr T-1/);
-assert.match(briefing ?? "", /Closes #42/);
+assert.match(briefing ?? "", /Refs #42/);
 assert.match(briefing ?? "", /<\/azflow-delivery>$/);
 
 console.log("next-action.test.ts: task step order, selection, continuation, and briefing passed");

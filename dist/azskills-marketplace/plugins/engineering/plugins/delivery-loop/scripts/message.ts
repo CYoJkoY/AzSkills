@@ -178,6 +178,9 @@ export function validateCommitMessage(
   const check = publicationCheck(message, "commit message");
   if (check.violations.length) return check;
   check.violations.push(...asciiViolations(message, "commit message"));
+  if (/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+(?:#\d+|[\w.-]+\/[\w.-]+#\d+|https:\/\/github\.com\/)/i.test(message)) {
+    check.violations.push("commit message must not auto-close issues; close only after post-merge acceptance");
+  }
 
   const normalized = message.replace(/\r\n/g, "\n");
   const { header, body, footer } = splitMessage(normalized);
@@ -298,6 +301,9 @@ export function validatePullRequestTitle(
   const check = publicationCheck(title, "pull request title");
   if (check.violations.length) return check;
   check.violations.push(...asciiViolations(title, "pull request title"));
+  if (/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+(?:#\d+|[\w.-]+\/[\w.-]+#\d+|https:\/\/github\.com\/)/i.test(title)) {
+    check.violations.push("title must not auto-close issues; close only after post-merge acceptance");
+  }
   const suffix = options.issueId === null ? null : " (#" + String(options.issueId) + ")";
   const core = suffix !== null && title.endsWith(suffix) ? title.slice(0, title.length - suffix.length) : title;
   if (suffix !== null && !title.endsWith(suffix)) {
@@ -369,8 +375,8 @@ export function buildPullRequestBody(input: PullRequestBodyInput): string {
         " (requires commit `" + input.stackedOn.sha + "`). Merge #" + String(input.stackedOn.pr) + " first.";
   const linked =
     input.issueId === null
-      ? "Closes: no issue is linked to this task."
-      : "Closes #" + String(input.issueId) + ": " + input.issueSummary;
+      ? "Refs: no issue is linked to this task."
+      : "Refs #" + String(input.issueId) + ": " + input.issueSummary;
   const commits =
     input.commits.length === 0
       ? ["- No commit is recorded on this branch yet."]
@@ -445,8 +451,11 @@ export function validatePullRequestBody(
       );
     }
   });
-  if (options.issueId !== null && !new RegExp("\\bCloses #" + String(options.issueId) + "\\b").test(body)) {
-    check.violations.push("body must close the linked issue with 'Closes #" + String(options.issueId) + "'");
+  if (options.issueId !== null && !new RegExp("\\bRefs #" + String(options.issueId) + "\\b").test(body)) {
+    check.violations.push("body must reference the linked issue with 'Refs #" + String(options.issueId) + "'");
+  }
+  if (/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+(?:#\d+|[\w.-]+\/[\w.-]+#\d+|https:\/\/github\.com\/)/i.test(body)) {
+    check.violations.push("body must not auto-close issues; close only after post-merge acceptance");
   }
   return check;
 }

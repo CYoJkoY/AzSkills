@@ -42,9 +42,9 @@ the precedence and the repository names its own tools.
 | `azflow claim` | Create the branch and worktree, then issue a lease. |
 | `azflow status` | Show tasks, leases, reviews, and scores. |
 | `azflow review-open` | Open a short-lived review window that lets EGM reviewers spawn for one task at one head. See [egm-review.md](egm-review.md). |
-| `azflow review` | Require a claimed worktree, an open review window, and an EGM attestation from a fresh `--reviewer` that is not the implementer; scan the real diff, enforce sequential rounds, score the stage, write the report, publish it to the pull request, and delete the window. `--no-post` suppresses the post. |
+| `azflow review` | Require a claimed worktree, an open review window, and an EGM attestation from a fresh `--reviewer` that is not the implementer; scan the real diff, enforce sequential rounds, score the stage, write the report, publish every scored round to the PR or linked issue, and delete the window. `--no-post` is rejected. |
 | `azflow review-post` | Re-publish a recorded review round from disk after a post failure. Validates the stored report against the template before posting. See [review-comment.md](review-comment.md). |
-| `azflow ship` | Restore `Closes #<issue>` when it drifted, open the pull request itself when the task has none (ready, never a draft), verify every merge gate, merge, close the issue, verify it reads `CLOSED`, sync base. A dry run predicts the repair without writing it. `--verify-issue` finishes a merge whose issue stayed open. |
+| `azflow ship` | Restore `Refs #<issue>` when it drifted, open a missing PR (ready, never a draft), verify every merge gate, squash merge and sync base. Leave the issue open. `--verify-issue` verifies original criteria on the clean fetched base and publishes acceptance before closing; failure creates another task/PR under the same issue. A dry run never closes an issue. |
 | `azflow recover` | Release expired leases and list orphan worktrees. |
 | `azflow doctor` | Check node, git, gh auth, ledger, current branch, review engine, the `egm` plugin, and that every active branch has a linked issue. |
 | `azflow goal` | Drive one long-horizon objective across turns without Goal mode. See [goal-run.md](goal-run.md). |
@@ -100,10 +100,10 @@ The agent runs this path without asking for permission at any step:
    requires round 1 followed by one-step rounds that carry the prior score, and
    rejects a self review or a round with no attested fresh-context reviewer. When
    the task already has a pull request, the round is published as the fixed report
-   comment by default (see [review-comment.md](review-comment.md)); `--no-post`
-   suppresses it.
+   comment (see [review-comment.md](review-comment.md)); before a PR exists the
+   linked issue receives every scored round. `--no-post` is rejected.
 5. Runs `azflow pr <task>`. It pushes the task branch, then opens the pull request
-   as a draft, linked with `Closes #<issue>`, with a title and body derived from
+   as a draft, linked with `Refs #<issue>`, with a title and body derived from
    the branch commits and the recorded review, and publishes the recorded report
    as the first comment. `azflow pr` refuses a branch with no commit ahead of base,
    refuses any branch commit without a stage record, and refuses to open until a
@@ -126,8 +126,10 @@ own gaps as blocking issues.
 8. Runs `azflow ship <task>` once the head passes. Ship opens the pull request
    itself when the task has none, so a forgotten `azflow pr` cannot stall the last
    step while `gh pr create` is refused inside the project; the same review,
-   scoring, and body rules apply. After the merge it closes the linked issue,
-   re-reads it, and exits 1 if it is not `CLOSED`.
+   scoring, and body rules apply. Merge leaves the task `merged-issue-open`; run
+   `azflow ship <task> --verify-issue` separately to test the original criteria on
+   the fetched base. It closes the issue only after published PASS; failure keeps
+   it open and creates a follow-up PR under that issue.
 
 The pull request is opened by `gh` from the worktree, never from the base branch.
 Only a live `ship` opens a missing one: `--dry-run` reports the gap and exits 1
@@ -229,7 +231,7 @@ required structure.
 `azflow ship` refuses unless all of these hold at the same head SHA:
 
 - Review verdict is PASS.
-- The pull request body carries `Closes #<issue>` for the task issue (`issue-linked`).
+- The pull request body carries `Refs #<issue>` for the task issue (`issue-linked`), with no automatic closing keywords in the title, body or branch commits.
 - The final pull request head has a stage record covering the cumulative branch
   diff and is PASS with a score strictly above 4.80 (`stage-reviews`).
 - The review is EGM-attested and names a reviewer that differs from the
@@ -255,14 +257,14 @@ mergeable pull request.
 
 The merge is always a squash merge (`mergeStrategy` is fixed to `squash`):
 `merge` and `rebase` are refused because they leave a chain of intermediate
-commits that is hard to read. The merge cannot be undone, so `ship` closes the
-linked issue and re-reads it with `gh issue view --json state` before it records
-the delivery. When
-the issue is not `CLOSED` after one retry, the task lands in the distinct status
-`merged-issue-open` and `ship` exits 1. Rerun `azflow ship <task> --verify-issue`
-once the issue can close; that command repairs only that one status, proving the
-issue reads `CLOSED` before it moves the task to `merged`. Any other status has to
-pass the full gate list again, so a merge can never be replayed from that path.
+commits that is hard to read. Merge is not issue acceptance: the task remains
+`merged-issue-open`. Run `azflow ship <task> --verify-issue` on the clean fetched
+base to evaluate the frozen original criteria, manual evidence and version/tag
+decisions, then publish the report. Only PASS and confirmed remote closure move
+the task to `merged`. FAIL keeps the issue open and creates a single follow-up
+for another PR under that issue. Publication and closure failures retain the
+record for retry, without revoking local editing or testing. See the
+[acceptance contract](../../../skills/modules/delivery-loop.md#accept-the-result-then-close-the-issue).
 After a clean merge `ship` fetches and fast-forwards the base branch, so the next
 task starts from the merged head.
 

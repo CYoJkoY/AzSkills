@@ -51,6 +51,10 @@ const good =
   "Refs: #12\n";
 
 assert.deepEqual(violations(good), [], "a compliant message must pass");
+for (const closing of ["Fixes #12", "Closes: owner/repo#12", "Resolves https://github.com/owner/repo/issues/12"]) {
+  assert.ok(violations(good.replace("Fold the cart items in one pass so the badge shows a running sum.", closing)).some((violation) => /auto-close/.test(violation)));
+  assert.ok(validatePullRequestTitle("fix(cart): " + closing + " (#12)", { issueId: 12 }).violations.some((violation) => /auto-close/.test(violation)));
+}
 
 // Header shape.
 assert.ok(violations("add cart total").length > 0, "a bare sentence is not a header");
@@ -217,7 +221,7 @@ assert.deepEqual(pullRequestSectionHeadings(body), [
   "Review conclusion",
   "Permission Notice",
 ]);
-assert.ok(body.includes("Closes #12: Expose a running cart total."), "the issue is linked");
+assert.ok(body.includes("Refs #12: Expose a running cart total."), "the issue is referenced without auto-closing");
 assert.ok(body.includes("**Overall Verdict**: PASS"), "the verdict is stated");
 assert.ok(!body.includes("Blocking issues:"), "a passing body carries no blocking section");
 
@@ -251,8 +255,8 @@ assert.ok(
   "an extra section is rejected",
 );
 assert.ok(
-  validatePullRequestBody(body.replace("Closes #12", "Refs #12"), { issueId: 12 }).violations.length > 0,
-  "a body that does not close the issue is rejected",
+  validatePullRequestBody(body.replace("Refs #12", "Closes #12"), { issueId: 12 }).violations.length > 0,
+  "an auto-closing body is rejected",
 );
 assert.ok(
   validatePullRequestBody(body.replace("Permission Notice", "Permission \u2014 Notice"), { issueId: 12 })

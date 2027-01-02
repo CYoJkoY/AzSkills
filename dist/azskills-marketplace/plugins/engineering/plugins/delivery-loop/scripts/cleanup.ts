@@ -47,13 +47,14 @@ async function removeEmptyDirectory(directory: string): Promise<void> {
   });
 }
 
-async function taskResiduals(project: string, taskId: string): Promise<string[]> {
+async function taskResiduals(project: string, taskId: string, retainedRounds: readonly number[]): Promise<string[]> {
   const root = flowRoot(project);
   const worktree = path.join(root, "worktrees", taskId);
   const existingWorktree = await directoryExists(worktree) ? [worktree] : [];
   const reports = await readDirectory(reviewsRoot(project));
   const taskReports = reports
     .filter((name) => name.startsWith(taskId + "-r") && /^T-\d+-r\d+\.(json|md)$/.test(name))
+    .filter((name) => !retainedRounds.some((round) => name.startsWith(taskId + "-r" + String(round) + ".")))
     .map((name) => path.join(reviewsRoot(project), name));
   const window = await readFile(reviewWindowPath(project), "utf8")
     .then((text) => JSON.parse(text) as { taskId?: string })
@@ -123,7 +124,7 @@ export async function cleanupDelivery(project: string, id?: string, keepBranch =
         throw error;
       });
       for (const name of reports) {
-        if (name.startsWith(task.id + "-r") && /^T-\d+-r\d+\.(json|md)$/.test(name)) {
+        if (name.startsWith(task.id + "-r") && /^T-\d+-r\d+\.(json|md)$/.test(name) && !(task.unpublishedReviewRounds ?? []).some((round) => name.startsWith(task.id + "-r" + String(round) + "."))) {
           await rm(path.join(reviewsRoot(project), name));
         }
       }
@@ -140,9 +141,6 @@ export async function cleanupDelivery(project: string, id?: string, keepBranch =
         stored.worktree = null;
         if (!keepBranch) stored.branch = null;
         stored.lease = null;
-        stored.review = null;
-        stored.stageReviews = {};
-        stored.notes = "";
         stored.cleanupPending = false;
         const temporaryFiles = await cleanAtomicTemps(project, true);
         if (temporaryFiles.length > 0) {
@@ -152,7 +150,7 @@ export async function cleanupDelivery(project: string, id?: string, keepBranch =
       for (const directory of [reviewsRoot(project), path.join(flowRoot(project), "worktrees")]) {
         await removeEmptyDirectory(directory);
       }
-      const residuals = await taskResiduals(project, task.id);
+      const residuals = await taskResiduals(project, task.id, task.unpublishedReviewRounds ?? []);
       if (residuals.length > 0) throw new Error("cleanup residue remains: " + residuals.join(", "));
     } catch (error) {
       await withLock(project, async (fresh) => {

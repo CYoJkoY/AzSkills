@@ -17,6 +17,21 @@ const ctx = { branch: "issue/x", base: "main" };
 
 assert.ok(denyReasonForBash("gh pr merge 1", ctx) !== null);
 assert.equal(denyReasonForBash("gh pr merge 1", ctx, { allowManualMerge: true }), null);
+assert.match(denyReasonForBash("gh issue close 12", ctx) ?? "", /post-merge|tested base/);
+for (const command of ["gh --repo owner/repo issue close 12", "gh -R owner/repo issue close 12", "gh --hostname github.example issue close 12"]) {
+  assert.match(denyReasonForBash(command, ctx) ?? "", /post-merge|tested base/);
+}
+for (const command of ["gh.exe issue close 12", "GH issue close 12", '& "E:\\Scoop\\Apps\\gh\\current\\bin\\gh.exe" issue close 12', "git status; gh issue close 12"]) {
+  assert.match(denyReasonForBash(command, ctx) ?? "", /post-merge|tested base/);
+}
+assert.equal(denyReasonForBash("rg --fixed-strings 'gh issue close' plugins/codex-plugin/hooks/guard.ts", ctx), null);
+assert.equal(denyReasonForBash('Write-Output "gh issue close 12"', ctx), null);
+assert.match(denyReasonForBash("gh api repos/owner/repo/issues/12 -X PATCH -f state=closed", ctx) ?? "", /post-merge|tested base/);
+assert.match(denyReasonForBash("gh.exe api --method PATCH repos/owner/repo/issues/12 --input payload.json", ctx) ?? "", /post-merge|tested base/);
+assert.equal(denyReasonForBash("gh api repos/owner/repo/issues/12", ctx), null);
+assert.equal(denyReasonForBash("gh api repos/owner/repo/issues/12/comments --input comment.json", ctx), null);
+assert.equal(denyReasonForBash("git status --short", ctx), null);
+assert.equal(denyReasonForBash("node --test test.ts", ctx), null);
 
 assert.ok(denyReasonForBash("git commit -m 'x'", { ...ctx, branch: "main" }) !== null);
 assert.equal(denyReasonForBash("git commit -m 'x'", ctx), null);

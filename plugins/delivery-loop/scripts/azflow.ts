@@ -27,8 +27,8 @@ import {
   git,
   gitPush,
   hasStagedChanges,
-  issueClose,
   issueCreate,
+  issueComment,
   issueNumberFromUrl,
   issueViewState,
   prChecks,
@@ -48,6 +48,8 @@ import {
 } from "./externals.ts";
 import type { BranchCommit } from "./externals.ts";
 import { publicationViolation, requirePublic } from "./publication.ts";
+import { isAcceptancePlan } from "./acceptance.ts";
+import { finishIssueAcceptance, recordAcceptancePlan } from "./acceptance-cli.ts";
 import {
   DEFAULT_PERMISSION_NOTICE,
   buildCommitMessage,
@@ -505,34 +507,6 @@ function implementerOf(task: Task): string | null {
   return task.owner ?? task.lease?.owner ?? null;
 }
 
-/**
- * Close the task's issue and prove it closed. A merge that leaves its issue
- * open is a delivery that never finished, so a slow close is retried once.
- */
-function closeIssue(project: string, issue: number, comment: string): boolean {
-  // A merge only auto-closes the issue when the body carried "Closes #N", so
-  // close it explicitly and prove the state. An already-closed issue is a
-  // success, and a transient gh failure is retried once before giving up.
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      if (issueViewState(project, issue) === "CLOSED") return true;
-    } catch {
-      // Ignore a read failure and attempt the close below.
-    }
-    try {
-      issueClose(project, issue, attempt === 0 ? comment : "");
-    } catch {
-      // The close may still have landed; verify it before retrying.
-    }
-    try {
-      if (issueViewState(project, issue) === "CLOSED") return true;
-    } catch {
-      // Fall through to the retry; the merge already happened.
-    }
-  }
-  return false;
-}
-
 async function commit(args: Args): Promise<void> {
   const project = projectRoot(args);
   const id = args.positionals[0];
@@ -747,8 +721,8 @@ async function syncIssueLink(
   if (task.issue === null) return { linked: false, detail: "no linked issue" };
   const pr = prView(project, prNumber);
   checkPullRequest(pr);
-  const marker = "Closes #" + String(task.issue);
-  if (new RegExp(marker + "(?![0-9])").test(pr.body)) {
+  const marker = "Refs #" + String(task.issue);
+  if (new RegExp(marker + "(?![0-9])").test(pr.body) && validatePullRequestBody(pr.body, { issueId: task.issue }).violations.length === 0) {
     return { linked: true, detail: marker + " in the body" };
   }
   const head = task.branch ?? pr.headRefOid;
@@ -858,13 +832,15 @@ async function publishReviewReport(
   pr: number,
   body: string,
   expect: ReviewCommentExpectation,
+  target: "pr" | "issue" = "pr",
 ): Promise<string | null> {
   const problems = validateReviewComment(body, expect);
   if (problems.length > 0) {
     return "review report does not match the required template: " + problems.join("; ");
   }
   try {
-    prComment(project, pr, body.trimEnd());
+    if (target === "issue") issueComment(project, pr, body.trimEnd());
+    else prComment(project, pr, body.trimEnd());
     return null;
   } catch (error) {
     return "posting the review comment failed: " +
@@ -1248,6 +1224,7 @@ async function reviewOpen(args: Args): Promise<void> {
 
 async function review(args: Args): Promise<void> {
   const project = projectRoot(args);
+  if (args.flags.has("no-post")) throw new Error("--no-post is not supported: every scored review must be public. A failed post preserves the record for review-post; local repair remains available.");
   const id = args.positionals[0];
   if (id === undefined) throw new Error("review requires a task id");
   const inputFile = lastValue(args, "input");
@@ -1413,6 +1390,7 @@ async function review(args: Args): Promise<void> {
     const stored = findTask(fresh, task.id);
     if (task.pr !== null) stored.pr = task.pr;
     stored.review = record;
+    stored.unpublishedReviewRounds = [...new Set([...(stored.unpublishedReviewRounds ?? []), record.round])];
     stored.stageReviews[record.headSha] = {
       headSha: record.headSha,
       round: record.round,
@@ -1428,18 +1406,26 @@ async function review(args: Args): Promise<void> {
   // open its own window at the new head instead of reusing this one.
   await rm(reviewWindowPath(project), { force: true }).catch(() => undefined);
   const postPr = task.pr;
-  const shouldPost = postPr !== null && !args.flags.has("no-post");
+  const postTarget = postPr ?? task.issue;
   let posted = false;
   let commentError: string | null = null;
-  if (postPr !== null && shouldPost) {
-    commentError = await publishReviewReport(project, postPr, report, {
+  if (postTarget !== null) {
+    commentError = await publishReviewReport(project, postTarget, report, {
       round: record.round,
       headSha: record.headSha,
       taskId: id,
       verdict: record.verdict,
       score: record.score,
-    });
+    }, postPr === null ? "issue" : "pr");
     posted = commentError === null;
+  } else {
+    commentError = "Review score must be public: link an issue or PR, then retry review-post. Local repair remains available.";
+  }
+  if (posted) {
+    await withLock(project, async (fresh) => {
+      const stored = findTask(fresh, id);
+      stored.unpublishedReviewRounds = (stored.unpublishedReviewRounds ?? []).filter((round) => round !== record.round);
+    });
   }
   if (args.flags.has("json")) {
     printJson({ result, record, report, posted, commentError });
@@ -1475,8 +1461,8 @@ async function reviewPost(args: Args): Promise<void> {
   if (!Number.isInteger(round) || round === null || round <= 0) {
     throw new Error("review-post requires --round <n> or a recorded review round");
   }
-  if (pr === null || !Number.isInteger(pr) || pr <= 0) {
-    throw new Error("review-post requires --pr <n> or a recorded pull request");
+  if ((pr === null && task.issue === null) || (pr !== null && (!Number.isInteger(pr) || pr <= 0))) {
+    throw new Error("review-post requires a linked issue or pull request");
   }
   const directory = reviewsRoot(project);
   const reportPath = path.join(directory, id + "-r" + String(round) + ".md");
@@ -1527,18 +1513,22 @@ async function reviewPost(args: Args): Promise<void> {
   if (problems.length > 0) {
     throw prepFailure("review report does not match the required template: " + problems.join("; ") + "\n", 2);
   }
-  const commentError = await publishReviewReport(project, pr, report, {
+  const commentError = await publishReviewReport(project, pr ?? task.issue ?? 0, report, {
     round,
     headSha,
     taskId: id,
     verdict,
     score,
-  });
+  }, pr === null ? "issue" : "pr");
   if (commentError !== null) {
     process.stderr.write(commentError + "\nretry: azflow review-post " + id + " --round " + String(round) + "\n");
     process.exitCode = 1;
     return;
   }
+  await withLock(project, async (fresh) => {
+    const stored = findTask(fresh, id);
+    stored.unpublishedReviewRounds = (stored.unpublishedReviewRounds ?? []).filter((pending) => pending !== round);
+  });
   printJson({ task: id, pr, round, headSha, verdict, score, posted: true });
 }
 
@@ -1549,33 +1539,6 @@ interface GateRow {
 }
 
 const BLOCKING_LABELS = ["do-not-merge", "blocked", "wip", "needs-decision"];
-
-/**
- * Finishes a delivery whose pull request merged but whose issue did not close.
- * Only that one status is repaired here; every other state has to pass the full
- * gate list again, so a merge can never be replayed from this path.
- */
-async function finishIssueClosure(project: string, task: Task, prNumber: number): Promise<void> {
-  if (task.issue === null) throw new Error(task.id + " has no linked issue to verify");
-  if (task.status !== "merged-issue-open") {
-    throw new Error(
-      task.id + " is " + task.status +
-        "; --verify-issue only finishes a merged pull request whose issue is still open",
-    );
-  }
-  const closed = closeIssue(project, task.issue, "Merged as PR #" + String(prNumber) + ".");
-  if (!closed) {
-    process.stderr.write("issue #" + String(task.issue) + " is still not CLOSED\n");
-    process.exitCode = 1;
-    return;
-  }
-  await withLock(project, async (fresh) => {
-    const stored = findTask(fresh, task.id);
-    stored.status = "merged";
-    touch(stored);
-  });
-  print("Issue #" + String(task.issue) + " is CLOSED and " + task.id + " is merged");
-}
 
 async function ship(args: Args): Promise<void> {
   const project = projectRoot(args);
@@ -1616,12 +1579,27 @@ async function ship(args: Args): Promise<void> {
   // An explicit PR still routes through the same gate, so its linked issue is
   // resolved from the ledger (or created/supplied) before the body is checked.
   if (args.flags.has("verify-issue")) {
-    await finishIssueClosure(project, task, prNumber);
-    if (process.exitCode !== 1) {
+    const passed = await finishIssueAcceptance(project, task, prNumber, args.flags.has("dry-run"), lastValue(args, "acceptance-evidence"));
+    if (!passed && !args.flags.has("dry-run")) process.exitCode = 2;
+    if (passed && !args.flags.has("dry-run")) {
       const warnings = await cleanupDelivery(project, task.id, args.flags.has("keep-branch"));
       for (const warning of warnings) process.stderr.write(warning + "\n");
       if (warnings.length > 0) process.exitCode = 1;
     }
+    return;
+  }
+  const remotePr = prView(project, prNumber);
+  if (remotePr.state === "MERGED" && task.status !== "merged") {
+    if (!args.flags.has("dry-run")) {
+      await withLock(project, async (fresh) => {
+        const stored = findTask(fresh, task.id);
+        stored.status = "merged-issue-open";
+        stored.pr = prNumber;
+        stored.cleanupPending = true;
+        touch(stored);
+      });
+    }
+    print("PR is already merged. Sync the base and run azflow ship " + task.id + " --verify-issue; local repair remains available.");
     return;
   }
   if (task.status === "merged") {
@@ -1669,7 +1647,7 @@ async function ship(args: Args): Promise<void> {
   });
   const closesIssue =
     task.issue !== null &&
-    (args.flags.has("dry-run") ? issueLink.linked : new RegExp("Closes #" + String(task.issue) + "(?![0-9])").test(pr.body));
+    (args.flags.has("dry-run") ? issueLink.linked : new RegExp("Refs #" + String(task.issue) + "(?![0-9])").test(pr.body));
   gates.push({
     gate: "issue-linked",
     pass: closesIssue,
@@ -1792,11 +1770,17 @@ async function ship(args: Args): Promise<void> {
     pass: state.config.autonomy === "full",
     detail: state.config.autonomy,
   });
-  const failed = gates.filter((gate) => !gate.pass);
-  const content = failed.length === 0 && task.issue !== null
+  gates.push({ gate: "acceptance-plan", pass: isAcceptancePlan(task.acceptancePlan), detail: "Original criteria and explicit version/tag decisions must be recorded before merging." });
+  gates.push({ gate: "review-publication", pass: (task.unpublishedReviewRounds ?? []).length === 0, detail: "Every scored round must be published; retry azflow review-post for pending rounds." });
+  const content = gates.every((gate) => gate.pass) && task.issue !== null
     ? await pullRequestContent(project, state, task, branchCommits(project, state.config.base, pr.headRefOid), task.issue)
     : null;
-  if (content !== null) requirePublic(content.body);
+  if (content !== null) {
+    requirePublic(content.body);
+    const problems = validatePullRequestBody(content.body, { issueId: task.issue }).violations;
+    gates.push({ gate: "final-body", pass: problems.length === 0, detail: problems.length === 0 ? "Refreshed body cannot auto-close issues" : problems.join("; ") });
+  }
+  const failed = gates.filter((gate) => !gate.pass);
   const outcome = { task: task.id, pr: prNumber, headSha: pr.headRefOid, gates, failed: failed.map((gate) => gate.gate), merged: false };
   if (args.flags.has("json")) printJson(outcome);
   else {
@@ -1817,28 +1801,16 @@ async function ship(args: Args): Promise<void> {
   if (!args.flags.has("json")) {
     print("Squash-merging PR #" + String(prNumber));
   }
-  prMerge(project, prNumber, "squash", pr.headRefOid);
-  // The merge cannot be undone, so the issue is closed and proven CLOSED before
-  // the ledger calls the delivery done. A pull request whose issue stays open
-  // keeps the distinct status merged-issue-open, which --verify-issue finishes.
-  const issueClosed = task.issue === null
-    ? true
-    : closeIssue(project, task.issue, "Merged as PR #" + String(prNumber) + ".");
+  prMerge(project, prNumber, "squash", pr.headRefOid, task.issue);
+  const issueClosed = false;
   await withLock(project, async (fresh) => {
     const stored = findTask(fresh, task.id);
-    stored.status = issueClosed ? "merged" : "merged-issue-open";
+    stored.status = "merged-issue-open";
     stored.pr = prNumber;
     stored.cleanupPending = true;
     touch(stored);
   });
-  if (!issueClosed) {
-    process.stderr.write(
-      "merged PR #" + String(prNumber) + " but issue #" + String(task.issue) +
-        " is not CLOSED; the task is recorded as merged-issue-open\n" +
-        "run: azflow ship " + task.id + " --verify-issue\n",
-    );
-    process.exitCode = 1;
-  }
+  process.stderr.write("Issue remains open pending acceptance: azflow ship " + task.id + " --verify-issue\n");
   const fetched = git(["fetch", state.config.remote, "--prune"], { cwd: project });
   let synced = false;
   if (fetched.status === 0) {
@@ -2252,8 +2224,9 @@ function help(): void {
       "  azflow claim <task> [--agent <name>]",
       "  azflow status [--json]",
       "  azflow review-open <task> [--reviewer <id>] [--ttl 20] [--max-agents 3] [--json]",
-      "  azflow review <task> --input <review.json> --reviewer <fresh id> [--engine egm|self] [--scan] [--no-post] [--pr N] [--json]",
+      "  azflow review <task> --input <review.json> --reviewer <fresh id> [--engine egm|self] [--scan] [--pr N] [--json]",
       "  azflow review-post <task> [--round N] [--pr N] [--json]",
+      "  azflow acceptance-plan <task> --input <plan.json>",
       "  azflow ship <task>|--pr <n> [--dry-run] [--keep-branch] [--verify-issue] [--json]",
       "  azflow next [<task>] [--json]",
       "  azflow recover [--force]",
@@ -2286,6 +2259,14 @@ async function main(): Promise<void> {
     case "review": await review(args); break;
     case "review-post": await reviewPost(args); break;
     case "review-open": await reviewOpen(args); break;
+    case "acceptance-plan": {
+      const id = args.positionals[0];
+      const input = lastValue(args, "input");
+      if (id === undefined || input === undefined) throw new Error("acceptance-plan requires a task and --input <plan.json>");
+      await recordAcceptancePlan(projectRoot(args), id, input, args.flags.has("recover-plan"));
+      print("Acceptance plan recorded for " + id);
+      break;
+    }
     case "ship": await ship(args); break;
     case "next": await next(args); break;
     case "recover": await recover(args); break;

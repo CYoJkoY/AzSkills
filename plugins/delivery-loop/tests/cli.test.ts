@@ -4,10 +4,11 @@
  * GitHub is replaced by a local double wired through AZFLOW_GH: it answers
  * `gh` calls and performs the merge by pushing the task head to the base branch
  * of a local bare remote. That exercises the real order of operations in
- * `azflow ship` - merge, state update, issue close, fetch, fast-forward - which
+ * `azflow ship` - merge, state update, fetch, fast-forward and acceptance - which
  * a unit test cannot reach.
  */
 import assert from "node:assert/strict";
+import "./acceptance.test.ts";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
@@ -69,7 +70,7 @@ const readComments = () => {
 };
 const rememberComment = () => {
   const at = args.indexOf("--body");
-  const pr = args[2];
+  const pr = (group === "issue" ? "issue-" : "") + args[2];
   const comments = readComments();
   const bucket = Array.isArray(comments[pr]) ? comments[pr] : [];
   bucket.push({
@@ -83,12 +84,21 @@ const rememberComment = () => {
 if (group === "auth" && action === "status") reply("ok");
 if (group === "api" && action === "user") reply(process.env.AZFLOW_SHIM_ACTOR ?? "maintainer");
 if (group === "issue" && action === "create") reply("https://github.com/acme/demo/issues/" + process.env.AZFLOW_SHIM_ISSUE);
-if (group === "issue" && action === "comment") reply("");
 if (group === "issue" && action === "close") {
+  if (process.env.AZFLOW_SHIM_ISSUE_CLOSE_FAIL === "1") {
+    process.stderr.write("simulated issue close failure"); process.exit(1);
+  }
   if (process.env.AZFLOW_SHIM_ISSUE_STUCK !== "1") fs.writeFileSync(issueStatePath(args[2]), "CLOSED");
   reply("");
 }
-if (group === "issue" && action === "view") reply(JSON.stringify({ state: issueState(args[2]) }));
+if (group === "issue" && action === "comment") {
+  if (process.env.AZFLOW_SHIM_ISSUE_COMMENT_FAIL === "1") {
+    process.stderr.write("simulated issue comment failure"); process.exit(1);
+  }
+  rememberComment(); reply("");
+}
+if (group === "issue" && action === "reopen") { fs.writeFileSync(issueStatePath(args[2]), "OPEN"); reply(""); }
+if (group === "issue" && action === "view") reply(JSON.stringify({ state: issueState(args[2]), comments: readComments()["issue-" + args[2]] || [] }));
 if (group === "pr" && action === "create") {
   rememberBody();
   reply("https://github.com/acme/demo/pull/" + process.env.AZFLOW_SHIM_PR);
@@ -120,12 +130,13 @@ if (group === "pr" && action === "view") {
     number: Number(process.env.AZFLOW_SHIM_PR),
     url: "https://github.com/acme/demo/pull/" + process.env.AZFLOW_SHIM_PR,
     author: { login: process.env.AZFLOW_SHIM_AUTHOR ?? "maintainer" },
-    title: process.env.AZFLOW_SHIM_TITLE ?? "Add checkout helper",
+    title: process.env.AZFLOW_SHIM_TITLE ?? "feat(fixture): add checkout helper",
     body: readBody(),
     headRefName: process.env.AZFLOW_SHIM_BRANCH,
     baseRefName: "main",
     headRefOid: process.env.AZFLOW_SHIM_HEAD_SHA,
     state: merged ? "MERGED" : "OPEN",
+    mergeCommit: merged ? { oid: process.env.AZFLOW_SHIM_HEAD_SHA } : null,
     mergeable: "MERGEABLE",
     mergeStateStatus: "CLEAN",
     isDraft: false,
@@ -198,16 +209,32 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   const cli = (args: readonly string[], extra: Record<string, string> = {}) => {
     const taskId = args.find((argument) => /^T-\d+$/.test(argument));
     let branch = env.AZFLOW_SHIM_BRANCH ?? "";
+    let head = env.AZFLOW_SHIM_HEAD_SHA ?? "";
+    let pr = env.AZFLOW_SHIM_PR ?? "";
     const ledgerPath = stateFile(project);
     if (taskId !== undefined && existsSync(ledgerPath)) {
       const ledger = JSON.parse(readFileSync(ledgerPath, "utf8")) as {
-        tasks: { id: string; branch: string | null }[];
+        tasks: { id: string; branch: string | null; pr: number | null; review: { headSha: string } | null }[];
       };
       branch = ledger.tasks.find((task) => task.id === taskId)?.branch ?? branch;
+      const task = ledger.tasks.find((entry) => entry.id === taskId);
+      head = task?.review?.headSha ?? head;
+      pr = task?.pr === null || task?.pr === undefined ? pr : String(task.pr);
+      if (task?.branch === null && pr !== "") {
+        const marker = readFileSync(env.AZFLOW_SHIM_MERGED_PRS ?? "", "utf8").trim().split(/\r?\n/).reverse().find((line) => line.startsWith(pr + "\t"));
+        branch = marker?.split("\t")[1] ?? branch;
+      }
     }
     const result = run(process.execPath, [azflow, ...args], project, {
       ...env,
       AZFLOW_SHIM_BRANCH: branch,
+      AZFLOW_SHIM_HEAD_SHA: head,
+      AZFLOW_SHIM_PR: pr,
+      AZFLOW_SHIM_TITLE: "feat(fixture): add checkout helper" + (taskId === undefined ? "" : (() => {
+        const ledger = JSON.parse(readFileSync(ledgerPath, "utf8")) as { tasks: { id: string; issue: number | null }[] };
+        const issue = ledger.tasks.find((task) => task.id === taskId)?.issue;
+        return issue === null || issue === undefined ? "" : " (#" + String(issue) + ")";
+      })()),
       ...extra,
     });
     return result;
@@ -217,9 +244,15 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
     if (result.status !== 0) {
       throw new Error("azflow " + args.join(" ") + " failed: " + result.stderr.trim());
     }
+    if (args[0] === "add") {
+      const id = (JSON.parse(result.stdout) as { id: string }).id;
+      const planned = cli(["acceptance-plan", id, "--input", path.join(work, "acceptance-plan.json")]);
+      assert.equal(planned.status, 0, planned.stderr);
+    }
     return result;
   };
 
+  await writeFile(path.join(work, "acceptance-plan.json"), JSON.stringify({ criteria: [{ name: "checkout result", command: 'node -e "process.exit(0)"' }], version: { decision: "not-needed", reason: "fixture" }, tag: { decision: "not-needed", reason: "fixture" } }), "utf8");
   must(["init"]);
   must(["config", "set", "requiredCleanReviews", "5"]);
   must(["add", "Add checkout helper", "--touch", "src/cart/**"]);
@@ -375,6 +408,9 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   const noReviewer = cli(["review", "T-0001", "--input", inputPath]);
   assert.equal(noReviewer.status, 1, "a review without a reviewer id must fail");
   assert.match(noReviewer.stderr, /requires --reviewer/);
+  const privateReview = cli(["review", "T-0001", "--no-post"]);
+  assert.notEqual(privateReview.status, 0, "reviews cannot opt out of public scored evidence");
+  assert.match(privateReview.stderr, /public|no-post/i);
 
   const selfReview = cli(["review", "T-0001", "--input", inputPath, "--reviewer", "primary"]);
   assert.equal(selfReview.status, 1, "the implementer may not review its own artifact");
@@ -437,7 +473,7 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
     assert.ok(draftLog.includes(section), "the body carries " + section);
   }
   assert.ok(!draftLog.includes("exclusive human privilege"), "the notice no longer defers the merge");
-  assert.ok(draftLog.includes("Closes #7:"), "the body closes the linked issue");
+  assert.ok(draftLog.includes("Refs #7:"), "the body references the linked issue");
   assert.ok(/\(exit 0\)/.test(draftLog), "the body records the verification outcome");
   must(["ready", "T-0001"]);
 
@@ -507,6 +543,9 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   for (const override of pullRequestOverrides) {
     assert.match(cli(shipArgs, { AZFLOW_SHIM_HEAD_SHA: headSha, ...override }).stderr, /Publication blocked/);
   }
+  const closingTitle = cli(shipArgs, { AZFLOW_SHIM_HEAD_SHA: headSha, AZFLOW_SHIM_TITLE: "feat(cart): finish checkout; Closes #7" });
+  assert.notEqual(closingTitle.status, 0, "a live edited PR title cannot become an issue-closing squash subject");
+  assert.match(closingTitle.stderr, /title.*auto-close/i);
   assert.notEqual(cli(shipArgs, { AZFLOW_SHIM_HEAD_SHA: headSha, AZFLOW_SHIM_EDIT_FAIL: "1" }).status, 0);
   assert.doesNotMatch(await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8"), /pr merge/);
   await writeFile(bodyPath, "## Change summary\n\nBody was edited by hand.\n", "utf8");
@@ -557,6 +596,10 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   assert.equal(Object.values(reviewedTask?.stageReviews ?? {})[0]?.reviewer, "reviewer-5");
 
   const shipped = must(["ship", "T-0001"], { AZFLOW_SHIM_HEAD_SHA: headSha });
+  assert.doesNotMatch(await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8"), /issue close 7/, "merge alone cannot close the issue");
+  const awaitingAcceptance = JSON.parse(await readFile(stateFile(project), "utf8")) as { tasks: { status: string }[] };
+  assert.equal(awaitingAcceptance.tasks[0]?.status, "merged-issue-open");
+  must(["ship", "T-0001", "--verify-issue"]);
   assert.match(shipped.stdout, /Merged and synced main/);
   assert.equal((await import("node:fs")).existsSync(claimed.worktree), false, "merged task worktree is removed");
   assert.equal(git(project, ["branch", "--list", claimed.branch]), "", "merged local branch is removed");
@@ -712,15 +755,17 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   must(["pr", "T-0004"], { AZFLOW_SHIM_PR: "11" });
   must(["ready", "T-0004"]);
   const stuck = cli(["ship", "T-0004"], { AZFLOW_SHIM_HEAD_SHA: fourthHead, AZFLOW_SHIM_ISSUE_STUCK: "1" });
-  assert.equal(stuck.status, 1, "a merge whose issue stays open is a failed delivery");
-  assert.match(stuck.stderr, /is not CLOSED/);
+  assert.equal(stuck.status, 0, "a merge completes only the merge stage");
+  assert.match(stuck.stderr, /Issue remains open pending acceptance/);
 
   // The delayed-closure path repairs exactly that one status and nothing else.
-  const alreadyMerged = cli(["ship", "T-0001", "--verify-issue"]);
-  assert.equal(alreadyMerged.status, 1, "verify-issue only repairs a merge whose issue stayed open");
-  assert.match(alreadyMerged.stderr, /only finishes a merged pull request whose issue is still open/);
+  const dryAcceptance = cli(["ship", "T-0004", "--verify-issue", "--dry-run"]);
+  assert.equal(dryAcceptance.status, 0, dryAcceptance.stderr);
+  assert.doesNotMatch(await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8"), /issue close 12/);
+  const blockedAcceptance = cli(["ship", "T-0004", "--verify-issue"], { AZFLOW_SHIM_ISSUE_STUCK: "1" });
+  assert.equal(blockedAcceptance.status, 1);
+  assert.match(blockedAcceptance.stderr, /closure is unconfirmed/);
   const recovered = must(["ship", "T-0004", "--verify-issue"]);
-  assert.match(recovered.stdout, /is CLOSED and T-0004 is merged/);
   const recoveredState = JSON.parse(await readFile(stateFile(project), "utf8")) as {
     tasks: { id: string; status: string }[];
   };
@@ -766,12 +811,14 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   assert.equal(fifthDry.status, 1, "a dry run must not open a pull request");
   assert.match(fifthDry.stderr, /a live ship opens one automatically/);
 
+  const fifthReviewReportPaths = ["json", "md"].map((extension) => path.join(project, ".azflow", "reviews", "T-0005-r1." + extension));
+  const fifthReviewReports = await Promise.all(fifthReviewReportPaths.map((report) => readFile(report, "utf8")));
   const shippedFifth = must(["ship", "T-0005", "--keep-branch"], { AZFLOW_SHIM_HEAD_SHA: fifthHead, AZFLOW_SHIM_PR: "12" });
   assert.match(shippedFifth.stderr, /opened pull request #12 for T-0005/, "ship announces the open on stderr");
   assert.match(shippedFifth.stdout, /Merged and synced main/);
   const fifthLog = await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8");
   assert.match(fifthLog, /pr create --title feat\(token\): add token helper \(#13\)/);
-  assert.match(fifthLog, /Closes #13/, "the automatic pull request closes the linked issue");
+  assert.match(fifthLog, /Refs #13/, "the automatic pull request references the linked issue");
   const fifthCreate = fifthLog.split("\n").find((line) => line.includes("pr create --title feat(token)")) ?? "";
   assert.ok(fifthCreate !== "" && !fifthCreate.includes("--draft"), "the automatic pull request is ready, not a draft");
   assert.match(fifthLog, /pr merge 12 --squash/);
@@ -781,7 +828,7 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   };
   const fifthTask = fifthState.tasks.find((item) => item.id === "T-0005");
   assert.equal(fifthTask?.pr, 12, "ship records the pull request it opened");
-  assert.equal(fifthTask?.status, "merged");
+  assert.equal(fifthTask?.status, "merged-issue-open");
   assert.equal(existsSync(fifth.worktree), false, "keep-branch still removes the worktree");
   assert.notEqual(git(project, ["branch", "--list", fifth.branch]), "", "keep-branch preserves the local branch");
   assert.notEqual(git(remote, ["for-each-ref", "--format=%(refname:short)", "refs/heads/" + fifth.branch]), "", "keep-branch preserves the remote branch");
@@ -801,6 +848,12 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   await Promise.all([staleStateTemp, staleGoalTemp].map((temp) => utimes(temp, old, old)));
   await writeFile(leftoverReview, "{}\n", "utf8");
   await writeFile(leftoverWindow, JSON.stringify({ taskId: "T-0005" }) + "\n", "utf8");
+  const publicationDebtState = JSON.parse(await readFile(stateFile(project), "utf8")) as {
+    tasks: { id: string; unpublishedReviewRounds?: number[] }[];
+  };
+  publicationDebtState.tasks.find((task) => task.id === "T-0005")!.unpublishedReviewRounds = [1];
+  await writeFile(stateFile(project), JSON.stringify(publicationDebtState), "utf8");
+  await Promise.all(fifthReviewReportPaths.map((report, index) => writeFile(report, fifthReviewReports[index]!, "utf8")));
   const residueCleanup = cli(["cleanup", "T-0005"], { AZFLOW_SHIM_HEAD_SHA: fifthHead, AZFLOW_SHIM_PR: "12" });
   assert.equal(residueCleanup.status, 1, "fresh atomic temp files keep cleanup pending");
   assert.match(residueCleanup.stderr, /atomic temporary files remain/);
@@ -821,6 +874,11 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   assert.equal(existsSync(leftoverReview), false, "retry removes task review reports");
   assert.equal(existsSync(leftoverWindow), false, "retry removes the matching review window");
   assert.equal(existsSync(freshStateTemp), false, "retry removes the now-stale atomic temp");
+  assert.deepEqual(await Promise.all(fifthReviewReportPaths.map((report) => readFile(report, "utf8"))), fifthReviewReports, "already-merged cleanup preserves unpublished JSON and Markdown evidence");
+  must(["review-post", "T-0005", "--round", "1"]);
+  must(["cleanup", "T-0005"]);
+  assert.ok(fifthReviewReportPaths.every((report) => !existsSync(report)), "published reports become eligible for cleanup");
+  must(["ship", "T-0005", "--verify-issue"]);
 
   // Uploads and review comments are automatic, not opt-in. This task proves a
   // commit and PR upload themselves, a review posts its fixed report by default,
@@ -864,7 +922,7 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
     must(["review", "T-0006", "--input", sixthReviewPath, "--scan", "--reviewer", "reviewer-6", "--json"]).stdout,
   ) as { record: { score: number; round: number }; posted: boolean };
   assert.equal(sixthRound.record.round, 1);
-  assert.equal(sixthRound.posted, false, "a review with no pull request posts nothing");
+  assert.equal(sixthRound.posted, true, "a review before its PR publishes the score on the issue");
   const commentsPath = env.AZFLOW_SHIM_PR_COMMENTS ?? "";
   const commentsFor = async (pr: number): Promise<{ body: string }[]> => {
     const stored = JSON.parse(await readFile(commentsPath, "utf8")) as Record<string, { body: string }[]>;
@@ -936,6 +994,7 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
     "the review-comment gate blocks the merge",
   );
   const repairedShip = must(["ship", "T-0006"], { AZFLOW_SHIM_HEAD_SHA: sixthHead });
+  must(["ship", "T-0006", "--verify-issue"]);
   assert.match(repairedShip.stdout, /Merged and synced main/);
   const repaired = await commentsFor(13);
   assert.equal(repaired.length, 1, "ship reposted exactly one templated report");
@@ -950,7 +1009,7 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   };
   const firstTask = finalState.tasks.find((item) => item.id === "T-0001");
   assert.equal(firstTask?.owner, "primary", "claim records the implementer");
-  assert.deepEqual(firstTask?.stageReviews, {}, "merged delivery removes local review history");
+  assert.deepEqual(firstTask?.stageReviews, reviewedTask?.stageReviews, "merged delivery retains the scored review evidence used by acceptance");
   assert.equal(existsSync(path.join(project, ".azflow", "reviews", "T-0001-r1.json")), false, "merged delivery removes local review reports");
 
   // A machine-checkable goal reports its verification, and the CLI stays the
@@ -1037,6 +1096,152 @@ async function runAssertions({ work, project, remote, env }: Awaited<ReturnType<
   assert.notEqual(badKey.status, 0, "the base branch is not editable through config");
   assert.match(badKey.stderr, /not editable/);
   assert.match(must(["config", "keys"]).stdout, /reviewThreshold/);
+
+  must(["config", "set", "requiredCleanReviews", "1"]);
+  const acceptanceTask = JSON.parse(must(["add", "Checkout acceptance", "--touch", "src/acceptance/**"]).stdout) as { id: string };
+  const acceptancePlan = {
+    criteria: [{ name: "checkout result", command: 'node -e "process.exit(require(\'./src/acceptance/result.cjs\') === true ? 0 : 1)"' }],
+    version: { decision: "not-needed", reason: "Fixture-only change has no package release." },
+    tag: { decision: "not-needed", reason: "Fixture-only change has no release tag." },
+  };
+  const acceptancePlanPath = path.join(work, "checkout-acceptance.json");
+  await writeFile(acceptancePlanPath, JSON.stringify(acceptancePlan), "utf8");
+  must(["acceptance-plan", acceptanceTask.id, "--input", acceptancePlanPath]);
+  const acceptanceClaim = JSON.parse(must(["claim", acceptanceTask.id, "--issue", "116"]).stdout) as { worktree: string };
+  const acceptanceFile = "src/acceptance/result.cjs";
+  await mkdir(path.join(acceptanceClaim.worktree, "src", "acceptance"), { recursive: true });
+  await writeFile(path.join(acceptanceClaim.worktree, acceptanceFile), "module.exports = false;\n", "utf8");
+  git(acceptanceClaim.worktree, ["add", "--", acceptanceFile]);
+  must(["commit", acceptanceTask.id, "--type", "feat", "--scope", "acceptance", "--subject", "add checkout result"]);
+  const acceptanceHead = git(acceptanceClaim.worktree, ["rev-parse", "HEAD"]);
+  async function reviewAcceptance(id: string, head: string, reviewer: string): Promise<void> {
+    const input = path.join(work, id + "-acceptance-review.json");
+    await writeFile(input, JSON.stringify({
+      ...reviewInput,
+      headSha: head,
+      reviewedFiles: [acceptanceFile],
+      reviewers: [{ ...reviewInput.reviewers[0], filesRead: [acceptanceFile] }],
+    }), "utf8");
+    must(["review-open", id, "--reviewer", "egm-goldfish"]);
+    must(["review", id, "--input", input, "--reviewer", reviewer, "--scan"]);
+  }
+  await reviewAcceptance(acceptanceTask.id, acceptanceHead, "checkout-reviewer");
+  must(["pr", acceptanceTask.id], { AZFLOW_SHIM_PR: "101" });
+  must(["ready", acceptanceTask.id]);
+  must(["ship", acceptanceTask.id]);
+  const mergedAcceptanceHead = git(project, ["rev-parse", "HEAD"]);
+  assert.equal(mergedAcceptanceHead, acceptanceHead);
+  const issueStatePath = env.AZFLOW_SHIM_ISSUE_STATE + "-116";
+  assert.equal(existsSync(issueStatePath), false, "merge must leave the acceptance issue open");
+
+  interface AcceptanceTaskState {
+    id: string;
+    status: string;
+    issue: number | null;
+    branch: string | null;
+    worktree: string | null;
+    follows?: string;
+    followUp?: string;
+    acceptancePlan: typeof acceptancePlan;
+    acceptance?: { passed: boolean; headSha: string; checks: { name: string; passed: boolean; evidence: string }[] };
+    acceptancePublished?: boolean;
+  }
+  async function acceptanceState(): Promise<AcceptanceTaskState[]> {
+    const state = JSON.parse(await readFile(stateFile(project), "utf8")) as { tasks: AcceptanceTaskState[] };
+    return state.tasks;
+  }
+  const acceptanceComments = async (): Promise<{ body: string }[]> => {
+    const stored = JSON.parse(await readFile(commentsPath, "utf8")) as Record<string, { body: string }[]>;
+    return stored["issue-116"] ?? [];
+  };
+  const logBeforeAcceptance = await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8");
+  const commentBlocked = cli(["ship", acceptanceTask.id, "--verify-issue"], { AZFLOW_SHIM_ISSUE_COMMENT_FAIL: "1" });
+  assert.equal(commentBlocked.status, 1, commentBlocked.stderr + commentBlocked.stdout);
+  assert.match(commentBlocked.stderr, /simulated issue comment failure/);
+  const failedTasks = await acceptanceState();
+  const failedOriginal = failedTasks.find((task) => task.id === acceptanceTask.id)!;
+  assert.equal(failedOriginal.status, "merged-issue-open");
+  assert.equal(failedOriginal.acceptance?.passed, false);
+  assert.equal(failedOriginal.acceptance?.headSha, mergedAcceptanceHead);
+  assert.equal(failedOriginal.acceptance?.checks[0]?.name, "checkout result");
+  assert.equal(failedOriginal.acceptance?.checks[0]?.passed, false);
+  assert.match(failedOriginal.acceptance?.checks[0]?.evidence ?? "", /=> exit 1/);
+  assert.equal(failedOriginal.acceptancePublished, false);
+  const commentsBeforeFailure = await acceptanceComments();
+  assert.equal(commentsBeforeFailure.filter((comment) => comment.body.includes("Post-merge acceptance:")).length, 0);
+  const followUp = failedTasks.find((task) => task.id === failedOriginal.followUp)!;
+  assert.ok(followUp, "failure creates a repair task even when public posting fails");
+  assert.equal(followUp.status, "planned");
+  assert.equal(followUp.issue, 116);
+  assert.equal(followUp.follows, acceptanceTask.id);
+  assert.deepEqual(followUp.acceptancePlan, acceptancePlan, "repair retains the original acceptance criteria");
+  const publishedFailure = cli(["ship", acceptanceTask.id, "--verify-issue"]);
+  assert.equal(publishedFailure.status, 2, publishedFailure.stderr + publishedFailure.stdout);
+  const publishedTasks = await acceptanceState();
+  assert.equal(publishedTasks.find((task) => task.id === acceptanceTask.id)?.acceptancePublished, true);
+  assert.deepEqual(publishedTasks.find((task) => task.id === acceptanceTask.id)?.acceptance, failedOriginal.acceptance);
+  assert.equal(publishedTasks.filter((task) => task.follows === acceptanceTask.id).length, 1, "retry must not duplicate repair tasks");
+  const failureReports = (await acceptanceComments()).filter((comment) => comment.body.includes("Post-merge acceptance:"));
+  assert.equal(failureReports.length, 1);
+  assert.match(failureReports[0]!.body, /Post-merge acceptance: FAIL/);
+  assert.match(failureReports[0]!.body, /Reviewed PR score: 5\.00\/5\.00/);
+  assert.match(failureReports[0]!.body, new RegExp(mergedAcceptanceHead));
+  assert.match(must(["next", followUp.id]).stdout, new RegExp("azflow claim " + followUp.id));
+  const followUpClaim = JSON.parse(must(["claim", followUp.id]).stdout) as { worktree: string };
+  assert.equal(git(followUpClaim.worktree, ["rev-parse", "HEAD"]), mergedAcceptanceHead, "repair starts from the fetched merged base");
+  assert.equal((await readFile(path.join(followUpClaim.worktree, acceptanceFile), "utf8")).trim(), "module.exports = false;");
+  await writeFile(path.join(followUpClaim.worktree, acceptanceFile), "module.exports = true;\n", "utf8");
+  git(followUpClaim.worktree, ["add", "--", acceptanceFile]);
+  must(["commit", followUp.id, "--type", "fix", "--scope", "acceptance", "--subject", "repair checkout result"]);
+  const followUpHead = git(followUpClaim.worktree, ["rev-parse", "HEAD"]);
+  await reviewAcceptance(followUp.id, followUpHead, "checkout-repair-reviewer");
+  must(["pr", followUp.id], { AZFLOW_SHIM_PR: "102" });
+  const followUpBody = await readFile(env.AZFLOW_SHIM_PR_BODY ?? "", "utf8");
+  assert.match(followUpBody, /Refs #116/);
+  assert.doesNotMatch(followUpBody, /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#116\b/i);
+  must(["ready", followUp.id]);
+  must(["ship", followUp.id]);
+  const mergedFollowUpHead = git(project, ["rev-parse", "HEAD"]);
+  assert.equal(mergedFollowUpHead, followUpHead);
+  assert.equal((await acceptanceState()).find((task) => task.id === acceptanceTask.id)?.status, "merged-issue-open");
+  assert.equal(existsSync(issueStatePath) ? await readFile(issueStatePath, "utf8") : "OPEN", "OPEN", "repair merge alone must not close the issue");
+  const passingCommentBlocked = cli(["ship", followUp.id, "--verify-issue"], { AZFLOW_SHIM_ISSUE_COMMENT_FAIL: "1" });
+  assert.equal(passingCommentBlocked.status, 1, passingCommentBlocked.stderr + passingCommentBlocked.stdout);
+  assert.match(passingCommentBlocked.stderr, /simulated issue comment failure/);
+  const passingTask = (await acceptanceState()).find((task) => task.id === followUp.id)!;
+  assert.equal(passingTask.status, "merged-issue-open");
+  assert.equal(passingTask.acceptance?.passed, true);
+  assert.equal(passingTask.acceptance?.headSha, mergedFollowUpHead);
+  assert.equal(passingTask.acceptance?.checks[0]?.name, "checkout result");
+  assert.equal(passingTask.acceptance?.checks[0]?.passed, true);
+  assert.match(passingTask.acceptance?.checks[0]?.evidence ?? "", /=> exit 0/);
+  assert.equal(passingTask.acceptancePublished, false);
+  const closeBlocked = cli(["ship", followUp.id, "--verify-issue"], { AZFLOW_SHIM_ISSUE_CLOSE_FAIL: "1" });
+  assert.equal(closeBlocked.status, 1, closeBlocked.stderr + closeBlocked.stdout);
+  assert.match(closeBlocked.stderr, /simulated issue close failure/);
+  const closeBlockedTasks = await acceptanceState();
+  assert.equal(closeBlockedTasks.find((task) => task.id === followUp.id)?.acceptancePublished, true);
+  assert.equal(closeBlockedTasks.find((task) => task.id === followUp.id)?.status, "merged-issue-open");
+  assert.equal(closeBlockedTasks.find((task) => task.id === acceptanceTask.id)?.status, "merged-issue-open");
+  assert.equal(existsSync(issueStatePath) ? await readFile(issueStatePath, "utf8") : "OPEN", "OPEN");
+  const acceptanceReports = (await acceptanceComments()).filter((comment) => comment.body.includes("Post-merge acceptance:"));
+  assert.equal(acceptanceReports.length, 2);
+  assert.match(acceptanceReports[1]!.body, /Post-merge acceptance: PASS/);
+  assert.match(acceptanceReports[1]!.body, /Reviewed PR score: 5\.00\/5\.00/);
+  assert.match(acceptanceReports[1]!.body, new RegExp(mergedFollowUpHead));
+  must(["ship", followUp.id, "--verify-issue"]);
+  const acceptedTasks = await acceptanceState();
+  for (const id of [acceptanceTask.id, followUp.id]) {
+    const accepted = acceptedTasks.find((task) => task.id === id)!;
+    assert.equal(accepted.status, "merged", id + " finishes only after the original criteria pass");
+    assert.equal(accepted.branch, null);
+    assert.equal(accepted.worktree, null);
+  }
+  assert.equal(await readFile(issueStatePath, "utf8"), "CLOSED");
+  assert.deepEqual((await acceptanceComments()).filter((comment) => comment.body.includes("Post-merge acceptance:")), acceptanceReports, "recovery must not duplicate scored acceptance reports");
+  const logAfterAcceptance = await readFile(env.AZFLOW_SHIM_LOG ?? "", "utf8");
+  assert.equal(logAfterAcceptance.split(/\r?\n/).filter((line) => line.startsWith("issue create ")).length, logBeforeAcceptance.split(/\r?\n/).filter((line) => line.startsWith("issue create ")).length, "repair must reuse the same issue");
+  assert.equal(acceptedTasks.filter((task) => task.follows === acceptanceTask.id).length, 1);
 
   console.log("cli.test.ts: all assertions passed");
 }
