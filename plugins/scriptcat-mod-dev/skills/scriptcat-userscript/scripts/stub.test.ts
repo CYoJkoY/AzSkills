@@ -167,4 +167,4 @@ if (failures.length > 0) {
   console.error(`scriptcat-userscript stub.ts tests: ${failures.length} of ${results.length} failed`);
   process.exit(1);
 }
-console.log(`scriptcat-userscript stub.ts tests passed: ${results.length} cases`);
+process.stdout.write(`scriptcat-userscript stub.ts tests passed: ${results.length} cases\n`);

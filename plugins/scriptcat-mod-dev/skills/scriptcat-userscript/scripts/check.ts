@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Static checks for a ScriptCat userscript: catches the mistakes that make a script install fine and then fail at
-// runtime (missing grants, @grant none misuse, bad cron expressions, …). Zero dependencies; run with Node 18+.
+// runtime (missing grants, @grant none misuse, bad cron expressions, …). Zero dependencies; run with Node 22.18+ (23.6+ on Node 23).
 //
 //   node check.ts my-script.user.js [more.user.js …]
 //

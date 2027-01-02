@@ -39,4 +39,4 @@ for (const id of migrated) {
   const manifest = JSON.parse(await readFile(path.join(root, "dist/azskills-marketplace/plugins", id, ".codex-plugin/plugin.json"), "utf8"));
   assert.equal(manifest.version, entry.version, `Stale distribution: ${id}`);
 }
-console.log("TypeScript migration inventory passed: 26 native TS migrations, one TS-generated browser script, five pinned upstream files retained.");
+process.stdout.write("TypeScript migration inventory passed: 26 native TS migrations, one TS-generated browser script, five pinned upstream files retained.\n");
